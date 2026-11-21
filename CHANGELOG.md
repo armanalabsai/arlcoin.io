@@ -19,6 +19,14 @@ documents that back it. What is deployed on Base Mainnet is recorded in
   or before the pinned block is sent once and its answer kept
   ([cachedLogs.ts](packages/mcp/src/cachedLogs.ts)). Measured on a preview deployment against
   production: 30 of 30 requests answered, where 16 of 30 failed before.
+- Python SDK 0.7.0, ARL as tools for an AI agent
+  ([agent_tools.py](packages/python-sdk/src/arl_protocol/agent_tools.py)): `arl_check_agent`,
+  `arl_check_job` and `arl_list_validators` let an agent check a counterparty and a job before
+  it trusts or pays. They read the Agent API, need no key and send nothing. `langchain_tools()`
+  and `crewai_tools()` return them ready for LangChain and CrewAI
+  (`pip install 'arl-protocol[langchain]'`, `'arl-protocol[crewai]'`); `arl_tools()` serves any
+  other framework. What an agent's owner wrote is returned apart from the verified record.
+  Run against langchain-core 1.8 and crewai 1.15.
 - [Network status](https://arlcoin.io/status/): the chain, the six contracts, the Agent API and
   the block its verified history reaches, the staked validators and the ARL agent, each read in
   the visitor's browser from Base and from the API and checked again every minute
