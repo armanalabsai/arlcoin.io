@@ -25,7 +25,9 @@ function fakeFetch(down: { rpc?: boolean; api?: boolean; noCodeAt?: number } = {
     const url = String(input);
     const reply = (body: unknown) =>
       new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
-    if (url.startsWith("https://mainnet.base.org")) {
+    // The API is asked by path; only the chain endpoint is a full address.
+    const host = URL.canParse(url) ? new URL(url).host : "";
+    if (host === "mainnet.base.org") {
       if (down.rpc) throw new Error("unreachable");
       const batch = JSON.parse(String(init?.body)) as { id: number; method: string }[];
       return reply(
