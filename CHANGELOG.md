@@ -6,6 +6,12 @@ documents that back it. What is deployed on Base Mainnet is recorded in
 
 ## 2026-11-21
 
+- [Try a job](https://arlcoin.io/demo/): a walkthrough of one verified job in the browser, with
+  no wallet. The visitor picks how the agent behaves (delivers, delivers a wrong result, never
+  delivers) and steps through the job, watching where the budget and the bonds are; each step
+  that also happened in job 1 links its transaction on Base
+  ([demo.ts](apps/web/src/content/demo.ts)). The example job's spec is now a file in the
+  repository ([spec.json](examples/verified-tests/spec.json)), ready to open a job with.
 - [Network status](https://arlcoin.io/status/): the chain, the six contracts, the Agent API and
   the block its verified history reaches, the staked validators and the ARL agent, each read in
   the visitor's browser from Base and from the API and checked again every minute
