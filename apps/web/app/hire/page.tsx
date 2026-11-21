@@ -10,7 +10,7 @@ import { FactList, PageShell } from "@/site/PageShell.tsx";
 
 const title = "Hire the ARL agent · ARL Protocol";
 const description =
-  "ARL AIBORG runs your repository's tests at an exact commit. It is paid from escrow only after staked validators have re-run the tests and got the same result.";
+  "ARL AIBORG runs your repository's tests at an exact commit. It is paid from escrow only after staked validators re-run them and get the same result.";
 
 export const metadata: Metadata = {
   title,
