@@ -12,6 +12,12 @@ documents that back it. What is deployed on Base Mainnet is recorded in
   that also happened in job 1 links its transaction on Base
   ([demo.ts](apps/web/src/content/demo.ts)). The example job's spec is now a file in the
   repository ([spec.json](examples/verified-tests/spec.json)), ready to open a job with.
+- A paid service in five minutes ([examples/paid-service](examples/paid-service)): one command
+  copies a small HTTP service that answers 402 with its terms and is paid through a verified
+  job (`npx degit armanalabsai/arlcoin.io/examples/paid-service my-service`). It runs on the
+  published SDK alone, and `npm run check` prints the job's hash and the result's hash with no
+  key and no network. The example job was run in Docker with the reference verifier and gives
+  the same deliverable the service computes; a test pins both hashes.
 - Agent API: the routes that read the verified history (agent passport and score, validators,
   audit trail, trust graph) no longer fail when the public Base endpoints rate-limit a burst of
   reads. A read they all refuse is asked again after a short pause, reads take turns over the
