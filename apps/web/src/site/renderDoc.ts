@@ -25,15 +25,15 @@ function resolveLink(from: DocEntry, href: string): string | null {
   return doc ? docPath(doc.slug) + (anchor ? `#${anchor}` : "") : null;
 }
 
-/** The text of a heading as a reader sees it: tags removed, entities decoded. */
-function headingText(html: string): string {
-  return html
-    .replace(/<[^>]+>/g, "")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'");
+/** The text of a heading as a reader sees it, taken from its tokens (never from its HTML). */
+function headingText(tokens: readonly Tokens.Generic[]): string {
+  return tokens
+    .map((t) => {
+      const inner = (t as { tokens?: Tokens.Generic[] }).tokens;
+      if (inner && inner.length > 0) return headingText(inner);
+      return typeof t.text === "string" ? t.text : "";
+    })
+    .join("");
 }
 
 /**
@@ -88,7 +88,7 @@ export function renderDoc(doc: DocEntry): string {
         token: Tokens.Heading,
       ) {
         const html = this.parser.parseInline(token.tokens);
-        const id = anchors.next(headingText(html));
+        const id = anchors.next(headingText(token.tokens));
         const tag = `h${String(token.depth)}`;
         return `<${tag} id="${escape(id)}">${html}</${tag}>
 `;
