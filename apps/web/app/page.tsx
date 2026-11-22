@@ -352,6 +352,9 @@ export default function Home() {
               </li>
             ))}
           </ol>
+          <Link href="/business" prefetch={false} className={`${more} mt-6`}>
+            In plain words, for companies ›
+          </Link>
         </Section>
 
         <Section
