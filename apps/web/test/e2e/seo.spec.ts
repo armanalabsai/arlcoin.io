@@ -8,13 +8,16 @@ import { expect, test } from "@playwright/test";
 const TITLE = { min: 25, max: 60 };
 const DESCRIPTION = { min: 70, max: 160 };
 
-const decode = (s: string) =>
-  s
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&#x27;|&#39;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">");
+// One pass over the entities, so that an escaped ampersand is never decoded twice.
+const ENTITIES: Readonly<Record<string, string>> = {
+  "&amp;": "&",
+  "&quot;": '"',
+  "&#x27;": "'",
+  "&#39;": "'",
+  "&lt;": "<",
+  "&gt;": ">",
+};
+const decode = (s: string) => s.replace(/&(?:amp|quot|#x27|#39|lt|gt);/g, (e) => ENTITIES[e] ?? e);
 
 const metaContent = (head: string, attr: "name" | "property", key: string) => {
   const tag = [...head.matchAll(/<meta\b[^>]*>/g)]
