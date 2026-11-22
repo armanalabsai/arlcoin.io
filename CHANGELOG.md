@@ -6,6 +6,13 @@ documents that back it. What is deployed on Base Mainnet is recorded in
 
 ## 2026-11-22
 
+- The site separates what is real from what is shown. On [Try a job](https://arlcoin.io/demo/)
+  every step is tagged as a walkthrough, and a step that happened in job 1 has its own green
+  box, "Real · Base Mainnet", that opens the transaction
+  ([JobDemo.tsx](apps/web/src/site/JobDemo.tsx)). The four checks on the home page and on
+  [Checks](https://arlcoin.io/checks/), and the four technology previews, carry the status of
+  the product: Live, Building or Planned ([StatusPill.tsx](apps/web/src/site/StatusPill.tsx)).
+  A check is Live when the validators on Base Mainnet run it today.
 - [Checks](https://arlcoin.io/checks/): a page for the four kinds of work on the home page
   (code, data analysis, GPU inference, research). For each it shows an example job, the rules
   the validators approve by, what the agent delivers, and who checks within which windows, read
