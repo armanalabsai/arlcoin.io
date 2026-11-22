@@ -57,7 +57,11 @@ type Status =
   | { kind: "error"; text: string };
 
 type Link =
-  { kind: "none" } | { kind: "poll"; poll: PrivatePoll } | { kind: "broken"; reason: string };
+  | { kind: "none" }
+  // `?tools`: the admin tools, also on the local chain where no link means the demo poll.
+  | { kind: "tools" }
+  | { kind: "poll"; poll: PrivatePoll }
+  | { kind: "broken"; reason: string };
 
 const firstLine = (e: unknown, fallback: string) =>
   e instanceof Error ? (e.message.split("\n")[0] ?? fallback) : fallback;
@@ -75,7 +79,8 @@ function usePollLink(): Link | undefined {
     if (search === undefined) return undefined;
     try {
       const poll = parsePollQuery(search);
-      return poll ? { kind: "poll", poll } : { kind: "none" };
+      if (poll) return { kind: "poll", poll };
+      return new URLSearchParams(search).has("tools") ? { kind: "tools" } : { kind: "none" };
     } catch (e) {
       return { kind: "broken", reason: e instanceof PollError ? e.message : "unreadable link" };
     }
@@ -102,7 +107,7 @@ export default function PrivatePage() {
         <RequireWallet>
           {link.kind === "poll" ? (
             <Poll poll={link.poll} demo={false} />
-          ) : IS_LOCAL ? (
+          ) : IS_LOCAL && link.kind === "none" ? (
             <Poll poll={DEMO} demo />
           ) : (
             <Tools />
