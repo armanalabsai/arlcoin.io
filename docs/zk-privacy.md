@@ -12,7 +12,9 @@ Status: **LIVE on Base Mainnet** since 22 November 2026. The app's
 
 The record is [`contracts/deploy/base-mainnet-signal.json`](../contracts/deploy/base-mainnet-signal.json).
 It was written only after the deployed verifier accepted a real proof and refused the same proof
-with another message.
+with another message. The source of all four is verified on
+[Sourcify](https://repo.sourcify.dev/8453/0x87C05cB26FFB56181ca561Dd9c11DD5D9d2ea2d4) (full
+match).
 
 Members of a group can **signal** (vote in a poll, attest, give feedback) without revealing which
 member they are, and each member signals **once per scope**. This follows the Semaphore protocol.
