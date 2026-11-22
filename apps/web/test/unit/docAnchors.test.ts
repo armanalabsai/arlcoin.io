@@ -7,7 +7,7 @@ import { headingSlug, renderDoc } from "../../src/site/renderDoc.ts";
 // The documents under /docs link to each other's sections. Every such link must land on a
 // heading: the test renders each published document and follows every anchor.
 
-const rendered = new Map(DOCS.map((d) => [docPath(d.slug), renderDoc(d)]));
+const rendered = new Map<string, string>(DOCS.map((d) => [docPath(d.slug), renderDoc(d)]));
 const idsOf = (html: string) =>
   new Set([...html.matchAll(/<h[1-6] id="([^"]*)"/g)].map((m) => m[1]));
 
