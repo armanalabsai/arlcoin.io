@@ -792,20 +792,22 @@
 }
 .flow-disc {
   fill: var(--color-surface-2);
-  /* Forest green ring around each step, breathing softly: two breaths per cycle of the light. */
-  stroke: #1f8a47;
+  /* A neon green ring around each step. It glows and dims softly, two breaths per cycle of the
+     light: forest green at rest, bright with a halo of light at the peak. */
+  stroke: #3dff8f;
   stroke-width: 2.5;
+  filter: drop-shadow(0 0 5px rgb(61 255 143 / 0.9)) drop-shadow(0 0 14px rgb(31 170 85 / 0.7));
   animation: flow-ring calc(var(--flow-cycle) / 2) ease-in-out infinite;
 }
 @keyframes flow-ring {
   0%,
   100% {
-    stroke: #1f8a47;
-    stroke-opacity: 1;
+    stroke: #3dff8f;
+    filter: drop-shadow(0 0 5px rgb(61 255 143 / 0.9)) drop-shadow(0 0 14px rgb(31 170 85 / 0.7));
   }
   50% {
-    stroke: #145c30;
-    stroke-opacity: 0.55;
+    stroke: #1f8a47;
+    filter: drop-shadow(0 0 2px rgb(31 138 71 / 0.6)) drop-shadow(0 0 5px rgb(31 138 71 / 0.3));
   }
 }
 .flow-halo {
