@@ -9,7 +9,7 @@
 //   STATE_FILE   optional, default .magnet-state/history.json
 //   PAUSED       "true" exits without doing anything
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
 import { createPublicClient, createWalletClient, fallback, http, type PublicClient } from "viem";
@@ -45,7 +45,13 @@ const publicClient = createPublicClient({ chain: base, transport }) as unknown a
 const walletClient = createWalletClient({ account, chain: base, transport });
 
 const stateFile = process.env.STATE_FILE ?? ".magnet-state/history.json";
-const stored = existsSync(stateFile) ? readFileSync(stateFile, "utf8") : undefined;
+// Read it in one step (no existence check first): a missing or unreadable file starts fresh.
+let stored: string | undefined;
+try {
+  stored = readFileSync(stateFile, "utf8");
+} catch {
+  stored = undefined;
+}
 const history = loadHistory(stored, account.address, AGENT_FROM_BLOCK);
 
 const report = await runOnce(
