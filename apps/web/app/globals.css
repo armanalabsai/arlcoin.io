@@ -792,8 +792,21 @@
 }
 .flow-disc {
   fill: var(--color-surface-2);
-  stroke: rgb(217 183 122 / 0.45);
-  stroke-width: 1.5;
+  /* Forest green ring around each step, breathing softly: two breaths per cycle of the light. */
+  stroke: #1f8a47;
+  stroke-width: 2.5;
+  animation: flow-ring calc(var(--flow-cycle) / 2) ease-in-out infinite;
+}
+@keyframes flow-ring {
+  0%,
+  100% {
+    stroke: #1f8a47;
+    stroke-opacity: 1;
+  }
+  50% {
+    stroke: #145c30;
+    stroke-opacity: 0.55;
+  }
 }
 .flow-halo {
   fill: rgb(217 183 122 / 0.08);
@@ -901,6 +914,7 @@
   .hero-logo-mark,
   .live-dot,
   .flow-halo,
+  .flow-disc,
   .flow-dash,
   .flow-drop,
   .flow-chain,
