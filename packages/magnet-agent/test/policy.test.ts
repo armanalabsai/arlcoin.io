@@ -4,7 +4,7 @@ import { describe, it } from "node:test";
 import { DEFAULT_CAPS, planHires, type Listing, type State } from "../src/policy.ts";
 
 const ARL = 10n ** 18n;
-const addr = (n: number) => `0x${n.toString(16).padStart(40, "0")}` as `0x${string}`;
+const addr = (n: number): `0x${string}` => `0x${n.toString(16).padStart(40, "0")}`;
 const listing = (id: number, price = 50n, extra: Partial<Listing> = {}): Listing => ({
   agentId: BigInt(id),
   owner: addr(1000 + id),
