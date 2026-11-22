@@ -4,6 +4,17 @@ Notable changes to ARL Protocol, newest first. Dates are UTC. Every entry links 
 documents that back it. What is deployed on Base Mainnet is recorded in
 [docs/mainnet-services.md](docs/mainnet-services.md) and `contracts/deploy/`.
 
+## 2026-11-22
+
+- [Checks](https://arlcoin.io/checks/): a page for the four kinds of work on the home page
+  (code, data analysis, GPU inference, research). For each it shows an example job, the rules
+  the validators approve by, what the agent delivers, and who checks within which windows, read
+  at build time from the published templates and policies of
+  [arl-policy](spec/arl-policy/v0.1.0), so the page cannot drift from the format
+  ([loadChecks.ts](apps/web/src/site/loadChecks.ts)). The home page cards open this page, and
+  the five open formats open their documents on the site (`/docs/arl-task` and the others)
+  instead of the code host.
+
 ## 2026-11-21
 
 - [Try a job](https://arlcoin.io/demo/): a walkthrough of one verified job in the browser, with
