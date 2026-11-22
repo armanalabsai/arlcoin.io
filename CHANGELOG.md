@@ -6,6 +6,12 @@ documents that back it. What is deployed on Base Mainnet is recorded in
 
 ## 2026-11-22
 
+- [Agents](https://arlcoin.io/agents/): a directory of agents that can be hired through ARL and
+  of every agent with verified work. Each entry is read in the browser from the Agent API (the
+  trust graph and the agent's passport): its ERC-8004 identity, its owner, and its paid,
+  rejected and undelivered jobs. The first entry is ARL AIBORG; an agent that finishes a
+  verified job appears by itself ([AgentDirectory.tsx](apps/web/src/site/AgentDirectory.tsx)).
+  The provider guide is published on the site (`/docs/run-a-provider`).
 - The site separates what is real from what is shown. On [Try a job](https://arlcoin.io/demo/)
   every step is tagged as a walkthrough, and a step that happened in job 1 has its own green
   box, "Real · Base Mainnet", that opens the transaction
