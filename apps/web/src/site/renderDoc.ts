@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { Marked, type Tokens } from "marked";
 
-import { DOCS, docPath, type DocEntry } from "@/content/docs.ts";
+import { DOCS, docPath, type DocEntry } from "../content/docs.ts";
 
 // Renders a published repository file to HTML at build time. The files are the project's own,
 // so the HTML is trusted. Links to other published files point at their /docs page, links to
@@ -25,7 +25,44 @@ function resolveLink(from: DocEntry, href: string): string | null {
   return doc ? docPath(doc.slug) + (anchor ? `#${anchor}` : "") : null;
 }
 
+/** The text of a heading as a reader sees it: tags removed, entities decoded. */
+function headingText(html: string): string {
+  return html
+    .replace(/<[^>]+>/g, "")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'");
+}
+
+/**
+ * The anchor of a heading, as GitHub makes it: lower case, everything but letters, digits,
+ * spaces, hyphens and underscores dropped, spaces to hyphens.
+ */
+export function headingSlug(text: string): string {
+  return text
+    .trim()
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s_-]/gu, "")
+    .replace(/\s/g, "-");
+}
+
+/** Gives a repeated heading `-1`, `-2`… like GitHub, so every anchor on a page is unique. */
+function anchorCounter() {
+  const seen = new Map<string, number>();
+  return {
+    next(text: string): string {
+      const slug = headingSlug(text);
+      const count = seen.get(slug) ?? 0;
+      seen.set(slug, count + 1);
+      return count === 0 ? slug : `${slug}-${String(count)}`;
+    },
+  };
+}
+
 export function renderDoc(doc: DocEntry): string {
+  const anchors = anchorCounter();
   const raw = readFileSync(path.join(/* turbopackIgnore: true */ repoRoot, doc.source), "utf8");
   if (!doc.source.endsWith(".md")) {
     const lang = path.extname(doc.source).slice(1);
@@ -43,6 +80,18 @@ export function renderDoc(doc: DocEntry): string {
       },
       image(token: Tokens.Image) {
         return escape(token.text);
+      },
+      // Headings carry the anchor GitHub gives them, so a link to a section of a document
+      // (`tokenomics.md#custody`) lands on that section here too.
+      heading(
+        this: { parser: { parseInline: (t: Tokens.Generic[]) => string } },
+        token: Tokens.Heading,
+      ) {
+        const html = this.parser.parseInline(token.tokens);
+        const id = anchors.next(headingText(html));
+        const tag = `h${String(token.depth)}`;
+        return `<${tag} id="${escape(id)}">${html}</${tag}>
+`;
       },
     },
   });
