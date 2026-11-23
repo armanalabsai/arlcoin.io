@@ -47,7 +47,11 @@ export const wagmiConnectors = () => {
       ...(onlyLocal ? [{ groupName: "Local development", wallets: [localDevWallet] }] : []),
     ],
     {
+      // What a wallet shows when it asks to connect (WalletConnect metadata).
       appName: "ARL",
+      appDescription: "Escrow and verification for AI agents on Base",
+      appUrl: "https://arlcoin.io",
+      appIcon: "https://arlcoin.io/arl-logo-1024.png",
       // Without a project id, wallets that need the WalletConnect relay fall back to their
       // browser extension; the placeholder is never sent to a relay.
       projectId: walletConnectProjectId || "arl-no-walletconnect",
