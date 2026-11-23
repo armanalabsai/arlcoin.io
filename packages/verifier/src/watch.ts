@@ -266,10 +266,16 @@ export async function decideOrFail(
   committedSpecHash: `0x${string}`,
   deliverable: `0x${string}`,
 ): Promise<Decision | null> {
-  return decideWithin(deps, voteEnds, "re-execution", (signal) => {
-    if (!spec) throw new Error("no spec matching the job's specHash is available");
-    return decide(spec, committedSpecHash, deliverable, { ...deps.exec, signal });
-  });
+  return decideWithin(
+    deps,
+    voteEnds,
+    "re-execution",
+    (signal) =>
+      decide(spec as ReexecSpec, committedSpecHash, deliverable, { ...deps.exec, signal }),
+    () => {
+      if (!spec) throw new Error("no spec matching the job's specHash is available");
+    },
+  );
 }
 
 /**
@@ -284,12 +290,15 @@ export async function decideWithin(
   voteEnds: bigint,
   what: string,
   run: (signal: AbortSignal) => Promise<Decision>,
+  /** Checked before the deadline: what makes the job undecidable at all. */
+  precondition?: () => void,
 ): Promise<Decision | null> {
   const margin = deps.failureVoteMargin ?? FAILURE_VOTE_MARGIN;
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadlineHit = { value: false };
   try {
+    precondition?.();
     const { timestamp: start } = await deps.client.getBlock();
     const budget = voteEnds === 0n ? JOB_DEADLINE_SECONDS : voteEnds - margin - start;
     if (budget <= 0n) throw new Error(`no time left to re-execute before the vote deadline`);
