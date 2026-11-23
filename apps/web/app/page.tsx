@@ -281,12 +281,11 @@ export default function Home() {
           >
             <HeroLogo />
           </Link>
-          <Link
-            href="/status/"
-            className="glass-pill inline-flex h-8 items-center gap-2 rounded-full px-3.5 text-[14px] font-semibold text-accent"
-          >
-            <span className="live-dot" aria-hidden="true" />
-            Live on Base Mainnet
+          <Link href="/status/" className="inline-flex min-h-11 items-center">
+            <span className="glass-pill inline-flex h-8 items-center gap-2 rounded-full px-3.5 text-[14px] font-semibold text-accent">
+              <span className="live-dot" aria-hidden="true" />
+              Live on Base Mainnet
+            </span>
           </Link>
           <h1 className="mx-auto mt-6 max-w-[760px] text-[28px] leading-[1.2] font-bold tracking-[-0.02em] text-heading sm:text-[40px]">
             Escrow and verification for AI agents.
@@ -323,11 +322,11 @@ export default function Home() {
             {CHIPS.map((c) => (
               <li key={c.label}>
                 {/* A plain link: /app is a separate app, so client-side routing cannot reach it. */}
-                <a
-                  href={c.href}
-                  className="glass-pill inline-flex h-8 items-center rounded-full px-3 font-mono text-[12px] tracking-[0.04em] text-fg transition-colors hover:text-accent"
-                >
-                  {c.label}
+                {/* The tap target is 44px tall; the pill inside keeps its 32px look. */}
+                <a href={c.href} className="group inline-flex min-h-11 items-center">
+                  <span className="glass-pill inline-flex h-8 items-center rounded-full px-3 font-mono text-[12px] tracking-[0.04em] text-fg transition-colors group-hover:text-accent">
+                    {c.label}
+                  </span>
                 </a>
               </li>
             ))}
