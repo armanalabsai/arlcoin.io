@@ -1,7 +1,7 @@
 // Adapted from Scaffold-ETH 2 (MIT, BuidlGuidl): packages/nextjs/services/web3/wagmiConnectors.tsx.
 // ARL: the common Base wallets (Coinbase Wallet, MetaMask, Rabby, Rainbow, Trust, OKX, Phantom)
 // plus any other browser wallet (EIP-6963 / injected). Mobile wallets connect through
-// WalletConnect only when NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID is set (a free Reown project id);
+// WalletConnect when NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID is set (scripts/build-site.sh sets ARL's id);
 // there is no burner wallet that keeps a private key in the browser. The Anvil development
 // account is offered on the local chain.
 import { connectorsForWallets } from "@rainbow-me/rainbowkit";
