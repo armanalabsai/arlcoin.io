@@ -163,6 +163,25 @@
   .material-card[data-tint="ecosystem"] {
     --tint: #ff9a76;
   }
+  /* Finished things glow: a LIVE card or a done roadmap phase breathes in its own layer
+     colour, like neon; a phase under way blinks in neon blue. */
+  .material-card[data-tint][data-status="LIVE"],
+  .material-card[data-tint][data-progress="done"] {
+    border-color: color-mix(in srgb, var(--tint) 75%, transparent);
+    animation: tint-neon 2.4s ease-in-out infinite;
+  }
+  .material-card[data-tint][data-progress="active"] {
+    --tint: #2ea8ff;
+    border-color: #2ea8ff;
+    animation: road-frame 1.6s ease-in-out infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .material-card[data-tint][data-status="LIVE"],
+    .material-card[data-tint][data-progress="done"],
+    .material-card[data-tint][data-progress="active"] {
+      animation: none;
+    }
+  }
   /* Live cards carry the green live dot. */
   .material-card[data-status="LIVE"]::after {
     content: "";
@@ -1009,6 +1028,19 @@
   55% {
     border-color: rgb(133 187 101 / 0.35);
     box-shadow: 0 0 0 rgb(133 187 101 / 0);
+  }
+}
+@keyframes tint-neon {
+  0%,
+  100% {
+    box-shadow:
+      0 0 6px color-mix(in srgb, var(--tint) 90%, transparent),
+      0 0 18px color-mix(in srgb, var(--tint) 55%, transparent),
+      inset 0 0 14px color-mix(in srgb, var(--tint) 16%, transparent);
+  }
+  55% {
+    border-color: color-mix(in srgb, var(--tint) 30%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--tint) 40%, transparent);
   }
 }
 @keyframes road-blink {
