@@ -75,7 +75,7 @@ export function blockText(html: string): string {
   return pageText(
     html
       // Navigation and the table of contents are not part of the article.
-      .replace(/<nav[\s\S]*?<\/nav>/gi, " ")
+      .replace(/<nav(?=[\s>])[\s\S]*?<\/nav>/gi, " ")
       .replace(
         /<\/(p|h[1-6]|li|dt|dd|td|th|div|caption|figcaption|blockquote)>|<br\s*\/?>/gi,
         "$&\n\n",
