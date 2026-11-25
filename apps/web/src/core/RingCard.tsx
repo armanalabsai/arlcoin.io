@@ -159,7 +159,9 @@ export function RingCard({ entry, selected, onActivate }: Props) {
                 </span>
               )}
             </span>
-            <span className="text-[14px] leading-snug text-fg-muted">{entry.description}</span>
+            <span className="text-[14px] leading-snug text-fg-muted md:text-[13px]">
+              {entry.description}
+            </span>
           </span>
           {entry.metric ? (
             <MetricValue metric={entry.metric} size="card" emphasis={primary} />
