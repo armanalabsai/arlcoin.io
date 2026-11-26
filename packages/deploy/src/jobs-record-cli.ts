@@ -9,10 +9,13 @@
 // - the escrow is paid in the Base Mainnet ARL token or in USDC;
 // - the evaluator belongs to that escrow, stakes in ARL and writes to the canonical
 //   ERC-8004 registries;
-// - the arbiter is a Safe with at least two signatures of at least three owners.
+// - the arbiter is a Safe with at least two signatures of at least three owners;
+// - when the record file already names an arbiter (the Safe approved before), the arbiter, its
+//   owners and its threshold are the same, and the deployer is not one of the owners
+//   (security report 2026-11-14: the shape alone does not show who controls the Safe).
 // Base Mainnet (8453) only. Exit codes: 0 written, 3 a check failed, 1 could not run, 2 usage.
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import process from "node:process";
 
 import { createPublicClient, getAddress, http, parseAbi, type Address } from "viem";
@@ -120,6 +123,30 @@ check(
   owners.length >= 3 && threshold >= 2n,
   `arbiter Safe ${arbiter}: ${String(threshold)} of ${String(owners.length)}`,
 );
+const sender = (run.transactions ?? [])
+  .map((t) => (t as { transaction?: { from?: string } }).transaction?.from)
+  .find((f): f is string => typeof f === "string");
+if (sender) {
+  check(!owners.includes(getAddress(sender)), "the deployer is not an arbiter owner");
+}
+if (existsSync(outPath)) {
+  const prev = JSON.parse(readFileSync(outPath, "utf8")) as {
+    arbiter?: string;
+    arbiterOwners?: string[];
+    arbiterThreshold?: string | number;
+  };
+  if (typeof prev.arbiter === "string") {
+    const want = (prev.arbiterOwners ?? []).map((o) => getAddress(o)).sort();
+    const got = [...owners].sort();
+    check(
+      getAddress(prev.arbiter) === arbiter &&
+        want.length === got.length &&
+        want.every((o, k) => o === got[k]) &&
+        String(prev.arbiterThreshold) === String(threshold),
+      "arbiter Safe, owners and threshold match the approved record",
+    );
+  }
+}
 const minChallengeWindow = await read<bigint>(evaluator, "minChallengeWindow");
 const minBond = await read<bigint>(evaluator, "minBond");
 

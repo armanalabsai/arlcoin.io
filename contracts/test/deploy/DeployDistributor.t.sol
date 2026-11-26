@@ -16,6 +16,23 @@ contract DeployDistributorTest is Test {
         list = vm.readFile("test/fixtures/distribution.json");
     }
 
+    /// Security reports 2026-11-15: the list's root is recomputed from its own claims.
+    function test_checkListRecomputesTheRoot() public view {
+        (bytes32 root, uint256 total) = script.checkList(list);
+        assertEq(root, vm.parseJsonBytes32(list, ".merkleRoot"));
+        assertEq(total, vm.parseJsonUint(list, ".total"));
+    }
+
+    function test_RevertWhen_ListRootDoesNotMatchItsClaims() public {
+        string memory tampered = vm.replace(
+            list,
+            vm.toString(vm.parseJsonBytes32(list, ".merkleRoot")),
+            vm.toString(keccak256("forged"))
+        );
+        vm.expectPartialRevert(DeployDistributor.DistributorRootMismatch.selector);
+        script.checkList(tampered);
+    }
+
     /// @dev Approved 2026-10-05; the flag records that and opens no network.
     function test_LaunchParametersAreApproved() public view {
         assertTrue(script.LAUNCH_PARAMETERS_APPROVED());

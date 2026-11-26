@@ -1198,6 +1198,63 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
         assertEq(_lockedTotal(), 0);
     }
 
+    /// Security report 2026-11-20: the upheld hash must be one a member approved, so a mistyped
+    /// ruling cannot slash every approving member.
+    function test_RevertWhen_ResolveUpholdsAHashNobodyApproved() public {
+        uint256 id = _submitted();
+        vm.prank(v1);
+        ev.vote(id, true, WORK, EVIDENCE);
+        vm.prank(v2);
+        ev.vote(id, true, keccak256("other"), EVIDENCE);
+        vm.prank(v3);
+        ev.vote(id, true, keccak256("third"), EVIDENCE);
+        vm.prank(provider);
+        ev.dispute(id, EVIDENCE);
+        vm.prank(arbiter);
+        vm.expectRevert(ARLVerifiedEvaluator.DeliverableMismatch.selector);
+        ev.resolve(id, true, keccak256("typo"));
+        // A correct ruling still goes through.
+        vm.prank(arbiter);
+        ev.resolve(id, true, WORK);
+        assertEq(ev.stakeOf(v1), STAKE);
+    }
+
+    /// Security report 2026-11-19: a submission so late that no vote can fit any more used to keep
+    /// the accepted bonds locked until the deadline. They now come free at once, nobody slashed.
+    function test_releaseFreesBondsOnceNoVoteCanFit() public {
+        uint256 id = _configured(_reexec());
+        _approveCommittee(id);
+        _fund(id, BUDGET);
+        _acceptAll(id);
+        ARLVerifiedEvaluator.Config memory cfg = ev.getConfig(id);
+        uint256 expiry = jobs.getJob(id).expiredAt;
+        vm.warp(expiry - cfg.voteWindow - 2 * uint256(cfg.challengeWindow) + 1);
+        _submit(id);
+        vm.expectRevert(ARLVerifiedEvaluator.ExpiryTooSoon.selector);
+        ev.startVoting(id);
+        assertEq(_lockedTotal(), 3 * uint256(BOND));
+
+        ev.release(id);
+        assertEq(uint256(_phase(id)), uint256(ARLVerifiedEvaluator.Phase.Released));
+        assertEq(_lockedTotal(), 0);
+        assertEq(ev.stakeOf(v1) + ev.stakeOf(v2) + ev.stakeOf(v3), 3 * STAKE);
+        vm.prank(v1);
+        vm.expectRevert(ARLVerifiedEvaluator.WrongPhase.selector);
+        ev.vote(id, true, WORK, EVIDENCE);
+
+        // The escrow goes back to the client at the deadline.
+        vm.warp(expiry);
+        uint256 before = token.balanceOf(client);
+        jobs.claimRefund(id);
+        assertEq(token.balanceOf(client), before + BUDGET);
+    }
+
+    function test_RevertWhen_ReleaseEarlyWhileAVoteStillFits() public {
+        uint256 id = _submitted();
+        vm.expectRevert(ARLVerifiedEvaluator.WrongJobStatus.selector);
+        ev.release(id);
+    }
+
     function test_feedbackSkippedWithoutAgentId() public {
         ARLVerifiedEvaluator.Config memory cfg = _reexec();
         cfg.providerAgentId = 0;
@@ -1704,7 +1761,8 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
             vm.prank(challenger);
             ev.dispute(id, EVIDENCE);
             vm.prank(arbiter);
-            ev.resolve(id, ruling, bytes32(0));
+            // Every approval in this test names WORK, so WORK is the hash the arbiter upholds.
+            ev.resolve(id, ruling, WORK);
         } else {
             vm.warp(block.timestamp + WINDOW);
             ev.finalize(id);
