@@ -57,5 +57,4 @@ does not need a redeploy for this finding.
 `unsafe-erc20-operation src/ARLJobs.sol:315` is the low-level `transfer` call in `_tryPay`. It is
 deliberate: the call must not revert on a token refusal. The return is checked like `SafeERC20`
 does (no data from a contract with code, or a `true` word), an empty or four-byte revert is
-re-raised, and the state (`Completed`, `unpaidOf`) is written before the call under
-`nonReentrant`. Added to `aderyn-baseline.json`.
+re-raised, the job is marked `Completed` before the call and the function is `nonReentrant`. Added to `aderyn-baseline.json`.
