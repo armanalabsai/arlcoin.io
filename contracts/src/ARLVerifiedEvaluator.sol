@@ -634,9 +634,12 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
         ) revert WrongPhase();
         ARLJobs.Job memory job = jobs.getJob(jobId);
         ARLJobs.JobStatus status = job.status;
+        // `_fits` reads the time; a deadline check, as in `accept` and `_startVoting`.
+        // slither-disable-next-line timestamp
         bool closedEarly = phase == Phase.Configured && v.voteEnds == 0
             && (status == ARLJobs.JobStatus.Funded || status == ARLJobs.JobStatus.Submitted)
             && !_fits(jobId, job.expiredAt);
+        // slither-disable-next-line timestamp
         if (
             !closedEarly && status != ARLJobs.JobStatus.Expired
                 && status != ARLJobs.JobStatus.Rejected
