@@ -65,6 +65,10 @@ Deploy screen (`arlcoin.io/app/deploy/?plan=…`):
 |    53 | `8453-signal`                             | `RelationsLib`, a library of the zero-knowledge verifier         | `0xA7c9Dcd8dad85022f3F3ddA21a470C9c7765F368` | Deployed 2026-11-22        |
 |    54 | `8453-signal`                             | The zero-knowledge verifier of the anonymous signals             | `0xcC7d37b1Cf9eFd560b6F594F3C4eDB03bEFB6F53` | Deployed 2026-11-22        |
 |    55 | `8453-signal`                             | `ARLAnonymousSignal` with that verifier                          | `0x87C05cB26FFB56181ca561Dd9c11DD5D9d2ea2d4` | Deployed 2026-11-22        |
+|    61 | `8453-verified-jobs-usdc-v4`              | `ARLJobs` v4, paid in USDC (refused provider payment deferred)   | `0xD6dB1b6CDe5b7f02556A387CE6d111e2A960a448` | Deployed 2026-11-26        |
+|    62 | `8453-verified-jobs-usdc-v4`              | `ARLVerifiedEvaluator` v7 for it, bonds in ARL                   | `0x45236f5238192570D08E1A8fE890ddC0f23bC94A` | Deployed 2026-11-26        |
+|    63 | `8453-verified-evaluator-arl-v8`          | `ARLVerifiedEvaluator` v8 for the ARL escrow at nonce 33         | `0xEA538EFb20a254a6Bd6a02FdEe651AE38F14C52e` | Planned                    |
+|    64 | `8453-verified-evaluator-usdc-v8`         | `ARLVerifiedEvaluator` v8 for the USDC escrow at nonce 61        | `0xB1E469DB9b9203514E7ff93E8b77f60CC74fbC29` | Planned                    |
 
 `8453-verified-jobs-usdc` and `8453-verified-jobs-arl` are invalid, do not use: they hold pre-audit
 bytecode (before the audit fixes of 2026-10-28) and the deploy screen refuses them. Their `-v2`
@@ -150,6 +154,27 @@ Signed on 2026-11-19 at nonces 40 and 41 (blocks 59,577,368 and 59,579,724);
 `jobs-record-cli.ts` passed all nine checks for each on Base Mainnet. The app, SDKs, API, record
 and event watch point at v7 from this change on; the v6 evaluators are retired (no job was ever
 created on them).
+
+### USDC escrow v4 and evaluator v8
+
+`8453-verified-jobs-usdc-v4` (nonces 61 and 62) replaces the USDC escrow at nonce 35 and its
+evaluator: when USDC refuses the provider of an approved job, the job still completes, the payment
+waits in the escrow (`unpaidOf`) and the provider takes it with `claimPaymentTo` (security report
+2026-11-26). Signed on 2026-11-26; `jobs-record-cli.ts` passed all nine checks on Base Mainnet. No
+job was ever created on the USDC escrow at nonce 35, so nothing migrates.
+
+`8453-verified-evaluator-arl-v8` (nonce 63, for the ARL escrow at nonce 33) and
+`8453-verified-evaluator-usdc-v8` (nonce 64, for the USDC escrow at nonce 61) carry two fixes:
+
+- when the arbiter overturns a rejection and members approved, the upheld hash must be one of
+  theirs, so a mistyped ruling cannot slash every approving member (report 2026-11-20);
+- once a vote that has not started can no longer fit before the deadline (a late submission),
+  `release` frees the accepted bonds at once, nobody slashed (report 2026-11-19).
+
+Rehearsal (Base Mainnet fork, deployer impersonated at nonce 63, nothing sent): both evaluators
+were created at the addresses above and `jobs-record-cli.ts` passed all eleven checks for each,
+including the arbiter's owners against the approved record. Sign the ARL plan first, then the USDC
+plan. Validators move their stake from the v7 evaluator to the v8 evaluator after the deployment.
 
 ### Evaluator v4
 

@@ -45,10 +45,15 @@ contract DeployDistributor is Script {
     error DistributorNotBroadcasting();
     error DistributorTotalExceedsTranche(uint256 total, uint256 tranche);
     error DistributorClaimWindowTooLong(uint64 claimEnd, uint256 latest);
+    error DistributorRootMismatch(bytes32 listed, bytes32 recomputed);
+    error DistributorListMismatch(string what);
+    error DistributorNotARL(address token);
 
     function run() external returns (ARLMerkleDistributor distributor) {
         networkGate(block.chainid);
         Plan memory plan = ARLDeployPlan.load(vm.readFile(vm.envString("ARL_PLAN")));
+        // The plan names the Safe that receives the remainder: it is checked like every plan.
+        ARLDeployPlan.validate(plan);
         string memory deployment = vm.readFile(vm.envString("ARL_DEPLOYMENT"));
         string memory list = vm.readFile(vm.envString("ARL_DISTRIBUTION"));
         uint64 claimEnd = uint64(vm.envUint("ARL_CLAIM_END"));
@@ -61,6 +66,10 @@ contract DeployDistributor is Script {
         checkLaunchParameters(total, claimEnd, block.timestamp);
         address token = vm.parseJsonAddress(deployment, ".token");
         if (token.code.length == 0) revert DistributorTokenHasNoCode(token);
+        // The token must be ARL: its fixed supply, not just any contract at that address.
+        if (IERC20(token).totalSupply() != ARLAllocation.MAX_SUPPLY) {
+            revert DistributorNotARL(token);
+        }
 
         vm.startBroadcast();
         (VmSafe.CallerMode mode, address deployer, address origin) = vm.readCallers();
@@ -76,8 +85,8 @@ contract DeployDistributor is Script {
         ARLDeployPlan.networkGate(chainId);
     }
 
-    /// @notice Checks a claim list's schema, allocation and total; returns its root and total.
-    /// The root itself is recomputed from the claims by `distribution-cli.ts`.
+    /// @notice Checks a claim list's schema, allocation and total, and recomputes its Merkle root
+    /// from its own claims (the same tree as `distribution-cli.ts`); returns the root and total.
     /// @notice The approved launch parameters: the list total fits the TGE tranche and the claim
     /// window ends at most 60 days after `nowTs`. (`ARLMerkleDistributor` itself refuses a
     /// claim end in the past.)
@@ -104,5 +113,76 @@ contract DeployDistributor is Script {
             revert DistributorTotalExceedsAllocation(total, ARLAllocation.PUBLIC_LAUNCH);
         }
         root = vm.parseJsonBytes32(list, ".merkleRoot");
+        (bytes32 recomputed, uint256 sum, uint256 count) = recomputeRoot(list);
+        if (recomputed != root) revert DistributorRootMismatch(root, recomputed);
+        if (sum != total) revert DistributorListMismatch("total does not match the claims");
+        if (count != vm.parseJsonUint(list, ".count")) {
+            revert DistributorListMismatch("count does not match the claims");
+        }
+    }
+
+    /// @notice The Merkle root of a claim list's own claims: leaves
+    /// `keccak256(bytes.concat(keccak256(abi.encode(index, account, amount))))`, sorted, in the tree
+    /// layout of OpenZeppelin's StandardMerkleTree. Indexes must be exactly 0 to count - 1.
+    function recomputeRoot(string memory list)
+        public
+        pure
+        returns (bytes32 root, uint256 total, uint256 count)
+    {
+        string[] memory accounts = vm.parseJsonKeys(list, ".claims");
+        count = accounts.length;
+        if (count == 0) revert DistributorListMismatch("no claims");
+        bytes32[] memory leaves = new bytes32[](count);
+        bool[] memory seen = new bool[](count);
+        for (uint256 i; i < count; ++i) {
+            string memory key = string.concat(".claims.", accounts[i]);
+            // slither-disable-next-line calls-loop
+            uint256 index = vm.parseJsonUint(list, string.concat(key, ".index"));
+            // slither-disable-next-line calls-loop
+            uint256 amount = vm.parseJsonUint(list, string.concat(key, ".amount"));
+            if (index >= count || seen[index]) revert DistributorListMismatch("claim indexes");
+            seen[index] = true;
+            total += amount;
+            // slither-disable-next-line calls-loop
+            address account = vm.parseAddress(accounts[i]);
+            leaves[i] = keccak256(bytes.concat(keccak256(abi.encode(index, account, amount))));
+        }
+        _sort(leaves);
+        uint256 size = 2 * count - 1;
+        bytes32[] memory tree = new bytes32[](size);
+        for (uint256 i; i < count; ++i) {
+            tree[size - 1 - i] = leaves[i];
+        }
+        for (uint256 i = size - count; i > 0; --i) {
+            tree[i - 1] = _hashPair(tree[2 * i - 1], tree[2 * i]);
+        }
+        root = tree[0];
+    }
+
+    function _hashPair(bytes32 a, bytes32 b) private pure returns (bytes32) {
+        return a < b ? keccak256(abi.encode(a, b)) : keccak256(abi.encode(b, a));
+    }
+
+    /// Ascending, in place (heap sort: no recursion, n log n for long lists).
+    function _sort(bytes32[] memory a) private pure {
+        uint256 n = a.length;
+        for (uint256 i = n / 2; i > 0; --i) {
+            _sift(a, i - 1, n);
+        }
+        for (uint256 end = n; end > 1; --end) {
+            (a[0], a[end - 1]) = (a[end - 1], a[0]);
+            _sift(a, 0, end - 1);
+        }
+    }
+
+    function _sift(bytes32[] memory a, uint256 root, uint256 n) private pure {
+        while (true) {
+            uint256 child = 2 * root + 1;
+            if (child >= n) return;
+            if (child + 1 < n && a[child + 1] > a[child]) ++child;
+            if (a[root] >= a[child]) return;
+            (a[root], a[child]) = (a[child], a[root]);
+            root = child;
+        }
     }
 }
