@@ -1807,6 +1807,66 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
         assertEq(_lockedTotal(), 0);
     }
 
+    function test_finalizeApprovedSettlesBondsWhenTheTokenRefusesTheProvider() public {
+        // Security report 2026-11-26: a refused provider used to make finalize revert, so the
+        // approved job could never be paid and the bonds stayed locked.
+        uint256 id = _denySetup(7 days);
+        _vote(id, v1, true);
+        _vote(id, v2, true);
+        dusd.deny(provider, true);
+        vm.warp(block.timestamp + WINDOW);
+        vm.expectEmit(address(jobs));
+        emit ARLJobs.PaymentDeferred(id, provider, USD_BUDGET);
+        ev.finalize(id);
+        assertEq(uint256(_phase(id)), uint256(ARLVerifiedEvaluator.Phase.Finalized));
+        assertEq(_lockedTotal(), 0);
+        assertEq(uint256(_status(id)), uint256(ARLJobs.JobStatus.Completed));
+        assertEq(jobs.unpaidOf(id), USD_BUDGET);
+        assertEq(dusd.balanceOf(address(jobs)), USD_BUDGET);
+
+        // The provider takes the payment to another address; the client gets nothing back.
+        address other = makeAddr("providerOther");
+        vm.prank(provider);
+        jobs.claimPaymentTo(id, other);
+        assertEq(dusd.balanceOf(other), USD_BUDGET);
+        assertEq(jobs.unpaidOf(id), 0);
+        vm.warp(block.timestamp + 7 days);
+        vm.expectRevert(ARLJobs.WrongStatus.selector);
+        jobs.claimRefund(id);
+    }
+
+    function test_finalizeApprovedSettlesBondsWhenTheTokenRefusesBothSides() public {
+        // The worst shape of the same report: client and provider both refused. The bonds and
+        // the stakes behind them must still come free.
+        uint256 id = _denySetup(7 days);
+        _vote(id, v1, true);
+        _vote(id, v2, true);
+        dusd.deny(provider, true);
+        dusd.deny(client, true);
+        vm.warp(block.timestamp + WINDOW);
+        ev.finalize(id);
+        assertEq(_lockedTotal(), 0);
+        assertEq(jobs.unpaidOf(id), USD_BUDGET);
+        vm.prank(v1);
+        ev.unstake(STAKE);
+        assertEq(ev.stakeOf(v1), 0);
+    }
+
+    function test_RevertWhen_PaymentFailsWithoutAReason() public {
+        // An empty revert at payment is not a refusal (it can be out of gas): finalize reverts
+        // and nothing is deferred.
+        uint256 id = _denySetup(7 days);
+        _vote(id, v1, true);
+        _vote(id, v2, true);
+        dusd.deny(provider, true);
+        dusd.setLoud(false);
+        vm.warp(block.timestamp + WINDOW);
+        vm.expectRevert(bytes(""));
+        ev.finalize(id);
+        assertEq(jobs.unpaidOf(id), 0);
+        assertEq(uint256(_status(id)), uint256(ARLJobs.JobStatus.Submitted));
+    }
+
     function test_RevertWhen_RefundFailsWithoutAReason() public {
         // An empty revert is not a token refusal (it can be out of gas): the call reverts and
         // nothing is settled.

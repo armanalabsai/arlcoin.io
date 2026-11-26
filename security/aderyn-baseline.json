@@ -4,7 +4,8 @@
     "security/2026-10-18-evaluator-triage.md",
     "security/2026-10-28-audit-triage.md",
     "security/2026-11-12-evaluator-v4-triage.md",
-    "security/2026-11-14-evaluator-v5-triage.md"
+    "security/2026-11-14-evaluator-v5-triage.md",
+    "security/2026-11-26-denied-provider.md"
   ],
   "results": [
     "contract-locks-ether src/ARLVestingWallet.sol:23",
@@ -41,6 +42,7 @@
     "require-revert-in-loop src/ARLVerifiedEvaluator.sol:323",
     "unchecked-return src/ARLTimelock.sol:44",
     "unchecked-return src/ARLVerifiedEvaluator.sol:525",
-    "unchecked-return src/ARLVerifiedEvaluator.sol:599"
+    "unchecked-return src/ARLVerifiedEvaluator.sol:599",
+    "unsafe-erc20-operation src/ARLJobs.sol:315"
   ]
 }

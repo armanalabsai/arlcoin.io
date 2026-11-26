@@ -131,7 +131,8 @@ contract ARLJobsInvariantTest is ARLTestBase {
         targetContract(address(handler));
     }
 
-    /// The contract holds exactly the budgets of the jobs that are Funded or Submitted.
+    /// The contract holds exactly the budgets of the jobs that are Funded or Submitted, plus
+    /// payments the token refused to a provider.
     function invariant_balanceIsTheOpenEscrow() public view {
         uint256 escrow;
         uint256 n = jobs.jobCounter();
@@ -141,6 +142,7 @@ contract ARLJobsInvariantTest is ARLTestBase {
             {
                 escrow += job.budget;
             }
+            escrow += jobs.unpaidOf(id);
         }
         assertEq(token.balanceOf(address(jobs)), escrow);
     }
