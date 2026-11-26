@@ -15,6 +15,7 @@ import {
 import { TGE_DATE } from "../../lib/network.ts";
 import { EVALUATOR_V4_ARTIFACTS } from "../fixtures/deploy/evaluatorV4Artifacts.ts";
 import { EVALUATOR_V6_ARTIFACTS } from "../fixtures/deploy/evaluatorV6Artifacts.ts";
+import { EVALUATOR_V7_ARTIFACTS } from "../fixtures/deploy/evaluatorV7Artifacts.ts";
 import { JOBS_V2_ARTIFACTS } from "../fixtures/deploy/jobsV2Artifacts.ts";
 import { JOBS_V3_ARTIFACTS } from "../fixtures/deploy/jobsV3Artifacts.ts";
 import { RELEASE_ARTIFACTS } from "../fixtures/deploy/releaseArtifacts.ts";
@@ -224,6 +225,24 @@ describe("Base Mainnet plans for the verified jobs", () => {
       stake: "0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4",
       record: "8453-jobs-usdc.json",
     },
+    // Evaluator v8 (bug bounty reports of 2026-11-19 and 2026-11-20): for the ARL escrow v3 and
+    // the USDC escrow v4 (nonce 61). The current build accepts them.
+    {
+      name: "8453-verified-evaluator-arl-v8",
+      nonce: 63,
+      jobs: "0x9aE99bF9a59aF47E81346B7c0b93Cd2B610455fC",
+      evaluator: "0xEA538EFb20a254a6Bd6a02FdEe651AE38F14C52e",
+      stake: "0x0000000000000000000000000000000000000000",
+      record: "8453-jobs.json",
+    },
+    {
+      name: "8453-verified-evaluator-usdc-v8",
+      nonce: 64,
+      jobs: "0xD6dB1b6CDe5b7f02556A387CE6d111e2A960a448",
+      evaluator: "0xB1E469DB9b9203514E7ff93E8b77f60CC74fbC29",
+      stake: "0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4",
+      record: "8453-jobs-usdc.json",
+    },
   ];
   for (const p of evaluators) {
     it(`creates ${p.name}: only the evaluator, at nonce ${String(p.nonce)}`, () => {
@@ -233,7 +252,9 @@ describe("Base Mainnet plans for the verified jobs", () => {
           ? EVALUATOR_V4_ARTIFACTS
           : p.name.endsWith("-v6")
             ? EVALUATOR_V6_ARTIFACTS
-            : undefined;
+            : p.name.endsWith("-v7")
+              ? EVALUATOR_V7_ARTIFACTS
+              : undefined;
       if (artifacts) {
         assert.throws(
           () => afterTge(() => parseRun(plan(p.name))),

@@ -46,6 +46,12 @@ contract DeployMainnetVerifiedJobs is Script {
     /// For the escrow paid in ARL a job's bond is the larger of this floor and a tenth of its
     /// budget; for the escrow paid in USDC it is the job's floor, at least this.
     uint96 public constant DEFAULT_MIN_BOND = 100 ether;
+    /// @notice The `ARLJobs` v3 escrow paid in ARL (nonce 33), still in service: ARL has no deny
+    /// list, so the v4 change (a refused provider payment waits for `claimPaymentTo`) does not
+    /// concern it, and a new evaluator may be deployed for it. Pinned by address and code hash.
+    address public constant ARL_JOBS_V3 = 0x9aE99bF9a59aF47E81346B7c0b93Cd2B610455fC;
+    bytes32 public constant ARL_JOBS_V3_CODEHASH =
+        0xf9c7667a6326ac00f15e939f2ac455de007fbc87a0add968da9c36546f5fb896;
     /// @notice Fewest signatures the arbiter Safe may require.
     uint256 public constant MIN_ARBITER_THRESHOLD = 2;
 
@@ -97,7 +103,10 @@ contract DeployMainnetVerifiedJobs is Script {
         if (address(jobs).code.length == 0) revert NoCode("jobs escrow", address(jobs));
         if (address(jobs.paymentToken()) != token) revert WrongJobsToken(address(jobs));
         ARLJobs expected = new ARLJobs(IERC20(token));
-        if (address(jobs).codehash != address(expected).codehash) {
+        if (
+            address(jobs).codehash != address(expected).codehash
+                && !(address(jobs) == ARL_JOBS_V3 && address(jobs).codehash == ARL_JOBS_V3_CODEHASH)
+        ) {
             revert NotARLJobs(address(jobs));
         }
     }

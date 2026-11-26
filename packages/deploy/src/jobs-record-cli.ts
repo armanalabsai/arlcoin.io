@@ -15,7 +15,7 @@
 //   (security report 2026-11-14: the shape alone does not show who controls the Safe).
 // Base Mainnet (8453) only. Exit codes: 0 written, 3 a check failed, 1 could not run, 2 usage.
 
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import process from "node:process";
 
 import { createPublicClient, getAddress, http, parseAbi, type Address } from "viem";
@@ -129,8 +129,14 @@ const sender = (run.transactions ?? [])
 if (sender) {
   check(!owners.includes(getAddress(sender)), "the deployer is not an arbiter owner");
 }
-if (existsSync(outPath)) {
-  const prev = JSON.parse(readFileSync(outPath, "utf8")) as {
+let previous: string | undefined;
+try {
+  previous = readFileSync(outPath, "utf8");
+} catch {
+  previous = undefined; // no record yet: nothing approved to compare with
+}
+if (previous !== undefined) {
+  const prev = JSON.parse(previous) as {
     arbiter?: string;
     arbiterOwners?: string[];
     arbiterThreshold?: string | number;
