@@ -1,8 +1,8 @@
-# ARL security review report
+# ARL external independent security review report
 
-Status on 2026-11-26. ARL's smart contracts and tools have been reviewed by independent security
-researchers through an internal review, a third-party review and the public bug bounty
-([bug-bounty.md](bug-bounty.md)). Every confirmed finding is listed here with its fix or its
+Status on 2026-11-26. ARL's smart contracts and tools have been reviewed by external, independent
+security researchers who are not part of the ARL team: a third-party review and the public bug
+bounty ([bug-bounty.md](bug-bounty.md)). Every confirmed finding is listed here with its fix or its
 planned fix. Fixed findings are live on Base Mainnet.
 
 ## Summary

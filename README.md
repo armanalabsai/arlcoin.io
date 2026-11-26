@@ -165,8 +165,8 @@ verification.
 
 ## Security
 
-- Security review report: [docs/security-review.md](docs/security-review.md). Reviewed by independent
-  security researchers; every confirmed finding is published with its fix or planned fix.
+- External independent security review report: [docs/security-review.md](docs/security-review.md).
+  Reviewed by external, independent security researchers; every confirmed finding is published with its fix or planned fix.
 - Report vulnerabilities privately: [SECURITY.md](SECURITY.md). Bug bounty: [docs/bug-bounty.md](docs/bug-bounty.md).
 - Verification evidence and review scope:
   [verification-evidence.md](docs/verification-evidence.md), [review-scope.md](docs/review-scope.md),
