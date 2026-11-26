@@ -136,14 +136,16 @@ contract DeployDistributor is Script {
         bool[] memory seen = new bool[](count);
         for (uint256 i; i < count; ++i) {
             string memory key = string.concat(".claims.", accounts[i]);
+            // slither-disable-next-line calls-loop
             uint256 index = vm.parseJsonUint(list, string.concat(key, ".index"));
+            // slither-disable-next-line calls-loop
             uint256 amount = vm.parseJsonUint(list, string.concat(key, ".amount"));
             if (index >= count || seen[index]) revert DistributorListMismatch("claim indexes");
             seen[index] = true;
             total += amount;
-            leaves[i] = keccak256(
-                bytes.concat(keccak256(abi.encode(index, vm.parseAddress(accounts[i]), amount)))
-            );
+            // slither-disable-next-line calls-loop
+            address account = vm.parseAddress(accounts[i]);
+            leaves[i] = keccak256(bytes.concat(keccak256(abi.encode(index, account, amount))));
         }
         _sort(leaves);
         uint256 size = 2 * count - 1;
