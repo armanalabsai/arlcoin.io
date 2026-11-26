@@ -2293,6 +2293,24 @@ const localContracts = {
         },
         {
           type: "function",
+          name: "claimPaymentTo",
+          inputs: [
+            {
+              name: "jobId",
+              type: "uint256",
+              internalType: "uint256",
+            },
+            {
+              name: "recipient",
+              type: "address",
+              internalType: "address",
+            },
+          ],
+          outputs: [],
+          stateMutability: "nonpayable",
+        },
+        {
+          type: "function",
           name: "claimRefund",
           inputs: [
             {
@@ -2592,6 +2610,25 @@ const localContracts = {
           stateMutability: "nonpayable",
         },
         {
+          type: "function",
+          name: "unpaidOf",
+          inputs: [
+            {
+              name: "jobId",
+              type: "uint256",
+              internalType: "uint256",
+            },
+          ],
+          outputs: [
+            {
+              name: "",
+              type: "uint256",
+              internalType: "uint256",
+            },
+          ],
+          stateMutability: "view",
+        },
+        {
           type: "event",
           name: "BudgetSet",
           inputs: [
@@ -2768,6 +2805,31 @@ const localContracts = {
         },
         {
           type: "event",
+          name: "PaymentDeferred",
+          inputs: [
+            {
+              name: "jobId",
+              type: "uint256",
+              indexed: true,
+              internalType: "uint256",
+            },
+            {
+              name: "provider",
+              type: "address",
+              indexed: true,
+              internalType: "address",
+            },
+            {
+              name: "amount",
+              type: "uint256",
+              indexed: false,
+              internalType: "uint256",
+            },
+          ],
+          anonymous: false,
+        },
+        {
+          type: "event",
           name: "PaymentReleased",
           inputs: [
             {
@@ -2873,6 +2935,11 @@ const localContracts = {
         {
           type: "error",
           name: "JobExpiredAlready",
+          inputs: [],
+        },
+        {
+          type: "error",
+          name: "NothingToClaim",
           inputs: [],
         },
         {
