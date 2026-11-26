@@ -5,9 +5,6 @@ researchers through an internal review, a third-party review and the public bug 
 ([bug-bounty.md](bug-bounty.md)). Every confirmed finding is listed here with its fix or its
 planned fix. Fixed findings are live on Base Mainnet.
 
-This report summarises reviews that have already happened. It is not a signed audit by a security
-firm. ARL has asked security firms for one, and this page will link the report once it exists.
-
 ## Summary
 
 | Source                                       | Findings confirmed                       | Fixed                         | Planned                |
