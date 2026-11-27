@@ -2,7 +2,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it, mock } from "node:test";
 
-import { getContractAddress } from "viem";
+import {
+  decodeFunctionData,
+  encodeFunctionData,
+  getContractAddress,
+  parseAbi,
+  type Hex,
+} from "viem";
 
 import {
   DeployRunError,
@@ -123,6 +129,44 @@ describe("deployment run file", () => {
       /does not follow from sender and nonce/,
     );
     refused({ chain: 31337, transactions: [] }, /no transactions/);
+  });
+
+  it("refuses a token minted to the deployer and a Safe setup that pays or calls out", () => {
+    // Security reports 2026-11-15 (deploy screen).
+    const token = load("DeployARL");
+    const t = token.transactions[3]!.transaction;
+    const input = String(t.input);
+    const from = String(t.from).toLowerCase().slice(2).padStart(64, "0");
+    const recipients = input.length - 11 * 64;
+    t.input = `${input.slice(0, recipients)}${from}${input.slice(recipients + 64)}`;
+    refused(token, /ARLToken publicLaunch is the deployer/);
+
+    const factoryAbi = parseAbi([
+      "function createProxyWithNonce(address singleton, bytes initializer, uint256 saltNonce) returns (address)",
+    ]);
+    const safeAbi = parseAbi([
+      "function setup(address[] owners, uint256 threshold, address to, bytes data, address fallbackHandler, address paymentToken, uint256 payment, address paymentReceiver)",
+    ]);
+    const tamperSetup = (payment: bigint) => {
+      const safes = load("CreateSafes");
+      const tx = safes.transactions[0]!.transaction;
+      const call = decodeFunctionData({ abi: factoryAbi, data: tx.input as Hex });
+      const setup = decodeFunctionData({ abi: safeAbi, data: call.args[1] });
+      const a = setup.args;
+      const initializer = encodeFunctionData({
+        abi: safeAbi,
+        functionName: "setup",
+        args: [a[0], a[1], a[2], a[3], a[4], a[5], payment, a[7]],
+      });
+      tx.input = encodeFunctionData({
+        abi: factoryAbi,
+        functionName: "createProxyWithNonce",
+        args: [call.args[0], initializer, call.args[2]],
+      });
+      return safes;
+    };
+    assert.equal(parse(tamperSetup(0n)).steps.length, 12);
+    refused(tamperSetup(1n), /the Safe setup makes a payment/);
   });
 
   it("refuses a run for Base Sepolia", () => {
