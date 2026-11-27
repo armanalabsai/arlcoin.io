@@ -7,9 +7,7 @@
       "contractAddress": "0xd6db1b6cde5b7f02556a387ce6d111e2a960a448",
       "function": null,
       "functionAbi": null,
-      "arguments": [
-        "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
-      ],
+      "arguments": ["0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"],
       "transaction": {
         "from": "0xe033104ae32fc7e13263b7aed577ab20d6e47eaa",
         "to": null,
