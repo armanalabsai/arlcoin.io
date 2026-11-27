@@ -227,7 +227,8 @@ contract ARLJobs is ReentrancyGuardTransient {
     /// completion, to `recipient` (the provider itself once the token accepts it again, or
     /// another address).
     function claimPaymentTo(uint256 jobId, address recipient) external nonReentrant {
-        if (recipient == address(0)) revert ZeroAddress();
+        // Security report 2026-11-27: the escrow itself as recipient would strand the payment.
+        if (recipient == address(0) || recipient == address(this)) revert ZeroAddress();
         Job storage job = _job(jobId);
         if (msg.sender != job.provider) revert Unauthorized();
         uint256 amount = unpaidOf[jobId];
@@ -269,7 +270,8 @@ contract ARLJobs is ReentrancyGuardTransient {
     /// `recipient` instead of the client. For a client the token refuses to pay, which would make
     /// claimRefund revert.
     function claimRefundTo(uint256 jobId, address recipient) external nonReentrant {
-        if (recipient == address(0)) revert ZeroAddress();
+        // Security report 2026-11-27: the escrow itself as recipient would strand the budget.
+        if (recipient == address(0) || recipient == address(this)) revert ZeroAddress();
         Job storage job = _expire(jobId);
         if (msg.sender != job.client) revert Unauthorized();
         _refund(jobId, recipient, job.budget);

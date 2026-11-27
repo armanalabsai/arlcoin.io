@@ -69,6 +69,10 @@ Deploy screen (`arlcoin.io/app/deploy/?plan=…`):
 |    62 | `8453-verified-jobs-usdc-v4`              | `ARLVerifiedEvaluator` v7 for it, bonds in ARL                   | `0x45236f5238192570D08E1A8fE890ddC0f23bC94A` | Retired: v8 2026-11-27     |
 |    63 | `8453-verified-evaluator-arl-v8`          | `ARLVerifiedEvaluator` v8 for the ARL escrow at nonce 33         | `0xEA538EFb20a254a6Bd6a02FdEe651AE38F14C52e` | Deployed 2026-11-27        |
 |    64 | `8453-verified-evaluator-usdc-v8`         | `ARLVerifiedEvaluator` v8 for the USDC escrow at nonce 61        | `0xB1E469DB9b9203514E7ff93E8b77f60CC74fbC29` | Deployed 2026-11-27        |
+|    65 | `8453-verified-jobs-arl-v4`               | `ARLJobs` v5 code, paid in ARL (escrow refused as recipient)     | `0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f` | Planned                    |
+|    66 | `8453-verified-jobs-arl-v4`               | `ARLVerifiedEvaluator` v9 for it (configure after funding)       | `0x752B276908cBAd2646144d5363Af89690682Fc29` | Planned                    |
+|    67 | `8453-verified-jobs-usdc-v5`              | `ARLJobs` v5 code, paid in USDC (escrow refused as recipient)    | `0xcF00D2Df276D179234A75582eCaa9185342A61B8` | Planned                    |
+|    68 | `8453-verified-jobs-usdc-v5`              | `ARLVerifiedEvaluator` v9 for it, bonds in ARL                   | `0x5341Eb853d864B4E9968C855CCcB778a7B1EB0B3` | Planned                    |
 
 `8453-verified-jobs-usdc` and `8453-verified-jobs-arl` are invalid, do not use: they hold pre-audit
 bytecode (before the audit fixes of 2026-10-28) and the deploy screen refuses them. Their `-v2`
@@ -178,6 +182,18 @@ plan. Validators move their stake from the v7 evaluator to the v8 evaluator afte
 
 Signed on 2026-11-27 at nonces 63 and 64; `jobs-record-cli.ts` passed all eleven checks for each
 on Base Mainnet. The app, SDKs, API, record and event watch point at v8 from this change on.
+
+### ARL escrow v4, USDC escrow v5 and evaluator v9
+
+`8453-verified-jobs-arl-v4` (nonces 65 and 66) and `8453-verified-jobs-usdc-v5` (nonces 67 and 68)
+carry the fixes of the security reports of 2026-11-27: `configure` also runs on a job funded before
+it was configured (until the work is submitted), and `claimRefundTo` and `claimPaymentTo` refuse the
+escrow itself as recipient. Write-up: `security/2026-11-27-escrow-recipient-and-late-configure.md`.
+
+Rehearsal (Base Mainnet fork at block 63,050,970, deployer impersonated at nonce 65, nothing sent):
+all four contracts were created at the addresses above and `jobs-record-cli.ts` passed every check
+for each escrow. Sign the ARL plan first, then the USDC plan. Validators move their stake to the
+new evaluators after the deployment; the escrows of nonces 33 and 61 stay on the event watch list.
 
 ### Evaluator v4
 
