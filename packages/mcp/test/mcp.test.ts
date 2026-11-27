@@ -208,7 +208,7 @@ describe("ARL tools", () => {
 
   it("scores an agent from verified outcomes, and refuses a reader without logs", async () => {
     const ranges: bigint[][] = [];
-    const HEAD = 59_600_000n;
+    const HEAD = 63_100_000n;
     const chain = {
       ...fakeChain(null),
       getBlock: () => Promise.resolve({ number: HEAD, timestamp: NOW }),
