@@ -17,6 +17,9 @@ Do not open a public issue.
 Include the affected file or component, the commit, steps to reproduce and
 the impact you expect. We aim to acknowledge reports within 3 business days.
 
+Every confirmed finding so far, with its fix, is in
+[docs/security-review.md](docs/security-review.md).
+
 The bug bounty, funded from the Grants / Bug Bounty allocation, is described in
 [docs/bug-bounty.md](docs/bug-bounty.md).
 
