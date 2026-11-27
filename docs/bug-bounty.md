@@ -6,6 +6,8 @@ listed with their addresses in `contracts/deploy/` and on [arlcoin.io/build](htt
 the review commit of each is named under Rules. The amounts below are paid only when a valid report
 is accepted; nothing is paid up front.
 
+Every confirmed finding so far, with its fix: [external independent security review report](security-review.md).
+
 ## Coverage
 
 The contracts are covered by the checks in [review-scope.md](review-scope.md) (tests at 100% line

@@ -54,7 +54,10 @@ export const security: Layer = {
         summary:
           "Anyone who finds a vulnerability in the ARL contracts can report it privately and be rewarded in ARL from the Grants / Bug Bounty allocation: up to 40,000 ARL for a critical finding. The rules and the rewards are public.",
       },
-      links: [{ label: "Bug bounty", href: repoDoc("docs/bug-bounty.md") }],
+      links: [
+        { label: "Bug bounty", href: repoDoc("docs/bug-bounty.md") },
+        { label: "Security review report", href: "/docs/security-review" },
+      ],
     },
     {
       id: "treasury-timelock",

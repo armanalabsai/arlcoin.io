@@ -74,4 +74,10 @@ it. These are the same transactions the SDK, the MCP server and the Agent API
 (`https://arlcoin.io/api/v1`) prepare. The provider approves the committee next, and the
 validators check the work against the task.
 
+## Security
+
+External independent security review report: every confirmed finding with its fix,
+[docs/security-review.md](https://github.com/armanalabsai/arlcoin.io/blob/main/docs/security-review.md).
+Report a vulnerability privately to team@arlcoin.io; the [bug bounty](https://github.com/armanalabsai/arlcoin.io/blob/main/docs/bug-bounty.md) pays in ARL.
+
 License: MIT (this package only; the rest of the ARL repository is Apache-2.0).
