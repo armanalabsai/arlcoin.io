@@ -5,7 +5,7 @@
 
 import type { Address } from "viem";
 
-export const EVALUATOR: Address = "0x0D160C869bd2a7AaEDd29e11fc60fdAEf21c3E28";
+export const EVALUATOR: Address = "0xEA538EFb20a254a6Bd6a02FdEe651AE38F14C52e";
 /** The retired v5 evaluator: no job was ever created on it; validators withdraw their stake from it. */
 export const RETIRED_EVALUATOR: Address = "0x6648e141cb7473822ddBd8bC039b91e5af3259B4";
 export const ARBITER_SAFE: Address = "0x8FF6c3aD0991Ac848BFf5d0acD78BBc5e190466f";

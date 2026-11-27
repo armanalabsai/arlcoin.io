@@ -41,7 +41,7 @@ A service that sells through this scheme answers a request that carries no job w
       "payTo": "0x5CD1...service",
       "extra": {
         "jobs": "0x9aE99bF9a59aF47E81346B7c0b93Cd2B610455fC",
-        "evaluator": "0x0D160C869bd2a7AaEDd29e11fc60fdAEf21c3E28",
+        "evaluator": "0xEA538EFb20a254a6Bd6a02FdEe651AE38F14C52e",
         "specUri": "https://service.example/specs/summarise.json",
         "specHash": "0x...32 bytes",
         "committee": ["0x...", "0x...", "0x..."],
@@ -150,8 +150,8 @@ the refund. A client cannot take the money back while a submitted job is being j
 
 | Network                     | Escrow (`jobs`)                              | Evaluator                                    | Payment token |
 | --------------------------- | -------------------------------------------- | -------------------------------------------- | ------------- |
-| Base Mainnet, `eip155:8453` | `0x9aE99bF9a59aF47E81346B7c0b93Cd2B610455fC` | `0x0D160C869bd2a7AaEDd29e11fc60fdAEf21c3E28` | ARL           |
-| Base Mainnet, `eip155:8453` | `0xE3eA0EAEc3Cf9DA2d0856A0f784A4B1671AeFD04` | `0x7A00D45598Da7C13feEA8962fc1110FC4Db4D850` | USDC          |
+| Base Mainnet, `eip155:8453` | `0x9aE99bF9a59aF47E81346B7c0b93Cd2B610455fC` | `0xEA538EFb20a254a6Bd6a02FdEe651AE38F14C52e` | ARL           |
+| Base Mainnet, `eip155:8453` | `0xD6dB1b6CDe5b7f02556A387CE6d111e2A960a448` | `0xB1E469DB9b9203514E7ff93E8b77f60CC74fbC29` | USDC          |
 
 - Paying side: `payVerified` in
   [packages/sdk/src/payVerified.ts](../../../packages/sdk/src/payVerified.ts).

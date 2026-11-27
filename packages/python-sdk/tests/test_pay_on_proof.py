@@ -63,7 +63,7 @@ def test_the_offer_is_an_x402_arl_escrow_body():
     assert accepts["amount"] == str(10 * 10**18) and accepts["payTo"] == PROVIDER
     extra = accepts["extra"]
     assert extra["jobs"] == "0x9aE99bF9a59aF47E81346B7c0b93Cd2B610455fC"
-    assert extra["evaluator"] == "0x0D160C869bd2a7AaEDd29e11fc60fdAEf21c3E28"
+    assert extra["evaluator"] == "0xEA538EFb20a254a6Bd6a02FdEe651AE38F14C52e"
     assert extra["specHash"] == SPEC and extra["threshold"] == 2
     assert extra["challengeWindow"] == "86400" and extra["bond"] == str(100 * 10**18)
 
