@@ -1686,7 +1686,7 @@ const baseMainnetContracts = {
       deployedOnBlock: 56649904,
     },
     ARLJobs: {
-      address: "0x9aE99bF9a59aF47E81346B7c0b93Cd2B610455fC",
+      address: "0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f",
       abi: [
         {
           type: "constructor",
