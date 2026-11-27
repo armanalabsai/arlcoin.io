@@ -1,23 +1,24 @@
 # ARL external independent security review report
 
-Status on 2026-11-26. ARL's smart contracts and tools have been reviewed by external, independent
+Status on 2026-11-27. ARL's smart contracts and tools have been reviewed by external, independent
 security researchers who are not part of the ARL team: a third-party review and the public bug
-bounty ([bug-bounty.md](bug-bounty.md)). Every confirmed finding is listed here with its fix or its
-planned fix. Fixed findings are live on Base Mainnet.
+bounty ([bug-bounty.md](bug-bounty.md)). Every confirmed finding is listed here with its fix, and
+every one of them is fixed. The contract fixes are live on Base Mainnet.
 
 ## Summary
 
-| Source                                       | Findings confirmed                       | Fixed                         | Planned                |
-| -------------------------------------------- | ---------------------------------------- | ----------------------------- | ---------------------- |
-| Third-party review, 2026-10-28               | 5 (2 Medium, 3 Low)                      | 5                             | 0                      |
-| Bug bounty, smart contracts                  | 23 (1 High, 4 Medium, 17 Low, 1 unrated) | 21                            | 2 (Low)                |
-| Bug bounty, tools (verifier, SDKs, deploy)   | 30                                       | 24                            | 6 (deploy-tool checks) |
-| Automated analysis (Slither, Aderyn, Halmos) | see below                                | triaged on every change in CI | -                      |
+| Source                                       | Findings confirmed                       | Fixed                         | Open |
+| -------------------------------------------- | ---------------------------------------- | ----------------------------- | ---- |
+| Third-party review, 2026-10-28               | 5 (2 Medium, 3 Low)                      | 5                             | 0    |
+| Bug bounty, smart contracts                  | 23 (1 High, 4 Medium, 17 Low, 1 unrated) | 23                            | 0    |
+| Bug bounty, tools (verifier, SDKs, deploy)   | 30                                       | 30                            | 0    |
+| Automated analysis (Slither, Aderyn, Halmos) | see below                                | triaged on every change in CI | -    |
 
 No finding ever led to a loss of funds. No job was affected by any of them: each fix was deployed
 before jobs ran on the affected contracts, or the affected path was not in use.
 
-Rewards are paid in ARL from the Grants and Bug Bounty Safe. Reporters are named by a public handle; the others are listed as researchers. Duplicates, out-of-scope reports and reports about trusted roles are answered
+Rewards are paid in ARL from the Grants and Bug Bounty Safe. Reporters are named by a public handle;
+the others are listed as researchers. Duplicates, out-of-scope reports and reports about trusted roles are answered
 individually and are not listed.
 
 ## What was reviewed
@@ -70,19 +71,17 @@ commits and tests: [audit-2026-10-28-remediation.md](audit-2026-10-28-remediatio
 | 2026-11-19 | Bang Deblenk    | Low      | `configure` accepted an ERC-8004 agent the provider does not own                            | Evaluator v7                          |
 | 2026-11-15 | Amkyx           | Low      | The timelock documentation overstated what a role holder can do at once                     | Documentation and Safe operating rule |
 | 2026-11-26 | LixtrusX        | Medium   | A USDC provider the token refuses could never be paid and the bonds stayed locked           | `ARLJobs` v4 (USDC), live 2026-11-26  |
-| 2026-11-19 | 0xderus         | Low      | A late submission leaves accepted bonds locked until the deadline, with no early exit       | Planned: next evaluator revision      |
-| 2026-11-20 | Naki            | Low      | The arbiter's upheld deliverable is not checked against the recorded approvals              | Planned: next evaluator revision      |
+| 2026-11-19 | 0xderus         | Low      | A late submission leaves accepted bonds locked until the deadline, with no early exit       | Evaluator v8, live 2026-11-27         |
+| 2026-11-20 | Naki            | Low      | The arbiter's upheld deliverable is not checked against the recorded approvals              | Evaluator v8, live 2026-11-27         |
 
-The two planned items need the trusted 2-of-3 arbiter Safe or only delay the release of bonds; no
-funds can be taken through them. Write-ups per version: [security/](../security/).
+Write-ups per version: [security/](../security/).
 
 ## Bug bounty: tools
 
 They concern the reference validator, the SDKs and the deploy tools, not the contracts on chain.
-The validator, SDK and evidence findings are fixed in the repository (pull requests #178, #181,
-#188, #189, #195, #198, #207, #219, #227, #248 and #327). The six deploy-tool findings
-(bayualdo1999, researcher) concern checks on the operator's own deploy screen and scripts;
-they have no effect on contracts already on chain and are planned for the deploy tools.
+All of them are fixed in the repository: the validator, SDK and evidence findings in pull requests #178,
+#181, #188, #189, #195, #198, #207, #219, #227, #248 and #327, and the six deploy-tool findings
+(bayualdo1999 and one other researcher) in pull request #350.
 
 | Reporter      | Findings | Area                                                                                                     |
 | ------------- | -------- | -------------------------------------------------------------------------------------------------------- |
@@ -99,7 +98,7 @@ they have no effect on contracts already on chain and are planned for the deploy
 
 Run in CI on every pull request; a change that adds an untriaged result fails the build.
 
-- `forge test`: 417 tests (unit, fuzz and six invariant suites), all passing on `main`.
+- `forge test`: more than 400 tests (unit, fuzz and six invariant suites), all passing on `main`.
 - Base Mainnet fork tests against the deployed tokens, registries and Safes.
 - Halmos symbolic proofs, Slither (0 untriaged results), Aderyn against a triaged baseline
   ([aderyn-baseline.json](../security/aderyn-baseline.json)), Mythril, CodeQL.
