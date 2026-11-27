@@ -24,15 +24,15 @@ export const BASE_MAINNET_TASK_DEPLOYMENTS: Record<Token, TaskDeployment> = {
   ARL: {
     chainId: 8453,
     token: "0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4",
-    jobs: "0x9aE99bF9a59aF47E81346B7c0b93Cd2B610455fC",
-    evaluator: "0xEA538EFb20a254a6Bd6a02FdEe651AE38F14C52e",
+    jobs: "0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f",
+    evaluator: "0x752B276908cBAd2646144d5363Af89690682Fc29",
     arbiter: ARBITER_SAFE,
   },
   USDC: {
     chainId: 8453,
     token: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
-    jobs: "0xD6dB1b6CDe5b7f02556A387CE6d111e2A960a448",
-    evaluator: "0xB1E469DB9b9203514E7ff93E8b77f60CC74fbC29",
+    jobs: "0xcF00D2Df276D179234A75582eCaa9185342A61B8",
+    evaluator: "0x5341Eb853d864B4E9968C855CCcB778a7B1EB0B3",
     arbiter: ARBITER_SAFE,
   },
 };

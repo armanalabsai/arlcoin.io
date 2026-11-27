@@ -12,7 +12,7 @@ const B = "0x00000000000000000000000000000000000000bb" as Address;
 const C1 = "0x00000000000000000000000000000000000000c1" as Address;
 const C2 = "0x00000000000000000000000000000000000000c2" as Address;
 const EVAL = "0x00000000000000000000000000000000000000ee" as Address;
-const VERIFIED = "0xEA538EFb20a254a6Bd6a02FdEe651AE38F14C52e" as Address;
+const VERIFIED = "0x752B276908cBAd2646144d5363Af89690682Fc29" as Address;
 const ARL = 10n ** 18n;
 
 let next = 1n;
@@ -76,7 +76,7 @@ describe("ARLscan records", () => {
     const first = jobs[0];
     assert.ok(first);
     assert.deepEqual(filterJobs(jobs, `#${first.id.toString()}`), [first]);
-    assert.equal(filterJobs(jobs, "c2").length, 1);
+    assert.equal(filterJobs(jobs, "00c2").length, 1);
     assert.equal(filterJobs(jobs, B.toUpperCase().replace("0X", "0x")).length, 3);
     assert.equal(filterJobs(jobs, "  ").length, jobs.length);
   });

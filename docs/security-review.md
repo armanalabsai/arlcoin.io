@@ -10,7 +10,7 @@ every one of them is fixed. The contract fixes are live on Base Mainnet.
 | Source                                       | Findings confirmed                       | Fixed                         | Open |
 | -------------------------------------------- | ---------------------------------------- | ----------------------------- | ---- |
 | Third-party review, 2026-10-28               | 5 (2 Medium, 3 Low)                      | 5                             | 0    |
-| Bug bounty, smart contracts                  | 23 (1 High, 4 Medium, 17 Low, 1 unrated) | 23                            | 0    |
+| Bug bounty, smart contracts                  | 25 (1 High, 4 Medium, 19 Low, 1 unrated) | 25                            | 0    |
 | Bug bounty, tools (verifier, SDKs, deploy)   | 30                                       | 30                            | 0    |
 | Automated analysis (Slither, Aderyn, Halmos) | see below                                | triaged on every change in CI | -    |
 
@@ -73,6 +73,8 @@ commits and tests: [audit-2026-10-28-remediation.md](audit-2026-10-28-remediatio
 | 2026-11-26 | LixtrusX        | Medium   | A USDC provider the token refuses could never be paid and the bonds stayed locked           | `ARLJobs` v4 (USDC), live 2026-11-26  |
 | 2026-11-19 | 0xderus         | Low      | A late submission leaves accepted bonds locked until the deadline, with no early exit       | Evaluator v8, live 2026-11-27         |
 | 2026-11-20 | Naki            | Low      | The arbiter's upheld deliverable is not checked against the recorded approvals              | Evaluator v8, live 2026-11-27         |
+| 2026-11-27 | Forbidden       | Low      | A job funded before it was configured could not be evaluated until its deadline             | Evaluator v9, live 2026-11-27         |
+| 2026-11-27 | Forbidden       | Low      | `claimRefundTo` and `claimPaymentTo` accepted the escrow itself as recipient                | `ARLJobs`, live 2026-11-27            |
 
 Write-ups per version: [security/](../security/).
 

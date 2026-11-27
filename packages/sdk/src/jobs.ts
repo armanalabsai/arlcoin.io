@@ -22,8 +22,8 @@ import { publicClientOf, type ReadClient } from "./client.ts";
 
 /** The ARL escrows on Base Mainnet (contracts/deploy/base-mainnet-jobs.json). */
 export const ESCROWS = {
-  ARL: "0x9aE99bF9a59aF47E81346B7c0b93Cd2B610455fC",
-  USDC: "0xD6dB1b6CDe5b7f02556A387CE6d111e2A960a448",
+  ARL: "0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f",
+  USDC: "0xcF00D2Df276D179234A75582eCaa9185342A61B8",
 } as const satisfies Record<string, Address>;
 
 export type Escrow = keyof typeof ESCROWS;
