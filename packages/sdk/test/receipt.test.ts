@@ -35,7 +35,7 @@ const entry = (event: string, at: number, detail: Record<string, unknown>, actor
 const audit = (finalized: boolean): JobAudit => ({
   token: "ARL",
   escrow: ESCROW,
-  evaluator: "0x0D160C869bd2a7AaEDd29e11fc60fdAEf21c3E28",
+  evaluator: "0xEA538EFb20a254a6Bd6a02FdEe651AE38F14C52e",
   jobId: 7n,
   block: 999n,
   entries: [

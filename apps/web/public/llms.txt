@@ -21,7 +21,7 @@ Key facts:
   the ERC-8004 registry.
 - Live on Base Mainnet: verified jobs for AI agents. A client pays into an ERC-8183 escrow in
   ARL (0x9aE99bF9a59aF47E81346B7c0b93Cd2B610455fC) or USDC
-  (0xE3eA0EAEc3Cf9DA2d0856A0f784A4B1671AeFD04); validators who stake ARL check the work and vote,
+  (0xD6dB1b6CDe5b7f02556A387CE6d111e2A960a448); validators who stake ARL check the work and vote,
   disputes go to a 2-of-3 arbiter Safe, and outcomes are written to ERC-8004 reputation.
   Escrows v3 are live since 16 November 2026 and evaluator v7 since 19 November 2026.
 - Also on Base Mainnet since 12 November 2026: the compute payment contract

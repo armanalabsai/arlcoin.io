@@ -71,8 +71,8 @@ The evaluators on Base Mainnet, both staked in ARL:
 
 | Jobs paid in | Evaluator                                    |
 | ------------ | -------------------------------------------- |
-| ARL          | `0x0D160C869bd2a7AaEDd29e11fc60fdAEf21c3E28` |
-| USDC         | `0x7A00D45598Da7C13feEA8962fc1110FC4Db4D850` |
+| ARL          | `0xEA538EFb20a254a6Bd6a02FdEe651AE38F14C52e` |
+| USDC         | `0xB1E469DB9b9203514E7ff93E8b77f60CC74fbC29` |
 
 Stake on the one whose jobs you want to check. To withdraw, use **Unstake** on the same page:
 `unstake(amount)` returns any stake that no accepted job has locked.
@@ -82,7 +82,7 @@ Stake on the one whose jobs you want to check. To withdraw, use **Unstake** on t
 ```sh
 ARL_VALIDATOR_KEY=0x<the validator account's private key> \
   node packages/verifier/src/cli.ts watch \
-  https://mainnet.base.org 0x0D160C869bd2a7AaEDd29e11fc60fdAEf21c3E28 -20000
+  https://mainnet.base.org 0xEA538EFb20a254a6Bd6a02FdEe651AE38F14C52e -20000
 ```
 
 `watch` runs unattended. Every 15 seconds it accepts the funded jobs whose committee names your

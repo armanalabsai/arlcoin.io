@@ -2,7 +2,7 @@
 
 Status: **LIVE on Base Mainnet.** The escrows that run today are `ARLJobs` v3: ARL at
 `0x9aE99bF9a59aF47E81346B7c0b93Cd2B610455fC` and USDC at
-`0xE3eA0EAEc3Cf9DA2d0856A0f784A4B1671AeFD04` ([mainnet-services.md](mainnet-services.md)). The first
+`0xD6dB1b6CDe5b7f02556A387CE6d111e2A960a448` ([mainnet-services.md](mainnet-services.md)). The first
 version was tried on Base Sepolia at `0xec79a897105aEd6daFBbB2a904E5bcFF71455644`; the testnet
 is no longer used.
 
