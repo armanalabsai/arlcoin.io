@@ -411,11 +411,30 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
         vm.expectRevert(ARLVerifiedEvaluator.WrongJobStatus.selector);
         ev.configure(other, cfg);
 
+        // Once the work is submitted it is too late to configure.
         uint256 id = _create(address(ev), 7 days);
         _fund(id, BUDGET);
+        _submit(id);
         vm.prank(client);
         vm.expectRevert(ARLVerifiedEvaluator.WrongJobStatus.selector);
         ev.configure(id, cfg);
+    }
+
+    /// Security report 2026-11-27: a job funded before it was configured can still be configured
+    /// and evaluated, instead of waiting for its deadline.
+    function test_configureAfterFundingStillEvaluates() public {
+        uint256 id = _create(address(ev), 7 days);
+        _fund(id, BUDGET);
+        vm.prank(client);
+        ev.configure(id, _reexec());
+        _approveCommittee(id);
+        _acceptAll(id);
+        _submit(id);
+        _vote(id, v1, true);
+        _vote(id, v2, true);
+        vm.warp(block.timestamp + 3 days);
+        ev.finalize(id);
+        assertEq(uint256(jobs.getJob(id).status), uint256(ARLJobs.JobStatus.Completed));
     }
 
     function test_RevertWhen_ConfigureTwice() public {

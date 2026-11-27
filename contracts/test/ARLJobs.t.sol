@@ -639,6 +639,9 @@ contract ARLJobsTest is ARLTestBase {
         vm.expectRevert(ARLJobs.ZeroAddress.selector);
         denyJobs.claimPaymentTo(id, address(0));
         vm.prank(provider);
+        vm.expectRevert(ARLJobs.ZeroAddress.selector);
+        denyJobs.claimPaymentTo(id, address(denyJobs)); // would strand it in the escrow
+        vm.prank(provider);
         vm.expectRevert("denied");
         denyJobs.claimPaymentTo(id, provider);
 
@@ -676,6 +679,9 @@ contract ARLJobsTest is ARLTestBase {
         vm.prank(client);
         vm.expectRevert(ARLJobs.ZeroAddress.selector);
         jobs.claimRefundTo(id, address(0));
+        vm.prank(client);
+        vm.expectRevert(ARLJobs.ZeroAddress.selector);
+        jobs.claimRefundTo(id, address(jobs)); // would strand it in the escrow
         vm.prank(client);
         jobs.claimRefundTo(id, fresh);
         assertEq(token.balanceOf(fresh), BUDGET);
