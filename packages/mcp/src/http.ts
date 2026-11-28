@@ -15,6 +15,7 @@
 //   GET  /api/v1/graph                    the trust graph: agents, scores and client-agent edges
 //   GET  /api/v1/agents/{agentId}/badge.svg the same record as an SVG badge for a README or a page
 //   POST /api/v1/evidence/check           body: { evidence } -> outcome of an arl-evidence/2
+//   POST /api/v1/verdicts/check           body: { signatures, requestId, specHash, deliverable } -> verdict
 //   POST /api/v1/jobs/prepare             body: as arl_prepare_job -> unsigned createJob
 //   POST /api/v1/jobs/prepare-funding     body: as arl_prepare_funding -> unsigned funding calls
 //
@@ -188,6 +189,7 @@ const ROUTES: { method: "GET" | "POST"; path: RegExp; tool: string }[] = [
   { method: "GET", path: /^\/api\/v1\/graph$/, tool: "arl_get_trust_graph" },
   { method: "GET", path: /^\/api\/v1\/validators$/, tool: "arl_list_validators" },
   { method: "POST", path: /^\/api\/v1\/evidence\/check$/, tool: "arl_check_evidence" },
+  { method: "POST", path: /^\/api\/v1\/verdicts\/check$/, tool: "arl_check_verdict" },
   { method: "POST", path: /^\/api\/v1\/jobs\/prepare$/, tool: "arl_prepare_job" },
   { method: "POST", path: /^\/api\/v1\/jobs\/prepare-funding$/, tool: "arl_prepare_funding" },
 ];

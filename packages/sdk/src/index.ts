@@ -133,3 +133,4 @@ export {
   type JobReceiptAnswer,
   type PreparedCall,
 } from "./receipt.ts";
+export { checkVerdict, type CheckVerdictOptions } from "./verdict.ts";
