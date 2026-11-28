@@ -28,12 +28,10 @@ automatically.
 
 Official Uniswap v3 pools on Base (1% fee tier):
 
-| Pair      | Pool address                                 |
-| --------- | -------------------------------------------- |
-| ARL/USDC  | `0xBE1c1d2Cd686c3dFEC9221C472A1421B71479b72` |
-| ARL/USDT  | `0x4A5579fa8aE69c6a1bC1Ad716cfa0fa80c7D5273` |
-| ARL/WETH  | `0x23C85918509FeBe27f74628FDaC34F064f013A78` |
-| ARL/cbBTC | `0x644565CF340310Cf24b0D1216D49C40d2A6975db` |
+| Pair     | Pool address                                 |
+| -------- | -------------------------------------------- |
+| ARL/USDC | `0xBE1c1d2Cd686c3dFEC9221C472A1421B71479b72` |
+| ARL/USDT | `0x4A5579fa8aE69c6a1bC1Ad716cfa0fa80c7D5273` |
 
 ## Short description (up to 160 characters)
 

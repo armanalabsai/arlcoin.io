@@ -188,7 +188,7 @@ on Basescan.
 | ---- | --------- | ------------ |
 | 1 | Deployer | 12 Safes (11 role Safes 2-of-3, guardian 1-of-1), from a run prepared by the rehearsal |
 | 2 | Deployer | Two vesting wallets, the 48-hour treasury timelock and the token, which mints 21,000,000 ARL once ([`8453-deploy.json`](apps/dapp/public/plans/8453-deploy.json)) |
-| 3 | Liquidity Safe, 2 of 3 | 2,000,000 ARL in ARL-only pools against USDC, USDT, WETH and cbBTC from 0.20 USD |
+| 3 | Liquidity Safe, 2 of 3 | 2,000,000 ARL in ARL-only pools against USDC, USDT, WETH and cbBTC from 0.20 USD; WETH and cbBTC pools closed 2026-11-28 |
 | 4 | Public Launch Safe, 2 of 3 | 3,000,000 ARL on the same pools and ranges (sale positions) |
 | 5 | none | Addresses published on arlcoin.io and here, token list, supply API, mainnet monitor |
 

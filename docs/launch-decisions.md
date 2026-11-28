@@ -8,7 +8,7 @@ at TGE. The airdrop's date, eligibility and rules will be announced later; until
 
 **APPROVED by the owner on 2026-10-05:** liquidity
 with no project cash (launch proceeds, or single-sided ARL at or above 0.20 USD), LP in the
-Liquidity Safe locked 12 months. The 50,000 USD example below is not used. The tables are kept
+Liquidity Safe locked 12 months (ARL/USDC and ARL/USDT; ARL/WETH and ARL/cbBTC closed 2026-11-28). The 50,000 USD example below is not used. The tables are kept
 as the record of the options considered. Fixed and unchanged: 21,000,000 ARL, the 11 allocations, listing price
 0.20 USD per ARL (FDV 4,200,000 USD), TGE = the Base Mainnet token deployment block, vesting
 12 + 36 months from TGE, mainnet custody in [mainnet-plan.md](mainnet-plan.md).
