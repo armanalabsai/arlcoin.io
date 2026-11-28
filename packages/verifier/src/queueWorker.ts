@@ -1,0 +1,117 @@
+// The validator's side of the verification request queue (arl-attestation/1, packages/mcp/src/
+// queue.ts): read the open requests, re-run each new one's spec, sign the verdict and post it back.
+// A request is tried once per validator (kept in `done`), so a failing spec is not re-run forever.
+
+import type { Address, Hex, LocalAccount } from "viem";
+
+import { ATTESTATION_VERSION, VERDICT_TYPES, verdictDomain } from "@arl/protocol";
+
+import { parseSpec, specHash, type ReexecSpec } from "./spec.ts";
+
+export interface OpenRequest {
+  requestId: Hex;
+  spec: unknown;
+  deliverable: Hex;
+  evaluator: Address;
+  chainId: number;
+}
+
+export interface Decision {
+  approve: boolean;
+  evidence: Hex;
+  reason: string;
+}
+
+export type Decide = (spec: ReexecSpec, specHash: Hex, deliverable: Hex) => Promise<Decision>;
+
+export interface QueueStepResult {
+  /** Request ids handled in this pass (signed, or refused as malformed), to add to the state. */
+  handled: Hex[];
+  /** One line per request, for the log. */
+  log: string[];
+}
+
+/** Signs one verdict as arl-attestation/1 JSON (issuedAt as a decimal string). */
+export async function signVerdict(
+  account: LocalAccount,
+  chainId: number,
+  evaluator: Address,
+  verdict: {
+    requestId: Hex;
+    specHash: Hex;
+    deliverable: Hex;
+    approve: boolean;
+    evidence: Hex;
+    issuedAt: bigint;
+  },
+) {
+  const signature = await account.signTypedData({
+    domain: verdictDomain(chainId, evaluator),
+    types: VERDICT_TYPES,
+    primaryType: "Verdict",
+    message: verdict,
+  });
+  return {
+    version: ATTESTATION_VERSION,
+    chainId,
+    evaluator,
+    verdict: { ...verdict, issuedAt: verdict.issuedAt.toString() },
+    signer: account.address,
+    signature,
+  };
+}
+
+/** One pass over the queue at `api` (e.g. https://arlcoin.io/api/v1). */
+export async function queueStep(opts: {
+  api: string;
+  account: LocalAccount;
+  /** Only requests for these evaluators are taken (the ones this validator stakes on). */
+  evaluators: readonly Address[];
+  done: ReadonlySet<string>;
+  decide: Decide;
+  fetch?: typeof fetch;
+  now?: () => bigint;
+}): Promise<QueueStepResult> {
+  const f = opts.fetch ?? fetch;
+  const now = opts.now ?? (() => BigInt(Math.floor(Date.now() / 1000)));
+  const res = await f(`${opts.api}/requests`, { headers: { accept: "application/json" } });
+  if (!res.ok) throw new Error(`the queue answered ${String(res.status)}`);
+  const { requests } = (await res.json()) as { requests: OpenRequest[] };
+  const mine = new Set(opts.evaluators.map((e) => e.toLowerCase()));
+  const handled: Hex[] = [];
+  const log: string[] = [];
+  for (const r of requests) {
+    if (opts.done.has(r.requestId.toLowerCase())) continue;
+    if (r.chainId !== 8453 || !mine.has(r.evaluator.toLowerCase())) continue;
+    let spec: ReexecSpec;
+    try {
+      spec = parseSpec(r.spec);
+    } catch (e) {
+      handled.push(r.requestId);
+      log.push(`${r.requestId} refused: ${(e as Error).message}`);
+      continue;
+    }
+    const hash = specHash(spec);
+    const decision = await opts.decide(spec, hash, r.deliverable);
+    const signed = await signVerdict(opts.account, 8453, r.evaluator, {
+      requestId: r.requestId,
+      specHash: hash,
+      deliverable: r.deliverable,
+      approve: decision.approve,
+      evidence: decision.evidence,
+      issuedAt: now(),
+    });
+    const posted = await f(`${opts.api}/requests/${r.requestId}/signatures`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(signed),
+    });
+    if (!posted.ok) {
+      log.push(`${r.requestId} not posted: ${String(posted.status)} ${await posted.text()}`);
+      continue;
+    }
+    handled.push(r.requestId);
+    log.push(`${r.requestId} ${decision.approve ? "approved" : "rejected"}: ${decision.reason}`);
+  }
+  return { handled, log };
+}

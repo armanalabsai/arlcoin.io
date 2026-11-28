@@ -1,0 +1,218 @@
+import { strict as assert } from "node:assert";
+import { describe, it } from "node:test";
+
+import { privateKeyToAccount } from "viem/accounts";
+
+import {
+  ATTESTATION_VERSION,
+  BASE_MAINNET_TASK_DEPLOYMENTS,
+  VERDICT_TYPES,
+  verdictDomain,
+} from "../../protocol/src/index.ts";
+import { MAX_OPEN_REQUESTS, REQUEST_TTL_SECONDS, handleQueue, memoryStore } from "../src/queue.ts";
+
+const H = (n: number): `0x${string}` => `0x${n.toString(16).padStart(64, "0")}`;
+const EVAL = BASE_MAINNET_TASK_DEPLOYMENTS.ARL.evaluator;
+const validator = privateKeyToAccount(
+  "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d",
+);
+const NOW = 1_800_000_000;
+const SPEC = { version: "arl-task/1", note: "the platform's re-execution spec" };
+
+const call = (method: string, path: string, body?: unknown) =>
+  new Request(`https://arlcoin.io${path}`, {
+    method,
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+
+async function signed(over: { requestId?: `0x${string}`; deliverable?: `0x${string}` } = {}) {
+  const verdict = {
+    requestId: over.requestId ?? H(1),
+    specHash: H(2),
+    deliverable: over.deliverable ?? H(3),
+    approve: true,
+    evidence: H(4),
+    issuedAt: BigInt(NOW),
+  };
+  const signature = await validator.signTypedData({
+    domain: verdictDomain(8453, EVAL),
+    types: VERDICT_TYPES,
+    primaryType: "Verdict",
+    message: verdict,
+  });
+  return {
+    version: ATTESTATION_VERSION,
+    chainId: 8453,
+    evaluator: EVAL,
+    verdict: { ...verdict, issuedAt: verdict.issuedAt.toString() },
+    signer: validator.address,
+    signature,
+  };
+}
+
+describe("verification request queue", () => {
+  it("opens a request, lists it, takes a signature and returns it", async () => {
+    const store = memoryStore();
+    const opened = await handleQueue(
+      call("POST", "/api/v1/requests", { requestId: H(1), spec: SPEC, deliverable: H(3) }),
+      store,
+      NOW,
+    );
+    assert.equal(opened.status, 201);
+    const o = (await opened.json()) as { expiresAt: number; evaluator: string };
+    assert.equal(o.expiresAt, NOW + REQUEST_TTL_SECONDS);
+    assert.equal(o.evaluator, EVAL);
+
+    const list = (await (
+      await handleQueue(call("GET", "/api/v1/requests"), store, NOW)
+    ).json()) as {
+      requests: { requestId: string; signatures: number }[];
+    };
+    assert.deepEqual(
+      list.requests.map((r) => [r.requestId, r.signatures]),
+      [[H(1), 0]],
+    );
+
+    const posted = await handleQueue(
+      call("POST", `/api/v1/requests/${H(1)}/signatures`, await signed()),
+      store,
+      NOW,
+    );
+    assert.equal(posted.status, 200);
+    // The same signer again replaces its signature; it is not counted twice.
+    await handleQueue(
+      call("POST", `/api/v1/requests/${H(1)}/signatures`, await signed()),
+      store,
+      NOW,
+    );
+
+    const read = (await (
+      await handleQueue(call("GET", `/api/v1/requests/${H(1)}`), store, NOW)
+    ).json()) as { open: boolean; signatures: { signer: string }[]; spec: unknown };
+    assert.equal(read.open, true);
+    assert.deepEqual(read.spec, SPEC);
+    assert.equal(read.signatures.length, 1);
+    assert.equal(read.signatures[0]?.signer.toLowerCase(), validator.address.toLowerCase());
+  });
+
+  it("refuses a second request with the same id and bad input", async () => {
+    const store = memoryStore();
+    const body = { requestId: H(1), spec: SPEC, deliverable: H(3) };
+    assert.equal(
+      (await handleQueue(call("POST", "/api/v1/requests", body), store, NOW)).status,
+      201,
+    );
+    assert.equal(
+      (await handleQueue(call("POST", "/api/v1/requests", body), store, NOW)).status,
+      409,
+    );
+    const bad = async (b: unknown) =>
+      (await handleQueue(call("POST", "/api/v1/requests", b), store, NOW)).status;
+    assert.equal(await bad({ ...body, requestId: "0x12" }), 400);
+    assert.equal(await bad({ ...body, deliverable: "x" }), 400);
+    assert.equal(await bad({ ...body, spec: "text" }), 400);
+    assert.equal(await bad({ ...body, requestId: H(9), token: "ETH" }), 400);
+    const big = { ...body, requestId: H(8), spec: { blob: "a".repeat(40_000) } };
+    assert.equal(await bad(big), 413);
+  });
+
+  it("refuses signatures for another request, a forged signer or a closed request", async () => {
+    const store = memoryStore();
+    await handleQueue(
+      call("POST", "/api/v1/requests", { requestId: H(1), spec: SPEC, deliverable: H(3) }),
+      store,
+      NOW,
+    );
+    const post = async (b: unknown, at = NOW) =>
+      (await handleQueue(call("POST", `/api/v1/requests/${H(1)}/signatures`, b), store, at)).status;
+    assert.equal(await post(await signed({ deliverable: H(7) })), 400);
+    assert.equal(
+      await post({ ...(await signed()), signer: "0x0000000000000000000000000000000000000001" }),
+      400,
+    );
+    assert.equal(
+      await post({ ...(await signed()), evaluator: BASE_MAINNET_TASK_DEPLOYMENTS.USDC.evaluator }),
+      400,
+    );
+    assert.equal(await post(await signed(), NOW + REQUEST_TTL_SECONDS), 410);
+    assert.equal(
+      (
+        await handleQueue(
+          call("POST", `/api/v1/requests/${H(5)}/signatures`, await signed()),
+          store,
+          NOW,
+        )
+      ).status,
+      404,
+    );
+  });
+
+  it("closes requests after 7 days and stops at the open-request limit", async () => {
+    const store = memoryStore();
+    for (let i = 0; i < MAX_OPEN_REQUESTS; i++) {
+      await store.insertRequest({
+        requestId: H(1000 + i),
+        spec: SPEC,
+        deliverable: H(3),
+        token: "ARL",
+        createdAt: NOW,
+        expiresAt: NOW + REQUEST_TTL_SECONDS,
+      });
+    }
+    const body = { requestId: H(1), spec: SPEC, deliverable: H(3) };
+    assert.equal(
+      (await handleQueue(call("POST", "/api/v1/requests", body), store, NOW)).status,
+      503,
+    );
+    const later = NOW + REQUEST_TTL_SECONDS;
+    assert.equal(
+      (await handleQueue(call("POST", "/api/v1/requests", body), store, later)).status,
+      201,
+    );
+    const list = (await (
+      await handleQueue(call("GET", "/api/v1/requests"), store, later)
+    ).json()) as {
+      requests: unknown[];
+    };
+    assert.equal(list.requests.length, 1);
+  });
+
+  it("asks for the fee, accepts a paying transfer once, and refuses one that does not pay", async () => {
+    const store = memoryStore();
+    const recipient = "0x00000000000000000000000000000000000000fe" as const;
+    const fee = { recipient, usdc: 100_000n, arl: 10n ** 18n };
+    const usdc = BASE_MAINNET_TASK_DEPLOYMENTS.USDC.token;
+    const txs: Record<string, { token: `0x${string}`; to: `0x${string}`; amount: bigint }[]> = {
+      [H(50)]: [{ token: usdc, to: recipient, amount: 100_000n }],
+      [H(51)]: [{ token: usdc, to: recipient, amount: 99_999n }],
+      [H(52)]: [
+        { token: usdc, to: "0x0000000000000000000000000000000000000001", amount: 10n ** 9n },
+      ],
+    };
+    const opts = {
+      now: NOW,
+      fee,
+      readTransfers: (tx: `0x${string}`) => Promise.resolve(txs[tx] ?? []),
+    };
+    const open = (requestId: `0x${string}`, paymentTx?: `0x${string}`) =>
+      handleQueue(
+        call("POST", "/api/v1/requests", {
+          requestId,
+          spec: SPEC,
+          deliverable: H(3),
+          ...(paymentTx ? { paymentTx } : {}),
+        }),
+        store,
+        opts,
+      );
+    const unpaid = await open(H(1));
+    assert.equal(unpaid.status, 402);
+    const terms = (await unpaid.json()) as { fee: { recipient: string; accepts: unknown[] } };
+    assert.equal(terms.fee.recipient, recipient);
+    assert.equal(terms.fee.accepts.length, 2);
+    assert.equal((await open(H(1), H(51))).status, 402);
+    assert.equal((await open(H(1), H(52))).status, 402);
+    assert.equal((await open(H(1), H(50))).status, 201);
+    assert.equal((await open(H(2), H(50))).status, 409);
+  });
+});

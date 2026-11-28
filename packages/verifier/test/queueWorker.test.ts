@@ -1,0 +1,94 @@
+import { strict as assert } from "node:assert";
+import { describe, it } from "node:test";
+
+import { privateKeyToAccount } from "viem/accounts";
+
+import { checkSignature, parseSignedVerdict } from "@arl/protocol";
+
+import { nodeTestSpec } from "../src/make.ts";
+import { queueStep } from "../src/queueWorker.ts";
+import { specHash } from "../src/spec.ts";
+
+const EVAL = "0x752B276908cBAd2646144d5363Af89690682Fc29";
+const H = (n: number): `0x${string}` => `0x${n.toString(16).padStart(64, "0")}`;
+const account = privateKeyToAccount(
+  "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d",
+);
+const spec = nodeTestSpec({
+  repository: "https://github.com/armanalabsai/arlcoin.io",
+  commit: "0".repeat(40),
+});
+
+function fakeQueue(requests: unknown[]) {
+  const posted: { url: string; body: unknown }[] = [];
+  const f = ((url: string, init?: RequestInit) => {
+    if (init?.method === "POST") {
+      posted.push({ url, body: JSON.parse(init.body as string) as unknown });
+      return Promise.resolve(new Response("{}", { status: 200 }));
+    }
+    return Promise.resolve(new Response(JSON.stringify({ requests }), { status: 200 }));
+  }) as typeof fetch;
+  return { f, posted };
+}
+
+describe("queue worker", () => {
+  it("re-runs a new request, signs a valid verdict and posts it", async () => {
+    const { f, posted } = fakeQueue([
+      { requestId: H(1), spec, deliverable: H(3), evaluator: EVAL, chainId: 8453 },
+    ]);
+    const seen: string[] = [];
+    const out = await queueStep({
+      api: "https://arlcoin.io/api/v1",
+      account,
+      evaluators: [EVAL],
+      done: new Set(),
+      fetch: f,
+      now: () => 1_800_000_000n,
+      decide: (_spec, hash) => {
+        seen.push(hash);
+        return Promise.resolve({ approve: true, evidence: H(4), reason: "reproduced" });
+      },
+    });
+    assert.deepEqual(out.handled, [H(1)]);
+    assert.deepEqual(seen, [specHash(spec)]);
+    assert.equal(posted.length, 1);
+    const [first] = posted;
+    assert.ok(first);
+    assert.equal(first.url, `https://arlcoin.io/api/v1/requests/${H(1)}/signatures`);
+    const s = parseSignedVerdict(first.body);
+    assert.equal(s.verdict.specHash, specHash(spec));
+    assert.equal(s.verdict.approve, true);
+    assert.equal(await checkSignature(s), true);
+  });
+
+  it("skips handled requests and other evaluators, and refuses a malformed spec once", async () => {
+    const { f, posted } = fakeQueue([
+      { requestId: H(1), spec, deliverable: H(3), evaluator: EVAL, chainId: 8453 },
+      {
+        requestId: H(2),
+        spec,
+        deliverable: H(3),
+        evaluator: "0x0000000000000000000000000000000000000001",
+        chainId: 8453,
+      },
+      {
+        requestId: H(5),
+        spec: { version: "nope" },
+        deliverable: H(3),
+        evaluator: EVAL,
+        chainId: 8453,
+      },
+    ]);
+    const out = await queueStep({
+      api: "https://arlcoin.io/api/v1",
+      account,
+      evaluators: [EVAL],
+      done: new Set([H(1)]),
+      fetch: f,
+      decide: () => Promise.reject(new Error("must not run")),
+    });
+    assert.deepEqual(out.handled, [H(5)]);
+    assert.equal(posted.length, 0);
+    assert.match(out.log[0] ?? "", /refused/);
+  });
+});

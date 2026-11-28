@@ -13,3 +13,10 @@ compatibility_flags = ["nodejs_compat"]
 binding = "WHITELIST_DB"
 database_name = "arl-whitelist"
 database_id = "e3a4ac67-d31a-46a6-9e3b-2fae3d094a1c"
+
+# Verification request queue (packages/mcp/src/queue.ts, routes /api/v1/requests): its own D1
+# database, schema in db/verification/. Requests and signed verdicts only.
+[[d1_databases]]
+binding = "VERIFICATION_DB"
+database_name = "arl-verification"
+database_id = "5cf96746-b555-4145-a37d-611144e55738"
