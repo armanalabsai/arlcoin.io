@@ -84,6 +84,12 @@ describe("jobs", () => {
     bad({ description: "a", budget: "1", hours: "0" });
     bad({ description: "a", budget: "1", hours: "1.5" });
     bad({ description: "a", budget: "1", hours: "2161" });
+    const usdc = validateJob({ description: "a", budget: "12.5", hours: "24", decimals: 6 });
+    assert.equal(usdc.ok && usdc.value.budget, 12_500_000n);
+    assert.equal(
+      validateJob({ description: "a", budget: "0.0000001", hours: "24", decimals: 6 }).ok,
+      false,
+    );
     assert.equal(validateJob({ description: "a\nb", budget: "1", hours: "2160" }).ok, true);
   });
 });
