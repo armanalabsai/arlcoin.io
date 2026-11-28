@@ -23,10 +23,10 @@ export const SUPPLY_API = "https://arlcoin.io/api/supply";
 /** Base Mainnet contracts the community may ask for (docs/mainnet-services.md). */
 export const CONTRACTS: readonly (readonly [string, string])[] = [
   ["ARL token", MAINNET_TOKEN],
-  ["Jobs escrow, paid in ARL", "0x9aE99bF9a59aF47E81346B7c0b93Cd2B610455fC"],
-  ["Jobs escrow, paid in USDC", "0xD6dB1b6CDe5b7f02556A387CE6d111e2A960a448"],
-  ["Verified evaluator (ARL escrow)", "0xEA538EFb20a254a6Bd6a02FdEe651AE38F14C52e"],
-  ["Verified evaluator (USDC escrow)", "0xB1E469DB9b9203514E7ff93E8b77f60CC74fbC29"],
+  ["Jobs escrow, paid in ARL", "0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f"],
+  ["Jobs escrow, paid in USDC", "0xcF00D2Df276D179234A75582eCaa9185342A61B8"],
+  ["Verified evaluator (ARL escrow)", "0x752B276908cBAd2646144d5363Af89690682Fc29"],
+  ["Verified evaluator (USDC escrow)", "0x5341Eb853d864B4E9968C855CCcB778a7B1EB0B3"],
   ["Compute payments", "0x1bFE932896fdd32175836a7364dcaf53d49EE464"],
   ["Staking", "0x15e257009BE9B1875fbfa69D291320aaFE3fa102"],
 ];
@@ -46,7 +46,7 @@ export const ROADMAP =
   "- Open protocol standards: arl-task, arl-proof, arl-policy, arl-reputation, arl-evidence/2\n" +
   "- Agent API (arlcoin.io/api/v1) and the MCP server for AI agents\n" +
   "Now:\n" +
-  "- Security hardening: ARLJobs v3 (live 16 November 2026) and evaluator v7 (live 19 November 2026)\n" +
+  "- Security hardening: new escrows and evaluator v9 (live 27 November 2026)\n" +
   "- A 3-validator committee, AgentKit actions\n" +
   "Next:\n" +
   "1. A live pilot with real agent-to-agent jobs\n" +

@@ -49,8 +49,8 @@ submission, and either completes (paying the provider) or rejects (refunding the
 
 | Escrow          | Address on Base Mainnet                      |
 | --------------- | -------------------------------------------- |
-| Paid in ARL     | `0x9aE99bF9a59aF47E81346B7c0b93Cd2B610455fC` |
-| Paid in USDC    | `0xD6dB1b6CDe5b7f02556A387CE6d111e2A960a448` |
+| Paid in ARL     | `0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f` |
+| Paid in USDC    | `0xcF00D2Df276D179234A75582eCaa9185342A61B8` |
 
 ARL token: `0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4`. Source and tests:
 [github.com/armanalabsai/arlcoin.io](https://github.com/armanalabsai/arlcoin.io).

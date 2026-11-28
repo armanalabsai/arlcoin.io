@@ -301,14 +301,19 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
 
     // ---------------------------------------------------------------- job lifecycle
 
-    /// @notice Job client only, while the job is Open and names this contract as evaluator.
+    /// @notice Job client only, while the job is Open or Funded (not yet submitted) and names this
+    /// contract as evaluator. A job funded before it was configured can still be configured
+    /// (security report 2026-11-27); the provider approves the committee before any vote.
     /// Fallback takes exactly one validator; Reexecution and Attested take a strict majority
     /// threshold of at least two. The windows must be within bounds and the job's deadline must
     /// leave room for the vote window and two challenge windows (the challenge, then a ruling).
     function configure(uint256 jobId, Config calldata cfg) external {
         ARLJobs.Job memory job = jobs.getJob(jobId);
         if (msg.sender != job.client) revert Unauthorized();
-        if (job.status != ARLJobs.JobStatus.Open || job.evaluator != address(this)) {
+        if (
+            (job.status != ARLJobs.JobStatus.Open && job.status != ARLJobs.JobStatus.Funded)
+                || job.evaluator != address(this)
+        ) {
             revert WrongJobStatus();
         }
         if (_verdicts[jobId].phase != Phase.None) revert WrongPhase();
