@@ -383,7 +383,8 @@ with `SECURITY.md`, and whether bounty payouts are exempt from tranche rules.
 **Owner decision, 2026-10-05 (APPROVED):** no project cash. The first pool is paired with
 launch proceeds; if there is no sale, it is opened single-sided with ARL only, in a range at or
 above the 0.20 USD listing price. LP positions are held by the Liquidity Safe (2-of-3) and locked
-for 12 months. Venue and pair are chosen at listing (Uniswap or Aerodrome on Base; USDC preferred).
+for 12 months (the ARL/USDC and ARL/USDT positions; the ARL/WETH and ARL/cbBTC positions were
+closed on 2026-11-28, see mainnet-plan.md). Venue and pair are chosen at listing (Uniswap or Aerodrome on Base; USDC preferred).
 The security work uses only free tools, and only launchpads without an upfront fee are used.
 
 APPROVED / LOCKED:

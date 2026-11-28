@@ -90,3 +90,10 @@ keeps 2,000,000 ARL. The LP position NFTs are held by those two Safes. The Liqui
 needed about 21.3M gas, above Base's per-transaction cap of 16,777,216 (EIP-7825), so it ran as
 two Safe transactions (USDC and USDT pools first, then WETH and cbBTC), followed by the Public
 Launch batch; the calls and amounts are those of the published plan files.
+
+Closed on 2026-11-28: the ARL/WETH and ARL/cbBTC positions. Their ARL was priced in ETH and BTC, so
+as those fell the pools quoted ARL well below the 0.20 USD of the stable pairs (0.143 and 0.186 USD
+on 2026-11-27). The Liquidity Safe (tx
+`0x6f4efe9a58ef62fe53f735487420ff72ee2f715796dc0c3e04534dda83a031b1`) and the Public Launch Safe (tx
+`0xd2afb88d88e773d517c5c5d88f65e71a76c8541b1b2fb9634f4714e319cfd6e7`) withdrew them, 2,150,000 ARL
+back to the Safes. The ARL/USDC and ARL/USDT positions are unchanged and keep the 12-month lock.

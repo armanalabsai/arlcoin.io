@@ -31,8 +31,8 @@ export default function TradePage() {
   return (
     <>
       <PageTitle title="Trade">
-        Buy and sell ARL in the official Uniswap v3 pools on Base: ARL against USDC, USDT, WETH and
-        cbBTC. Swaps go from your own wallet straight to Uniswap; ARL never holds your funds.
+        Buy and sell ARL in the official Uniswap v3 pools on Base: ARL against USDC and USDT. Swaps
+        go from your own wallet straight to Uniswap; ARL never holds your funds.
       </PageTitle>
       {tradingOpen(TOKEN, now) && TOKEN ? (
         <RequireWallet>

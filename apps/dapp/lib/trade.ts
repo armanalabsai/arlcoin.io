@@ -1,5 +1,6 @@
 // Buying and selling ARL in the official Uniswap v3 pools on Base (docs/launch-route.md): ARL
-// against USDC, USDT, WETH and cbBTC, 1% fee tier, opened by the Liquidity Safe at the TGE.
+// against USDC and USDT, 1% fee tier, opened by the Liquidity Safe at the TGE. The ARL/WETH and
+// ARL/cbBTC pools were closed on 2026-11-28: their price followed ETH and BTC, not the listing price.
 //
 // Quotes come from Uniswap's QuoterV2 and swaps go through SwapRouter02, both deployed by Uniswap
 // (developers.uniswap.org, v3 Base deployments). This module only builds calls and does the
@@ -22,8 +23,6 @@ export const POOL_FEE = 10_000;
 export const QUOTE_TOKENS = [
   { symbol: "USDC", address: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", decimals: 6 },
   { symbol: "USDT", address: "0xfde4C96c8593536E31F229EA8f37b2ADa2699bb2", decimals: 6 },
-  { symbol: "WETH", address: "0x4200000000000000000000000000000000000006", decimals: 18 },
-  { symbol: "cbBTC", address: "0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf", decimals: 8 },
 ] as const satisfies readonly { symbol: string; address: Address; decimals: number }[];
 
 export type QuoteSymbol = (typeof QUOTE_TOKENS)[number]["symbol"];
