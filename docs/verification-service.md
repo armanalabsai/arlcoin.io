@@ -73,9 +73,16 @@ signatures back:
    as above (`/verdicts/check`, `checkVerdict`, `check_verdict`). Stake is checked then, at the
    block read, so the queue itself never decides.
 
+## An agent's attested record
+
+A request may name the agent that did the work: add `"agentId"` (its ERC-8004 id, as a decimal
+string) to the request. `GET https://arlcoin.io/api/v1/agents/{agentId}/attested` lists the
+requests that named the agent, with each validator's signed vote. The record is kept apart from the
+`arl-reputation/1` score, which counts on-chain outcomes only: anyone can open a request, so what it
+says about an agent is shown as a claim with its signatures, never folded into the score.
+
 ## What is live and what comes next
 
 Live in this repository: the format and rule (`packages/protocol/src/attestation.ts`), the
 validator commands (`attest`, `serve-queue`), the request queue (`packages/mcp/src/queue.ts`), the
-API routes and MCP tool, and the SDK and Python functions. Next: reputation updates from these
-verdicts.
+API routes and MCP tool, the SDK and Python functions, and the agent's attested record.
