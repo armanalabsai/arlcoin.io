@@ -134,3 +134,9 @@ export {
   type PreparedCall,
 } from "./receipt.ts";
 export { checkVerdict, type CheckVerdictOptions } from "./verdict.ts";
+export {
+  checkCommitteeDraw,
+  drawVerifiedCommittee,
+  type CommitteeDraw,
+  type CommitteeDrawOptions,
+} from "./committee.ts";
