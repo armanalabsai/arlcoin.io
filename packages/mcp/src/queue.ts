@@ -12,6 +12,12 @@
 // request's id and deliverable, on Base Mainnet and for the evaluator of the request's token.
 // Whether its signer has enough stake is decided when the verdict is checked, at the block read
 // then. A request is open for 7 days; one signature per signer is kept (the newest).
+//
+// Fee (optional, off unless configured): opening a request then costs a fixed amount in USDC or
+// ARL, paid by a plain ERC-20 transfer to the fee recipient on Base Mainnet. The platform sends the
+// transfer's transaction hash as `paymentTx`; it is accepted once, when the transaction succeeded
+// and holds a transfer of at least the fee to the recipient. Without it the queue answers 402 with
+// the fee terms. ARL still never holds the platform's payments to its agents.
 
 import type { Address, Hex } from "viem";
 
@@ -36,6 +42,31 @@ export const MAX_QUEUE_BODY = 32 * 1024;
 
 export type QueueToken = "ARL" | "USDC";
 
+/** The fee for opening a request, in base units of each accepted token. */
+export interface QueueFee {
+  recipient: Address;
+  /** USDC base units (6 decimals); 0 or absent: USDC not accepted. */
+  usdc?: bigint;
+  /** ARL base units (18 decimals); 0 or absent: ARL not accepted. */
+  arl?: bigint;
+}
+
+/** One ERC-20 transfer read from a successful transaction. */
+export interface Transfer {
+  token: Address;
+  to: Address;
+  amount: bigint;
+}
+
+/** Reads the ERC-20 transfers of a transaction; [] when it failed or does not exist. */
+export type TransferReader = (tx: Hex) => Promise<Transfer[]>;
+
+export interface QueueOptions {
+  now?: number;
+  fee?: QueueFee;
+  readTransfers?: TransferReader;
+}
+
 export interface QueuedRequest {
   requestId: Hex;
   /** The arl-task/1 re-execution spec, as the platform sent it. */
@@ -56,7 +87,8 @@ export interface StoredSignature {
 /** Where the queue keeps its rows: a D1 database in production, memory in tests. */
 export interface QueueStore {
   countOpen(now: number): Promise<number>;
-  insertRequest(r: QueuedRequest): Promise<boolean>;
+  insertRequest(r: QueuedRequest, paymentTx?: Hex): Promise<boolean>;
+  paymentUsed(tx: Hex): Promise<boolean>;
   getRequest(requestId: Hex): Promise<QueuedRequest | undefined>;
   listOpen(now: number, limit: number): Promise<(QueuedRequest & { signatures: number })[]>;
   putSignature(requestId: Hex, s: StoredSignature): Promise<void>;
@@ -96,9 +128,11 @@ async function readBody(request: Request): Promise<Record<string, unknown>> {
 
 class QueueError extends Error {
   readonly status: number;
-  constructor(status: number, message: string) {
+  readonly fee: ReturnType<typeof feeTerms> | undefined;
+  constructor(status: number, message: string, fee?: ReturnType<typeof feeTerms>) {
     super(message);
     this.status = status;
+    this.fee = fee;
   }
 }
 
@@ -113,12 +147,39 @@ const view = (r: QueuedRequest) => ({
   expiresAt: r.expiresAt,
 });
 
-/** Answers a /api/v1/requests route. `now` is unix seconds. */
+/** The fee terms as sent in a 402 answer. */
+export function feeTerms(fee: QueueFee) {
+  const accepts: { token: QueueToken; address: Address; amount: string }[] = [];
+  if (fee.usdc) {
+    accepts.push({
+      token: "USDC",
+      address: BASE_MAINNET_TASK_DEPLOYMENTS.USDC.token,
+      amount: fee.usdc.toString(),
+    });
+  }
+  if (fee.arl) {
+    accepts.push({
+      token: "ARL",
+      address: BASE_MAINNET_TASK_DEPLOYMENTS.ARL.token,
+      amount: fee.arl.toString(),
+    });
+  }
+  return {
+    chainId: 8453,
+    recipient: fee.recipient,
+    accepts,
+    how: "transfer one of these amounts to the recipient on Base, then send the transaction hash as paymentTx",
+  };
+}
+
+/** Answers a /api/v1/requests route. A number for `options` is the time (unix seconds). */
 export async function handleQueue(
   request: Request,
   store: QueueStore,
-  now: number = Math.floor(Date.now() / 1000),
+  options: QueueOptions | number = {},
 ): Promise<Response> {
+  const o = typeof options === "number" ? { now: options } : options;
+  const now = o.now ?? Math.floor(Date.now() / 1000);
   const m = QUEUE_PATH.exec(new URL(request.url).pathname);
   if (!m) return reply(404, { error: "not found" });
   const requestId = m[1]?.toLowerCase() as Hex | undefined;
@@ -131,7 +192,7 @@ export async function handleQueue(
           requests: open.map((r) => ({ ...view(r), signatures: r.signatures })),
         });
       }
-      if (request.method === "POST") return await openRequest(request, store, now);
+      if (request.method === "POST") return await openRequest(request, store, now, o);
       return reply(405, { error: "use GET or POST" });
     }
     if (!signatures) {
@@ -150,12 +211,48 @@ export async function handleQueue(
     if (request.method !== "POST") return reply(405, { error: "use POST" });
     return await addSignature(request, store, requestId, now);
   } catch (e) {
-    if (e instanceof QueueError) return reply(e.status, { error: e.message });
+    if (e instanceof QueueError) {
+      return reply(e.status, { error: e.message, ...(e.fee ? { fee: e.fee } : {}) });
+    }
     throw e;
   }
 }
 
-async function openRequest(request: Request, store: QueueStore, now: number): Promise<Response> {
+async function checkPayment(
+  b: Record<string, unknown>,
+  store: QueueStore,
+  fee: QueueFee,
+  read: TransferReader | undefined,
+): Promise<Hex> {
+  const tx = b.paymentTx;
+  if (tx === undefined) throw new QueueError(402, "a fee is due", feeTerms(fee));
+  if (typeof tx !== "string" || !BYTES32.test(tx)) {
+    throw new QueueError(400, "paymentTx must be a transaction hash (0x + 64 characters)");
+  }
+  const hash = tx.toLowerCase() as Hex;
+  if (await store.paymentUsed(hash)) throw new QueueError(409, "this payment was already used");
+  if (!read) throw new QueueError(503, "payments cannot be checked right now");
+  const transfers = await read(hash);
+  const to = fee.recipient.toLowerCase();
+  const usdc = BASE_MAINNET_TASK_DEPLOYMENTS.USDC.token.toLowerCase();
+  const arl = BASE_MAINNET_TASK_DEPLOYMENTS.ARL.token.toLowerCase();
+  const paid = transfers.some((t) => {
+    if (t.to.toLowerCase() !== to) return false;
+    const token = t.token.toLowerCase();
+    if (token === usdc && fee.usdc) return t.amount >= fee.usdc;
+    if (token === arl && fee.arl) return t.amount >= fee.arl;
+    return false;
+  });
+  if (!paid) throw new QueueError(402, "the transaction does not pay the fee", feeTerms(fee));
+  return hash;
+}
+
+async function openRequest(
+  request: Request,
+  store: QueueStore,
+  now: number,
+  o: QueueOptions,
+): Promise<Response> {
   const b = await readBody(request);
   const requestId = b.requestId;
   const deliverable = b.deliverable;
@@ -174,6 +271,10 @@ async function openRequest(request: Request, store: QueueStore, now: number): Pr
   if ((await store.countOpen(now)) >= MAX_OPEN_REQUESTS) {
     throw new QueueError(503, "the queue is full, ask again later");
   }
+  if (await store.getRequest(requestId.toLowerCase() as Hex)) {
+    throw new QueueError(409, "a request with this requestId exists; pick a new requestId");
+  }
+  const paymentTx = o.fee ? await checkPayment(b, store, o.fee, o.readTransfers) : undefined;
   const r: QueuedRequest = {
     requestId: requestId.toLowerCase() as Hex,
     spec,
@@ -182,7 +283,7 @@ async function openRequest(request: Request, store: QueueStore, now: number): Pr
     createdAt: now,
     expiresAt: now + REQUEST_TTL_SECONDS,
   };
-  if (!(await store.insertRequest(r))) {
+  if (!(await store.insertRequest(r, paymentTx))) {
     throw new QueueError(409, "a request with this requestId exists; pick a new requestId");
   }
   return reply(201, view(r));
@@ -276,14 +377,29 @@ export function d1Store(db: D1Like): QueueStore {
         .first()) as { n: number } | null;
       return row?.n ?? 0;
     },
-    async insertRequest(r) {
+    async insertRequest(r, paymentTx) {
       const res = await db
         .prepare(
-          "INSERT OR IGNORE INTO requests (request_id, spec, deliverable, token, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)",
+          "INSERT OR IGNORE INTO requests (request_id, spec, deliverable, token, created_at, expires_at, payment_tx) VALUES (?, ?, ?, ?, ?, ?, ?)",
         )
-        .bind(r.requestId, JSON.stringify(r.spec), r.deliverable, r.token, r.createdAt, r.expiresAt)
+        .bind(
+          r.requestId,
+          JSON.stringify(r.spec),
+          r.deliverable,
+          r.token,
+          r.createdAt,
+          r.expiresAt,
+          paymentTx ?? null,
+        )
         .run();
       return res.meta.changes > 0;
+    },
+    async paymentUsed(tx) {
+      const row = await db
+        .prepare("SELECT 1 AS x FROM requests WHERE payment_tx = ?")
+        .bind(tx)
+        .first();
+      return row !== null;
     },
     async getRequest(requestId) {
       const row = (await db
@@ -343,14 +459,18 @@ export function d1Store(db: D1Like): QueueStore {
 export function memoryStore(): QueueStore {
   const requests = new Map<string, QueuedRequest>();
   const sigs = new Map<string, Map<string, StoredSignature>>();
+  const payments = new Set<string>();
   return {
     countOpen: (now) =>
       Promise.resolve([...requests.values()].filter((r) => r.expiresAt > now).length),
-    insertRequest(r) {
+    insertRequest(r, paymentTx) {
       if (requests.has(r.requestId)) return Promise.resolve(false);
+      if (paymentTx !== undefined && payments.has(paymentTx)) return Promise.resolve(false);
       requests.set(r.requestId, r);
+      if (paymentTx !== undefined) payments.add(paymentTx);
       return Promise.resolve(true);
     },
+    paymentUsed: (tx) => Promise.resolve(payments.has(tx)),
     getRequest: (id) => Promise.resolve(requests.get(id)),
     listOpen: (now, limit) =>
       Promise.resolve(

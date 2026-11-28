@@ -108,6 +108,36 @@ async function health() {
   });
 }
 
+// The fee for opening a verification request (packages/mcp/src/queue.ts): off unless
+// FEE_RECIPIENT is set in the Pages project's variables, with FEE_USDC and/or FEE_ARL in base units.
+function queueFee(env) {
+  const recipient = env.FEE_RECIPIENT;
+  if (!recipient || !/^0x[0-9a-fA-F]{40}$/.test(recipient)) return undefined;
+  const amount = (v) => (v && /^[0-9]{1,30}$/.test(v) ? BigInt(v) : undefined);
+  const fee = { recipient, usdc: amount(env.FEE_USDC), arl: amount(env.FEE_ARL) };
+  return fee.usdc || fee.arl ? fee : undefined;
+}
+
+const TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
+
+// The ERC-20 transfers of a successful transaction; none when it failed or is unknown.
+async function readTransfers(hash) {
+  let receipt;
+  try {
+    receipt = await chain.getTransactionReceipt({ hash });
+  } catch {
+    return [];
+  }
+  if (receipt.status !== "success") return [];
+  return receipt.logs
+    .filter((l) => l.topics[0] === TRANSFER_TOPIC && l.topics.length === 3)
+    .map((l) => ({
+      token: l.address,
+      to: `0x${l.topics[2].slice(26)}`,
+      amount: BigInt(l.data),
+    }));
+}
+
 export function onRequest({ request, env }) {
   // The verification request queue (packages/mcp/src/queue.ts) keeps its rows in the D1 database
   // `arl-verification`, bound as VERIFICATION_DB in wrangler.toml.
@@ -118,7 +148,10 @@ export function onRequest({ request, env }) {
         headers: { "content-type": "application/json; charset=utf-8" },
       });
     }
-    return handleQueue(request, d1Store(env.VERIFICATION_DB));
+    return handleQueue(request, d1Store(env.VERIFICATION_DB), {
+      fee: queueFee(env),
+      readTransfers,
+    });
   }
   if (
     request.method === "GET" &&

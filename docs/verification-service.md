@@ -66,6 +66,9 @@ signatures back:
    (`arl-verifier serve-queue https://arlcoin.io/api/v1 <evaluator>` does this unattended).
    A signature is kept only when it is signed by the address it names, for this request and
    deliverable, on chain 8453 and for the request's evaluator; one per signer.
+   When the queue charges a fee, `POST /api/v1/requests` without `paymentTx` answers `402` with
+   the terms (recipient, and the amount in USDC or ARL). Transfer one of those amounts to the
+   recipient on Base and send the transaction hash as `paymentTx`; each payment opens one request.
 3. The platform reads `GET /api/v1/requests/{requestId}` and decides with the signatures it holds,
    as above (`/verdicts/check`, `checkVerdict`, `check_verdict`). Stake is checked then, at the
    block read, so the queue itself never decides.

@@ -176,4 +176,43 @@ describe("verification request queue", () => {
     };
     assert.equal(list.requests.length, 1);
   });
+
+  it("asks for the fee, accepts a paying transfer once, and refuses one that does not pay", async () => {
+    const store = memoryStore();
+    const recipient = "0x00000000000000000000000000000000000000fe" as const;
+    const fee = { recipient, usdc: 100_000n, arl: 10n ** 18n };
+    const usdc = BASE_MAINNET_TASK_DEPLOYMENTS.USDC.token;
+    const txs: Record<string, { token: `0x${string}`; to: `0x${string}`; amount: bigint }[]> = {
+      [H(50)]: [{ token: usdc, to: recipient, amount: 100_000n }],
+      [H(51)]: [{ token: usdc, to: recipient, amount: 99_999n }],
+      [H(52)]: [
+        { token: usdc, to: "0x0000000000000000000000000000000000000001", amount: 10n ** 9n },
+      ],
+    };
+    const opts = {
+      now: NOW,
+      fee,
+      readTransfers: (tx: `0x${string}`) => Promise.resolve(txs[tx] ?? []),
+    };
+    const open = (requestId: `0x${string}`, paymentTx?: `0x${string}`) =>
+      handleQueue(
+        call("POST", "/api/v1/requests", {
+          requestId,
+          spec: SPEC,
+          deliverable: H(3),
+          ...(paymentTx ? { paymentTx } : {}),
+        }),
+        store,
+        opts,
+      );
+    const unpaid = await open(H(1));
+    assert.equal(unpaid.status, 402);
+    const terms = (await unpaid.json()) as { fee: { recipient: string; accepts: unknown[] } };
+    assert.equal(terms.fee.recipient, recipient);
+    assert.equal(terms.fee.accepts.length, 2);
+    assert.equal((await open(H(1), H(51))).status, 402);
+    assert.equal((await open(H(1), H(52))).status, 402);
+    assert.equal((await open(H(1), H(50))).status, 201);
+    assert.equal((await open(H(2), H(50))).status, 409);
+  });
 });
