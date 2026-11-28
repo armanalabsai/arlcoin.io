@@ -24,7 +24,7 @@ import {
   EXPLORER,
   TIERS,
   EVALUATOR_DEPLOY_BLOCK,
-  RETIRED_EVALUATOR,
+  RETIRED_EVALUATORS,
   countStats,
   evaluatorAbi,
   evaluatorEvents,
@@ -781,71 +781,81 @@ function RetiredStake() {
   const { address } = useAccount();
   const client = usePublicClient();
   const { writeContractAsync } = useWriteContract();
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState("");
   const [note, setNote] = useState("");
   const old = useQuery({
-    queryKey: ["evaluator-retired", address],
+    queryKey: ["evaluators-retired", address],
     enabled: client !== undefined && address !== undefined && IS_MAINNET,
     refetchInterval: REFRESH_MS,
     queryFn: async () => {
       if (!client || !address) throw new Error("no wallet");
-      const [staked, locked] = await Promise.all([
-        client.readContract({
-          address: RETIRED_EVALUATOR,
-          abi: evaluatorAbi,
-          functionName: "stakeOf",
-          args: [address],
+      const rows = await Promise.all(
+        RETIRED_EVALUATORS.map(async (e) => {
+          const [staked, locked] = await Promise.all([
+            client.readContract({
+              address: e.address,
+              abi: evaluatorAbi,
+              functionName: "stakeOf",
+              args: [address],
+            }),
+            client.readContract({
+              address: e.address,
+              abi: evaluatorAbi,
+              functionName: "lockedOf",
+              args: [address],
+            }),
+          ]);
+          return { ...e, free: staked - locked };
         }),
-        client.readContract({
-          address: RETIRED_EVALUATOR,
-          abi: evaluatorAbi,
-          functionName: "lockedOf",
-          args: [address],
-        }),
-      ]);
-      return staked - locked;
+      );
+      return rows.filter((r) => r.free > 0n);
     },
   });
-  const free = old.data;
-  if (!free) return null;
+  const rows = old.data ?? [];
+  if (rows.length === 0) return null;
   return (
     <section className="glass-strong flex flex-col gap-3 p-5" data-testid="retired-stake">
-      <h2 className="text-sm font-extrabold">Stake on the earlier evaluator</h2>
+      <h2 className="text-sm font-extrabold">Stake on an earlier evaluator</h2>
       <p className="text-sm text-muted">
-        You have <Arl value={free} /> on the evaluator that was replaced on 19 November 2026.
-        Withdraw it, then stake above on the current one.
+        These evaluators were replaced and take no new jobs. Withdraw your stake, then stake above
+        on the current one.
       </p>
-      <div>
-        <button
-          type="button"
-          className="btn btn-primary"
-          data-testid="retired-withdraw"
-          disabled={busy}
-          onClick={() => {
-            setBusy(true);
-            setNote("");
-            void (async () => {
-              try {
-                const hash = await writeContractAsync({
-                  address: RETIRED_EVALUATOR,
-                  abi: evaluatorAbi,
-                  functionName: "unstake",
-                  args: [free],
-                });
-                await client?.waitForTransactionReceipt({ hash });
-                await old.refetch();
-                setNote("Withdrawn.");
-              } catch (e) {
-                setNote(e instanceof Error ? (e.message.split("\n")[0] ?? e.message) : String(e));
-              } finally {
-                setBusy(false);
-              }
-            })();
-          }}
-        >
-          Withdraw from the earlier evaluator
-        </button>
-      </div>
+      {rows.map((r) => (
+        <div key={r.address} className="flex flex-wrap items-center gap-3">
+          <span className="text-sm">
+            <Arl value={r.free} /> on {r.label}
+          </span>
+          <button
+            type="button"
+            className="btn btn-primary"
+            data-testid="retired-withdraw"
+            disabled={busy !== ""}
+            onClick={() => {
+              setBusy(r.address);
+              setNote("");
+              void (async () => {
+                try {
+                  const hash = await writeContractAsync({
+                    address: r.address,
+                    abi: evaluatorAbi,
+                    functionName: "unstake",
+                    args: [r.free],
+                  });
+                  await client?.waitForTransactionReceipt({ hash });
+                  await old.refetch();
+                  setNote("Withdrawn.");
+                } catch (e) {
+                  setNote(e instanceof Error ? (e.message.split("\n")[0] ?? e.message) : String(e));
+                } finally {
+                  setBusy("");
+                }
+              })();
+            }}
+          >
+            Withdraw
+          </button>
+        </div>
+      ))}
       {note ? (
         <p className="text-sm text-muted" role="status">
           {note}

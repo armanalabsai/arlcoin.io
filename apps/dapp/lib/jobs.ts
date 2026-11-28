@@ -1,7 +1,7 @@
 import { isAddressEqual, keccak256, stringToBytes } from "viem";
 import type { Address, Hex } from "viem";
 
-import { parseArl } from "./format.ts";
+import { parseAmount } from "./format.ts";
 
 /** ARLJobs.JobStatus, in contract order. */
 export const JOB_STATUS = [
@@ -31,7 +31,12 @@ export interface Job {
   deliverable?: Hex;
   /** Whether the budget was ever escrowed (a Rejected job may have been cancelled while Open). */
   funded?: boolean;
+  /** What the job is paid in; ARL unless set. */
+  token?: JobTokenSymbol;
 }
+
+/** The tokens a job can be paid in. */
+export type JobTokenSymbol = "ARL" | "USDC";
 
 export type Role = "client" | "provider" | "evaluator";
 
@@ -85,6 +90,8 @@ export function validateJob(input: {
   description: string;
   budget: string;
   hours: string;
+  /** Decimals of the token the job is paid in; 18 (ARL) unless given. */
+  decimals?: number;
 }): JobInput {
   const description = input.description.trim();
   if (description === "") return { ok: false, error: "Describe the job" };
@@ -92,7 +99,7 @@ export function validateJob(input: {
     return { ok: false, error: `The description is longer than ${String(MAX_DESCRIPTION)} bytes` };
   if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(description))
     return { ok: false, error: "The description contains control characters" };
-  const budget = parseArl(input.budget);
+  const budget = parseAmount(input.budget, input.decimals ?? 18);
   if (!budget.ok) return budget;
   if (!/^\d+$/.test(input.hours.trim())) return { ok: false, error: "Enter whole hours" };
   const hours = Number(input.hours.trim());
