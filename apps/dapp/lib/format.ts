@@ -30,6 +30,34 @@ export function parseArl(input: string): ParsedAmount {
   return { ok: true, value };
 }
 
+/** Parses a decimal amount into base units of a token with `decimals` decimals (USDC: 6). */
+export function parseAmount(input: string, decimals: number): ParsedAmount {
+  const text = input.trim().replace(/,/g, "");
+  if (text === "") return { ok: false, error: "Enter an amount" };
+  if (!/^\d*\.?\d*$/.test(text) || text === ".") return { ok: false, error: "Not a number" };
+  const [whole = "", fraction = ""] = text.split(".");
+  if (fraction.length > decimals)
+    return { ok: false, error: `Too many decimals (max ${String(decimals)})` };
+  const value =
+    BigInt(whole || "0") * 10n ** BigInt(decimals) + BigInt(fraction.padEnd(decimals, "0") || "0");
+  if (value === 0n) return { ok: false, error: "Amount must be above zero" };
+  return { ok: true, value };
+}
+
+/** Formats base units of a token with `decimals` decimals, truncated to `maxDecimals`. */
+export function formatAmount(value: bigint, decimals: number, maxDecimals = 4): string {
+  const unit = 10n ** BigInt(decimals);
+  const negative = value < 0n;
+  const abs = negative ? -value : value;
+  const whole = (abs / unit).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const fraction = (abs % unit)
+    .toString()
+    .padStart(decimals, "0")
+    .slice(0, maxDecimals)
+    .replace(/0+$/, "");
+  return `${negative ? "-" : ""}${whole}${fraction ? `.${fraction}` : ""}`;
+}
+
 /** Checks an amount against what the account can spend. */
 export function checkAmount(input: string, available: bigint | undefined): ParsedAmount {
   const parsed = parseArl(input);

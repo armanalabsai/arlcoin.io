@@ -3,7 +3,9 @@ import { describe, it } from "node:test";
 
 import {
   checkAmount,
+  formatAmount,
   formatArl,
+  parseAmount,
   parseArl,
   percent,
   rewardPerDay,
@@ -72,5 +74,20 @@ describe("schedule and reward math", () => {
     assert.equal(timeLeft(0n, 3_720n), "1h 2m");
     assert.equal(timeLeft(0n, 125n), "2m 5s");
     assert.equal(timeLeft(10n, 10n), "ended");
+  });
+});
+
+describe("parseAmount and formatAmount", () => {
+  it("handle a 6-decimal token such as USDC", () => {
+    assert.deepEqual(parseAmount("1,250.5", 6), { ok: true, value: 1_250_500_000n });
+    assert.equal(parseAmount("1.1234567", 6).ok, false);
+    assert.equal(parseAmount("0", 6).ok, false);
+    assert.equal(formatAmount(1_250_500_000n, 6), "1,250.5");
+    assert.equal(formatAmount(1n, 6, 6), "0.000001");
+  });
+
+  it("match parseArl and formatArl at 18 decimals", () => {
+    assert.deepEqual(parseAmount("2.5", 18), parseArl("2.5"));
+    assert.equal(formatAmount(2n * ARL, 18), formatArl(2n * ARL));
   });
 });

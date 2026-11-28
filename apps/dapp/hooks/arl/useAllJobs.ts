@@ -8,35 +8,30 @@ import { statusName } from "~~/lib/jobs";
 import type { Job } from "~~/lib/jobs";
 import { ARL, REFRESH_MS, deployBlock } from "~~/lib/contracts";
 import { eventsSince } from "~~/lib/logs";
+import { JOB_TOKENS } from "~~/lib/jobTokens";
+import type { JobToken } from "~~/lib/jobTokens";
 
 const JOBS = ARL.ARLJobs;
 
-/** Every job on ARLJobs, newest first, with whether it was funded and its delivered result. */
+/** Every job on every escrow of this build (ARL, then USDC on Base Mainnet), newest first in each. */
 export async function loadAllJobs(client: PublicClient): Promise<Job[]> {
+  const perEscrow = await Promise.all(JOB_TOKENS.map((t) => loadEscrowJobs(client, t)));
+  return perEscrow.flat();
+}
+
+/** Every job on one ARLJobs escrow, with whether it was funded and its delivered result. */
+async function loadEscrowJobs(client: PublicClient, t: JobToken): Promise<Job[]> {
+  const address = t.escrow;
+  const abi = JOBS.abi;
   const [created, submitted, fundedLogs] = await Promise.all([
-    eventsSince(client, deployBlock(JOBS), (range) =>
-      client.getContractEvents({
-        address: JOBS.address,
-        abi: JOBS.abi,
-        eventName: "JobCreated",
-        ...range,
-      }),
+    eventsSince(client, t.fromBlock, (range) =>
+      client.getContractEvents({ address, abi, eventName: "JobCreated", ...range }),
     ),
-    eventsSince(client, deployBlock(JOBS), (range) =>
-      client.getContractEvents({
-        address: JOBS.address,
-        abi: JOBS.abi,
-        eventName: "JobSubmitted",
-        ...range,
-      }),
+    eventsSince(client, t.fromBlock, (range) =>
+      client.getContractEvents({ address, abi, eventName: "JobSubmitted", ...range }),
     ),
-    eventsSince(client, deployBlock(JOBS), (range) =>
-      client.getContractEvents({
-        address: JOBS.address,
-        abi: JOBS.abi,
-        eventName: "JobFunded",
-        ...range,
-      }),
+    eventsSince(client, t.fromBlock, (range) =>
+      client.getContractEvents({ address, abi, eventName: "JobFunded", ...range }),
     ),
   ]);
   const funded = new Set(
@@ -49,12 +44,7 @@ export async function loadAllJobs(client: PublicClient): Promise<Job[]> {
   const ids = created.flatMap((c) => (c.args.jobId === undefined ? [] : [c.args.jobId]));
   const jobs = await Promise.all(
     ids.map(async (id) => {
-      const j = await client.readContract({
-        address: JOBS.address,
-        abi: JOBS.abi,
-        functionName: "getJob",
-        args: [id],
-      });
+      const j = await client.readContract({ address, abi, functionName: "getJob", args: [id] });
       return {
         id,
         client: j.client,
@@ -66,6 +56,7 @@ export async function loadAllJobs(client: PublicClient): Promise<Job[]> {
         status: statusName(j.status),
         deliverable: delivered.get(id),
         funded: funded.has(id),
+        token: t.symbol,
       } satisfies Job;
     }),
   );

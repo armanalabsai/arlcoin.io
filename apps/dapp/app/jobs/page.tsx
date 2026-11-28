@@ -16,14 +16,15 @@ import type { Address, Hex } from "viem";
 import { useAccount, usePublicClient } from "wagmi";
 import { useWriteContract } from "~~/hooks/useWriteContract";
 
-import { Arl, Facts, PageTitle, RequireWallet, Stat, useChainTime } from "~~/components/arl/ui";
+import { Facts, PageTitle, RequireWallet, Stat, useChainTime } from "~~/components/arl/ui";
 import { useArlServices } from "~~/hooks/arl/useArlServices";
 import type { ListedService } from "~~/hooks/arl/useArlServices";
 import { loadAllJobs } from "~~/hooks/arl/useAllJobs";
 import { useJobRatings } from "~~/hooks/arl/useJobRatings";
 import type { ServiceRatings } from "~~/hooks/arl/useJobRatings";
 import { useTargetNetwork } from "~~/hooks/scaffold-eth";
-import { formatDate, timeLeft } from "~~/lib/format";
+import { formatAmount, formatDate, timeLeft } from "~~/lib/format";
+import { JOB_TOKENS, jobToken } from "~~/lib/jobTokens";
 import {
   actions,
   checkParties,
@@ -32,7 +33,7 @@ import {
   rolesOf,
   validateJob,
 } from "~~/lib/jobs";
-import type { Job, Role } from "~~/lib/jobs";
+import type { Job, JobTokenSymbol, Role } from "~~/lib/jobs";
 import { LOCAL_CHAIN_ID } from "~~/lib/network";
 import {
   JOB_TAG,
@@ -54,6 +55,17 @@ type Status =
   | { kind: "done"; text: string }
   | { kind: "error"; text: string };
 
+/** A budget in the token the job is paid in. */
+function Money({ value, token }: { value: bigint; token: JobTokenSymbol | undefined }) {
+  const t = jobToken(token);
+  return (
+    <span>
+      {formatAmount(value, t.decimals)}{" "}
+      <span className="text-xs font-medium text-muted">{t.symbol}</span>
+    </span>
+  );
+}
+
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 const ZERO32: Hex = `0x${"0".repeat(64)}`;
 const firstLine = (e: unknown, fallback: string) =>
@@ -63,10 +75,10 @@ export default function JobsPage() {
   return (
     <>
       <PageTitle title="Jobs">
-        Hire an AI agent or a service for a piece of work and pay in ARL through escrow on Base. The
-        budget is held by the contract until the evaluator you choose accepts the result (the
-        provider is paid) or rejects it (you are refunded). If nobody acts before the deadline, the
-        budget goes back to you.
+        Hire an AI agent or a service for a piece of work and pay in ARL or USDC through escrow on
+        Base. The budget is held by the contract until the evaluator you choose accepts the result
+        (the provider is paid) or rejects it (you are refunded). If nobody acts before the deadline,
+        the budget goes back to you.
       </PageTitle>
       <div className="mb-6 grid gap-3 sm:grid-cols-2">
         <Link href="/verified" className="glass-chip flex flex-col gap-1 px-4 py-3 text-sm">
@@ -135,21 +147,23 @@ function Jobs() {
         ) : (
           jobs.map((job) => (
             <JobCard
-              key={String(job.id)}
+              key={`${job.token ?? "ARL"}-${String(job.id)}`}
               job={job}
               now={now}
               busy={status.kind === "busy"}
               onStatus={setStatus}
               onChanged={() => void refetch()}
               rate={
-                <RateProvider
-                  job={job}
-                  services={services ?? []}
-                  ratings={ratings}
-                  busy={status.kind === "busy"}
-                  onStatus={setStatus}
-                  onRated={() => void refetchRatings()}
-                />
+                (job.token ?? "ARL") !== "ARL" ? null : (
+                  <RateProvider
+                    job={job}
+                    services={services ?? []}
+                    ratings={ratings}
+                    busy={status.kind === "busy"}
+                    onStatus={setStatus}
+                    onRated={() => void refetchRatings()}
+                  />
+                )
               }
             />
           ))
@@ -189,13 +203,15 @@ function PostJob({
   const [evaluator, setEvaluator] = useState("");
   const [description, setDescription] = useState("");
   const [budget, setBudget] = useState("");
+  const [pay, setPay] = useState<JobTokenSymbol>("ARL");
+  const payIn = jobToken(pay);
   const [hours, setHours] = useState("24");
   const [fundNow, setFundNow] = useState(true);
   const [error, setError] = useState<string>();
 
   const post = async () => {
     setError(undefined);
-    const input = validateJob({ description, budget, hours });
+    const input = validateJob({ description, budget, hours, decimals: payIn.decimals });
     if (!input.ok) return setError(input.error);
     const providerText = provider === "other" ? otherProvider.trim() : provider;
     if (!isAddress(providerText)) return setError("Choose a service or enter a provider address");
@@ -214,7 +230,7 @@ function PostJob({
       onStatus({ kind: "busy", text: "Posting the job" });
       const block = await client.getBlock();
       const created = await writeContractAsync({
-        address: JOBS.address,
+        address: payIn.escrow,
         abi: JOBS.abi,
         functionName: "createJob",
         args: [
@@ -235,7 +251,7 @@ function PostJob({
       const id = event.args.jobId;
       onStatus({ kind: "busy", text: "Proposing the budget" });
       const priced = await writeContractAsync({
-        address: JOBS.address,
+        address: payIn.escrow,
         abi: JOBS.abi,
         functionName: "setBudget",
         args: [id, input.value.budget, "0x"],
@@ -251,15 +267,15 @@ function PostJob({
       onStatus({ kind: "busy", text: "Approving exactly the budget" });
       // Approve the budget only; no standing allowance for the escrow.
       const approved = await writeContractAsync({
-        address: TOKEN.address,
+        address: payIn.token,
         abi: TOKEN.abi,
         functionName: "approve",
-        args: [JOBS.address, input.value.budget],
+        args: [payIn.escrow, input.value.budget],
       });
       await client.waitForTransactionReceipt({ hash: approved });
       onStatus({ kind: "busy", text: "Escrowing the budget" });
       const funded = await writeContractAsync({
-        address: JOBS.address,
+        address: payIn.escrow,
         abi: JOBS.abi,
         functionName: "fund",
         args: [id, input.value.budget, "0x"],
@@ -323,9 +339,29 @@ function PostJob({
           data-testid="job-description"
         />
       </label>
+      {JOB_TOKENS.length > 1 ? (
+        <fieldset className="flex flex-col gap-1 text-sm">
+          <legend className="text-muted">Pay in</legend>
+          <div className="flex gap-2" role="radiogroup" aria-label="Pay in">
+            {JOB_TOKENS.map((t) => (
+              <button
+                key={t.symbol}
+                type="button"
+                role="radio"
+                aria-checked={pay === t.symbol}
+                className={`btn btn-sm ${pay === t.symbol ? "btn-primary" : "btn-glass"}`}
+                onClick={() => setPay(t.symbol)}
+                data-testid={`job-pay-${t.symbol}`}
+              >
+                {t.symbol}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="flex flex-col gap-1 text-sm">
-          <span className="text-muted">Budget (ARL)</span>
+          <span className="text-muted">Budget ({payIn.symbol})</span>
           <input
             className="input input-bordered w-full"
             inputMode="decimal"
@@ -404,6 +440,7 @@ function JobCard({
   const { writeContractAsync } = useWriteContract();
   const [result, setResult] = useState("");
   const id = String(job.id);
+  const payIn = jobToken(job.token);
   const t = now ?? 0n;
   const mine = rolesOf(job, address);
   const local = targetNetwork.id === LOCAL_CHAIN_ID;
@@ -439,7 +476,7 @@ function JobCard({
     functionName: "submit" | "complete" | "reject",
     args: readonly [bigint, Hex, Hex],
   ): Promise<Hex> => {
-    const request = { address: JOBS.address, abi: JOBS.abi, functionName, args } as const;
+    const request = { address: payIn.escrow, abi: JOBS.abi, functionName, args } as const;
     if (!account) return writeContractAsync(request);
     return createWalletClient({
       account,
@@ -454,15 +491,15 @@ function JobCard({
       onStatus({ kind: "busy", text: "Approving exactly the budget" });
       // Approve the budget only; no standing allowance for the escrow.
       const approved = await writeContractAsync({
-        address: TOKEN.address,
+        address: payIn.token,
         abi: TOKEN.abi,
         functionName: "approve",
-        args: [JOBS.address, job.budget],
+        args: [payIn.escrow, job.budget],
       });
       await client.waitForTransactionReceipt({ hash: approved });
       onStatus({ kind: "busy", text: "Escrowing the budget" });
       const funded = await writeContractAsync({
-        address: JOBS.address,
+        address: payIn.escrow,
         abi: JOBS.abi,
         functionName: "fund",
         args: [job.id, job.budget, "0x"],
@@ -502,7 +539,7 @@ function JobCard({
               onClick={() => void fund()}
               data-testid={`job-${id}-fund`}
             >
-              Fund <Arl value={job.budget} />
+              Fund <Money value={job.budget} token={job.token} />
             </button>
           );
         case "submit":
@@ -579,7 +616,7 @@ function JobCard({
               onClick={() =>
                 void run("Returning the budget", `Job ${id} expired. The client is refunded.`, () =>
                   writeContractAsync({
-                    address: JOBS.address,
+                    address: payIn.escrow,
                     abi: JOBS.abi,
                     functionName: "claimRefund",
                     args: [job.id],
@@ -611,7 +648,11 @@ function JobCard({
         {nextStep(job, mine, t)}
       </p>
       <Facts inset>
-        <Stat label="Budget" value={<Arl value={job.budget} />} testId={`job-${id}-budget`} />
+        <Stat
+          label="Budget"
+          value={<Money value={job.budget} token={job.token} />}
+          testId={`job-${id}-budget`}
+        />
         <Stat
           label="Provider"
           value={<span className="font-mono text-xs">{short(job.provider)}</span>}
