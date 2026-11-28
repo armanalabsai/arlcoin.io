@@ -106,7 +106,7 @@ needs a reviewed change to the token, deployment plan and verifier.
 | Price per ARL, raise, FDV         | 0.20 USD per ARL; FDV 4,200,000 USD; raise `TBD`                                                                                                                               |
 | Accepted currency                 | `TBD`                                                                                                                                                                          |
 | TGE unlock for buyers and vesting | `TBD`                                                                                                                                                                          |
-| Listing and initial liquidity     | 0.20 USD; pool paired with launch proceeds, or single-sided ARL at or above 0.20 USD; LP in the Liquidity Safe, 12-month lock                                                  |
+| Listing and initial liquidity     | 0.20 USD; pool paired with launch proceeds, or single-sided ARL at or above 0.20 USD; LP in the Liquidity Safe, 12-month lock on the ARL/USDC and ARL/USDT pools               |
 | Jurisdictions excluded            | `TBD` (with legal advice)                                                                                                                                                      |
 
 ## Security

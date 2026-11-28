@@ -239,4 +239,10 @@ Use a dedicated wallet that holds only what your app needs. TypeScript:
 [`n8n-nodes-arl`](https://www.npmjs.com/package/n8n-nodes-arl). Guides:
 [arlcoin.io/build](https://arlcoin.io/build).
 
+## Security
+
+External independent security review report: every confirmed finding with its fix,
+[docs/security-review.md](https://github.com/armanalabsai/arlcoin.io/blob/main/docs/security-review.md).
+Report a vulnerability privately to team@arlcoin.io; the [bug bounty](https://github.com/armanalabsai/arlcoin.io/blob/main/docs/bug-bounty.md) pays in ARL.
+
 License: Apache-2.0.
