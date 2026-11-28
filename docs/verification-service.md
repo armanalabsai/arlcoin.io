@@ -53,9 +53,26 @@ signers agree (default 2, minimum stake 100 ARL), otherwise `undecided`.
 Binding the signature to the evaluator means a stake elsewhere never counts, and the stake behind a
 signature is the same stake that can be slashed in ARL's escrowed jobs.
 
+## The request queue: post once, collect the signatures
+
+A platform does not need to reach validators itself. It posts the request once and reads the
+signatures back:
+
+1. `POST https://arlcoin.io/api/v1/requests` with
+   `{ "requestId", "spec": <arl-task/1 spec>, "deliverable", "token"? }` (token `ARL` by default;
+   `USDC` names the USDC escrow's evaluator). The request stays open for 7 days.
+2. Validators read `GET /api/v1/requests`, re-run the spec and post their signed verdicts to
+   `POST /api/v1/requests/{requestId}/signatures`
+   (`arl-verifier serve-queue https://arlcoin.io/api/v1 <evaluator>` does this unattended).
+   A signature is kept only when it is signed by the address it names, for this request and
+   deliverable, on chain 8453 and for the request's evaluator; one per signer.
+3. The platform reads `GET /api/v1/requests/{requestId}` and decides with the signatures it holds,
+   as above (`/verdicts/check`, `checkVerdict`, `check_verdict`). Stake is checked then, at the
+   block read, so the queue itself never decides.
+
 ## What is live and what comes next
 
 Live in this repository: the format and rule (`packages/protocol/src/attestation.ts`), the
-validator command, the API route and MCP tool, and the SDK function. Next: a request queue so a
-platform can post a request once and collect the validators' signatures without running anything,
-and reputation updates from these verdicts.
+validator commands (`attest`, `serve-queue`), the request queue (`packages/mcp/src/queue.ts`), the
+API routes and MCP tool, and the SDK and Python functions. Next: reputation updates from these
+verdicts.

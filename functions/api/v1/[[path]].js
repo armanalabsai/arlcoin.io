@@ -7,6 +7,7 @@ import { base } from "viem/chains";
 import logSeed from "../../../packages/mcp/log-seed.json";
 import { cachedLogsProvider, freshestSnapshot } from "../../../packages/mcp/src/cachedLogs.ts";
 import { handleHttp } from "../../../packages/mcp/src/http.ts";
+import { QUEUE_PATH, d1Store, handleQueue } from "../../../packages/mcp/src/queue.ts";
 import { arlTools } from "../../../packages/mcp/src/tools.ts";
 
 // Public Base endpoints, tried in order. retryCount is 0 because the fallback already moves on to
@@ -107,7 +108,18 @@ async function health() {
   });
 }
 
-export function onRequest({ request }) {
+export function onRequest({ request, env }) {
+  // The verification request queue (packages/mcp/src/queue.ts) keeps its rows in the D1 database
+  // `arl-verification`, bound as VERIFICATION_DB in wrangler.toml.
+  if (QUEUE_PATH.test(new URL(request.url).pathname)) {
+    if (!env.VERIFICATION_DB) {
+      return new Response(JSON.stringify({ error: "the request queue is not configured" }), {
+        status: 503,
+        headers: { "content-type": "application/json; charset=utf-8" },
+      });
+    }
+    return handleQueue(request, d1Store(env.VERIFICATION_DB));
+  }
   if (
     request.method === "GET" &&
     new URL(request.url).pathname.replace(/\/$/, "") === "/api/v1/health"
