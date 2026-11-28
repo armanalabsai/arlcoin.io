@@ -215,4 +215,39 @@ describe("verification request queue", () => {
     assert.equal((await open(H(1), H(50))).status, 201);
     assert.equal((await open(H(2), H(50))).status, 409);
   });
+
+  it("keeps an agent's attested record apart, with the votes on each request", async () => {
+    const store = memoryStore();
+    const open = (body: Record<string, unknown>) =>
+      handleQueue(call("POST", "/api/v1/requests", body), store, NOW);
+    assert.equal(
+      (await open({ requestId: H(1), spec: SPEC, deliverable: H(3), agentId: "0042" })).status,
+      201,
+    );
+    assert.equal((await open({ requestId: H(2), spec: SPEC, deliverable: H(3) })).status, 201);
+    assert.equal(
+      (await open({ requestId: H(6), spec: SPEC, deliverable: H(3), agentId: "x1" })).status,
+      400,
+    );
+    await handleQueue(
+      call("POST", `/api/v1/requests/${H(1)}/signatures`, await signed()),
+      store,
+      NOW,
+    );
+    const rec = (await (
+      await handleQueue(call("GET", "/api/v1/agents/42/attested"), store, NOW)
+    ).json()) as {
+      agentId: string;
+      requests: { requestId: string; approvals: number; rejections: number }[];
+    };
+    assert.equal(rec.agentId, "42");
+    assert.deepEqual(
+      rec.requests.map((r) => [r.requestId, r.approvals, r.rejections]),
+      [[H(1), 1, 0]],
+    );
+    const none = (await (
+      await handleQueue(call("GET", "/api/v1/agents/7/attested"), store, NOW)
+    ).json()) as { requests: unknown[] };
+    assert.equal(none.requests.length, 0);
+  });
 });

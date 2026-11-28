@@ -7,6 +7,12 @@
 //   GET  /api/v1/requests                       open requests, newest first (for validators)
 //   GET  /api/v1/requests/{requestId}           the request and every signature posted for it
 //   POST /api/v1/requests/{requestId}/signatures body: one signed verdict
+//   GET  /api/v1/agents/{agentId}/attested       the requests that named this agent, with their votes
+//
+// A request may name the agent that did the work (`agentId`, its ERC-8004 id). The agent's
+// attested record lists those requests and the signed votes on each. It is kept apart from the
+// arl-reputation/1 score, which counts on-chain outcomes only: a request is opened by anyone, so
+// what it says about an agent is shown as a claim with its signatures, never folded into the score.
 //
 // A signature is stored only when it is well formed, signed by the address it names, for the
 // request's id and deliverable, on Base Mainnet and for the evaluator of the request's token.
@@ -29,7 +35,8 @@ import {
 } from "../../protocol/src/index.ts";
 import { toJson } from "./server.ts";
 
-export const QUEUE_PATH = /^\/api\/v1\/requests(?:\/(0x[0-9a-fA-F]{64})(\/signatures)?)?$/;
+export const QUEUE_PATH =
+  /^\/api\/v1\/(?:requests(?:\/(0x[0-9a-fA-F]{64})(\/signatures)?)?|agents\/([0-9]{1,78})\/attested)$/;
 
 /** How long a request stays open. */
 export const REQUEST_TTL_SECONDS = 7 * 24 * 3600;
@@ -73,6 +80,8 @@ export interface QueuedRequest {
   spec: unknown;
   deliverable: Hex;
   token: QueueToken;
+  /** The ERC-8004 id of the agent that did the work, when the platform names it (decimal). */
+  agentId?: string;
   createdAt: number;
   expiresAt: number;
 }
@@ -95,6 +104,11 @@ export interface QueueStore {
   countSignatures(requestId: Hex): Promise<number>;
   hasSignature(requestId: Hex, signer: Address): Promise<boolean>;
   listSignatures(requestId: Hex): Promise<StoredSignature[]>;
+  /** Requests that named this agent, newest first, with their signatures. */
+  listByAgent(
+    agentId: string,
+    limit: number,
+  ): Promise<(QueuedRequest & { sigs: StoredSignature[] })[]>;
 }
 
 const HEADERS = {
@@ -141,6 +155,7 @@ const view = (r: QueuedRequest) => ({
   spec: r.spec,
   deliverable: r.deliverable,
   token: r.token,
+  ...(r.agentId !== undefined ? { agentId: r.agentId } : {}),
   evaluator: BASE_MAINNET_TASK_DEPLOYMENTS[r.token].evaluator,
   chainId: 8453,
   createdAt: r.createdAt,
@@ -184,7 +199,12 @@ export async function handleQueue(
   if (!m) return reply(404, { error: "not found" });
   const requestId = m[1]?.toLowerCase() as Hex | undefined;
   const signatures = m[2] !== undefined;
+  const agentId = m[3];
   try {
+    if (agentId !== undefined) {
+      if (request.method !== "GET") return reply(405, { error: "use GET" });
+      return reply(200, await attested(store, agentId.replace(/^0+(?=\d)/, "")));
+    }
     if (!requestId) {
       if (request.method === "GET") {
         const open = await store.listOpen(now, 50);
@@ -216,6 +236,39 @@ export async function handleQueue(
     }
     throw e;
   }
+}
+
+/** One vote as the attested record shows it: who signed, which way, when. */
+function voteOf(s: StoredSignature) {
+  const v = s.verdict as { verdict?: { approve?: unknown; issuedAt?: unknown } };
+  return {
+    signer: s.signer,
+    approve: v.verdict?.approve === true,
+    issuedAt: typeof v.verdict?.issuedAt === "string" ? v.verdict.issuedAt : undefined,
+  };
+}
+
+async function attested(store: QueueStore, agentId: string) {
+  const rows = await store.listByAgent(agentId, 50);
+  const requests = rows.map((r) => {
+    const votes = r.sigs.map(voteOf);
+    return {
+      requestId: r.requestId,
+      deliverable: r.deliverable,
+      token: r.token,
+      evaluator: BASE_MAINNET_TASK_DEPLOYMENTS[r.token].evaluator,
+      createdAt: r.createdAt,
+      approvals: votes.filter((v) => v.approve).length,
+      rejections: votes.filter((v) => !v.approve).length,
+      votes,
+    };
+  });
+  return {
+    agentId,
+    version: "arl-attestation/1",
+    requests,
+    note: "Claims a platform made about this agent, with the validators' signed votes. Not part of the arl-reputation/1 score. Check a request's signatures with POST /api/v1/verdicts/check (stake at the block read).",
+  };
 }
 
 async function checkPayment(
@@ -264,6 +317,15 @@ async function openRequest(
   }
   const token = b.token ?? "ARL";
   if (token !== "ARL" && token !== "USDC") throw new QueueError(400, "token must be ARL or USDC");
+  const agentRaw = b.agentId;
+  if (
+    agentRaw !== undefined &&
+    !(typeof agentRaw === "string" && /^[0-9]{1,78}$/.test(agentRaw)) &&
+    !(typeof agentRaw === "number" && Number.isSafeInteger(agentRaw) && agentRaw >= 0)
+  ) {
+    throw new QueueError(400, "agentId must be the agent's ERC-8004 id as a decimal string");
+  }
+  const agentId = agentRaw === undefined ? undefined : String(agentRaw).replace(/^0+(?=\d)/, "");
   const spec = b.spec;
   if (typeof spec !== "object" || spec === null || Array.isArray(spec)) {
     throw new QueueError(400, "spec must be the arl-task/1 re-execution spec object");
@@ -280,6 +342,7 @@ async function openRequest(
     spec,
     deliverable: deliverable.toLowerCase() as Hex,
     token,
+    ...(agentId !== undefined ? { agentId } : {}),
     createdAt: now,
     expiresAt: now + REQUEST_TTL_SECONDS,
   };
@@ -355,6 +418,7 @@ interface RequestRow {
   token: string;
   created_at: number;
   expires_at: number;
+  agent_id?: string | null;
   signatures?: number;
 }
 
@@ -363,6 +427,7 @@ const fromRow = (row: RequestRow): QueuedRequest => ({
   spec: JSON.parse(row.spec) as unknown,
   deliverable: row.deliverable as Hex,
   token: row.token === "USDC" ? "USDC" : "ARL",
+  ...(row.agent_id ? { agentId: row.agent_id } : {}),
   createdAt: row.created_at,
   expiresAt: row.expires_at,
 });
@@ -380,7 +445,7 @@ export function d1Store(db: D1Like): QueueStore {
     async insertRequest(r, paymentTx) {
       const res = await db
         .prepare(
-          "INSERT OR IGNORE INTO requests (request_id, spec, deliverable, token, created_at, expires_at, payment_tx) VALUES (?, ?, ?, ?, ?, ?, ?)",
+          "INSERT OR IGNORE INTO requests (request_id, spec, deliverable, token, created_at, expires_at, payment_tx, agent_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
         )
         .bind(
           r.requestId,
@@ -390,6 +455,7 @@ export function d1Store(db: D1Like): QueueStore {
           r.createdAt,
           r.expiresAt,
           paymentTx ?? null,
+          r.agentId ?? null,
         )
         .run();
       return res.meta.changes > 0;
@@ -452,6 +518,18 @@ export function d1Store(db: D1Like): QueueStore {
         postedAt: row.posted_at,
       }));
     },
+    async listByAgent(agentId, limit) {
+      const { results } = (await db
+        .prepare("SELECT * FROM requests WHERE agent_id = ? ORDER BY created_at DESC LIMIT ?")
+        .bind(agentId, limit)
+        .all()) as { results: RequestRow[] };
+      return Promise.all(
+        results.map(async (row) => ({
+          ...fromRow(row),
+          sigs: await this.listSignatures(row.request_id as Hex),
+        })),
+      );
+    },
   };
 }
 
@@ -489,5 +567,13 @@ export function memoryStore(): QueueStore {
     countSignatures: (id) => Promise.resolve(sigs.get(id)?.size ?? 0),
     hasSignature: (id, signer) => Promise.resolve(sigs.get(id)?.has(signer) ?? false),
     listSignatures: (id) => Promise.resolve([...(sigs.get(id)?.values() ?? [])]),
+    listByAgent: (agentId, limit) =>
+      Promise.resolve(
+        [...requests.values()]
+          .filter((r) => r.agentId === agentId)
+          .sort((a, b) => b.createdAt - a.createdAt)
+          .slice(0, limit)
+          .map((r) => ({ ...r, sigs: [...(sigs.get(r.requestId)?.values() ?? [])] })),
+      ),
   };
 }
