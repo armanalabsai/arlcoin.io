@@ -30,6 +30,10 @@ function d1() {
         return {
           first: () =>
             go(() => {
+              if (sql.includes("FROM snapshots")) {
+                const body = rows.get("snapshot:log-seed");
+                return body === undefined ? null : { body };
+              }
               const value = rows.get(v[0] as string);
               return value === undefined ? null : { value };
             }),
@@ -77,5 +81,18 @@ describe("log index", () => {
     noDb.bind(undefined);
     await noDb.put("a", "b");
     assert.equal(await noDb.match("a"), "b");
+  });
+
+  it("reads the published history snapshot from D1 and refuses a malformed one", async () => {
+    const { db, rows } = d1();
+    const idx = logIndex(edgeCache());
+    idx.bind(db);
+    assert.equal(await idx.snapshot(), undefined);
+    rows.set("snapshot:log-seed", JSON.stringify({ a: '{"from":"1","to":"9","logs":[]}' }));
+    assert.deepEqual(await idx.snapshot(), { a: '{"from":"1","to":"9","logs":[]}' });
+    rows.set("snapshot:log-seed", "[1,2]");
+    assert.equal(await idx.snapshot(), undefined);
+    rows.set("snapshot:log-seed", '{"a":1}');
+    assert.equal(await idx.snapshot(), undefined);
   });
 });

@@ -17,6 +17,11 @@ export interface EdgeCache {
 export interface LogIndex extends LogCache {
   /** Binds the D1 database for the request being served and resets its query budget. */
   bind(db: D1Like | undefined): void;
+  /**
+   * The history snapshot the operator's machine publishes to D1 (`snapshots`, name `log-seed`),
+   * for `freshestSnapshot` next to the other copies; undefined when there is none or it is unread.
+   */
+  snapshot(): Promise<Readonly<Record<string, string>> | undefined>;
 }
 
 export function logIndex(edge: EdgeCache, budget = 24): LogIndex {
@@ -35,6 +40,22 @@ export function logIndex(edge: EdgeCache, budget = 24): LogIndex {
     bind(next) {
       db = next;
       left = budget;
+    },
+    async snapshot() {
+      const row = (await query((d) =>
+        d.prepare("SELECT body FROM snapshots WHERE name = 'log-seed'").bind().first(),
+      )) as { body?: unknown } | null | undefined;
+      if (!row || typeof row.body !== "string") return undefined;
+      try {
+        const parsed = JSON.parse(row.body) as unknown;
+        if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed))
+          return undefined;
+        return Object.values(parsed).every((v) => typeof v === "string")
+          ? (parsed as Record<string, string>)
+          : undefined;
+      } catch {
+        return undefined;
+      }
     },
     async match(key) {
       const hit = await edge.match(key);

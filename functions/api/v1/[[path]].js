@@ -67,13 +67,16 @@ const logReader = createPublicClient({
       seed: logSeed,
       snapshot: async () =>
         freshestSnapshot(
-          await Promise.all(
-            SNAPSHOT_URLS.map((url) =>
+          await Promise.all([
+            // Published to D1 by the operator's machine (scripts/publish-snapshot-d1.mjs), so the
+            // API keeps a fresh history when GitHub cannot be reached.
+            logCache.snapshot(),
+            ...SNAPSHOT_URLS.map((url) =>
               fetch(url, { cf: { cacheTtl: 120, cacheEverything: true } })
                 .then((res) => (res.ok ? res.json() : undefined))
                 .catch(() => undefined),
             ),
-          ),
+          ]),
         ),
       pinned: true,
     }),
