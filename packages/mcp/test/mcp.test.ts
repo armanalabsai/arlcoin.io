@@ -103,6 +103,7 @@ describe("MCP protocol", () => {
       "arl_get_trust_graph",
       "arl_list_validators",
       "arl_check_evidence",
+      "arl_check_verdict",
       "arl_prepare_job",
       "arl_prepare_funding",
     ]);
@@ -333,5 +334,69 @@ describe("ARL tools", () => {
       ).text,
       /arbiter/,
     );
+  });
+});
+
+describe("arl_check_verdict", () => {
+  it("decides a verdict from staked signatures over HTTP-free tool calls", async () => {
+    const { privateKeyToAccount } = await import("viem/accounts");
+    const { VERDICT_TYPES, verdictDomain, ATTESTATION_VERSION, BASE_MAINNET_TASK_DEPLOYMENTS } =
+      await import("../../protocol/src/index.ts");
+    const evaluator = BASE_MAINNET_TASK_DEPLOYMENTS.ARL.evaluator;
+    const H = (n: number): `0x${string}` => `0x${n.toString(16).padStart(64, "0")}`;
+    const verdict = {
+      requestId: H(1),
+      specHash: H(2),
+      deliverable: H(3),
+      approve: true,
+      evidence: H(3),
+      issuedAt: 1_800_000_000n,
+    };
+    const keys = [
+      "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d",
+      "0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a",
+    ] as const;
+    const signatures = await Promise.all(
+      keys.map(async (k) => {
+        const a = privateKeyToAccount(k);
+        const signature = await a.signTypedData({
+          domain: verdictDomain(8453, evaluator),
+          types: VERDICT_TYPES,
+          primaryType: "Verdict",
+          message: verdict,
+        });
+        return {
+          version: ATTESTATION_VERSION,
+          chainId: 8453,
+          evaluator,
+          verdict: { ...verdict, issuedAt: "1800000000" },
+          signer: a.address,
+          signature,
+        };
+      }),
+    );
+    const staked: ChainReader = {
+      getChainId: () => Promise.resolve(8453),
+      getBlock: () => Promise.resolve({ number: 100n, timestamp: 1n }),
+      readContract: (a: { functionName: string }) =>
+        Promise.resolve(a.functionName === "stakeOf" ? 300n * 10n ** 18n : 0n),
+    };
+    const r = await call(arlTools({ chain: staked }), "arl_check_verdict", {
+      signatures,
+      requestId: H(1),
+      specHash: H(2),
+      deliverable: H(3),
+    });
+    assert.equal(r.isError, false);
+    const j = r.json() as { outcome: string; approvals: string[] };
+    assert.equal(j.outcome, "approved");
+    assert.equal(j.approvals.length, 2);
+    const bad = await call(arlTools({ chain: staked }), "arl_check_verdict", {
+      signatures,
+      requestId: "0x12",
+      specHash: H(2),
+      deliverable: H(3),
+    });
+    assert.equal(bad.isError, true);
   });
 });

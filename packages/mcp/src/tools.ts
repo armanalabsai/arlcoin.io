@@ -9,6 +9,7 @@ import {
   BUILTIN_POLICIES,
   checkEvidence,
   checkTaskAgainstPolicy,
+  decideVerdict,
   builtinPolicy,
   committedSpecHash,
   fundingTransactions,
@@ -59,6 +60,11 @@ export interface ToolOptions {
    */
   wholeRangeLogs?: boolean;
 }
+
+const stakeAbi = parseAbi([
+  "function stakeOf(address) view returns (uint256)",
+  "function lockedOf(address) view returns (uint256)",
+]);
 
 const readAbi = parseAbi([
   "struct Job { uint256 id; address client; address provider; address evaluator; string description; uint256 budget; uint256 expiredAt; uint8 status; address hook; }",
@@ -516,6 +522,89 @@ export function arlTools(opts: ToolOptions): Tool[] {
       },
       run(args) {
         return Promise.resolve(checkEvidence(args.evidence as EvidenceV2));
+      },
+    },
+    {
+      name: "arl_check_verdict",
+      description:
+        "Verification without escrow (arl-attestation/1): decide a verdict from validator signatures. The platform keeps its own payments; it sends the signed verdicts it collected for one request, and this checks each signature, that it is about this request, spec and deliverable, and that the signer has at least minStake free stake on the ARL verified evaluator now. Returns approved, rejected or undecided.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          signatures: { type: "array", description: "Signed verdicts (arl-attestation/1)" },
+          requestId: { type: "string", description: "0x + 64 hex" },
+          specHash: { type: "string", description: "0x + 64 hex" },
+          deliverable: { type: "string", description: "0x + 64 hex" },
+          threshold: { type: "integer", minimum: 1, maximum: 32, default: 2 },
+          minStake: {
+            type: "string",
+            description: "Smallest free stake in base units (default 100 ARL)",
+          },
+          token: { type: "string", enum: ["ARL", "USDC"], default: "ARL" },
+        },
+        required: ["signatures", "requestId", "specHash", "deliverable"],
+        additionalProperties: false,
+      },
+      async run(args) {
+        const b32 = (v: unknown, name: string): Hex => {
+          if (typeof v !== "string" || !/^0x[0-9a-fA-F]{64}$/.test(v)) {
+            throw new ToolInputError(`${name} must be 0x + 64 hex`);
+          }
+          return v as Hex;
+        };
+        if (!Array.isArray(args.signatures) || args.signatures.length > 64) {
+          throw new ToolInputError("signatures must be an array of at most 64 entries");
+        }
+        const threshold = args.threshold === undefined ? 2 : Number(args.threshold);
+        if (!Number.isSafeInteger(threshold) || threshold < 1 || threshold > 32) {
+          throw new ToolInputError("threshold must be 1 to 32");
+        }
+        const minStakeText = args.minStake === undefined ? "100000000000000000000" : args.minStake;
+        if (typeof minStakeText !== "string" || !/^[0-9]{1,40}$/.test(minStakeText)) {
+          throw new ToolInputError("minStake must be a whole number of base units");
+        }
+        const token = args.token === "USDC" ? "USDC" : "ARL";
+        const evaluator = deployments[token].evaluator;
+        const { chainId, block } = await head();
+        const decision = await decideVerdict(
+          args.signatures,
+          {
+            chainId,
+            evaluator,
+            requestId: b32(args.requestId, "requestId"),
+            specHash: b32(args.specHash, "specHash"),
+            deliverable: b32(args.deliverable, "deliverable"),
+            threshold,
+            minStake: BigInt(minStakeText),
+          },
+          async (ev, validator) => {
+            const [staked, locked] = await Promise.all([
+              opts.chain.readContract({
+                address: ev,
+                abi: stakeAbi,
+                functionName: "stakeOf",
+                args: [validator],
+                blockNumber: block,
+              }) as Promise<bigint>,
+              opts.chain.readContract({
+                address: ev,
+                abi: stakeAbi,
+                functionName: "lockedOf",
+                args: [validator],
+                blockNumber: block,
+              }) as Promise<bigint>,
+            ]);
+            return staked - locked;
+          },
+        );
+        return {
+          chainId,
+          block: block.toString(),
+          evaluator,
+          threshold,
+          minStake: minStakeText,
+          ...decision,
+        };
       },
     },
     {
