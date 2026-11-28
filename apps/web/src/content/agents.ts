@@ -66,3 +66,40 @@ export function scoreText(record: GraphAgent | undefined): string {
   if (!record || record.score_bps === null) return "After 3 jobs";
   return `${(record.score_bps / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}%`;
 }
+
+/** How the visitor orders the directory: hireable agents first (the default), most paid jobs, or id. */
+export type DirectoryOrder = "listed" | "paid" | "id";
+
+export const toOrder = (v: string): DirectoryOrder => (v === "paid" || v === "id" ? v : "listed");
+
+/** What the filter reads of an entry's passport. */
+interface FilterPassport {
+  name?: string;
+  description?: string;
+  completed: number;
+}
+
+/** The directory after the visitor's search, verified-only switch and order. */
+export function filterAgents<E extends DirectoryEntry & { passport?: FilterPassport }>(
+  entries: readonly E[],
+  f: { query: string; verifiedOnly: boolean; order: DirectoryOrder },
+): E[] {
+  const q = f.query.trim().toLowerCase();
+  const paid = (e: E) => e.record?.completed ?? e.passport?.completed ?? 0;
+  return entries
+    .filter((e) => !f.verifiedOnly || paid(e) > 0)
+    .filter(
+      (e) =>
+        q === "" ||
+        [e.id, e.passport?.name, e.passport?.description, e.listed?.service]
+          .filter((v): v is string => typeof v === "string")
+          .some((v) => v.toLowerCase().includes(q)),
+    )
+    .sort((a, b) =>
+      f.order === "paid"
+        ? paid(b) - paid(a) || Number(a.id) - Number(b.id)
+        : f.order === "id"
+          ? Number(a.id) - Number(b.id)
+          : 0,
+    );
+}
