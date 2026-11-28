@@ -33,7 +33,8 @@ const v = await checkVerdict(signatures, { requestId, specHash, deliverable });
 if (v.outcome === "approved") releaseYourPayment();
 ```
 
-Over HTTP: `POST https://arlcoin.io/api/v1/verdicts/check`. Over MCP: `arl_check_verdict`.
+In Python: `check_verdict(signatures, request_id=..., spec_hash=..., deliverable=...)` from
+`arl-protocol`. Over HTTP: `POST https://arlcoin.io/api/v1/verdicts/check`. Over MCP: `arl_check_verdict`.
 
 ## What a platform gains
 
