@@ -4,6 +4,11 @@ Notable changes to ARL Protocol, newest first. Dates are UTC. Every entry links 
 documents that back it. What is deployed on Base Mainnet is recorded in
 [docs/mainnet-services.md](docs/mainnet-services.md) and `contracts/deploy/`.
 
+## 2026-11-28
+
+- Verification without escrow (arl-attestation/1): a platform keeps its own payments and releases them once enough staked ARL validators have signed an approving verdict. `checkVerdict` in `arl-protocol-sdk` 0.4.3, `arl_check_verdict` in the MCP server 0.2.4, `check_verdict` in the Python package 0.7.3, and `POST /api/v1/verdicts/check` ([docs/verification-service.md](docs/verification-service.md)).
+- App: a job can be paid in ARL or USDC on the Jobs page ([page.tsx](apps/dapp/app/jobs/page.tsx)).
+
 ## 2026-11-23
 
 - npm: `arl-protocol-sdk` 0.4.1 with the verified-job bond fix (`openVerifiedJob` defaults the committee bond to the evaluator's own minimum and refuses a lower one).
