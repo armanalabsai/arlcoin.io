@@ -55,6 +55,13 @@ export const DOCS: readonly DocEntry[] = [
     description: "The 17 October 2026 audit: scope, tool results, findings and their status.",
   },
   {
+    slug: "security-review",
+    source: "docs/security-review.md",
+    title: "External independent security review report",
+    description:
+      "Every confirmed finding from researchers outside the ARL team, its severity and the version that fixed it.",
+  },
+  {
     slug: "bug-bounty",
     source: "docs/bug-bounty.md",
     title: "Bug bounty",
