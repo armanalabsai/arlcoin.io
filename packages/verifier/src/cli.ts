@@ -8,6 +8,11 @@
 //   node src/cli.ts check <spec.json> <deliverable>
 //   ARL_VALIDATOR_KEY=0x… node src/cli.ts vote <rpc> <evaluator> <jobId> <spec.json>
 //   ARL_VALIDATOR_KEY=0x… node src/cli.ts watch <rpc> <evaluator> <fromBlock> [state.json]
+//   ARL_VALIDATOR_KEY=0x… node src/cli.ts attest <evaluator> <requestId> <spec.json> <deliverable> [chainId]
+//
+// `attest` is verification without escrow (arl-attestation/1): it re-runs the spec, decides as
+// `check` does and prints a verdict signed with the validator key, for a platform that keeps its own
+// payments. The platform counts signatures from staked validators (decideVerdict in @arl/protocol).
 //
 // `make-spec` prints the spec of a test run with Node's built-in runner at an exact commit: the
 // job is accepted only when every test passes, and its result is the runner's summary counts.
@@ -49,6 +54,8 @@ import process from "node:process";
 import { createPublicClient, createWalletClient, http, isAddress, isHex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { base, baseSepolia } from "viem/chains";
+
+import { ATTESTATION_VERSION, VERDICT_TYPES, verdictDomain } from "@arl/protocol";
 
 import { castVote, MemberState, readJob } from "./chain.ts";
 import { DockerRunner } from "./docker.ts";
@@ -124,6 +131,57 @@ async function main(argv: readonly string[]): Promise<void> {
         fail("deliverable must be 0x + 64 hex");
       }
       print(await decide(spec, specHash(spec), deliverable, opts));
+      return;
+    }
+    case "attest": {
+      const [evaluator, requestId, specPath, deliverable, chainText = "8453"] = args;
+      const b32 = (v: string | undefined): v is `0x${string}` =>
+        v !== undefined && isHex(v, { strict: true }) && v.length === 66;
+      if (
+        evaluator === undefined ||
+        !isAddress(evaluator) ||
+        !b32(requestId) ||
+        !b32(deliverable)
+      ) {
+        fail(
+          "usage: attest <evaluator> <requestId 0x+64 hex> <spec.json> <deliverable 0x+64 hex> [chainId]",
+        );
+      }
+      const chainId = Number(chainText);
+      if (!Number.isSafeInteger(chainId) || chainId <= 0) fail("bad chainId");
+      let key: `0x${string}`;
+      try {
+        key = validatorKey(process.env.ARL_VALIDATOR_KEY);
+      } catch (error) {
+        fail((error as Error).message);
+      }
+      const account = privateKeyToAccount(key);
+      const spec = await loadSpec(specPath);
+      const hash = specHash(spec);
+      const decision = await decide(spec, hash, deliverable, opts);
+      const verdict = {
+        requestId,
+        specHash: hash,
+        deliverable,
+        approve: decision.approve,
+        evidence: decision.evidence,
+        issuedAt: BigInt(Math.floor(Date.now() / 1000)),
+      };
+      const signature = await account.signTypedData({
+        domain: verdictDomain(chainId, evaluator),
+        types: VERDICT_TYPES,
+        primaryType: "Verdict",
+        message: verdict,
+      });
+      print({
+        version: ATTESTATION_VERSION,
+        chainId,
+        evaluator,
+        verdict: { ...verdict, issuedAt: verdict.issuedAt.toString() },
+        signer: account.address,
+        signature,
+        reason: decision.reason,
+      });
       return;
     }
     case "vote": {
