@@ -173,6 +173,75 @@ export const DOCS: readonly DocEntry[] = [
     description:
       "The Solidity source of ARLStakingRewards, the contract that pays staking rewards in ARL.",
   },
+  {
+    slug: "agent-api",
+    source: "docs/agent-api.md",
+    title: "Agent API reference",
+    description:
+      "The ARL Agent API: read-only JSON over HTTP for AI agents, every answer read at a named Base block, no key needed.",
+  },
+  {
+    slug: "verification-service",
+    source: "docs/verification-service.md",
+    title: "Verification without escrow",
+    description:
+      "Ask staked ARL validators to re-run a piece of work and check their signed verdicts, while your payments stay on your own rails.",
+  },
+  {
+    slug: "frameworks",
+    source: "docs/frameworks.md",
+    title: "ARL in your agent framework",
+    description:
+      "Use ARL from LangChain, CrewAI, the OpenAI Agents SDK, ElizaOS, MCP clients and n8n, with copy-paste examples.",
+  },
+  {
+    slug: "jobs",
+    source: "docs/jobs.md",
+    title: "Jobs: escrowed work (ERC-8183)",
+    description:
+      "How an ARL job holds the budget in escrow on Base, pays the agent on approval and refunds the client otherwise.",
+  },
+  {
+    slug: "verifiable-execution",
+    source: "docs/verifiable-execution.md",
+    title: "Verifiable execution and evaluation",
+    description:
+      "How staked validator committees re-run AI agent work, vote, face challenges and slashing, and record outcomes on ERC-8004.",
+  },
+  {
+    slug: "quickstart",
+    source: "docs/quickstart.md",
+    title: "Quickstart: one verified job in one command",
+    description:
+      "Run a complete verified ARL job on a local chain in one command, then do the same on Base Mainnet.",
+  },
+  {
+    slug: "compute-provider",
+    source: "docs/compute-provider.md",
+    title: "Compute provider reference",
+    description: "How a GPU or CPU provider serves AI work through ARL and is paid for it on Base.",
+  },
+  {
+    slug: "compute-streaming",
+    source: "docs/compute-streaming.md",
+    title: "Compute streaming: per-second payments",
+    description:
+      "Pay for compute by the second on Base: open a stream, serve while it pays, withdraw what was earned.",
+  },
+  {
+    slug: "x402-arl-escrow",
+    source: "spec/x402-arl-escrow/v0.2.0/README.md",
+    title: "x402 scheme arl-escrow",
+    description:
+      "The x402 payment scheme that pays an HTTP service through a verified ARL job: the buyer pays only for work that checks out.",
+  },
+  {
+    slug: "committee-draw",
+    source: "docs/committee-draw.md",
+    title: "Committee draw (arl-committee-draw/1)",
+    description:
+      "How a job's validator committee is drawn from the chain, so anyone can check that neither side picked its validators.",
+  },
 ];
 
 export const docPath = (slug: string): `/${string}` => `/docs/${slug}`;

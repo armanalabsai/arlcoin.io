@@ -67,7 +67,7 @@ cast send ${ESCROW_ARL} \\
 cast call ${ESCROW_ARL} "jobCounter()(uint256)" --rpc-url https://mainnet.base.org`;
 
 const API = `curl https://arlcoin.io/api/v1/policies                # verification policies
-curl https://arlcoin.io/api/v1/jobs/ARL/1                 # a job, read at a named block
+curl https://arlcoin.io/api/v1/validators               # the staked validators, read at a named block
 curl https://arlcoin.io/api/v1/jobs/ARL/1/audit           # every step of it: who, when, which transaction
 curl https://arlcoin.io/api/v1/jobs/ARL/1/receipt         # its portable receipt, once finalized
 curl https://arlcoin.io/api/v1/agents/1                   # an agent's passport: identity and record
@@ -291,7 +291,7 @@ const character = { name: "Buyer", plugins: [arlPlugin] };`}</Code>
         <Code>{API}</Code>
         <p className="mt-3">
           Every route, how fresh each answer is and the error codes are in the{" "}
-          <a href={`${SITE.repository}/blob/main/docs/agent-api.md`} {...ext} className={link}>
+          <a href={"/docs/agent-api"} {...ext} className={link}>
             Agent API reference
           </a>
           .
@@ -322,13 +322,9 @@ const character = { name: "Buyer", plugins: [arlPlugin] };`}</Code>
             arl-protocol-mcp on npm
           </a>
           {" · "}
-          <a
-            href="https://github.com/armanalabsai/arlcoin.io/blob/main/docs/frameworks.md"
-            {...ext}
-            className={link}
-          >
+          <Link href="/docs/frameworks" prefetch={false} className={link}>
             Use it from LangChain, CrewAI, the OpenAI Agents SDK or the Vercel AI SDK
-          </a>
+          </Link>
         </p>
         <p className="mt-3">
           Agents that speak A2A find the same tools through the{" "}
@@ -346,9 +342,9 @@ const character = { name: "Buyer", plugins: [arlPlugin] };`}</Code>
       >
         <p>
           An{" "}
-          <a href={`${SITE.repository}/tree/main/spec/arl-task/v0.1.0`} {...ext} className={link}>
+          <Link href="/docs/arl-task" prefetch={false} className={link}>
             arl-task/1
-          </a>{" "}
+          </Link>{" "}
           document says what the work is and how it is paid and verified. A committee of staked ARL
           validators re-runs or reviews the delivery and votes; a wrong vote costs them their bond.
           The task is checked against its verification policy before anything is sent.
@@ -370,13 +366,9 @@ const character = { name: "Buyer", plugins: [arlPlugin] };`}</Code>
           without a job gets <code>402</code> with your terms; the caller locks the price in escrow
           and asks again; your handler runs once; a staked committee checks the result, and only
           then does the escrow pay you. It is the x402{" "}
-          <a
-            href={`${SITE.repository}/tree/main/spec/x402-arl-escrow/v0.2.0`}
-            {...ext}
-            className={link}
-          >
+          <Link href="/docs/x402-arl-escrow" prefetch={false} className={link}>
             arl-escrow scheme
-          </a>
+          </Link>
           ; a caller pays with <code>payVerified</code> from the same SDK.
         </p>
         <Code>{PAY_ON_PROOF}</Code>
@@ -437,11 +429,7 @@ const character = { name: "Buyer", plugins: [arlPlugin] };`}</Code>
         <p className="mt-3">
           Free to use. Also in the SDKs (<code>checkVerdict</code>, <code>check_verdict</code>
           ), the n8n node and the ElizaOS plugin.{" "}
-          <a
-            href={`${SITE.repository}/blob/main/docs/verification-service.md`}
-            {...ext}
-            className={link}
-          >
+          <a href={"/docs/verification-service"} {...ext} className={link}>
             Verification service guide
           </a>
         </p>

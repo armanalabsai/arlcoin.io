@@ -63,10 +63,7 @@ const PARTS: readonly Part[] = [
       ["Validators in ARLscan", "https://arlcoin.io/app/scan/"],
       ["The same data as JSON", "https://arlcoin.io/api/v1/validators"],
       ["Live network status", "https://arlcoin.io/status/"],
-      [
-        "Run a validator yourself",
-        "https://github.com/armanalabsai/arlcoin.io/blob/main/docs/run-a-validator.md",
-      ],
+      ["Run a validator yourself", "/docs/run-a-validator"],
     ],
   },
   {
@@ -89,8 +86,8 @@ const PARTS: readonly Part[] = [
     what: "One function that lets a paid HTTP service take payment through escrow instead of up front.",
     how: "The service answers HTTP 402 with its terms, the caller opens and funds a verified job, the service delivers, validators check, the service is paid. A full example runs in one command on a local chain.",
     check: [
-      ["Quickstart with the example", `${REPO}/blob/main/docs/quickstart.md`],
-      ["Scheme specification", `${REPO}/tree/main/spec/x402-arl-escrow/v0.2.0`],
+      ["Quickstart with the example", "/docs/quickstart"],
+      ["Scheme specification", "/docs/x402-arl-escrow"],
     ],
   },
   {
@@ -111,9 +108,12 @@ const PARTS: readonly Part[] = [
     what: "A public read API over the protocol: jobs, agents, validators and policies.",
     how: "Plain JSON over HTTP. Every answer names the Base block it was read at, so anyone can re-read it from a node and compare.",
     check: [
-      ["Job 1 as the escrow holds it", "https://arlcoin.io/api/v1/jobs/ARL/1"],
-      ["An agent's passport", "https://arlcoin.io/agent/?id=1"],
-      ["API reference", `${REPO}/blob/main/docs/agent-api.md`],
+      [
+        "A real verification request",
+        "https://arlcoin.io/api/v1/requests/0xfabe1ea8d218fa35fb4fc9940f56f5cc601b63ac21ff36580777d587960216a4",
+      ],
+      ["An agent's passport", "https://arlcoin.io/agent/?id=1221687"],
+      ["API reference", "/docs/agent-api"],
     ],
   },
   {
@@ -124,6 +124,7 @@ const PARTS: readonly Part[] = [
     check: [
       ["Job 1 audit trail", "https://arlcoin.io/api/v1/jobs/ARL/1/audit"],
       ["Receipt and schema", "https://arlcoin.io/api/v1/jobs/ARL/1/receipt"],
+      ["An agent's attested record", "https://arlcoin.io/api/v1/agents/1221687/attested"],
       ["Trust graph", "https://arlcoin.io/api/v1/graph"],
     ],
   },
@@ -153,7 +154,7 @@ const PARTS: readonly Part[] = [
     what: "Five open formats that describe a job from start to finish: task, proof, policy, reputation and evidence.",
     how: "Each ships with test vectors in TypeScript and Python, so two independent implementations can be checked against each other.",
     check: [
-      ["Specifications", `${REPO}/tree/main/spec`],
+      ["Specifications", "/docs"],
       ["Source code", REPO],
     ],
   },

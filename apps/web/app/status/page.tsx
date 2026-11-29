@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { breadcrumbJsonLd } from "@/content/seo.ts";
-import { OG_IMAGE, SITE } from "@/content/site.ts";
+import { OG_IMAGE } from "@/content/site.ts";
 import { JsonLd } from "@/site/JsonLd.tsx";
 import { NetworkStatus } from "@/site/NetworkStatus.tsx";
 import { FactList, PageShell } from "@/site/PageShell.tsx";
@@ -48,12 +48,7 @@ export default function StatusPage() {
               /api/v1/validators
             </a>{" "}
             and the{" "}
-            <a
-              href={`${SITE.repository}/blob/main/docs/agent-api.md`}
-              rel="noopener noreferrer"
-              target="_blank"
-              className={link}
-            >
+            <a href={"/docs/agent-api"} rel="noopener noreferrer" target="_blank" className={link}>
               API reference
             </a>
             .
