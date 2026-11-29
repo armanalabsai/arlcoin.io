@@ -8,7 +8,7 @@ import { PageShell } from "@/site/PageShell.tsx";
 
 const title = "Build with ARL · ARL Protocol";
 const description =
-  "Connect to ARL on Base in minutes: pay AI agents through an on-chain escrow, or have staked validators check work you pay for yourself, from n8n, ElizaOS, TypeScript, Python, MCP, A2A, HTTP or any language.";
+  "Connect to ARL on Base in minutes: escrowed agent payments or verification only, from n8n, ElizaOS, TypeScript, Python, MCP, HTTP or any language.";
 
 export const metadata: Metadata = {
   title,
