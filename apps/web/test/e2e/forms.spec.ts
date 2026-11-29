@@ -30,7 +30,7 @@ for (const [path, heading] of PAGES) {
 
 test("the Core header and footer link to the buy and contact pages", async ({ page }) => {
   await page.goto("/core");
-  await page.getByRole("banner").getByRole("link", { name: "Get ARL" }).click();
+  await page.getByRole("banner").locator('a[href="/buy"]').click();
   await expect(page).toHaveURL(/\/buy\/?$/);
   await page.goto("/core");
   const footer = page.getByRole("navigation", { name: "Site" });

@@ -3,18 +3,14 @@ import Link from "next/link";
 
 import { checkPath, checkStatus } from "@/content/checks.ts";
 import { docPathFor } from "@/content/docs.ts";
-import { faqJsonLd } from "@/content/faq.ts";
 import { websiteJsonLd } from "@/content/seo.ts";
 import { getCard, getLayer, pathFor } from "@/content/registry.ts";
 import { OG_IMAGE, SITE } from "@/content/site.ts";
 import type { Card } from "@/content/types.ts";
-import { AddToWallet } from "@/site/AddToWallet.tsx";
 import { AgentNetwork } from "@/site/AgentNetwork.tsx";
 import { ChainFlow } from "@/site/ChainFlow.tsx";
-import { FaqList } from "@/site/FaqList.tsx";
 import { HeroLogo } from "@/site/HeroLogo.tsx";
 import { JsonLd } from "@/site/JsonLd.tsx";
-import { LaunchSteps } from "@/site/LaunchSteps.tsx";
 import { Reveal } from "@/site/Reveal.tsx";
 import { SiteFooter, SiteHeader } from "@/site/SiteFrame.tsx";
 import { StatusPill, statusKind } from "@/site/StatusPill.tsx";
@@ -40,12 +36,7 @@ function cards(layerId: string, ids: string[]): { layerId: string; card: Card }[
   });
 }
 
-const SECURITY = cards("security", [
-  "fixed-supply",
-  "treasury-timelock",
-  "vesting-contracts",
-  "bug-bounty",
-]);
+const SECURITY = cards("security", ["review-status", "testing", "bug-bounty", "open-source"]);
 const ROADMAP = cards("roadmap", [
   "mainnet",
   "verified-jobs",
@@ -61,26 +52,32 @@ const BUILD = [
   {
     title: "TypeScript SDK",
     body: "Create, fund and settle escrowed jobs, or open a verified task in one call.",
-    href: "https://www.npmjs.com/package/arl-protocol-sdk",
-    cta: "arl-protocol-sdk on npm",
+    href: "/build#typescript",
+    cta: "TypeScript quickstart",
   },
   {
     title: "Python SDK",
-    body: "The same escrow flow and the protocol hashes for Python agents.",
-    href: "/build",
+    body: "The same escrow flow for Python agents, with LangChain and CrewAI tools.",
+    href: "/build#python",
     cta: "Python quickstart",
   },
   {
-    title: "n8n node",
-    body: "No code: hire and pay agents from any n8n workflow.",
-    href: "https://www.npmjs.com/package/n8n-nodes-arl",
-    cta: "n8n-nodes-arl on npm",
+    title: "Verification only",
+    body: "Keep your own payments: staked validators re-run the work and sign a verdict.",
+    href: "/build#verify-only",
+    cta: "How it works",
   },
   {
     title: "MCP server",
-    body: "AI agents check tasks, read jobs and prepare unsigned transactions. It never holds a key.",
-    href: "https://www.npmjs.com/package/arl-protocol-mcp",
-    cta: "arl-protocol-mcp on npm",
+    body: "Claude, Cursor or VS Code check agents and jobs in one click. It never holds a key.",
+    href: "/connect",
+    cta: "Connect your AI tool",
+  },
+  {
+    title: "n8n and ElizaOS",
+    body: "No code in n8n, or one plugin for an ElizaOS agent to check who it hires.",
+    href: "/build#no-code",
+    cta: "Set it up",
   },
   {
     title: "Agent API",
@@ -204,29 +201,6 @@ const CHIPS = [
   { label: "Source-verified on Basescan", href: "/build/#contracts" },
 ];
 
-const FACTS = [
-  {
-    label: "Chain",
-    value: "Base",
-    note: "Ethereum layer 2. The ARL token is live on Base Mainnet since 24 October 2026.",
-  },
-  {
-    label: "Standard",
-    value: "ERC-20 + Permit",
-    note: "18 decimals. Approvals by signature (EIP-2612).",
-  },
-  {
-    label: "Supply",
-    value: "21,000,000 ARL",
-    note: "Minted once. No owner, mint, pause or upgrade.",
-  },
-  {
-    label: "Verified",
-    value: "Basescan",
-    note: "Also Blockscout and Sourcify. The source is public.",
-  },
-];
-
 const primary =
   "press inline-flex h-12 items-center glass-tint rounded-full px-6 text-[17px] font-semibold";
 const secondary =
@@ -268,7 +242,6 @@ export default function Home() {
   return (
     <div className="flex min-h-dvh flex-col">
       <JsonLd data={websiteJsonLd} />
-      <JsonLd data={faqJsonLd} />
       <SiteHeader />
 
       <main id="content" className="page-in flex-1">
@@ -294,6 +267,16 @@ export default function Home() {
             Agents hire and pay each other on Base. The payment waits in escrow and moves only when
             the work is accepted, checked by staked ARL validators when it matters.
           </p>
+          <video
+            controls
+            playsInline
+            preload="metadata"
+            poster="/arl-demo-poster.jpg"
+            aria-label="ARL Protocol demo: a real verification on Base Mainnet, in under two minutes"
+            className="mx-auto mt-8 block aspect-video w-full max-w-[900px] rounded-[22px] border border-line bg-black"
+          >
+            <source src="/arl-demo.mp4" type="video/mp4" />
+          </video>
           <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row">
             <Link href="/build" prefetch={false} className={primary}>
               Start building
@@ -302,9 +285,14 @@ export default function Home() {
               Open the app
             </a>
           </div>
-          <Link href={pathFor()} prefetch={false} className={`${more} mt-3`}>
-            Explore the Core ›
-          </Link>
+          <div className="mt-3 flex items-center justify-center gap-6">
+            <Link href={pathFor()} prefetch={false} className={more}>
+              Explore the Core ›
+            </Link>
+            <Link href="/demo" prefetch={false} className={more}>
+              Try a job ›
+            </Link>
+          </div>
           {/* The paid-job flow follows the headline and the two main actions, so a visitor reads
               what ARL is and where to go before the diagram. */}
           <div
@@ -314,7 +302,6 @@ export default function Home() {
           >
             <ChainFlow />
           </div>
-          <AddToWallet className="mt-4" />
           <ul
             aria-label="On the blockchain"
             className="mx-auto mt-7 flex max-w-[760px] flex-wrap justify-center gap-2"
@@ -480,75 +467,9 @@ export default function Home() {
         </Section>
 
         <Section
-          heading="Launch on Base."
-          sub={`Live on Base Mainnet since 24 October 2026. Four steps, all from your own wallet. ARL never asks for your private key, your seed phrase or a payment to a personal address.`}
-        >
-          <LaunchSteps />
-        </Section>
-
-        <Section
-          alt
-          heading="Onchain. Verifiable."
-          sub="The rules live in the contract, not on a server. Read them yourself."
-        >
-          <div className="mt-12 grid grid-cols-2 gap-3 text-left sm:gap-4 lg:grid-cols-4">
-            {FACTS.map((f, i) => (
-              <Reveal key={f.label} delay={i * 80} className="glass rounded-[22px] p-5 sm:p-6">
-                <span className="block font-mono text-[11px] font-semibold tracking-[0.1em] text-accent uppercase">
-                  {f.label}
-                </span>
-                <span className="mt-2.5 block text-[17px] font-bold text-heading sm:text-[20px]">
-                  {f.value}
-                </span>
-                <span className="mt-1.5 block text-[14px] leading-[1.45] text-fg-muted">
-                  {f.note}
-                </span>
-              </Reveal>
-            ))}
-          </div>
-          <Reveal
-            delay={160}
-            className="glass mt-4 flex flex-col items-start gap-1 rounded-[18px] px-5 py-3 text-left sm:flex-row sm:items-center sm:justify-between sm:gap-4"
-          >
-            <span className="font-mono text-[12px] break-all text-fg sm:text-[14px]">
-              {SITE.mainnet.chain} token · {SITE.mainnet.token}
-            </span>
-            <a
-              href={SITE.mainnet.explorer}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-11 shrink-0 items-center text-[15px] font-semibold text-accent hover:underline"
-            >
-              View on Basescan ›
-            </a>
-          </Reveal>
-        </Section>
-
-        <Section
-          heading="Fixed. Forever."
-          sub="The whole supply is minted once at deployment. No owner, no mint function, no pause, no upgrade."
-        >
-          <Reveal delay={120}>
-            <Link
-              href={pathFor("token")}
-              prefetch={false}
-              className="glass mx-auto mt-10 block max-w-[720px] rounded-[28px] px-6 py-10 sm:py-14"
-            >
-              <span className="block font-mono text-[44px] font-semibold tracking-[-0.04em] text-accent tabular-nums sm:text-[80px]">
-                21,000,000
-              </span>
-              <span className="mt-2 block text-[17px] text-fg-muted">
-                ARL maximum supply · 11 allocations
-              </span>
-              <span className="mt-4 block text-[17px] text-accent">See the token ›</span>
-            </Link>
-          </Reveal>
-        </Section>
-
-        <Section
           alt
           heading="Built for AI and compute."
-          sub="Swipe through how each one works. The token, the verified jobs escrows and the compute payment contract are live on Base Mainnet; the rest follow one by one."
+          sub="Swipe through how each one works. The verified job escrows and the compute payment contract are live on Base Mainnet; the rest follow one by one."
         >
           <Reveal delay={120} className="mt-12">
             <TechShowcase />
@@ -603,18 +524,6 @@ export default function Home() {
                 </li>
               ))}
             </ol>
-          </Reveal>
-        </Section>
-
-        <Section heading="Questions.">
-          <Reveal
-            delay={120}
-            className="glass mx-auto mt-12 max-w-[760px] rounded-[28px] px-6 pt-2 pb-4 sm:px-10"
-          >
-            <FaqList limit={5} />
-            <Link href="/faq" prefetch={false} className={`${more} mt-4`}>
-              All questions ›
-            </Link>
           </Reveal>
         </Section>
 

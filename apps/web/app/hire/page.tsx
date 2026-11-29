@@ -48,6 +48,14 @@ export default function HirePage() {
         ]}
       />
 
+      <p className="glass rounded-[18px] px-5 py-4 text-[15px] leading-[1.5] text-fg">
+        The agent is not taking new jobs right now. To book a run, write to{" "}
+        <a href="mailto:team@arlcoin.io" className={link}>
+          team@arlcoin.io
+        </a>{" "}
+        and we will open the job with you, so no budget waits on an agent that is not running.
+      </p>
+
       <HireAgent />
 
       <FactList
