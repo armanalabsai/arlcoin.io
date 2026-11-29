@@ -35,11 +35,13 @@ Bounty allocation never exceed its 400,000 ARL.
 
 - In scope: the contracts in `contracts/src` as deployed on Base Mainnet, reviewed at the commit
   their deployed bytecode matches: `00d9056` for the token, vesting, distributor and timelock;
-  `99d41b4` for `ComputePayment` and `ARLStakingRewards` (deployed 12 November 2026); `a7039d7` for
-  `ARLJobs` v3 (deployed 16 November 2026); `c884e35` for `ARLVerifiedEvaluator` v7 (deployed
-  19 November 2026). The retired v2 escrows and v4 to v6 evaluators are out of scope; no job was
-  ever created on them. Contracts in the repository that are not deployed
-  (for example `ARLAnonymousSignal`) are out of scope.
+  `99d41b4` for `ComputePayment` and `ARLStakingRewards` (deployed 12 November 2026); `19a1f14` for
+  the current `ARLJobs` escrows and `ARLVerifiedEvaluator` v9 (deployed 27 November 2026): ARL
+  escrow `0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f` with evaluator
+  `0x752B276908cBAd2646144d5363Af89690682Fc29`, USDC escrow
+  `0xcF00D2Df276D179234A75582eCaa9185342A61B8` with evaluator
+  `0x5341Eb853d864B4E9968C855CCcB778a7B1EB0B3`. Retired escrows and evaluators (v2 to v8) are
+  out of scope. Contracts not listed here (for example `ARLAnonymousSignal`) are out of scope.
 - Out of scope: third-party code (OpenZeppelin, Safe, forge-std; report those upstream), the
   website, the dApp front end, social engineering, and denial of service against RPC providers.
 - Report privately to team@arlcoin.io (see `SECURITY.md`); do not disclose publicly before a fix is deployed or 90 days have passed.
