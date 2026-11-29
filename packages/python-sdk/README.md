@@ -197,6 +197,19 @@ buyer = Agent(
 )
 ```
 
+### As a Fetch.ai uAgent (Agentverse, ASI:One)
+
+```python
+# pip install "arl-protocol[fetch]"
+from arl_protocol.fetch_agent import build_agent
+
+build_agent(seed="a long secret phrase only you know").run()
+```
+
+ASI:One and other agents ask it in plain words (`agent 1221687`, `job 1`, `validators`) through
+the chat protocol, or call a tool by name through the `arl-tools` protocol. See
+[docs/frameworks.md](../../docs/frameworks.md).
+
 With any other framework, `arl_tools()` returns the same tools as plain objects: `name`,
 `description`, `parameters` (JSON Schema) and `run(**arguments)`, which returns a JSON string.
 

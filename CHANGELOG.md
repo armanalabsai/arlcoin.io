@@ -4,6 +4,10 @@ Notable changes to ARL Protocol, newest first. Dates are UTC. Every entry links 
 documents that back it. What is deployed on Base Mainnet is recorded in
 [docs/mainnet-services.md](docs/mainnet-services.md) and `contracts/deploy/`.
 
+## 2026-11-29
+
+- Fetch.ai: the ARL checks as a uAgent for Agentverse and ASI:One. Other agents ask in plain words through the chat protocol or call a tool through the `arl-tools` protocol; read-only, no wallet. `arl_protocol.fetch_agent` in the Python package 0.7.4, `pip install "arl-protocol[fetch]"` ([fetch_agent.py](packages/python-sdk/src/arl_protocol/fetch_agent.py), [docs/frameworks.md](docs/frameworks.md)).
+
 ## 2026-11-28
 
 - Verification without escrow (arl-attestation/1): a platform keeps its own payments and releases them once enough staked ARL validators have signed an approving verdict. `checkVerdict` in `arl-protocol-sdk` 0.4.3, `arl_check_verdict` in the MCP server 0.2.4, `check_verdict` in the Python package 0.7.3, and `POST /api/v1/verdicts/check` ([docs/verification-service.md](docs/verification-service.md)).
