@@ -6,6 +6,7 @@ documents that back it. What is deployed on Base Mainnet is recorded in
 
 ## 2026-11-29
 
+- Coinbase AgentKit: `arl-agentkit` on npm. Besides reading jobs and opening a verified job from the agent's own wallet, an AgentKit agent can now look up another agent's verified record and score, list the staked validators and check a validator verdict before it pays ([packages/agentkit](packages/agentkit)).
 - Fetch.ai: the ARL checks as a uAgent for Agentverse and ASI:One. Other agents ask in plain words through the chat protocol or call a tool through the `arl-tools` protocol; read-only, no wallet. `arl_protocol.fetch_agent` in the Python package 0.7.4, `pip install "arl-protocol[fetch]"` ([fetch_agent.py](packages/python-sdk/src/arl_protocol/fetch_agent.py), [docs/frameworks.md](docs/frameworks.md)).
 
 ## 2026-11-28

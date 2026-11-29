@@ -58,7 +58,13 @@ export interface ArlActionOptions {
   deployments?: Record<Token, TaskDeployment>;
   /** Wait between attempts while the RPC catches up with a new job, in ms. */
   retryDelayMs?: number;
+  /** The ARL Agent API the agent and verdict actions read; arlcoin.io by default. */
+  api?: string;
+  /** The fetch those actions use; the global fetch by default. */
+  fetch?: typeof fetch;
 }
+
+const AGENT_API = "https://arlcoin.io/api/v1";
 
 export class ArlActionError extends Error {
   override name = "ArlActionError";
@@ -88,6 +94,20 @@ function jobIdFrom(logs: Log[], jobs: Address): bigint | undefined {
 export function arlActions(z: Zod, opts: ArlActionOptions = {}): ArlAction[] {
   const deployments = opts.deployments ?? BASE_MAINNET_TASK_DEPLOYMENTS;
   const retryDelayMs = opts.retryDelayMs ?? 2000;
+  const api = (opts.api ?? AGENT_API).replace(/\/$/, "");
+  const fetchFn = opts.fetch ?? fetch;
+
+  /** One call to the Agent API; a refusal becomes an error with the API's reason. */
+  async function agentApi(path: string, body?: unknown): Promise<unknown> {
+    const res = await fetchFn(`${api}${path}`, {
+      method: body === undefined ? "GET" : "POST",
+      headers: body === undefined ? {} : { "content-type": "application/json" },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+    const json = (await res.json().catch(() => ({}))) as { error?: string };
+    if (!res.ok) throw new ArlActionError(json.error ?? `the Agent API answered ${res.status}`);
+    return json;
+  }
 
   async function run(wp: ArlWalletProvider, name: string, args: Record<string, unknown>) {
     const chain = wp.getPublicClient() as ChainReader;
@@ -101,6 +121,71 @@ export function arlActions(z: Zod, opts: ArlActionOptions = {}): ArlAction[] {
   const task = () =>
     doc("An arl-task/1 document (spec/arl-task/v0.1.0 in github.com/armanalabsai/arlcoin.io)");
   const policy = () => z.record(z.string() as never, z.unknown() as never).optional();
+  const bytes32 = (what: string) =>
+    z
+      .string()
+      .regex(/^0x[0-9a-fA-F]{64}$/)
+      .describe(what);
+  const agentNumber = () =>
+    z
+      .string()
+      .regex(/^[0-9]+$/)
+      .describe("The agent's ERC-8004 number on Base, decimal, for example 1221687");
+
+  const fromApi = (
+    name: string,
+    description: string,
+    shape: Record<string, unknown>,
+    call: (args: Record<string, unknown>) => Promise<unknown>,
+  ): ArlAction => ({
+    name,
+    description,
+    schema: z.object(shape),
+    // The wallet provider is not used: these actions only read the Agent API.
+    async invoke(_walletProvider, args) {
+      return answer(await call(args));
+    },
+  });
+
+  const agentApiActions: ArlAction[] = [
+    fromApi(
+      "arl_get_agent",
+      "Look up an AI agent by its ERC-8004 number on Base before hiring, paying or trusting it: whether it is registered, its owner, and its verified record on ARL (jobs approved, rejected and expired after staked validators checked the work) with its score. The name and description are the owner's own claims, not facts. Sends nothing.",
+      { agentId: agentNumber() },
+      (a) => agentApi(`/agents/${String(a.agentId)}`),
+    ),
+    fromApi(
+      "arl_get_agent_score",
+      "Read an agent's ARL score (arl-reputation/1): 0 to 10000 from verified outcomes only, null below 3 outcomes from 2 distinct clients, with the outcomes it is based on. Sends nothing.",
+      { agentId: agentNumber() },
+      (a) => agentApi(`/agents/${String(a.agentId)}/score`),
+    ),
+    fromApi(
+      "arl_list_validators",
+      "List the validators staked on ARL's verified evaluators on Base Mainnet: stake, jobs accepted, votes and slashes. Use it to choose a committee or to see who checks the work. Sends nothing.",
+      {},
+      () => agentApi("/validators"),
+    ),
+    fromApi(
+      "arl_check_verdict",
+      "Verification without escrow: decide whether enough staked ARL validators approved a deliverable. Pass the signed verdicts collected for one request; returns approved, rejected or undecided. Release your own payment only on approved. Sends nothing.",
+      {
+        signatures: z
+          .array(z.record(z.string() as never, z.unknown() as never) as never)
+          .describe("The validators' signed verdicts, as the API returned them"),
+        requestId: bytes32("The verification request id"),
+        specHash: bytes32("The hash of the spec the work was checked against"),
+        deliverable: bytes32("The hash of the delivered result"),
+      },
+      (a) =>
+        agentApi("/verdicts/check", {
+          signatures: a.signatures,
+          requestId: a.requestId,
+          specHash: a.specHash,
+          deliverable: a.deliverable,
+        }),
+    ),
+  ];
 
   const readOnly = (
     name: string,
@@ -212,6 +297,7 @@ export function arlActions(z: Zod, opts: ArlActionOptions = {}): ArlAction[] {
       "Check an arl-evidence/2 package offline: that the settlement record, the task, the proof and the policy agree. Returns the outcome and the vote counts.",
       { evidence: doc("An arl-evidence/2 document") },
     ),
+    ...agentApiActions,
     openTask,
   ];
 }
