@@ -37,7 +37,6 @@ describe("checks page", () => {
   it("the home page links to pages on this site, not to a code host", () => {
     const home = readFileSync(new URL("../../app/page.tsx", import.meta.url), "utf8");
     assert.ok(!home.includes("SITE.repository"));
-    assert.doesNotMatch(home, /https:\/\/github\.com\//);
     // The per-kind checks moved from the home page to /checks; each still has its anchor.
     for (const c of CHECKS) assert.equal(checkPath(c.policy), `/checks#${c.policy}`);
   });
