@@ -1,7 +1,7 @@
 import { SiteFooter, SiteHeader } from "./SiteFrame.tsx";
 
 interface Props {
-  current?: "whitelist" | "contact" | "faq" | "about";
+  current?: "contact" | "faq" | "about";
   eyebrow: string;
   title: string;
   lead: string;

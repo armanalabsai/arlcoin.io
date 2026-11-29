@@ -6,7 +6,7 @@ import { PageShell } from "@/site/PageShell.tsx";
 
 const title = "Terms of Use · ARL Protocol";
 const description =
-  "The terms for using arlcoin.io, the ARL Protocol website, and its whitelist and contact forms.";
+  "The terms for using arlcoin.io, the ARL Protocol website, and its contact form.";
 
 export const metadata: Metadata = {
   title,
@@ -48,19 +48,6 @@ export default function TermsPage() {
           Nothing on it is investment, financial, legal or tax advice. Figures such as the token
           supply and allocations describe the current plan; the plan can change, and each part of
           the site states its own status.
-        </p>
-      </Section>
-
-      <Section heading="The whitelist">
-        <p>
-          Registering a wallet address records your interest in the launch. It does not reserve
-          tokens, promise an allocation or make you eligible for anything, and it creates no
-          obligation for you or for the project. Any launch will be announced with its own terms.
-          How the registration data is handled is set out in the{" "}
-          <Link href="/privacy" prefetch={false} className={link}>
-            privacy notice
-          </Link>
-          .
         </p>
       </Section>
 

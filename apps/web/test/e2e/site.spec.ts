@@ -129,7 +129,7 @@ for (const path of PAGES) {
 }
 
 test("header, footer and landing controls are at least 44px tall", async ({ page }) => {
-  for (const path of ["/", "/faq", "/whitelist"]) {
+  for (const path of ["/", "/faq", "/contact"]) {
     await page.goto(path);
     const small = await page
       .locator("header a, header button, footer a, main a.inline-flex, main button")

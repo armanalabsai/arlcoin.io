@@ -65,8 +65,7 @@ Key facts:
   12 November 2026, escrows v3 live and the first staking period funded on 16 November 2026,
   evaluator v9 live on 27 November 2026.
 - Trading: Uniswap v3 on Base, pools ARL/USDC and ARL/USDT (1% fee; ARL/WETH and ARL/cbBTC closed 28 November 2026),
-  opened from 0.20 USD per ARL with 5,000,000 ARL (2,000,000 Liquidity, 3,000,000 Public Launch).
-  There is no airdrop at the launch; an airdrop of 500,000 ARL is planned for a later date.
+  opened from 0.20 USD per ARL.
 - ARL never asks for a private key, a seed phrase or a payment.
 
 ## Official channels
@@ -96,7 +95,6 @@ Key facts:
 - [Interactive Core](https://arlcoin.io/core): every layer of the project, card by card
 - [FAQ](https://arlcoin.io/faq): short answers to common questions
 - [Documents](https://arlcoin.io/docs): architecture, tokenomics, token design, security analysis
-- [Whitelist](https://arlcoin.io/whitelist): free registration for launch updates
 - [Contact](https://arlcoin.io/contact)
 - [Privacy](https://arlcoin.io/privacy) and [Terms](https://arlcoin.io/terms)
 

@@ -1,13 +1,12 @@
 import { expect, test } from "@playwright/test";
 
-import { FORMS, formsOpen, PRIVACY_NOTICE_VERSION, WHITELIST_DB } from "../../src/content/forms.ts";
+import { FORMS, formsOpen } from "../../src/content/forms.ts";
 import { SITE } from "../../src/content/site.ts";
 
-// The whitelist, contact, privacy and terms pages. With no form access key the forms show a closed
+// The contact, privacy and terms pages. With no form access key the forms show a closed
 // notice; with one, submissions are intercepted here so nothing leaves the test.
 
 const PAGES = [
-  ["/whitelist", "Whitelist"],
   ["/contact", "Contact the team"],
   ["/privacy", "Privacy"],
   ["/terms", "Terms of use"],
@@ -46,8 +45,8 @@ test("the contact page shows the team email address", async ({ page }) => {
 test.describe("forms closed", () => {
   test.skip(formsOpen(), "a form access key is configured");
 
-  test("whitelist and contact show the closed notice and no form", async ({ page }) => {
-    for (const path of ["/whitelist", "/contact"]) {
+  test("contact shows the closed notice and no form", async ({ page }) => {
+    for (const path of ["/contact"]) {
       await page.goto(path);
       await expect(page.getByTestId("form-closed")).toBeVisible();
       await expect(page.locator("form")).toHaveCount(0);
@@ -57,91 +56,6 @@ test.describe("forms closed", () => {
 
 test.describe("forms open", () => {
   test.skip(!formsOpen(), "no form access key is configured");
-
-  test("whitelist validates, stores the registration and sends one email", async ({ page }) => {
-    const bodies: Record<string, unknown>[] = [];
-    const stored: Record<string, unknown>[] = [];
-    await page.route(FORMS.endpoint, async (route) => {
-      bodies.push(route.request().postDataJSON() as Record<string, unknown>);
-      await route.fulfill({ json: { success: true, body: { message: "ok" } } });
-    });
-    await page.route("**" + WHITELIST_DB.endpoint, async (route) => {
-      expect(route.request().headers().apikey).toBeUndefined();
-      stored.push(route.request().postDataJSON() as Record<string, unknown>);
-      await route.fulfill({ json: { ok: true } });
-    });
-    await page.goto("/whitelist");
-    const form = page.getByRole("form", { name: "Whitelist registration" });
-
-    await form.getByRole("button", { name: "Register" }).click();
-    await expect(form.getByRole("alert").first()).toBeVisible();
-    expect(bodies).toHaveLength(0);
-    expect(stored).toHaveLength(0);
-
-    await form
-      .getByLabel("Wallet address", { exact: true })
-      .fill("0x5aaeb6053f3e94c9b9a09f33669435e7ef1beaed");
-    await form.getByLabel("Email", { exact: true }).fill("Holder@example.com");
-    await form.getByRole("checkbox").nth(0).check();
-    await form.getByRole("checkbox").nth(1).check();
-    await form.getByRole("button", { name: "Register" }).click();
-    // Without consent to the transfer abroad nothing is sent.
-    await expect(form.getByRole("alert").first()).toBeVisible();
-    expect(stored).toHaveLength(0);
-
-    await form.getByRole("checkbox").nth(2).check();
-    await form.getByRole("button", { name: "Register" }).click();
-
-    await expect(page.getByRole("status")).toContainText("You are registered");
-    expect(stored).toEqual([
-      {
-        wallet: "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed",
-        email: "holder@example.com",
-        noticeVersion: PRIVACY_NOTICE_VERSION,
-        privacyAccepted: true,
-        transferConsent: true,
-      },
-    ]);
-    expect(bodies).toHaveLength(1);
-    expect(bodies[0]).toMatchObject({
-      wallet: "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed",
-      email: "Holder@example.com",
-      subject: "ARL whitelist registration",
-    });
-  });
-
-  test("whitelist shows an error and sends no email when the database refuses", async ({
-    page,
-  }) => {
-    let emails = 0;
-    await page.route(FORMS.endpoint, async (route) => {
-      emails++;
-      await route.fulfill({ json: { success: true } });
-    });
-    await page.route("**" + WHITELIST_DB.endpoint, (route) =>
-      route.fulfill({ status: 500, json: { message: "error" } }),
-    );
-    await page.goto("/whitelist");
-    const form = page.getByRole("form", { name: "Whitelist registration" });
-    await form
-      .getByLabel("Wallet address", { exact: true })
-      .fill("0x5aaeb6053f3e94c9b9a09f33669435e7ef1beaed");
-    await form.getByLabel("Email", { exact: true }).fill("holder@example.com");
-    for (const i of [0, 1, 2]) await form.getByRole("checkbox").nth(i).check();
-    await form.getByRole("button", { name: "Register" }).click();
-    await expect(form.getByText("The registration could not be saved")).toBeVisible();
-    expect(emails).toBe(0);
-  });
-
-  test("whitelist rejects a mistyped checksummed address", async ({ page }) => {
-    await page.goto("/whitelist");
-    const form = page.getByRole("form", { name: "Whitelist registration" });
-    await form
-      .getByLabel("Wallet address", { exact: true })
-      .fill("0x5AAeb6053F3E94C9b9A09f33669435E7Ef1BeAed");
-    await form.getByRole("button", { name: "Register" }).click();
-    await expect(form.getByText("Enter a valid EVM address")).toBeVisible();
-  });
 
   test("contact shows an error when delivery fails", async ({ page }) => {
     await page.route(FORMS.endpoint, (route) =>

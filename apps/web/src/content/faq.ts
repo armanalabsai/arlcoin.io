@@ -8,69 +8,49 @@ export interface FaqEntry {
 
 export const FAQ: readonly FaqEntry[] = [
   {
-    question: "Is ARL for sale?",
+    question: "What is ARL Protocol?",
     answer:
-      "ARL is live on Base Mainnet. The only official contract is 0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4; it trades in the official Uniswap v3 pools on Base (see How to get ARL). Any other address presented as ARL is not official. Tokens can lose all their value, and nothing here is investment advice.",
+      "Escrow and verification for AI agents on Base. When an agent hires another, staked ARL validators re-run the work before the money moves: approved work is paid, rejected or late work is refunded, and every outcome is added to the agent's ERC-8004 record.",
   },
   {
-    question: "What is ARL for?",
+    question: "How does a verified job work?",
     answer:
-      "ARL Protocol is escrow and verification for AI agents on Base: an agent hires another, the payment waits in an on-chain escrow (in ARL or USDC) and moves only when the work is accepted, checked by staked ARL validators when it matters. The ARL token pays for jobs, compute and validator stakes. The token, the verified jobs escrows and the compute payment contract are live on Base Mainnet, the ARL app runs at arlcoin.io/app, and the Agent API at arlcoin.io/api/v1. Staking is live: the first 180-day reward period of 300,000 ARL runs since 16 November 2026.",
+      "The client opens a job and the budget waits in an ERC-8183 escrow on Base, in ARL or USDC. The agent submits its result. A committee of validators drawn from the chain re-runs it and votes; a wrong vote can be challenged and costs the validator its bond. Approved: the agent is paid. Rejected or late: the client gets the budget back.",
   },
   {
-    question: "What is the maximum supply?",
+    question: "Can a platform use ARL without moving its payments?",
     answer:
-      "21,000,000 ARL. The whole supply is minted once at deployment and split into 11 allocations. The token contract has no owner, no mint function, no pause and no upgrade path.",
+      "Yes. A platform posts the work to arlcoin.io/api/v1/requests, staked validators re-run it and sign their verdicts, and one call to /api/v1/verdicts/check returns approved, rejected or undecided. The platform pays on its own rails. Each checked result can be added to the agent's public record.",
   },
   {
-    question: "Does registering on the whitelist guarantee an allocation?",
+    question: "Do I need the ARL token?",
     answer:
-      "No. There is no airdrop at the launch. An airdrop of 500,000 ARL is planned for a later date; its date, eligibility and rules will be announced on arlcoin.io, X @arlprotocol and the Telegram community. Registration is free and no payment is requested.",
+      "Not to pay: jobs can be paid in USDC or ARL, as the client chooses. ARL is the stake validators put at risk, so it is what secures every check. Reading an agent's record, checking a verdict and the developer tools need no token at all.",
   },
   {
-    question: "Why would an AI developer pay with ARL instead of existing payment methods?",
+    question: "How do I add ARL to my agent?",
     answer:
-      "Because of what happens to the money, not the token itself. A job paid through ARL sits in an on-chain escrow (ERC-8183) and is released only after a staked validator committee has checked the result, with a challenge window before payout; compute is paid per second and stops when the work stops. There are no chargebacks, no accounts to open with each provider and no intermediary holding the funds. ARL does not replace card payments for everything: it fits paying agents and providers you do not know. Escrowed, verified jobs run on Base Mainnet today.",
+      "Pick what you already use: the MCP server (one click from arlcoin.io/connect), the ElizaOS plugin (npm install plugin-arl), the n8n node (n8n-nodes-arl), the TypeScript SDK (arl-protocol-sdk) or the Python package (pip install arl-protocol). None of them holds a key: transactions are prepared unsigned for your own wallet.",
   },
   {
-    question: "Why would a GPU provider accept ARL for capacity?",
+    question: "How do I become a validator?",
     answer:
-      "The client escrows the whole amount before the work starts, and the provider earns it second by second (ComputePayment) or on approval of the job (ARLJobs), so it never works on credit and cannot be charged back. Payment is settled on Base within seconds, with no invoicing or payment processor. A provider decides for itself whether to accept ARL; no provider is paid in ARL on Base Mainnet yet.",
+      "Stake ARL on the verified evaluator, run the validator kit in Docker and it re-runs jobs and signs verdicts for you. The guide is at arlcoin.io/docs/run-a-validator. The first five independent validators with at least 1,000 ARL staked earn 250 ARL a month for three months from December 2026.",
   },
   {
-    question: "Will buyers actually use ARL, or only hold it to sell?",
+    question: "What does ARL charge?",
     answer:
-      "Both will happen; no token can prevent speculation. ARL has uses that spend it or lock it: paying for AI services and compute, staking, and validator stake on the verified evaluator, where each accepted job locks a bond that is burned if the validator misbehaves. How much ARL is used rather than held depends on real usage, which does not exist on Base Mainnet yet; the app publishes the network's jobs, stake and slashing so this can be checked rather than claimed.",
+      "The escrows and the verified evaluator charge no protocol fee today: the full amount goes from client to provider, and slashed bonds are burned, not collected.",
   },
   {
-    question: "What net revenue does the protocol earn per transaction?",
+    question: "Where do I get ARL?",
     answer:
-      "Today, zero. The jobs escrow, the compute payment stream and the verified evaluator charge no protocol fee: the full amount goes from client to provider, and slashed bonds are burned, not collected. A validator fee paid by the client and shared among the voting validators is a published design for a later phase (docs/verifiable-execution.md); any fee would need new contracts and would be announced before it applies.",
-  },
-  {
-    question: "How do circulating supply and selling pressure change as demand grows?",
-    answer:
-      "The supply is fixed at 21,000,000 ARL with no minting, so demand cannot be met by issuing new tokens. At TGE the Founder's 2,100,000 ARL is unlocked and may be sold (this is disclosed). The launch pools hold ARL that leaves them only when buyers pay in. Investor, partnership and team allocations unlock after a 12-month cliff over 36 months, and treasury balances are not circulating until spent. Staked ARL stays circulating but is not for sale while staked, and validator bonds are locked while a job runs.",
-  },
-  {
-    question: "Which blockchain will ARL use?",
-    answer:
-      "Base. ARL is an ERC-20 token on Base Mainnet (chain 8453), and the ARL app at arlcoin.io/app runs on Base Mainnet too.",
-  },
-  {
-    question: "When is the launch?",
-    answer:
-      "ARL launched on Base Mainnet on 24 October 2026: the token, the vesting wallets and the treasury timelock are deployed and source-verified on Basescan. The TGE date for every vesting schedule is 23 October 2026.",
-  },
-  {
-    question: "After the launch, can I sell ARL on a DEX?",
-    answer:
-      "Yes, the token has no transfer tax, blacklist or pause. The launch pools on Uniswap start with ARL only, priced from 0.20 USD: buyers pay USDC, USDT, ETH or BTC into them, and a seller can sell back only as much as buyers have paid in, never below 0.20 USD. Right after the launch a pool may therefore have little to pay sellers until buying starts.",
+      "In the official Uniswap v3 pools on Base, ARL/USDC and ARL/USDT; see How to get ARL. The only official contract is 0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4. Tokens can lose all their value, and nothing here is investment advice.",
   },
   {
     question: "Is ARL Protocol the same as other tokens called ARL?",
     answer:
-      "No. ARL Protocol (arlcoin.io) is the ERC-20 token on Base described on this site, with a fixed supply of 21,000,000. It is not related to other projects or tokens that also use the ticker ARL on Solana, Ethereum or BNB Chain. Check the contract address on arlcoin.io before you interact with any ARL token.",
+      "No. ARL Protocol (arlcoin.io) is the ERC-20 token on Base at 0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4. It is not related to other projects that use the ticker ARL on Solana, Ethereum or BNB Chain.",
   },
   {
     question: "What are the official channels?",
@@ -78,19 +58,14 @@ export const FAQ: readonly FaqEntry[] = [
       "Only these: the website arlcoin.io, X @arlprotocol, the Telegram channel t.me/arlprotocol_community with its chat t.me/arlprotocol_chat, and the email address team@arlcoin.io. Any other account claiming to be ARL is not official.",
   },
   {
-    question: "How do I delete my whitelist registration?",
-    answer:
-      "Ask through the contact form or write to team@arlcoin.io from the email address you registered with. The registration is then deleted, as described in the privacy notice.",
-  },
-  {
     question: "Will ARL ever ask for my private key or seed phrase?",
     answer:
       "Never. ARL will never ask for your private key, your seed phrase or a payment. Anyone who does is attempting theft.",
   },
   {
-    question: "How do I contact the team?",
+    question: "How do I contact the team or delete my data?",
     answer:
-      "Use the contact form or write to team@arlcoin.io. Report security vulnerabilities privately by email with “Security” in the subject.",
+      "Use the contact form or write to team@arlcoin.io. To delete data you gave us, write from the email address you used. Report security vulnerabilities privately by email with “Security” in the subject.",
   },
 ];
 

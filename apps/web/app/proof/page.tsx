@@ -179,18 +179,18 @@ export default function ProofPage() {
       <JsonLd data={breadcrumbJsonLd([["Proof", "/proof"]])} />
 
       <section className="glass flex flex-col gap-4 rounded-[22px] p-4 sm:p-6">
-        <h2 className="text-[15px] font-extrabold">ARL in 77 seconds</h2>
+        <h2 className="text-[15px] font-extrabold">A real check in 100 seconds</h2>
         <video
           controls
           preload="none"
-          poster="/arl-protocol-78s.jpg"
+          poster="/arl-demo-poster.jpg"
           className="aspect-video w-full rounded-[14px] bg-black"
         >
-          <source src="/arl-protocol-78s.mp4" type="video/mp4" />
+          <source src="/arl-demo.mp4" type="video/mp4" />
         </video>
         <p className="text-[14px] leading-[1.6] text-fg-muted">
-          The terminal scene is the real output of the pay-on-proof example on a local test chain.
-          The audit trail and the transaction are job 1 on Base Mainnet.
+          The request, the three signed verdicts and the outcome are the real ones from 28 November
+          2026 on Base Mainnet; the request and the agent&rsquo;s record are linked below.
         </p>
       </section>
 
