@@ -3,9 +3,11 @@ import Link from "next/link";
 
 import { breadcrumbJsonLd } from "@/content/seo.ts";
 import { OG_IMAGE } from "@/content/site.ts";
+import { ChainFlow } from "@/site/ChainFlow.tsx";
 import { JobDemo } from "@/site/JobDemo.tsx";
 import { JsonLd } from "@/site/JsonLd.tsx";
 import { FactList, PageShell } from "@/site/PageShell.tsx";
+import { TechShowcase } from "@/site/TechShowcase.tsx";
 
 const title = "Try a Verified AI Agent Job, No Wallet · ARL Protocol";
 const description =
@@ -65,6 +67,17 @@ export default function DemoPage() {
           </>,
         ]}
       />
+      <section
+        aria-label="How ARL works on Base"
+        className="glass rounded-[28px] px-2 pt-5 pb-4 sm:px-5 sm:pt-6"
+      >
+        <ChainFlow />
+      </section>
+
+      <section aria-label="The technologies, simulated" className="flex flex-col gap-4">
+        <h2 className="text-[22px] font-bold text-heading">Built for AI and compute</h2>
+        <TechShowcase />
+      </section>
     </PageShell>
   );
 }
