@@ -11,7 +11,7 @@ import { HomeLink } from "./HomeLink.tsx";
 import { SiteLinks } from "./SiteLinks.tsx";
 
 /** Header of the landing page and the standalone pages: brand, the layers, and the actions. */
-export function SiteHeader({ current }: { current?: "whitelist" | "contact" | "faq" | "about" }) {
+export function SiteHeader({ current }: { current?: "contact" | "faq" | "about" }) {
   return (
     <header className="material-bar sticky top-0 z-30 border-b border-line">
       <div className="mx-auto flex h-14 max-w-[1100px] items-center justify-between gap-6 px-4 sm:px-6">
@@ -88,9 +88,6 @@ export function FooterLinks() {
   const link = "inline-flex min-h-11 items-center hover:text-fg";
   return (
     <nav aria-label="Site" className="flex shrink-0 flex-wrap gap-x-5">
-      <Link href="/whitelist" prefetch={false} className={link}>
-        Whitelist
-      </Link>
       <a href={withBase("/app/")} className={link}>
         App
       </a>

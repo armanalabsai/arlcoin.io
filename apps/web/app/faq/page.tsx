@@ -8,9 +8,9 @@ import { FaqList } from "@/site/FaqList.tsx";
 import { JsonLd } from "@/site/JsonLd.tsx";
 import { PageShell } from "@/site/PageShell.tsx";
 
-const title = "ARL Token FAQ · ARL Protocol";
+const title = "FAQ · ARL Protocol";
 const description =
-  "ARL token FAQ: maximum supply, launch date, Base network, Uniswap trading, whitelist and airdrop timing, answered by ARL Protocol.";
+  "ARL Protocol FAQ: how verified AI agent jobs work, verification without escrow, paying in ARL or USDC, adding ARL to an agent and running a validator.";
 
 export const metadata: Metadata = {
   title,

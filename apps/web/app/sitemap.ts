@@ -17,7 +17,6 @@ const withSlash = (path: string) => (path.endsWith("/") ? path : `${path}/`);
 const PRIORITY: Record<string, number> = {
   "/": 1,
   "/buy": 0.9,
-  "/whitelist": 0.9,
   "/faq": 0.8,
   ...Object.fromEntries(SOLUTION_PATHS.map((p) => [p, 0.8])),
 };

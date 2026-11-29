@@ -3,17 +3,7 @@
 import Link from "next/link";
 import { useId, useState } from "react";
 
-import {
-  CONTACT_TOPICS,
-  FORMS,
-  formsOpen,
-  isEmail,
-  isEvmAddress,
-  MESSAGE_MAX,
-  PRIVACY_NOTICE_VERSION,
-  toChecksumAddress,
-  WHITELIST_DB,
-} from "@/content/forms.ts";
+import { CONTACT_TOPICS, FORMS, formsOpen, isEmail, MESSAGE_MAX } from "@/content/forms.ts";
 import { SITE } from "@/content/site.ts";
 
 type Status =
@@ -42,33 +32,6 @@ async function send(subject: string, fields: Record<string, string>): Promise<St
     return {
       kind: "error",
       message: "The form could not be sent. Check your connection and try again.",
-    };
-  }
-}
-
-/** Stores a whitelist registration in the database. Existing entries answer the same as new ones. */
-async function store(wallet: string, email: string): Promise<Status> {
-  if (!WHITELIST_DB.endpoint) return { kind: "sent" };
-  try {
-    const res = await fetch(WHITELIST_DB.endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        wallet,
-        email,
-        noticeVersion: PRIVACY_NOTICE_VERSION,
-        privacyAccepted: true,
-        transferConsent: true,
-      }),
-    });
-    if (res.ok) return { kind: "sent" };
-    if (res.status === 429 || res.status === 503)
-      return { kind: "error", message: "Too many requests. Try again in a few minutes." };
-    return { kind: "error", message: "The registration could not be saved. Try again later." };
-  } catch {
-    return {
-      kind: "error",
-      message: "The registration could not be saved. Check your connection and try again.",
     };
   }
 }
@@ -203,125 +166,6 @@ function Closed({ children }: { children: React.ReactNode }) {
 }
 
 const value = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
-
-export function WhitelistForm() {
-  const [status, setStatus] = useState<Status>({ kind: "idle" });
-  const [errors, setErrors] = useState<Errors>({});
-
-  if (!formsOpen()) {
-    return (
-      <Closed>
-        <p className="font-medium text-fg">Registration is not open yet.</p>
-        <p>
-          The form opens here once registration starts. No other site or account takes
-          registrations.
-        </p>
-      </Closed>
-    );
-  }
-  if (status.kind === "sent") {
-    return (
-      <Done title="You are registered">
-        Your address was recorded. Launch updates will come from the email address you entered.
-        Registering again with the same address changes nothing.
-      </Done>
-    );
-  }
-
-  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const form = new FormData(e.currentTarget);
-    if (form.get("botcheck")) return;
-    const address = value(form, "wallet");
-    const email = value(form, "email");
-    const next: Errors = {};
-    if (!isEvmAddress(address))
-      next.wallet = "Enter a valid EVM address: 0x followed by 40 hex characters.";
-    if (!isEmail(email)) next.email = "Enter a valid email address.";
-    if (!form.get("no_guarantee")) next.no_guarantee = "Confirm this to register.";
-    if (!form.get("privacy")) next.privacy = "Confirm this to register.";
-    if (!form.get("transfer")) next.transfer = "Confirm this to register.";
-    setErrors(next);
-    if (Object.keys(next).length > 0) return;
-    setStatus({ kind: "sending" });
-    const wallet = toChecksumAddress(address);
-    const stored = await store(wallet, email.toLowerCase());
-    if (stored.kind !== "sent") {
-      setStatus(stored);
-      return;
-    }
-    // The database holds the registration; the email copy is a notification to the team.
-    await send("ARL whitelist registration", { wallet, email });
-    setStatus({ kind: "sent" });
-  }
-
-  return (
-    <form
-      noValidate
-      onSubmit={onSubmit}
-      className="flex flex-col gap-6"
-      aria-label="Whitelist registration"
-    >
-      <Honeypot />
-      <Field
-        label="Wallet address"
-        hint="An EVM address you control, such as a MetaMask, Rabby or Coinbase Wallet address. Not an exchange deposit address."
-        error={errors.wallet}
-      >
-        {({ id, describedBy }) => (
-          <input
-            id={id}
-            name="wallet"
-            inputMode="text"
-            autoComplete="off"
-            autoCapitalize="off"
-            spellCheck={false}
-            placeholder="0x…"
-            aria-invalid={errors.wallet ? true : undefined}
-            aria-describedby={describedBy}
-            className={`${input} font-mono text-[14px]`}
-          />
-        )}
-      </Field>
-      <Field label="Email" hint="Used only for launch updates." error={errors.email}>
-        {({ id, describedBy }) => (
-          <input
-            id={id}
-            name="email"
-            type="email"
-            autoComplete="email"
-            aria-invalid={errors.email ? true : undefined}
-            aria-describedby={describedBy}
-            className={input}
-          />
-        )}
-      </Field>
-      <div className="flex flex-col gap-3">
-        <Check name="no_guarantee" error={errors.no_guarantee}>
-          I understand that registering does not guarantee an allocation, and that ARL will never
-          ask for my private key, seed phrase or a payment.
-        </Check>
-        <Check name="privacy" error={errors.privacy}>
-          I have read the{" "}
-          <Link
-            href="/privacy"
-            prefetch={false}
-            className="text-accent underline underline-offset-4"
-          >
-            privacy notice
-          </Link>
-          .
-        </Check>
-        <Check name="transfer" error={errors.transfer}>
-          I consent to my wallet address and email being stored in ARL&apos;s own database on
-          Cloudflare in Western Europe and sent to the team by email through Web3Forms, which may be
-          outside my country, as described in the privacy notice.
-        </Check>
-      </div>
-      <Submit status={status} label="Register" />
-    </form>
-  );
-}
 
 export function ContactForm() {
   const [status, setStatus] = useState<Status>({ kind: "idle" });

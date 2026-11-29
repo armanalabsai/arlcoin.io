@@ -2,3 +2,5 @@
 /core/team /core/ 301
 /core/team/ /core/ 301
 /core/team/* /core/ 301
+/whitelist /contact 301
+/whitelist/ /contact 301
