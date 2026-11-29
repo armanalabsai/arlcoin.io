@@ -1,5 +1,4 @@
-import { docPath } from "./docs.ts";
-import { SITE } from "./site.ts";
+import { docPath, docPathFor } from "./docs.ts";
 
 // Landing pages for the search terms in docs/seo-strategy.md (section 10). Every statement here
 // is backed by code, a test or a document in the repository and agrees with the Core, the FAQ
@@ -41,7 +40,8 @@ export interface Solution {
   readonly appLabel: string;
 }
 
-const repo = (path: string): SolutionLink["href"] => `${SITE.repository}/blob/main/${path}`;
+// Documents published on the site under /docs, so each link opens a page here.
+const repo = (path: string): SolutionLink["href"] => docPathFor(path);
 
 const DOC = {
   payments: { label: "Payments design (x402 upto)", href: docPath("payments") },
@@ -51,20 +51,17 @@ const DOC = {
   provider: {
     label: "Compute provider reference",
     href: repo("docs/compute-provider.md"),
-    external: true,
   },
   streaming: {
     label: "Per-second streaming contract",
     href: repo("docs/compute-streaming.md"),
-    external: true,
   },
-  jobs: { label: "Jobs escrow (ERC-8183)", href: repo("docs/jobs.md"), external: true },
+  jobs: { label: "Jobs escrow (ERC-8183)", href: repo("docs/jobs.md") },
   verified: {
     label: "Verified execution",
     href: repo("docs/verifiable-execution.md"),
-    external: true,
   },
-  quickstart: { label: "SDK quickstart", href: repo("docs/quickstart.md"), external: true },
+  quickstart: { label: "SDK quickstart", href: repo("docs/quickstart.md") },
 } as const satisfies Record<string, SolutionLink>;
 
 export const SOLUTIONS: readonly Solution[] = [
