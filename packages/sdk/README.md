@@ -108,6 +108,8 @@ database or KV store. On runtimes that stop work when the response ends, pass `w
 | `getValidators` | Every validator that staked: stake, locked bonds, jobs accepted, votes and slashes |
 | `getJobReceipt` | A finalized job's portable receipt and the unsigned EAS `attest` call that records it |
 | `getTrustGraph` | Every agent with a verified outcome, its score, and an edge per client and agent |
+| `checkVerdict` | Verification without escrow: approved, rejected or undecided from the `arl-attestation/1` verdicts staked validators signed; your payment stays on your own rails |
+| `drawVerifiedCommittee`, `checkCommitteeDraw` | Re-derive a job's validator committee from the chain (`arl-committee-draw/1`) and check it was drawn fairly |
 
 ## Contracts on Base Mainnet
 
