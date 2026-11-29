@@ -108,6 +108,25 @@ from arl_protocol import crewai_tools
 analyst = Agent(role="Procurement analyst", goal="...", backstory="...", tools=crewai_tools())
 ```
 
+## Fetch.ai uAgents, Agentverse and ASI:One (Python)
+
+`build_agent` runs the same three read-only checks as a uAgent. Other agents and ASI:One ask it in
+plain words through the standard chat protocol (`agent 1221687`, `job 1`, `validators`), or call a
+tool by name through the `arl-tools` protocol (`ArlToolCall` in, `ArlToolResult` out, the answer as
+JSON).
+
+```python
+# pip install "arl-protocol[fetch]"
+from arl_protocol.fetch_agent import build_agent
+
+agent = build_agent(seed="a long secret phrase only you know")
+agent.run()   # prints an Agentverse inspector link: open it once to connect the mailbox
+```
+
+The seed fixes the agent's address, so keep it secret and the same between runs. The agent needs
+no wallet: it reads the Agent API, signs nothing and moves no money. To add the checks to an agent
+you already run, include `arl_protocols()` in it instead.
+
 ## Vercel AI SDK (TypeScript)
 
 With [`@ai-sdk/mcp`](https://www.npmjs.com/package/@ai-sdk/mcp). The stdio transport is for local
