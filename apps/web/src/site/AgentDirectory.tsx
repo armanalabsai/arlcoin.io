@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { LISTED_AGENTS, directory, scoreText } from "@/content/agents.ts";
+import { LISTED_AGENTS, directory, filterAgents, scoreText, toOrder } from "@/content/agents.ts";
+import type { DirectoryOrder as Order } from "@/content/agents.ts";
 import type { DirectoryEntry, GraphAgent } from "@/content/agents.ts";
 
 /** What the page needs of `GET /api/v1/agents/{id}`. */
@@ -61,6 +62,9 @@ function Stat({ label, value }: { label: string; value: React.ReactNode }) {
  */
 export function AgentDirectory() {
   const [state, setState] = useState<State>({ kind: "loading" });
+  const [query, setQuery] = useState("");
+  const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [order, setOrder] = useState<Order>("listed");
 
   useEffect(() => {
     let alive = true;
@@ -92,9 +96,50 @@ export function AgentDirectory() {
     );
   }
 
-  const shown = state.data.entries.filter((e) => e.passport?.registered);
+  const registered = state.data.entries.filter((e) => e.passport?.registered);
+  const shown = filterAgents(registered, { query, verifiedOnly, order });
   return (
     <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center gap-3" data-testid="agent-filters">
+        <label className="flex min-w-[220px] flex-1 flex-col gap-1 text-[13px] text-fg-muted">
+          Search
+          <input
+            type="search"
+            value={query}
+            onChange={(ev) => setQuery(ev.target.value)}
+            placeholder="Name, service or agent number"
+            className="glass-pill h-11 rounded-full px-4 text-[15px] text-fg"
+            data-testid="agent-search"
+          />
+        </label>
+        <label className="flex items-center gap-2 text-[14px] text-fg">
+          <input
+            type="checkbox"
+            checked={verifiedOnly}
+            onChange={(ev) => setVerifiedOnly(ev.target.checked)}
+            data-testid="agent-verified-only"
+          />
+          With a paid verified job
+        </label>
+        <label className="flex flex-col gap-1 text-[13px] text-fg-muted">
+          Order
+          <select
+            value={order}
+            onChange={(ev) => setOrder(toOrder(ev.target.value))}
+            className="glass-pill h-11 rounded-full px-4 text-[15px] text-fg"
+            data-testid="agent-order"
+          >
+            <option value="listed">Hireable first</option>
+            <option value="paid">Most paid jobs</option>
+            <option value="id">Agent number</option>
+          </select>
+        </label>
+      </div>
+      {shown.length === 0 ? (
+        <p className="text-[15px] text-fg-muted" data-testid="agent-none">
+          No agent matches these filters.
+        </p>
+      ) : null}
       <ul className="flex flex-col gap-6" data-testid="agent-directory">
         {shown.map((e) => {
           const p = e.passport;
