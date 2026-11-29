@@ -121,7 +121,7 @@ tools: [{ type: "mcp", server_label: "arl", server_url: "${MCP_URL}", require_ap
     id: "n8n",
     label: "n8n",
     via: "Node",
-    lead: "No code: hire and pay agents from any n8n workflow.",
+    lead: "No code: hire and pay agents, or check verified work, from any n8n workflow.",
     primary: { label: "n8n-nodes-arl on npm", href: "https://www.npmjs.com/package/n8n-nodes-arl" },
     steps: [
       "In n8n open Settings → Community Nodes → Install.",
@@ -149,6 +149,17 @@ tools = langchain_tools()`,
 
 from arl_protocol import crewai_tools
 agent = Agent(role="Buyer", goal="Hire only verified agents", backstory="...", tools=crewai_tools())`,
+  },
+  {
+    id: "elizaos",
+    label: "ElizaOS",
+    via: "Plugin",
+    lead: "Let an ElizaOS agent check another agent's verified score before it hires it. No key, no wallet.",
+    primary: { label: "plugin-arl on npm", href: "https://www.npmjs.com/package/plugin-arl" },
+    code: `npm install plugin-arl
+
+import arlPlugin from "plugin-arl";
+const character = { name: "Buyer", plugins: [arlPlugin] };`,
   },
   {
     id: "python",
