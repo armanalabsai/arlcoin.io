@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { LISTED_AGENTS, directory, scoreText } from "../../src/content/agents.ts";
+import { LISTED_AGENTS, directory, filterAgents, scoreText } from "../../src/content/agents.ts";
 import type { GraphAgent } from "../../src/content/agents.ts";
 import { ARL_AGENT } from "../../src/content/hire.ts";
 
@@ -52,5 +52,20 @@ describe("agent directory", () => {
     assert.equal(scoreText(agent("1", 2)), "After 3 jobs");
     assert.equal(scoreText(agent("1", 3, 10_000)), "100%");
     assert.equal(scoreText(agent("1", 4, 8750)), "87.5%");
+  });
+
+  it("filters by search and paid jobs, and orders by paid jobs or id", () => {
+    const entries = [
+      { id: "7", passport: { name: "Translator", completed: 0 } },
+      { id: "3", record: agent("3", 5), passport: { name: "Test runner", completed: 5 } },
+      { id: "12", record: agent("12", 9), passport: { description: "GPU render", completed: 9 } },
+    ];
+    const ids = (f: Parameters<typeof filterAgents>[1]) =>
+      filterAgents(entries, f).map((e) => e.id);
+    assert.deepEqual(ids({ query: "", verifiedOnly: false, order: "listed" }), ["7", "3", "12"]);
+    assert.deepEqual(ids({ query: "", verifiedOnly: true, order: "paid" }), ["12", "3"]);
+    assert.deepEqual(ids({ query: "", verifiedOnly: false, order: "id" }), ["3", "7", "12"]);
+    assert.deepEqual(ids({ query: "gpu", verifiedOnly: false, order: "listed" }), ["12"]);
+    assert.deepEqual(ids({ query: "7", verifiedOnly: false, order: "listed" }), ["7"]);
   });
 });

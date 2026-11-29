@@ -7,6 +7,7 @@ import { base } from "viem/chains";
 import logSeed from "../../../packages/mcp/log-seed.json";
 import { cachedLogsProvider, freshestSnapshot } from "../../../packages/mcp/src/cachedLogs.ts";
 import { handleHttp } from "../../../packages/mcp/src/http.ts";
+import { logIndex } from "../../../packages/mcp/src/logIndex.ts";
 import { QUEUE_PATH, d1Store, handleQueue } from "../../../packages/mcp/src/queue.ts";
 import { arlTools } from "../../../packages/mcp/src/tools.ts";
 
@@ -37,7 +38,9 @@ const SNAPSHOT_URLS = [
   "https://raw.githubusercontent.com/armanalabsai/arlcoin.io/data/history/log-seed.json",
   "https://github.com/armanalabsai/arlcoin.io/releases/download/history-snapshot/log-seed.json",
 ];
-const logCache = {
+// Two tiers (packages/mcp/src/logIndex.ts): this data centre's cache, and the D1 database
+// `arl-index` shared by every data centre (INDEX_DB, bound per request in onRequest).
+const logCache = logIndex({
   async match(key) {
     const hit = await caches.default.match(`https://arl-log-cache.invalid/v3/${key}`);
     return hit ? hit.text() : undefined;
@@ -48,7 +51,7 @@ const logCache = {
       new Response(value, { headers: { "cache-control": "public, max-age=31536000, immutable" } }),
     );
   },
-};
+});
 const logReader = createPublicClient({
   chain: base,
   transport: custom(
@@ -64,13 +67,16 @@ const logReader = createPublicClient({
       seed: logSeed,
       snapshot: async () =>
         freshestSnapshot(
-          await Promise.all(
-            SNAPSHOT_URLS.map((url) =>
+          await Promise.all([
+            // Published to D1 by the operator's machine (scripts/publish-snapshot-d1.mjs), so the
+            // API keeps a fresh history when GitHub cannot be reached.
+            logCache.snapshot(),
+            ...SNAPSHOT_URLS.map((url) =>
               fetch(url, { cf: { cacheTtl: 120, cacheEverything: true } })
                 .then((res) => (res.ok ? res.json() : undefined))
                 .catch(() => undefined),
             ),
-          ),
+          ]),
         ),
       pinned: true,
     }),
@@ -139,6 +145,7 @@ async function readTransfers(hash) {
 }
 
 export function onRequest({ request, env }) {
+  logCache.bind(env.INDEX_DB);
   // The verification request queue (packages/mcp/src/queue.ts) keeps its rows in the D1 database
   // `arl-verification`, bound as VERIFICATION_DB in wrangler.toml.
   if (QUEUE_PATH.test(new URL(request.url).pathname)) {
