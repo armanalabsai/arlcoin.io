@@ -62,6 +62,13 @@ export const DOCS: readonly DocEntry[] = [
       "Every confirmed finding from researchers outside the ARL team, its severity and the version that fixed it.",
   },
   {
+    slug: "run-a-validator",
+    source: "docs/run-a-validator.md",
+    title: "Run an ARL validator and earn",
+    description:
+      "Stake ARL, re-run AI agent jobs in Docker and sign verdicts on Base; the first five independent validators earn 250 ARL a month.",
+  },
+  {
     slug: "bug-bounty",
     source: "docs/bug-bounty.md",
     title: "Bug bounty",
