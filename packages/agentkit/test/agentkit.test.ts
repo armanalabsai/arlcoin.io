@@ -102,7 +102,17 @@ describe("AgentKit actions", () => {
   it("are the MCP read tools plus arl_open_task, each taking the wallet provider", () => {
     assert.deepEqual(
       actions.map((a) => a.name),
-      ["arl_check_task", "arl_list_policies", "arl_get_job", "arl_check_evidence", "arl_open_task"],
+      [
+        "arl_check_task",
+        "arl_list_policies",
+        "arl_get_job",
+        "arl_check_evidence",
+        "arl_get_agent",
+        "arl_get_agent_score",
+        "arl_list_validators",
+        "arl_check_verdict",
+        "arl_open_task",
+      ],
     );
     // AgentKit hands the wallet provider only to an invoke that declares two parameters.
     for (const a of actions) assert.equal(a.invoke.length, 2, a.name);
@@ -171,5 +181,69 @@ describe("AgentKit actions", () => {
     const { wallet, sent } = fakeWallet({ revertStep: 3 });
     await assert.rejects(action("arl_open_task").invoke(wallet, args), /setBudget reverted/);
     assert.equal(sent.length, 3);
+  });
+});
+
+describe("Agent API actions", () => {
+  const H = (n: number) => `0x${n.toString(16).padStart(64, "0")}`;
+  type Call = { url: string; method: string; body: string | undefined };
+  function fakeApi(status = 200, body: unknown = { ok: true }) {
+    const calls: Call[] = [];
+    const f = ((url: string, init?: { method?: string; body?: string }) => {
+      calls.push({ url, method: init?.method ?? "GET", body: init?.body });
+      return Promise.resolve(new Response(JSON.stringify(body), { status }));
+    }) as unknown as typeof fetch;
+    return { f, calls };
+  }
+  function pick(acts: ReturnType<typeof arlActions>, name: string) {
+    const a = acts.find((x) => x.name === name);
+    assert.ok(a, name);
+    return a;
+  }
+  const { wallet } = fakeWallet();
+
+  it("read the agent, its score and the validators from the Agent API", async () => {
+    const { f, calls } = fakeApi(200, { block: "1", agentId: "1221687" });
+    const acts = arlActions(fakeZod, { fetch: f, api: "https://api.test/v1/" });
+    const agent = JSON.parse(
+      await pick(acts, "arl_get_agent").invoke(wallet, { agentId: "1221687" }),
+    ) as { agentId: string };
+    assert.equal(agent.agentId, "1221687");
+    await pick(acts, "arl_get_agent_score").invoke(wallet, { agentId: "1221687" });
+    await pick(acts, "arl_list_validators").invoke(wallet, {});
+    assert.deepEqual(
+      calls.map((c) => `${c.method} ${c.url}`),
+      [
+        "GET https://api.test/v1/agents/1221687",
+        "GET https://api.test/v1/agents/1221687/score",
+        "GET https://api.test/v1/validators",
+      ],
+    );
+  });
+
+  it("checks a verdict with one POST and passes the API's refusal on as an error", async () => {
+    const ok = fakeApi(200, { outcome: "approved" });
+    const check = pick(arlActions(fakeZod, { fetch: ok.f }), "arl_check_verdict");
+    const call = {
+      signatures: [{ signer: "0x1" }],
+      requestId: H(1),
+      specHash: H(2),
+      deliverable: H(3),
+    };
+    const schema = check.schema as FakeSchema;
+    assert.equal(schema.safeParse(call).success, true);
+    assert.equal(schema.safeParse({ ...call, requestId: "0x12" }).success, false);
+    const out = JSON.parse(await check.invoke(wallet, call)) as { outcome: string };
+    assert.equal(out.outcome, "approved");
+    assert.equal(ok.calls.length, 1);
+    const [sent] = ok.calls;
+    assert.ok(sent);
+    assert.equal(sent.method, "POST");
+    assert.equal(sent.url, "https://arlcoin.io/api/v1/verdicts/check");
+    assert.deepEqual(JSON.parse(sent.body ?? "{}"), call);
+
+    const refused = fakeApi(400, { error: "requestId must be 32 bytes" });
+    const bad = pick(arlActions(fakeZod, { fetch: refused.f }), "arl_check_verdict");
+    await assert.rejects(bad.invoke(wallet, call), /requestId must be 32 bytes/);
   });
 });
