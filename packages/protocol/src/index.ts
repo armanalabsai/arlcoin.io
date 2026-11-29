@@ -88,3 +88,13 @@ export type {
   VerdictDecision,
   VerdictRules,
 } from "./attestation.ts";
+export {
+  COMMITTEE_DRAW_VERSION,
+  CommitteeDrawError,
+  checkDraw,
+  drawCommittee,
+  drawSeed,
+  eligible as eligibleForDraw,
+  type DrawCandidate,
+  type DrawInputs,
+} from "./committee.ts";
