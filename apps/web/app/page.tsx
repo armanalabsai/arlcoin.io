@@ -3,14 +3,12 @@ import Link from "next/link";
 
 import { checkPath, checkStatus } from "@/content/checks.ts";
 import { docPathFor } from "@/content/docs.ts";
-import { faqJsonLd } from "@/content/faq.ts";
 import { websiteJsonLd } from "@/content/seo.ts";
 import { getCard, getLayer, pathFor } from "@/content/registry.ts";
 import { OG_IMAGE, SITE } from "@/content/site.ts";
 import type { Card } from "@/content/types.ts";
 import { AgentNetwork } from "@/site/AgentNetwork.tsx";
 import { ChainFlow } from "@/site/ChainFlow.tsx";
-import { FaqList } from "@/site/FaqList.tsx";
 import { HeroLogo } from "@/site/HeroLogo.tsx";
 import { JsonLd } from "@/site/JsonLd.tsx";
 import { Reveal } from "@/site/Reveal.tsx";
@@ -244,7 +242,6 @@ export default function Home() {
   return (
     <div className="flex min-h-dvh flex-col">
       <JsonLd data={websiteJsonLd} />
-      <JsonLd data={faqJsonLd} />
       <SiteHeader />
 
       <main id="content" className="page-in flex-1">
@@ -527,18 +524,6 @@ export default function Home() {
                 </li>
               ))}
             </ol>
-          </Reveal>
-        </Section>
-
-        <Section heading="Questions.">
-          <Reveal
-            delay={120}
-            className="glass mx-auto mt-12 max-w-[760px] rounded-[28px] px-6 pt-2 pb-4 sm:px-10"
-          >
-            <FaqList limit={5} />
-            <Link href="/faq" prefetch={false} className={`${more} mt-4`}>
-              All questions ›
-            </Link>
           </Reveal>
         </Section>
 

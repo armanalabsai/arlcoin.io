@@ -36,6 +36,7 @@ test("the landing page leads with the product: one token button, and every card 
   const main = page.getByRole("main");
   await expect(main).not.toContainText("21,000,000");
   await expect(page.getByRole("banner").getByRole("link", { name: "Token" })).toHaveCount(1);
+  await expect(page.getByRole("main").locator("video")).toHaveCount(1);
   // The developer cards open the feature on this site, not a code or package page.
   const build = page.locator("section", {
     has: page.getByRole("heading", { name: "Build in minutes." }),
@@ -197,8 +198,8 @@ test("navigation between pages stays in the same document, through header links 
     (window as unknown as { sameDocument?: boolean }).sameDocument = true;
   });
 
-  // Get ARL shows in the header at every width (Contact gives way on narrow screens).
-  await page.locator("header").getByRole("link", { name: "Get ARL" }).click();
+  // The Token button shows in the header at every width.
+  await page.locator('header a[href="/buy"]').click();
   await expect(page).toHaveURL(/\/buy\/?$/);
   // A plain anchor, as in documents, is navigated inside the app too.
   await page.evaluate(() => {
