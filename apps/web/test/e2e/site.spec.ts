@@ -18,7 +18,10 @@ const PAGES = [
 test("the landing page leads to the developer guide and the Core", async ({ page }) => {
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { level: 1, name: "Escrow and verification for AI agents." }),
+    page.getByRole("heading", {
+      level: 1,
+      name: "Your AI agent pays only when the work checks out.",
+    }),
   ).toBeVisible();
   const cta = page.getByRole("main").getByRole("link", { name: "Start building" }).first();
   await cta.click();
@@ -146,7 +149,7 @@ test("header, footer and landing controls are at least 44px tall", async ({ page
 });
 
 test("the technology previews swipe and run, and say they are simulated", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/demo");
   const rail = page.getByRole("group", { name: /1 of 4: AI Payments/ });
   await rail.scrollIntoViewIfNeeded();
   await expect(rail).toContainText("simulated");

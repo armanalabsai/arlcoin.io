@@ -4,6 +4,7 @@ import Link from "next/link";
 import { CONNECT, MCP_URL, type ConnectLink } from "@/content/connect.ts";
 import { breadcrumbJsonLd } from "@/content/seo.ts";
 import { OG_IMAGE } from "@/content/site.ts";
+import { AgentNetwork } from "@/site/AgentNetwork.tsx";
 import { JsonLd } from "@/site/JsonLd.tsx";
 import { PageShell } from "@/site/PageShell.tsx";
 
@@ -107,6 +108,9 @@ export default function ConnectPage() {
         </Link>
         .
       </p>
+      <section aria-label="Works where your agents work">
+        <AgentNetwork />
+      </section>
     </PageShell>
   );
 }

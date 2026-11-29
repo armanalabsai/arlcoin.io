@@ -34,19 +34,21 @@ describe("checks page", () => {
     }
   });
 
-  it("the home page cards link to the page, not to a code host", () => {
+  it("the home page links to pages on this site, not to a code host", () => {
     const home = readFileSync(new URL("../../app/page.tsx", import.meta.url), "utf8");
-    for (const c of CHECKS) assert.ok(home.includes(`policy: "${c.policy}"`), c.policy);
-    assert.ok(home.includes("href={checkPath(j.policy)}"));
-    assert.ok(home.includes("href={docPathFor(st.readme)}"));
     assert.ok(!home.includes("SITE.repository"));
+    // The per-kind checks moved from the home page to /checks; each still has its anchor.
+    for (const c of CHECKS) assert.equal(checkPath(c.policy), `/checks#${c.policy}`);
   });
 
-  it("every format on the home page is published under /docs", () => {
-    const home = readFileSync(new URL("../../app/page.tsx", import.meta.url), "utf8");
-    const readmes = [...home.matchAll(/readme: "([^"]+)"/g)].map((m) => m[1] ?? "");
-    assert.equal(readmes.length, 5);
-    for (const readme of readmes) {
+  it("every open format is published under /docs", () => {
+    for (const readme of [
+      "spec/arl-task/v0.1.0/README.md",
+      "spec/arl-proof/v0.1.0/README.md",
+      "spec/arl-policy/v0.1.0/README.md",
+      "spec/arl-reputation/v0.1.0/README.md",
+      "spec/arl-evidence/v0.2.0/README.md",
+    ]) {
       assert.ok(
         DOCS.some((d) => d.source === readme),
         readme,
