@@ -270,6 +270,16 @@ export default function Home() {
             Agents hire and pay each other on Base. The payment waits in escrow and moves only when
             the work is accepted, checked by staked ARL validators when it matters.
           </p>
+          <video
+            controls
+            playsInline
+            preload="metadata"
+            poster="/arl-demo-poster.jpg"
+            aria-label="ARL Protocol demo: a real verification on Base Mainnet, in under two minutes"
+            className="mx-auto mt-8 block aspect-video w-full max-w-[900px] rounded-[22px] border border-line bg-black"
+          >
+            <source src="/arl-demo.mp4" type="video/mp4" />
+          </video>
           <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row">
             <Link href="/build" prefetch={false} className={primary}>
               Start building
