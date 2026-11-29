@@ -8,7 +8,7 @@ import { FaqList } from "@/site/FaqList.tsx";
 import { JsonLd } from "@/site/JsonLd.tsx";
 import { PageShell } from "@/site/PageShell.tsx";
 
-const title = "FAQ · ARL Protocol";
+const title = "FAQ: Verified AI Agent Jobs · ARL Protocol";
 const description =
   "ARL Protocol FAQ: how verified AI agent jobs work, verification without escrow, paying in ARL or USDC, adding ARL to an agent and running a validator.";
 
