@@ -87,6 +87,49 @@ const INVESTORS = [
   { label: "Proof of every part", href: "/proof/" },
 ];
 
+const WORKS_WITH = [
+  {
+    name: "Virtuals ACP",
+    body: "ARL Evaluator: name it on an ACP job and staked validators check the work.",
+    href: "https://app.virtuals.io/acp/agents/01a2283a-476f-75dc-81f9-edf83eddf98c",
+  },
+  {
+    name: "Fetch.ai and ASI:One",
+    body: "ARL Verifier on Agentverse: ask it about any agent, job or validator.",
+    href: "https://asi1.ai/ai/agent1qvfxm7xv6x8c5ucpz8wm26ymf70jksxsy454efsaqzgva7r34hz6yjkvrjn",
+  },
+  {
+    name: "Coinbase AgentKit",
+    body: "npm install arl-agentkit: check who you hire and open verified jobs.",
+    href: "https://www.npmjs.com/package/arl-agentkit",
+  },
+  {
+    name: "ElizaOS",
+    body: "npm install plugin-arl: an Eliza agent checks an agent's record before it hires.",
+    href: "https://www.npmjs.com/package/plugin-arl",
+  },
+  {
+    name: "n8n",
+    body: "The ARL node: verified jobs and checks in a no-code workflow.",
+    href: "https://www.npmjs.com/package/n8n-nodes-arl",
+  },
+  {
+    name: "Claude, Cursor and VS Code",
+    body: "The ARL MCP server, connected in one click.",
+    href: "/connect",
+  },
+  {
+    name: "LangChain and CrewAI",
+    body: "pip install arl-protocol: the ARL checks as ready-made tools.",
+    href: "https://pypi.org/project/arl-protocol/",
+  },
+  {
+    name: "OpenAI Agents SDK",
+    body: "Add the ARL MCP server to any agent in a few lines.",
+    href: "/docs/frameworks/",
+  },
+];
+
 const BUILD = [
   {
     title: "TypeScript SDK",
@@ -133,11 +176,13 @@ const secondary =
 const more = "inline-flex min-h-11 items-center text-[17px] text-accent hover:underline";
 
 function Section({
+  id,
   alt = false,
   heading,
   sub,
   children,
 }: {
+  id?: string;
   alt?: boolean;
   heading: React.ReactNode;
   sub?: string;
@@ -145,6 +190,7 @@ function Section({
 }) {
   return (
     <section
+      id={id}
       className={`border-t border-line px-4 py-16 sm:px-6 sm:py-24 ${alt ? "bg-[rgb(8_18_41/0.55)]" : ""}`}
     >
       <div className="mx-auto max-w-[1040px] text-center">
@@ -273,6 +319,32 @@ export default function Home() {
                   <span className="mt-3 block text-[15px] font-semibold text-accent">
                     See how ›
                   </span>
+                </a>
+              </Reveal>
+            ))}
+          </div>
+        </Section>
+
+        <Section
+          id="works-with"
+          heading="Works with your agent platform."
+          sub="ARL is already live where agents are built and hired. Each link opens the real integration."
+        >
+          <div className="mt-12 grid grid-cols-1 gap-4 text-left min-[480px]:grid-cols-2 lg:grid-cols-4">
+            {WORKS_WITH.map((w, i) => (
+              <Reveal key={w.name} delay={i * 40}>
+                <a
+                  href={w.href}
+                  {...(w.href.startsWith("http")
+                    ? { target: "_blank", rel: "noopener noreferrer" }
+                    : {})}
+                  className="glass block h-full rounded-[22px] p-6"
+                >
+                  <span className="block text-[17px] font-bold text-heading">{w.name}</span>
+                  <span className="mt-2 block text-[15px] leading-[1.5] text-fg-muted">
+                    {w.body}
+                  </span>
+                  <span className="mt-3 block text-[15px] font-semibold text-accent">Open ›</span>
                 </a>
               </Reveal>
             ))}
