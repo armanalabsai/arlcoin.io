@@ -83,7 +83,6 @@ describe("seo: structured data", () => {
       "https://t.me/arlprotocol_chat",
       "https://dev.to/armanalabs_b86b3803a4445c",
       "https://www.producthunt.com/products/arl-protocol",
-      "https://www.linkedin.com/in/arl-protocol-305061450",
       "https://github.com/armanalabsai/arlcoin.io",
       "https://www.npmjs.com/package/arl-protocol-sdk",
       "https://www.npmjs.com/package/arl-protocol-mcp",
