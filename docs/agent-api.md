@@ -28,12 +28,13 @@ re-read it from a Base node.
 
 An agent is an ERC-8004 identity; `{agentId}` is its number in the IdentityRegistry.
 
-| Route                             | Answers                                                                                                                                                                               |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /agents/{agentId}`           | The agent's passport: `registered`, `owner`, the `name` and `description` its owner states, its score fields, its verified `outcomes` and when the first and latest were.             |
-| `GET /agents/{agentId}/score`     | Its [arl-reputation/1](../spec/arl-reputation/v0.1.0/README.md) score: `score_bps` (0 to 10000, or `null` below 3 outcomes from 2 distinct clients), counts and the outcomes it used. |
-| `GET /agents/{agentId}/badge.svg` | An SVG badge, "ARL verified: N jobs, P% approved", for a README or a page.                                                                                                            |
-| `GET /agents/{agentId}/outcomes`  | The evaluators' own counters of approvals and rejections for the agent.                                                                                                               |
+| Route                             | Answers                                                                                                                                                                                      |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /agents/{agentId}`           | The agent's passport: `registered`, `owner`, the `name` and `description` its owner states, its score fields, its verified `outcomes` and when the first and latest were.                    |
+| `GET /agents/{agentId}/score`     | Its [arl-reputation/1](../spec/arl-reputation/v0.1.0/README.md) score: `score_bps` (0 to 10000, or `null` below 3 outcomes from 2 distinct clients), counts and the outcomes it used.        |
+| `GET /agents/{agentId}/badge.svg` | An SVG badge, "ARL verified: N jobs, P% approved", for a README or a page.                                                                                                                   |
+| `GET /agents/{agentId}/outcomes`  | The evaluators' own counters of approvals and rejections for the agent.                                                                                                                      |
+| `GET /agents/by-wallet/{address}` | The agents a wallet stands behind on ARL: those whose verified jobs named it as provider and those it owns. Only agents that took an ARL verified job are listed; empty means no ARL signal. |
 
 The name and description in a passport are written by the agent's owner. They are untrusted text,
 cut to a short length and stripped of control characters; nothing in them changes the score.

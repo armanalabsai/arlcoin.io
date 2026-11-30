@@ -443,6 +443,66 @@ export async function getTrustGraph(
   return { block: history.to, agents, edges: [...edges.values()] };
 }
 
+const ownerAbi = parseAbi(["function ownerOf(uint256 tokenId) view returns (address)"]);
+/** Canonical ERC-8004 IdentityRegistry on Base Mainnet (as in passport.ts). */
+const IDENTITY: Address = "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432";
+
+export interface WalletAgents {
+  wallet: Address;
+  block: bigint;
+  /** Agents that took an ARL verified job, with how the wallet is tied to each. */
+  agents: { agentId: bigint; provider: boolean; owner: boolean }[];
+}
+
+/**
+ * The ERC-8004 agents a wallet stands behind on ARL: those whose verified jobs named the wallet as
+ * provider, and those the wallet owns in the IdentityRegistry. Only agents that took an ARL
+ * verified job are considered, because only they can have an ARL record; a wallet tied to none
+ * gets an empty list.
+ */
+export async function getAgentsByWallet(
+  c: ReadClient,
+  wallet: Address,
+  opts: HistoryOptions = {},
+): Promise<WalletAgents> {
+  const client = publicClientOf(c);
+  const history = await readHistory(client, opts);
+  const providerOf = new Map<string, Address>();
+  for (const l of history.protocolLogs) {
+    const a = l.args as Record<string, unknown>;
+    if (l.eventName === "JobCreated" || l.eventName === "ProviderSet")
+      providerOf.set(`${l.address.toLowerCase()}:${String(a.jobId)}`, a.provider as Address);
+  }
+  const ids = new Map<bigint, { provider: boolean; owner: boolean }>();
+  for (const e of VERIFIED_EVALUATORS) {
+    for (const l of history.protocolLogs) {
+      if (l.eventName !== "Configured" || !isAddressEqual(l.address, e.evaluator)) continue;
+      const a = l.args as { jobId: bigint; providerAgentId: bigint };
+      const entry = ids.get(a.providerAgentId) ?? { provider: false, owner: false };
+      const provider = providerOf.get(`${e.escrow.toLowerCase()}:${a.jobId.toString()}`);
+      if (provider && isAddressEqual(provider, wallet)) entry.provider = true;
+      ids.set(a.providerAgentId, entry);
+    }
+  }
+  const agents: WalletAgents["agents"] = [];
+  for (const [agentId, entry] of [...ids].sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0))) {
+    try {
+      const owner = await client.readContract({
+        address: IDENTITY,
+        abi: ownerAbi,
+        functionName: "ownerOf",
+        args: [agentId],
+        blockNumber: history.to,
+      });
+      if (isAddressEqual(owner, wallet)) entry.owner = true;
+    } catch {
+      // an agent id that no longer resolves keeps only its provider tie
+    }
+    if (entry.provider || entry.owner) agents.push({ agentId, ...entry });
+  }
+  return { wallet: getAddress(wallet), block: history.to, agents };
+}
+
 const times = new Map<bigint, number>();
 export async function blockTime(client: PublicClient, block: bigint): Promise<number> {
   const known = times.get(block);

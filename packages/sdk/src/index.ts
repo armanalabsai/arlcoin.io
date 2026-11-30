@@ -110,10 +110,12 @@ export {
   VERIFIED_EVALUATORS,
   getAgentScore,
   getTrustGraph,
+  getAgentsByWallet,
   type AgentScore,
   type HistoryOptions,
   type TrustEdge,
   type TrustGraph,
+  type WalletAgents,
 } from "./agentScore.ts";
 export { publicClientOf, type ReadClient } from "./client.ts";
 export { getJobAudit, type AuditEntry, type AuditValue, type JobAudit } from "./audit.ts";
