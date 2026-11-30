@@ -23,7 +23,7 @@ import {
   type TaskDeployment,
   type Token,
 } from "../../protocol/src/index.ts";
-import { getAgentScore, getTrustGraph } from "../../sdk/src/agentScore.ts";
+import { getAgentScore, getAgentsByWallet, getTrustGraph } from "../../sdk/src/agentScore.ts";
 import { getJobAudit } from "../../sdk/src/audit.ts";
 import { getAgentPassport } from "../../sdk/src/passport.ts";
 import { getJobReceipt } from "../../sdk/src/receipt.ts";
@@ -472,6 +472,43 @@ export function arlTools(opts: ToolOptions): Tool[] {
           badge: `https://arlcoin.io/api/v1/agents/${id.toString()}/badge.svg`,
           passport: `https://arlcoin.io/agent/?id=${id.toString()}`,
           ...(p.outcomes.length === 0 ? { join: JOIN_HINT } : {}),
+        };
+      },
+    },
+    {
+      name: "arl_get_agents_by_wallet",
+      description:
+        "Find the ERC-8004 agents a wallet stands behind on ARL Protocol (Base Mainnet): agents whose verified jobs named the wallet as provider, and agents the wallet owns in the IdentityRegistry. Only agents that took an ARL verified job are considered, since only they can have an ARL record; an empty list means the wallet has no ARL signal. Read at one block that the answer names.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          wallet: {
+            type: "string",
+            pattern: "^0x[0-9a-fA-F]{40}$",
+            description: "The wallet address, 0x + 40 hex characters",
+          },
+        },
+        required: ["wallet"],
+        additionalProperties: false,
+      },
+      async run(args) {
+        const wallet = args.wallet;
+        if (typeof wallet !== "string" || !/^0x[0-9a-fA-F]{40}$/.test(wallet)) {
+          throw new ToolInputError("wallet must be 0x followed by 40 hex characters");
+        }
+        const reader = opts.logReader ?? (opts.chain as unknown as PublicClient);
+        if (typeof (reader as { getLogs?: unknown }).getLogs !== "function") {
+          throw new ToolInputError("this server's chain reader cannot read logs");
+        }
+        const r = await getAgentsByWallet(reader, wallet as `0x${string}`, history);
+        return {
+          chainId: 8453,
+          wallet: r.wallet,
+          block: r.block,
+          agents: r.agents.map((a) => ({
+            ...a,
+            score: `https://arlcoin.io/api/v1/agents/${a.agentId.toString()}/score`,
+          })),
         };
       },
     },

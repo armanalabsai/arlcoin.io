@@ -100,6 +100,7 @@ describe("MCP protocol", () => {
       "arl_get_agent_outcomes",
       "arl_get_agent_score",
       "arl_get_agent",
+      "arl_get_agents_by_wallet",
       "arl_get_trust_graph",
       "arl_list_validators",
       "arl_check_evidence",
@@ -244,6 +245,16 @@ describe("ARL tools", () => {
     assert.deepEqual(graph.json().agents, []);
     assert.deepEqual(graph.json().edges, []);
     assert.equal(graph.json().block, HEAD.toString());
+    const byWallet = await call(arlTools({ chain }), "arl_get_agents_by_wallet", {
+      wallet: "0x1111111111111111111111111111111111111111",
+    });
+    assert.equal(byWallet.isError, false);
+    assert.deepEqual(byWallet.json().agents, []);
+    assert.equal(byWallet.json().block, HEAD.toString());
+    const badWallet = await call(arlTools({ chain }), "arl_get_agents_by_wallet", {
+      wallet: "0x12",
+    });
+    assert.equal(badWallet.isError, true);
     const noLogs = await call(arlTools({ chain: fakeChain(null) }), "arl_get_agent_score", {
       agentId: "42",
     });
