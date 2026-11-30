@@ -1,0 +1,22 @@
+{
+  "name": "@arl/x402-seller",
+  "version": "0.1.0",
+  "author": "Alazdg <team@arlcoin.io>",
+  "private": true,
+  "description": "ARL's paid x402 endpoints (arlcoin.io/api/x402): an agent's verified ARL record for USDC on Base, listed in the x402 Bazaar",
+  "type": "module",
+  "exports": {
+    ".": "./src/app.ts"
+  },
+  "dependencies": {
+    "@coinbase/x402": "2.1.0",
+    "@x402/core": "2.32.0",
+    "@x402/evm": "2.32.0",
+    "@x402/extensions": "2.32.0",
+    "@x402/hono": "2.32.0",
+    "hono": "4.13.7"
+  },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.ts\""
+  }
+}

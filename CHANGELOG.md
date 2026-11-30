@@ -4,6 +4,10 @@ Notable changes to ARL Protocol, newest first. Dates are UTC. Every entry links 
 documents that back it. What is deployed on Base Mainnet is recorded in
 [docs/mainnet-services.md](docs/mainnet-services.md) and `contracts/deploy/`.
 
+## 2026-11-30
+
+- x402: a paid endpoint for agents that shop in the x402 Bazaar. `GET arlcoin.io/api/x402/agents/{id}` returns an agent's verified ARL record and score for 0.01 USDC on Base, paid to ARL's Treasury Safe through Coinbase's facilitator; the same answer stays free at `/api/v1/agents/{id}` ([packages/x402-seller](packages/x402-seller)).
+
 ## 2026-11-29
 
 - Coinbase AgentKit: `arl-agentkit` on npm. Besides reading jobs and opening a verified job from the agent's own wallet, an AgentKit agent can now look up another agent's verified record and score, list the staked validators and check a validator verdict before it pays ([packages/agentkit](packages/agentkit)).
