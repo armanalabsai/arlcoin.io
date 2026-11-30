@@ -7,6 +7,8 @@ import { base } from "viem/chains";
 import logSeed from "../../../packages/mcp/log-seed.json";
 import { cachedLogsProvider, freshestSnapshot } from "../../../packages/mcp/src/cachedLogs.ts";
 import { handleHttp } from "../../../packages/mcp/src/http.ts";
+import { logIndex } from "../../../packages/mcp/src/logIndex.ts";
+import { QUEUE_PATH, d1Store, handleQueue } from "../../../packages/mcp/src/queue.ts";
 import { arlTools } from "../../../packages/mcp/src/tools.ts";
 
 // Public Base endpoints, tried in order. retryCount is 0 because the fallback already moves on to
@@ -36,7 +38,9 @@ const SNAPSHOT_URLS = [
   "https://raw.githubusercontent.com/armanalabsai/arlcoin.io/data/history/log-seed.json",
   "https://github.com/armanalabsai/arlcoin.io/releases/download/history-snapshot/log-seed.json",
 ];
-const logCache = {
+// Two tiers (packages/mcp/src/logIndex.ts): this data centre's cache, and the D1 database
+// `arl-index` shared by every data centre (INDEX_DB, bound per request in onRequest).
+const logCache = logIndex({
   async match(key) {
     const hit = await caches.default.match(`https://arl-log-cache.invalid/v3/${key}`);
     return hit ? hit.text() : undefined;
@@ -47,7 +51,7 @@ const logCache = {
       new Response(value, { headers: { "cache-control": "public, max-age=31536000, immutable" } }),
     );
   },
-};
+});
 const logReader = createPublicClient({
   chain: base,
   transport: custom(
@@ -63,13 +67,16 @@ const logReader = createPublicClient({
       seed: logSeed,
       snapshot: async () =>
         freshestSnapshot(
-          await Promise.all(
-            SNAPSHOT_URLS.map((url) =>
+          await Promise.all([
+            // Published to D1 by the operator's machine (scripts/publish-snapshot-d1.mjs), so the
+            // API keeps a fresh history when GitHub cannot be reached.
+            logCache.snapshot(),
+            ...SNAPSHOT_URLS.map((url) =>
               fetch(url, { cf: { cacheTtl: 120, cacheEverything: true } })
                 .then((res) => (res.ok ? res.json() : undefined))
                 .catch(() => undefined),
             ),
-          ),
+          ]),
         ),
       pinned: true,
     }),
@@ -107,7 +114,52 @@ async function health() {
   });
 }
 
-export function onRequest({ request }) {
+// The fee for opening a verification request (packages/mcp/src/queue.ts): off unless
+// FEE_RECIPIENT is set in the Pages project's variables, with FEE_USDC and/or FEE_ARL in base units.
+function queueFee(env) {
+  const recipient = env.FEE_RECIPIENT;
+  if (!recipient || !/^0x[0-9a-fA-F]{40}$/.test(recipient)) return undefined;
+  const amount = (v) => (v && /^[0-9]{1,30}$/.test(v) ? BigInt(v) : undefined);
+  const fee = { recipient, usdc: amount(env.FEE_USDC), arl: amount(env.FEE_ARL) };
+  return fee.usdc || fee.arl ? fee : undefined;
+}
+
+const TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
+
+// The ERC-20 transfers of a successful transaction; none when it failed or is unknown.
+async function readTransfers(hash) {
+  let receipt;
+  try {
+    receipt = await chain.getTransactionReceipt({ hash });
+  } catch {
+    return [];
+  }
+  if (receipt.status !== "success") return [];
+  return receipt.logs
+    .filter((l) => l.topics[0] === TRANSFER_TOPIC && l.topics.length === 3)
+    .map((l) => ({
+      token: l.address,
+      to: `0x${l.topics[2].slice(26)}`,
+      amount: BigInt(l.data),
+    }));
+}
+
+export function onRequest({ request, env }) {
+  logCache.bind(env.INDEX_DB);
+  // The verification request queue (packages/mcp/src/queue.ts) keeps its rows in the D1 database
+  // `arl-verification`, bound as VERIFICATION_DB in wrangler.toml.
+  if (QUEUE_PATH.test(new URL(request.url).pathname)) {
+    if (!env.VERIFICATION_DB) {
+      return new Response(JSON.stringify({ error: "the request queue is not configured" }), {
+        status: 503,
+        headers: { "content-type": "application/json; charset=utf-8" },
+      });
+    }
+    return handleQueue(request, d1Store(env.VERIFICATION_DB), {
+      fee: queueFee(env),
+      readTransfers,
+    });
+  }
   if (
     request.method === "GET" &&
     new URL(request.url).pathname.replace(/\/$/, "") === "/api/v1/health"

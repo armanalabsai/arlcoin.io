@@ -182,7 +182,7 @@ export const token: Layer = {
       weight: "tertiary",
       metric: { kind: "unavailable", label: "Uniswap v3 · Base", source: "market.listings" },
       detail: {
-        summary: `ARL trades in four Uniswap v3 pools on Base (ARL/USDC, ARL/USDT, ARL/WETH and ARL/cbBTC, 1% fee tier), opened with 5,000,000 ARL from the Liquidity Safe (${formatArl(allocation("liquidity").amount)}) and the Public Launch Safe (3,000,000 ARL), from 0.20 USD per ARL. ARL is not listed on any centralised exchange, and a listing is never guaranteed.`,
+        summary: `ARL trades in two Uniswap v3 pools on Base (ARL/USDC and ARL/USDT, 1% fee tier; the ARL/WETH and ARL/cbBTC pools were closed on 28 November 2026), opened with 5,000,000 ARL from the Liquidity Safe (${formatArl(allocation("liquidity").amount)}) and the Public Launch Safe (3,000,000 ARL), from 0.20 USD per ARL. ARL is not listed on any centralised exchange, and a listing is never guaranteed.`,
       },
       links: [{ label: "How to get ARL", href: "https://arlcoin.io/buy/" }],
     },

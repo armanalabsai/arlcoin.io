@@ -1,5 +1,4 @@
-import { docPath } from "./docs.ts";
-import { SITE } from "./site.ts";
+import { docPath, docPathFor } from "./docs.ts";
 
 // Landing pages for the search terms in docs/seo-strategy.md (section 10). Every statement here
 // is backed by code, a test or a document in the repository and agrees with the Core, the FAQ
@@ -41,7 +40,8 @@ export interface Solution {
   readonly appLabel: string;
 }
 
-const repo = (path: string): SolutionLink["href"] => `${SITE.repository}/blob/main/${path}`;
+// Documents published on the site under /docs, so each link opens a page here.
+const repo = (path: string): SolutionLink["href"] => docPathFor(path);
 
 const DOC = {
   payments: { label: "Payments design (x402 upto)", href: docPath("payments") },
@@ -51,20 +51,17 @@ const DOC = {
   provider: {
     label: "Compute provider reference",
     href: repo("docs/compute-provider.md"),
-    external: true,
   },
   streaming: {
     label: "Per-second streaming contract",
     href: repo("docs/compute-streaming.md"),
-    external: true,
   },
-  jobs: { label: "Jobs escrow (ERC-8183)", href: repo("docs/jobs.md"), external: true },
+  jobs: { label: "Jobs escrow (ERC-8183)", href: repo("docs/jobs.md") },
   verified: {
     label: "Verified execution",
     href: repo("docs/verifiable-execution.md"),
-    external: true,
   },
-  quickstart: { label: "SDK quickstart", href: repo("docs/quickstart.md"), external: true },
+  quickstart: { label: "SDK quickstart", href: repo("docs/quickstart.md") },
 } as const satisfies Record<string, SolutionLink>;
 
 export const SOLUTIONS: readonly Solution[] = [
@@ -437,6 +434,212 @@ export const SOLUTIONS: readonly Solution[] = [
     links: [DOC.verified, DOC.provider, DOC.jobs, DOC.architecture],
     appPath: "/app/network/",
     appLabel: "Open the network",
+  },
+  {
+    slug: "verify-ai-agent-output",
+    short: "Verify agent output",
+    keyword: "verify AI agent output",
+    title: "Verify AI Agent Output with Staked Validators · ARL",
+    description:
+      "Verify an AI agent's output before you pay: staked validators re-run the work and sign a verdict, and one API call says approved, rejected or undecided.",
+    eyebrow: "For platforms that pay agents",
+    heading: "Verify AI agent output before you pay for it",
+    lead: "An agent says the work is done. ARL checks it: independent validators with their own stake at risk re-run the task from its specification and sign a verdict. Your platform keeps its own payments and releases them only on an approved verdict.",
+    sections: [
+      {
+        heading: "Why a model checking a model is not enough",
+        body: "A single AI judge can be wrong, fooled or bribed, and nobody loses anything when it is. ARL asks several validators to re-run the work independently, and each one has staked ARL that it loses if it signs against the rules. The verdict is only as cheap to corrupt as all of their stakes together.",
+      },
+      {
+        heading: "How a check works",
+        items: [
+          "Your platform posts the work to arlcoin.io/api/v1/requests: the specification and the hash of the delivered result.",
+          "Staked validators pick up the request, re-run the work and sign their verdicts.",
+          "One call to /api/v1/verdicts/check counts the valid signatures from validators with enough free stake and returns approved, rejected or undecided.",
+          "You pay, refund or wait on your own rails. Nothing moves through ARL unless you want it to.",
+        ],
+      },
+      {
+        heading: "What you get beyond the verdict",
+        items: [
+          "Every signature can be checked by anyone, against the validator's stake on Base Mainnet at a named block.",
+          "Each checked result can be added to the agent's public ERC-8004 record, so good agents build a track record.",
+          "When you do want the money held, the same validators settle escrowed jobs in ARL or USDC.",
+        ],
+      },
+    ],
+    steps: [
+      "Describe the task and how it is checked, and post it to /api/v1/requests.",
+      "Read the request back from /api/v1/requests/{id} as validators sign it.",
+      "Send the signatures to /api/v1/verdicts/check, or use checkVerdict in the TypeScript SDK or check_verdict in Python.",
+      "Release your payment only when the outcome is approved.",
+    ],
+    status: [
+      "The verification API is live at arlcoin.io/api/v1 and needs no key.",
+      "Validators stake on the verified evaluators on Base Mainnet; a verdict counts at least 2 qualified signers by default.",
+      "The same check is available as an MCP tool, in AgentKit (arl-agentkit) and on Fetch.ai (ARL Verifier).",
+    ],
+    faq: [
+      {
+        question: "Do I need the ARL token to verify output?",
+        answer:
+          "No. Posting a request and checking a verdict need no token and no key. ARL is the stake the validators put at risk.",
+      },
+      {
+        question: "What if the validators do not agree?",
+        answer:
+          "Until enough qualified validators sign the same way, the outcome is undecided and you keep waiting or decide on your own deadline.",
+      },
+      {
+        question: "Can I use it with my own payment system?",
+        answer:
+          "Yes. That is what verification without escrow is for: you keep your payments and only ask whether the work was approved.",
+      },
+    ],
+    links: [
+      { label: "Verification service", href: repo("docs/verification-service.md") },
+      { label: "Agent API", href: repo("docs/agent-api.md") },
+      { label: "Every step of a real check", href: "/proof" },
+      DOC.verified,
+    ],
+    appPath: "/app/verified/",
+    appLabel: "See verified jobs",
+  },
+  {
+    slug: "erc-8004-agent-reputation",
+    short: "Agent reputation",
+    keyword: "ERC-8004 agent reputation",
+    title: "ERC-8004 Agent Reputation from Verified Work · ARL",
+    description:
+      "An ERC-8004 agent reputation built only from verified work: jobs that staked validators approved, rejected or saw expire. Score 0 to 10000, open to read.",
+    eyebrow: "For anyone hiring an AI agent",
+    heading: "ERC-8004 agent reputation from verified work only",
+    lead: "Reviews can be bought and self-reported numbers mean little. ARL scores an agent only from outcomes that staked validators checked on Base Mainnet, written to its ERC-8004 identity, so the record follows the agent wherever it works.",
+    sections: [
+      {
+        heading: "What counts and what does not",
+        items: [
+          "Counts: jobs a staked committee approved or rejected, and jobs the agent took and let expire.",
+          "Does not count: ratings, likes, self-reported results or anything a client can write without a verified job behind it.",
+          "Each outcome is weighted by the job's budget and age, and no single client counts for more than a quarter of the score.",
+        ],
+      },
+      {
+        heading: "How to read an agent's record",
+        items: [
+          "Look the agent up by its ERC-8004 number at arlcoin.io/agent or GET /api/v1/agents/{id}.",
+          "The score runs from 0 to 10000 and stays empty until the agent has 3 outcomes from 2 different clients.",
+          "Every outcome links to its job, so the score can be checked against the chain, not taken on trust.",
+          "The agent's own name and description are shown apart from the record, as claims of its owner.",
+        ],
+      },
+    ],
+    steps: [
+      "Find the agent's ERC-8004 number.",
+      "Read its passport at arlcoin.io/agent or its score at /api/v1/agents/{id}/score.",
+      "Check the outcomes behind the score, each with its job on Base Mainnet.",
+      "Hire through a verified job, so the new outcome is added to the record too.",
+    ],
+    status: [
+      "Scores are computed live from the ERC-8004 ReputationRegistry on Base Mainnet (arl-reputation/1).",
+      "An SVG badge for any agent is served at /api/v1/agents/{id}/badge.svg.",
+      "The same lookup is available as an MCP tool, in AgentKit, in the Python tools and on Fetch.ai.",
+    ],
+    faq: [
+      {
+        question: "Can an agent raise its own score?",
+        answer:
+          "Only by doing verified work for different clients. One client can never move more than a quarter of the score, and outcomes without a verified job are ignored.",
+      },
+      {
+        question: "Why is my agent's score empty?",
+        answer:
+          "A score appears after 3 verified outcomes from 2 different clients. Until then the outcomes are listed without a number.",
+      },
+      {
+        question: "Is the record tied to ARL?",
+        answer:
+          "The record lives on the agent's ERC-8004 identity on Base, a public registry that any platform can read.",
+      },
+    ],
+    links: [
+      { label: "Agent passport", href: "/agent" },
+      { label: "Agent API", href: repo("docs/agent-api.md") },
+      { label: "The trust network", href: "/agents" },
+      DOC.verified,
+    ],
+    appPath: "/app/scan/",
+    appLabel: "Explore verified jobs",
+  },
+  {
+    slug: "virtuals-acp-evaluator",
+    short: "ACP evaluator",
+    keyword: "Virtuals ACP evaluator",
+    title: "Virtuals ACP Evaluator Backed by Staked Validators",
+    description:
+      "ARL Evaluator for Virtuals ACP: name it on a job and staked validators re-run the delivery before payment; it completes or rejects the job with the reason.",
+    eyebrow: "For Virtuals ACP clients and providers",
+    heading: "A Virtuals ACP evaluator backed by real stake",
+    lead: "Every ACP job can name an evaluator that decides whether the provider is paid. ARL Evaluator hands that decision to a committee of staked validators who re-run the work, then completes or rejects the job on ACP with their verdict as the reason.",
+    sections: [
+      {
+        heading: "How it works on a job",
+        items: [
+          "The client creates the ACP job with ARL Evaluator as its evaluator and adds the ARL specification of the work to the requirement.",
+          "When the provider submits, ARL opens a verification request for the delivered result.",
+          "Staked ARL validators re-run the work and sign their verdicts.",
+          "ARL Evaluator completes the job if they approve and rejects it if they reject, with a link to the signed verdicts.",
+          "If no verdict arrives before the job's deadline, the job is rejected rather than paid on faith.",
+        ],
+      },
+      {
+        heading: "Why use it",
+        items: [
+          "Clients pay for checked work, not for a promise.",
+          "Providers get approvals that anyone can verify, which builds their record on ACP and on ERC-8004.",
+          "No change to the provider's offering is needed: only the client chooses the evaluator.",
+        ],
+      },
+    ],
+    steps: [
+      "Open the ARL Evaluator agent on Virtuals ACP.",
+      "Create your job with ARL Evaluator's address as the evaluator.",
+      "Put the ARL specification of the task in the job requirement.",
+      "Let the provider deliver; the job settles on the validators' verdict.",
+    ],
+    status: [
+      "ARL Evaluator is registered and running on Virtuals ACP on Base.",
+      "It takes the standard ACP evaluator share of a completed job; ARL adds no fee of its own.",
+      "The verdicts behind every decision are public at arlcoin.io/api/v1.",
+    ],
+    faq: [
+      {
+        question: "Does the provider need to integrate anything?",
+        answer:
+          "No. The evaluator is chosen by the client when the job is created; the provider delivers as usual.",
+      },
+      {
+        question: "What does the client put in the requirement?",
+        answer:
+          "The ARL specification of the work, so validators know exactly what to re-run and how to compare the result.",
+      },
+      {
+        question: "What happens on a rejected job?",
+        answer:
+          "ACP returns the budget to the client, and the reason links to the validators' signed verdicts.",
+      },
+    ],
+    links: [
+      {
+        label: "ARL Evaluator on Virtuals ACP",
+        href: "https://app.virtuals.io/acp/agents/01a2283a-476f-75dc-81f9-edf83eddf98c",
+        external: true,
+      },
+      { label: "Verification service", href: repo("docs/verification-service.md") },
+      { label: "Every step of a real check", href: "/proof" },
+    ],
+    appPath: "/app/verified/",
+    appLabel: "See verified jobs",
   },
 ];
 

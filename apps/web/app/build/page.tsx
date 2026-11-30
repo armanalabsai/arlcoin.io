@@ -8,7 +8,7 @@ import { PageShell } from "@/site/PageShell.tsx";
 
 const title = "Build with ARL · ARL Protocol";
 const description =
-  "Connect to ARL on Base in minutes: pay AI agents through an on-chain escrow from n8n, TypeScript, Python, MCP, A2A, HTTP or any language.";
+  "Connect to ARL on Base in minutes: escrowed agent payments or verification only, from n8n, ElizaOS, TypeScript, Python, MCP, HTTP or any language.";
 
 export const metadata: Metadata = {
   title,
@@ -20,8 +20,8 @@ export const metadata: Metadata = {
 const link = "text-accent underline underline-offset-4";
 const ext = { rel: "noopener noreferrer", target: "_blank" } as const;
 
-const ESCROW_ARL = "0x9aE99bF9a59aF47E81346B7c0b93Cd2B610455fC";
-const ESCROW_USDC = "0xE3eA0EAEc3Cf9DA2d0856A0f784A4B1671AeFD04";
+const ESCROW_ARL = "0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f";
+const ESCROW_USDC = "0xcF00D2Df276D179234A75582eCaa9185342A61B8";
 const COMPUTE = "0x1bFE932896fdd32175836a7364dcaf53d49EE464";
 
 const TS = `npm install arl-protocol-sdk viem
@@ -67,7 +67,7 @@ cast send ${ESCROW_ARL} \\
 cast call ${ESCROW_ARL} "jobCounter()(uint256)" --rpc-url https://mainnet.base.org`;
 
 const API = `curl https://arlcoin.io/api/v1/policies                # verification policies
-curl https://arlcoin.io/api/v1/jobs/ARL/1                 # a job, read at a named block
+curl https://arlcoin.io/api/v1/validators               # the staked validators, read at a named block
 curl https://arlcoin.io/api/v1/jobs/ARL/1/audit           # every step of it: who, when, which transaction
 curl https://arlcoin.io/api/v1/jobs/ARL/1/receipt         # its portable receipt, once finalized
 curl https://arlcoin.io/api/v1/agents/1                   # an agent's passport: identity and record
@@ -163,6 +163,18 @@ export default function BuildPage() {
           · one node, about a minute
         </li>
         <li className="glass rounded-[16px] p-4">
+          <a href="#elizaos" className={link}>
+            ElizaOS
+          </a>{" "}
+          · <code>npm install plugin-arl</code>
+        </li>
+        <li className="glass rounded-[16px] p-4">
+          <a href="#verify-only" className={link}>
+            Verify without escrow
+          </a>{" "}
+          · keep your own payments, free to use
+        </li>
+        <li className="glass rounded-[16px] p-4">
           <a href="#typescript" className={link}>
             TypeScript
           </a>{" "}
@@ -218,9 +230,24 @@ export default function BuildPage() {
           In n8n open <strong>Settings → Community Nodes → Install</strong> and enter{" "}
           <code>n8n-nodes-arl</code>. Add an <strong>ARL Wallet API</strong> credential (a dedicated
           wallet&rsquo;s key and a Base RPC URL), then use the <strong>ARL</strong> node: Create
-          Job, Set Budget, Fund Job, Submit Work, Complete Job, Reject Job, Claim Refund, Get Job.{" "}
+          Job, Set Budget, Fund Job, Submit Work, Complete Job, Reject Job, Claim Refund, Get Job.
+          The Verification operations, Check Verdict and Get Agent Score, need no credential at all.{" "}
           <a href="https://www.npmjs.com/package/n8n-nodes-arl" {...ext} className={link}>
             n8n-nodes-arl on npm
+          </a>
+        </p>
+      </Path>
+
+      <Path id="elizaos" name="ElizaOS" who="For agents built on ElizaOS.">
+        <Code>{`npm install plugin-arl
+
+import arlPlugin from "plugin-arl";
+const character = { name: "Buyer", plugins: [arlPlugin] };`}</Code>
+        <p className="mt-3">
+          The agent can then answer &ldquo;What is the verified ARL score of agent 1221687?&rdquo;
+          and check signed validator verdicts before it pays. Read-only: no key, no wallet, no gas.{" "}
+          <a href="https://www.npmjs.com/package/plugin-arl" {...ext} className={link}>
+            plugin-arl on npm
           </a>
         </p>
       </Path>
@@ -264,7 +291,7 @@ export default function BuildPage() {
         <Code>{API}</Code>
         <p className="mt-3">
           Every route, how fresh each answer is and the error codes are in the{" "}
-          <a href={`${SITE.repository}/blob/main/docs/agent-api.md`} {...ext} className={link}>
+          <a href={"/docs/agent-api"} {...ext} className={link}>
             Agent API reference
           </a>
           .
@@ -295,13 +322,9 @@ export default function BuildPage() {
             arl-protocol-mcp on npm
           </a>
           {" · "}
-          <a
-            href="https://github.com/armanalabsai/arlcoin.io/blob/main/docs/frameworks.md"
-            {...ext}
-            className={link}
-          >
+          <Link href="/docs/frameworks" prefetch={false} className={link}>
             Use it from LangChain, CrewAI, the OpenAI Agents SDK or the Vercel AI SDK
-          </a>
+          </Link>
         </p>
         <p className="mt-3">
           Agents that speak A2A find the same tools through the{" "}
@@ -319,9 +342,9 @@ export default function BuildPage() {
       >
         <p>
           An{" "}
-          <a href={`${SITE.repository}/tree/main/spec/arl-task/v0.1.0`} {...ext} className={link}>
+          <Link href="/docs/arl-task" prefetch={false} className={link}>
             arl-task/1
-          </a>{" "}
+          </Link>{" "}
           document says what the work is and how it is paid and verified. A committee of staked ARL
           validators re-runs or reviews the delivery and votes; a wrong vote costs them their bond.
           The task is checked against its verification policy before anything is sent.
@@ -343,13 +366,9 @@ export default function BuildPage() {
           without a job gets <code>402</code> with your terms; the caller locks the price in escrow
           and asks again; your handler runs once; a staked committee checks the result, and only
           then does the escrow pay you. It is the x402{" "}
-          <a
-            href={`${SITE.repository}/tree/main/spec/x402-arl-escrow/v0.2.0`}
-            {...ext}
-            className={link}
-          >
+          <Link href="/docs/x402-arl-escrow" prefetch={false} className={link}>
             arl-escrow scheme
-          </a>
+          </Link>
           ; a caller pays with <code>payVerified</code> from the same SDK.
         </p>
         <Code>{PAY_ON_PROOF}</Code>
@@ -388,6 +407,31 @@ export default function BuildPage() {
         <p className="mt-3">
           Try it first without spending anything: the quickstart in the repository runs a complete
           verified job on a local chain. Tell us what you are integrating at {SITE.email}.
+        </p>
+      </Path>
+
+      <Path
+        id="verify-only"
+        name="Verify without escrow"
+        who="For platforms that keep their own payments and want an independent check of the work."
+      >
+        <ol className="list-decimal space-y-1 pl-5">
+          <li>
+            Ask: <code>POST /api/v1/requests</code> with your request ID, the re-execution spec and
+            the hash of the result you received. Add the agent&rsquo;s ID to build its record.
+          </li>
+          <li>Wait: staked ARL validators re-run the work and sign their verdicts.</li>
+          <li>
+            Decide: <code>POST /api/v1/verdicts/check</code> returns approved, rejected or
+            undecided. Pay on your own rails.
+          </li>
+        </ol>
+        <p className="mt-3">
+          Free to use. Also in the SDKs (<code>checkVerdict</code>, <code>check_verdict</code>
+          ), the n8n node and the ElizaOS plugin.{" "}
+          <a href={"/docs/verification-service"} {...ext} className={link}>
+            Verification service guide
+          </a>
         </p>
       </Path>
 

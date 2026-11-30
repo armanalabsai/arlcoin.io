@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 
 import { breadcrumbJsonLd } from "@/content/seo.ts";
 import { JsonLd } from "@/site/JsonLd.tsx";
-import Link from "next/link";
 
 import { OG_IMAGE, SITE } from "@/content/site.ts";
 import { AddToWallet } from "@/site/AddToWallet.tsx";
@@ -10,7 +9,7 @@ import { FactList, PageShell } from "@/site/PageShell.tsx";
 
 const title = "How to Buy ARL on Uniswap on Base · ARL Protocol";
 const description =
-  "How to buy ARL: the official ARL/USDC, ARL/USDT, ARL/ETH and ARL/BTC pools on Uniswap on Base, from 0.20 USD per ARL.";
+  "How to buy ARL: the official ARL/USDC and ARL/USDT pools on Uniswap v3 on Base, and how to check the contract address.";
 
 const USDC_BASE = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
 const token = SITE.mainnet.token;
@@ -32,8 +31,8 @@ export default function BuyPage() {
       title="How to get ARL"
       lead={
         token
-          ? "ARL trades in the official ARL/USDC, ARL/USDT, ARL/ETH and ARL/BTC pools on Uniswap on Base. Check the contract address before you buy."
-          : "The official ARL/USDC, ARL/USDT, ARL/ETH and ARL/BTC pools are on Uniswap on Base. Check the contract address before you buy."
+          ? "ARL trades in the official ARL/USDC and ARL/USDT pools on Uniswap on Base. Check the contract address before you buy."
+          : "The official ARL/USDC and ARL/USDT pools are on Uniswap on Base. Check the contract address before you buy."
       }
     >
       <JsonLd data={breadcrumbJsonLd([["How to get ARL", "/buy"]])} />
@@ -57,22 +56,10 @@ export default function BuyPage() {
       <FactList
         title="Before you buy"
         items={[
-          "The official pools are ARL/USDC, ARL/USDT, ARL/WETH and ARL/cbBTC (1% fee tier) on Uniswap v3 on Base. At launch they hold 5,000,000 ARL: 2,000,000 from the Liquidity Safe and 3,000,000 from the Public Launch Safe, both 2-of-3 multisigs. Each pool starts at 0.20 USD per ARL and holds only ARL, so no ARL in them is sold below that floor. The ETH and BTC floors are fixed in ETH and BTC at launch, so their dollar value moves with those markets.",
+          "The official pools are ARL/USDC and ARL/USDT (1% fee tier) on Uniswap v3 on Base.",
           "Only the contract address published on this page and in the repository is ARL. Tokens with the same name on other networks or at other addresses are not ARL.",
           "ARL will never ask for your private key, your seed phrase or a payment to a personal address. Anyone who does is attempting theft.",
           "Tokens can lose all their value. Nothing here is investment advice or a promise of price or listing.",
-          <>
-            There is no airdrop at the launch; an airdrop of 500,000 ARL is planned for a later
-            date. Registered addresses hear about it first; see the{" "}
-            <Link
-              href="/whitelist"
-              prefetch={false}
-              className="text-accent underline underline-offset-4"
-            >
-              whitelist
-            </Link>
-            .
-          </>,
         ]}
       />
     </PageShell>

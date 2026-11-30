@@ -28,7 +28,11 @@ import {ReentrancyGuardTransient} from "@openzeppelin/contracts/utils/Reentrancy
 /// - `fund` checks that the escrow received exactly the budget, so a token that takes a fee on
 ///   transfer can never leave the escrow short of what it owes;
 /// - after expiry the client can also take the refund to another address (`claimRefundTo`), so a
-///   client the token refuses to pay (for example an address on USDC's deny list) is never stuck.
+///   client the token refuses to pay (for example an address on USDC's deny list) is never stuck;
+/// - the same holds for the provider: when the token refuses the payment at completion, the job
+///   still completes, the payment stays here as `unpaidOf` and the provider takes it later with
+///   `claimPaymentTo` (security report 2026-11-26). So a refused provider can never block the
+///   evaluator that completes the job.
 /// @dev The payment token is immutable; every function that moves tokens is `nonReentrant` and
 /// updates state before the transfer.
 contract ARLJobs is ReentrancyGuardTransient {
@@ -67,6 +71,9 @@ contract ARLJobs is ReentrancyGuardTransient {
 
     uint256 public jobCounter;
     mapping(uint256 jobId => Job) private _jobs;
+    /// @notice Payment of a completed job that the token refused to deliver to the provider,
+    /// claimable by the provider with `claimPaymentTo`.
+    mapping(uint256 jobId => uint256) public unpaidOf;
 
     event JobCreated(
         uint256 indexed jobId,
@@ -85,6 +92,7 @@ contract ARLJobs is ReentrancyGuardTransient {
     event JobExpired(uint256 indexed jobId);
     event PaymentReleased(uint256 indexed jobId, address indexed provider, uint256 amount);
     event Refunded(uint256 indexed jobId, address indexed client, uint256 amount);
+    event PaymentDeferred(uint256 indexed jobId, address indexed provider, uint256 amount);
 
     error InvalidJob();
     error WrongStatus();
@@ -99,6 +107,7 @@ contract ARLJobs is ReentrancyGuardTransient {
     error HooksUnsupported();
     error DescriptionTooLong();
     error AmountReceivedMismatch();
+    error NothingToClaim();
 
     constructor(IERC20 paymentToken_) {
         if (address(paymentToken_) == address(0)) revert ZeroAddress();
@@ -190,7 +199,10 @@ contract ARLJobs is ReentrancyGuardTransient {
 
     /// @notice Evaluator only, once Submitted and before expiry: pays the escrow to the provider.
     /// From `expiredAt` only claimRefund can settle the job, so the outcome never depends on
-    /// which of two valid transactions lands first.
+    /// which of two valid transactions lands first. If the token refuses the transfer to the
+    /// provider (for example an address on USDC's deny list), the job still completes and the
+    /// payment waits in `unpaidOf` for `claimPaymentTo`. Errors of the token without a message
+    /// (out of gas) or with a four-byte custom error are not a refusal and revert.
     /// @param reason Optional attestation (for example a hash of the evaluation).
     function complete(uint256 jobId, bytes32 reason, bytes calldata) external nonReentrant {
         Job storage job = _job(jobId);
@@ -203,8 +215,27 @@ contract ARLJobs is ReentrancyGuardTransient {
         uint256 amount = job.budget;
         address provider = job.provider;
         emit JobCompleted(jobId, msg.sender, reason);
-        emit PaymentReleased(jobId, provider, amount);
-        paymentToken.safeTransfer(provider, amount);
+        if (_tryPay(provider, amount)) {
+            emit PaymentReleased(jobId, provider, amount);
+        } else {
+            unpaidOf[jobId] = amount;
+            emit PaymentDeferred(jobId, provider, amount);
+        }
+    }
+
+    /// @notice The provider only: takes the payment of a completed job that the token refused at
+    /// completion, to `recipient` (the provider itself once the token accepts it again, or
+    /// another address).
+    function claimPaymentTo(uint256 jobId, address recipient) external nonReentrant {
+        // Security report 2026-11-27: the escrow itself as recipient would strand the payment.
+        if (recipient == address(0) || recipient == address(this)) revert ZeroAddress();
+        Job storage job = _job(jobId);
+        if (msg.sender != job.provider) revert Unauthorized();
+        uint256 amount = unpaidOf[jobId];
+        if (amount == 0) revert NothingToClaim();
+        unpaidOf[jobId] = 0;
+        emit PaymentReleased(jobId, recipient, amount);
+        paymentToken.safeTransfer(recipient, amount);
     }
 
     /// @notice The client while Open; the evaluator while Funded or Submitted and before expiry (the
@@ -239,7 +270,8 @@ contract ARLJobs is ReentrancyGuardTransient {
     /// `recipient` instead of the client. For a client the token refuses to pay, which would make
     /// claimRefund revert.
     function claimRefundTo(uint256 jobId, address recipient) external nonReentrant {
-        if (recipient == address(0)) revert ZeroAddress();
+        // Security report 2026-11-27: the escrow itself as recipient would strand the budget.
+        if (recipient == address(0) || recipient == address(this)) revert ZeroAddress();
         Job storage job = _expire(jobId);
         if (msg.sender != job.client) revert Unauthorized();
         _refund(jobId, recipient, job.budget);
@@ -273,6 +305,26 @@ contract ARLJobs is ReentrancyGuardTransient {
         if (block.timestamp < job.expiredAt) revert WrongStatus();
         job.status = JobStatus.Expired;
         emit JobExpired(jobId);
+    }
+
+    /// Transfers `amount` to `to`. Returns false when the token refuses: it reverts with a
+    /// message longer than a custom error (for example "Blacklistable: account is blacklisted")
+    /// or returns false. An empty revert (out of gas) or a four-byte custom error reverts here, so
+    /// a caller cannot turn a payment into a deferral by starving the call of gas.
+    function _tryPay(address to, uint256 amount) private returns (bool) {
+        // slither-disable-next-line low-level-calls
+        (bool ok, bytes memory ret) =
+            address(paymentToken).call(abi.encodeCall(IERC20.transfer, (to, amount)));
+        if (!ok) {
+            if (ret.length <= 4) {
+                assembly ("memory-safe") {
+                    revert(add(ret, 32), mload(ret))
+                }
+            }
+            return false;
+        }
+        if (ret.length == 0) return address(paymentToken).code.length != 0;
+        return ret.length == 32 && abi.decode(ret, (bool));
     }
 
     function _refund(uint256 jobId, address to, uint256 amount) private {

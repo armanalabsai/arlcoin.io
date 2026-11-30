@@ -15,7 +15,7 @@ import {
 const PROVIDER = "0x00000000000000000000000000000000000000aa";
 const CLIENT = "0x00000000000000000000000000000000000000bb";
 const DELIVERABLE = `0x${"ab".repeat(32)}` as const;
-const JOBS = "0x9aE99bF9a59aF47E81346B7c0b93Cd2B610455fC";
+const JOBS = "0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f";
 const HEADER = `8453:${JOBS}:7`;
 
 const clients = { publicClient: {}, walletClient: {} } as unknown as VerifiedClients;

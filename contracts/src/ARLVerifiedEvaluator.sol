@@ -301,14 +301,19 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
 
     // ---------------------------------------------------------------- job lifecycle
 
-    /// @notice Job client only, while the job is Open and names this contract as evaluator.
+    /// @notice Job client only, while the job is Open or Funded (not yet submitted) and names this
+    /// contract as evaluator. A job funded before it was configured can still be configured
+    /// (security report 2026-11-27); the provider approves the committee before any vote.
     /// Fallback takes exactly one validator; Reexecution and Attested take a strict majority
     /// threshold of at least two. The windows must be within bounds and the job's deadline must
     /// leave room for the vote window and two challenge windows (the challenge, then a ruling).
     function configure(uint256 jobId, Config calldata cfg) external {
         ARLJobs.Job memory job = jobs.getJob(jobId);
         if (msg.sender != job.client) revert Unauthorized();
-        if (job.status != ARLJobs.JobStatus.Open || job.evaluator != address(this)) {
+        if (
+            (job.status != ARLJobs.JobStatus.Open && job.status != ARLJobs.JobStatus.Funded)
+                || job.evaluator != address(this)
+        ) {
             revert WrongJobStatus();
         }
         if (_verdicts[jobId].phase != Phase.None) revert WrongPhase();
@@ -545,6 +550,9 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
     /// When the ruling approves a decision that was rejected, `reason` names the deliverable hash
     /// the arbiter upheld: members who rejected, and members who approved any other hash, lose
     /// their bonds, so splitting approvals across hashes cannot reject good work without risk.
+    /// When members approved, the upheld hash must be one of theirs (security report
+    /// 2026-11-20), so a mistyped `reason` cannot slash every approving member, the correct ones
+    /// included.
     function resolve(uint256 jobId, bool approve, bytes32 reason) external nonReentrant {
         if (msg.sender != arbiter) revert Unauthorized();
         Verdict storage v = _verdicts[jobId];
@@ -552,6 +560,9 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
 
         bool decidedApproved = v.topApprovals == _configs[jobId].threshold;
         bool overturned = approve != decidedApproved;
+        if (overturned && approve && v.approvals != 0 && _approvalsFor[jobId][reason] == 0) {
+            revert DeliverableMismatch();
+        }
         emit Resolved(jobId, approve, overturned, reason);
 
         uint256 bond = v.bond;
@@ -615,6 +626,10 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
     /// started and ended undecided, the members who accepted and did not vote are slashed, as in
     /// `closeUndecided`. A disputed job is not released: the arbiter rules on it (also after the
     /// deadline), so a pending dispute cannot be erased by the refund.
+    /// Also, before the deadline, once a vote that has not started can no longer fit before it
+    /// (security report 2026-11-19, a late submission): nobody can vote any more, so the bonds
+    /// come free at once instead of at the deadline, nobody is slashed, and the escrow returns to
+    /// the client through `claimRefund` at the deadline.
     function release(uint256 jobId) external nonReentrant {
         Verdict storage v = _verdicts[jobId];
         Phase phase = v.phase;
@@ -622,8 +637,18 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
             phase == Phase.None || phase == Phase.Finalized || phase == Phase.Released
                 || phase == Phase.Failed || phase == Phase.Disputed
         ) revert WrongPhase();
-        ARLJobs.JobStatus status = jobs.getJob(jobId).status;
-        if (status != ARLJobs.JobStatus.Expired && status != ARLJobs.JobStatus.Rejected) {
+        ARLJobs.Job memory job = jobs.getJob(jobId);
+        ARLJobs.JobStatus status = job.status;
+        // `_fits` reads the time; a deadline check, as in `accept` and `_startVoting`.
+        // slither-disable-next-line timestamp
+        bool closedEarly = phase == Phase.Configured && v.voteEnds == 0
+            && (status == ARLJobs.JobStatus.Funded || status == ARLJobs.JobStatus.Submitted)
+            && !_fits(jobId, job.expiredAt);
+        // slither-disable-next-line timestamp
+        if (
+            !closedEarly && status != ARLJobs.JobStatus.Expired
+                && status != ARLJobs.JobStatus.Rejected
+        ) {
             revert WrongJobStatus();
         }
         // An open vote ends before the deadline, so a started, undecided vote is over here.
@@ -694,11 +719,14 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
     /// `configure` checks this against the time of configuration; the client may fund and the
     /// provider submit later, so it is checked again when members accept and when voting starts.
     function _checkFits(uint256 jobId, uint256 expiredAt) private view {
+        if (!_fits(jobId, expiredAt)) revert ExpiryTooSoon();
+    }
+
+    /// True while a vote started now, and two challenge windows after it, end before `expiredAt`.
+    function _fits(uint256 jobId, uint256 expiredAt) private view returns (bool) {
         Config storage cfg = _configs[jobId];
         // slither-disable-next-line timestamp
-        if (expiredAt < block.timestamp + cfg.voteWindow + 2 * uint256(cfg.challengeWindow)) {
-            revert ExpiryTooSoon();
-        }
+        return expiredAt >= block.timestamp + cfg.voteWindow + 2 * uint256(cfg.challengeWindow);
     }
 
     function _startVoting(uint256 jobId, Verdict storage v, uint256 expiredAt) private {

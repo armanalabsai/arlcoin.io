@@ -1,7 +1,7 @@
 import { keccak_256 } from "@noble/hashes/sha3.js";
 import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
 
-// Forms (whitelist, contact) post from the browser to Web3Forms, which delivers each
+// The contact form posts from the browser to Web3Forms, which delivers each
 // submission by email. The access key is designed to be public: it only lets a form send
 // to the inbox it was created for. An empty key keeps the forms closed.
 export const FORMS = {
@@ -11,16 +11,6 @@ export const FORMS = {
 } as const;
 
 export const formsOpen = (): boolean => FORMS.accessKey.length > 0;
-
-// Whitelist registrations are also stored in ARL's own Cloudflare D1 database (Western Europe),
-// through the same-origin endpoint /api/whitelist, which only inserts and never returns stored
-// data. An empty endpoint skips the database and keeps email delivery only.
-export const WHITELIST_DB = {
-  endpoint: process.env.NEXT_PUBLIC_ARL_WHITELIST_ENDPOINT ?? "/api/whitelist",
-} as const;
-
-/** Version of the privacy notice a registration was accepted under. Change with the notice. */
-export const PRIVACY_NOTICE_VERSION = "2026-11-12";
 
 /** EIP-55 mixed-case checksum encoding of a 20-byte hex address. */
 export function toChecksumAddress(address: string): string {

@@ -15,6 +15,8 @@ import {
 import { TGE_DATE } from "../../lib/network.ts";
 import { EVALUATOR_V4_ARTIFACTS } from "../fixtures/deploy/evaluatorV4Artifacts.ts";
 import { EVALUATOR_V6_ARTIFACTS } from "../fixtures/deploy/evaluatorV6Artifacts.ts";
+import { EVALUATOR_V7_ARTIFACTS } from "../fixtures/deploy/evaluatorV7Artifacts.ts";
+import { EVALUATOR_V8_ARTIFACTS } from "../fixtures/deploy/evaluatorV8Artifacts.ts";
 import { JOBS_V2_ARTIFACTS } from "../fixtures/deploy/jobsV2Artifacts.ts";
 import { JOBS_V3_ARTIFACTS } from "../fixtures/deploy/jobsV3Artifacts.ts";
 import { RELEASE_ARTIFACTS } from "../fixtures/deploy/releaseArtifacts.ts";
@@ -224,6 +226,25 @@ describe("Base Mainnet plans for the verified jobs", () => {
       stake: "0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4",
       record: "8453-jobs-usdc.json",
     },
+    // Evaluator v8 (bug bounty reports of 2026-11-19 and 2026-11-20): for the ARL escrow v3 and
+    // the USDC escrow v4 (nonce 61). The 2026-11-27 fixes replace its code in the current build,
+    // so these are read against the build they were made from.
+    {
+      name: "8453-verified-evaluator-arl-v8",
+      nonce: 63,
+      jobs: "0x9aE99bF9a59aF47E81346B7c0b93Cd2B610455fC",
+      evaluator: "0xEA538EFb20a254a6Bd6a02FdEe651AE38F14C52e",
+      stake: "0x0000000000000000000000000000000000000000",
+      record: "8453-jobs.json",
+    },
+    {
+      name: "8453-verified-evaluator-usdc-v8",
+      nonce: 64,
+      jobs: "0xD6dB1b6CDe5b7f02556A387CE6d111e2A960a448",
+      evaluator: "0xB1E469DB9b9203514E7ff93E8b77f60CC74fbC29",
+      stake: "0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4",
+      record: "8453-jobs-usdc.json",
+    },
   ];
   for (const p of evaluators) {
     it(`creates ${p.name}: only the evaluator, at nonce ${String(p.nonce)}`, () => {
@@ -233,7 +254,11 @@ describe("Base Mainnet plans for the verified jobs", () => {
           ? EVALUATOR_V4_ARTIFACTS
           : p.name.endsWith("-v6")
             ? EVALUATOR_V6_ARTIFACTS
-            : undefined;
+            : p.name.endsWith("-v7")
+              ? EVALUATOR_V7_ARTIFACTS
+              : p.name.endsWith("-v8")
+                ? EVALUATOR_V8_ARTIFACTS
+                : undefined;
       if (artifacts) {
         assert.throws(
           () => afterTge(() => parseRun(plan(p.name))),
@@ -258,6 +283,45 @@ describe("Base Mainnet plans for the verified jobs", () => {
       const record = recordCommand(run, "x.json");
       assert.equal(record.kind, "jobs");
       assert.ok(record.command.endsWith(p.record));
+    });
+  }
+  // ARL escrow v4 and USDC escrow v5, each with its evaluator v9 (reports of 2026-11-27: configure
+  // after funding, the escrow refused as refund or payment recipient). The current build accepts them.
+  const current = [
+    {
+      name: "8453-verified-jobs-arl-v4",
+      nonce: 65,
+      token: "0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4",
+      jobs: "0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f",
+      evaluator: "0x752B276908cBAd2646144d5363Af89690682Fc29",
+    },
+    {
+      name: "8453-verified-jobs-usdc-v5",
+      nonce: 67,
+      token: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      jobs: "0xcF00D2Df276D179234A75582eCaa9185342A61B8",
+      evaluator: "0x5341Eb853d864B4E9968C855CCcB778a7B1EB0B3",
+    },
+  ];
+  for (const p of current) {
+    it(`creates ${p.name}: escrow at nonce ${String(p.nonce)} and its evaluator`, () => {
+      const run = afterTge(() => parseRun(plan(p.name)));
+      const [jobs, evaluator] = run.steps;
+      assert.equal(run.steps.length, 2);
+      assert.equal(jobs?.kind, "create");
+      assert.equal(evaluator?.kind, "create");
+      if (jobs?.kind === "create" && evaluator?.kind === "create") {
+        assert.equal(jobs.contract, "ARLJobs");
+        assert.equal(evaluator.contract, "ARLVerifiedEvaluator");
+        assert.equal(jobs.nonce, p.nonce);
+        assert.equal(evaluator.nonce, p.nonce + 1);
+        assert.equal(jobs.address.toLowerCase(), p.jobs.toLowerCase());
+        assert.equal(evaluator.address.toLowerCase(), p.evaluator.toLowerCase());
+        assert.equal(String(jobs.args[0]).toLowerCase(), p.token.toLowerCase());
+        assert.equal(String(evaluator.args[0]).toLowerCase(), p.jobs.toLowerCase());
+        assert.equal(String(evaluator.args[1]), "0x8FF6c3aD0991Ac848BFf5d0acD78BBc5e190466f");
+        assert.ok(docServices.includes(p.jobs) && docServices.includes(p.evaluator));
+      }
     });
   }
   // Network services (owner decision of 2026-11-01): compute payment and staking rewards, after

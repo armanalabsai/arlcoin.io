@@ -1,15 +1,29 @@
 # Cloudflare Pages project for arlcoin.io (the Pages project "arlcoin-io", connected to this
 # repository). Build command: bash scripts/build-cloudflare.sh. The build writes the static site,
 # with the app under /app, to dist/; functions/ holds the API (arlcoin.io/api/supply and
-# arlcoin.io/api/whitelist, and the Agent API at arlcoin.io/api/v1).
+# and the Agent API at arlcoin.io/api/v1).
 name = "arlcoin-io"
 pages_build_output_dir = "dist"
 compatibility_date = "2026-10-01"
 compatibility_flags = ["nodejs_compat"]
 
-# Whitelist registrations (functions/api/whitelist.js): ARL's own D1 database, schema in
-# db/whitelist/. It shares nothing with any other project.
+# Registrations from the former whitelist (closed November 2026, no longer written): ARL's own D1
+# database, schema in db/whitelist/, kept so a registration can still be deleted on request.
 [[d1_databases]]
 binding = "WHITELIST_DB"
 database_name = "arl-whitelist"
 database_id = "e3a4ac67-d31a-46a6-9e3b-2fae3d094a1c"
+
+# Verification request queue (packages/mcp/src/queue.ts, routes /api/v1/requests): its own D1
+# database, schema in db/verification/. Requests and signed verdicts only.
+[[d1_databases]]
+binding = "VERIFICATION_DB"
+database_name = "arl-verification"
+database_id = "5cf96746-b555-4145-a37d-611144e55738"
+
+# Agent API log index (functions/api/v1/[[path]].js, logCache): stored log scans shared by every
+# data centre. Its own D1 database, schema in db/index/. Public chain data only.
+[[d1_databases]]
+binding = "INDEX_DB"
+database_name = "arl-index"
+database_id = "2ce29789-cce5-44d2-bd86-dcbccb8618db"

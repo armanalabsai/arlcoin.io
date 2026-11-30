@@ -23,6 +23,7 @@ from .compute_stream import (
 )
 from .open_task import open_task
 from .pay_on_proof import MemoryUsedJobs, Offer, PaidJob, PaidResponse, PayOnProof
+from .verdict import Verdict, check_verdict
 from .score import (
     AgentScore,
     agent_passport,
@@ -52,10 +53,12 @@ __all__ = [
     "STATUS",
     "ServeOnStream",
     "StreamState",
+    "Verdict",
     "agent_passport",
     "agent_score",
     "arl_tools",
     "badge_url",
+    "check_verdict",
     "crewai_tools",
     "job_audit",
     "job_receipt",
@@ -65,4 +68,4 @@ __all__ = [
     "trust_graph",
     "validators",
 ]
-__version__ = "0.7.1"
+__version__ = "0.7.4"

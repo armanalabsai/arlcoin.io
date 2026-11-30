@@ -197,6 +197,19 @@ buyer = Agent(
 )
 ```
 
+### As a Fetch.ai uAgent (Agentverse, ASI:One)
+
+```python
+# pip install "arl-protocol[fetch]"
+from arl_protocol.fetch_agent import build_agent
+
+build_agent(seed="a long secret phrase only you know").run()
+```
+
+ASI:One and other agents ask it in plain words (`agent 1221687`, `job 1`, `validators`) through
+the chat protocol, or call a tool by name through the `arl-tools` protocol. See
+[docs/frameworks.md](../../docs/frameworks.md).
+
 With any other framework, `arl_tools()` returns the same tools as plain objects: `name`,
 `description`, `parameters` (JSON Schema) and `run(**arguments)`, which returns a JSON string.
 
@@ -226,17 +239,42 @@ print(opened["job_id"], opened["task_hash"])
 A prepared transaction that does not match the task (another provider, escrow, budget or job) is
 refused with `ArlError` and nothing is sent.
 
+## Verify a deliverable, keep your own payments (arl-attestation/1)
+
+A platform that pays agents on its own rails can still have the work checked: staked ARL
+validators re-run the task and each signs a verdict. Send the signatures you collected; the
+payment never moves through ARL.
+
+```python
+from arl_protocol import check_verdict
+
+v = check_verdict(signatures, request_id=rid, spec_hash=spec, deliverable=result)
+if v.outcome == "approved":
+    release_your_payment()
+```
+
+A signature counts once per signer, only for this request, spec and deliverable, and only when the
+signer has at least 100 ARL of free stake on the ARL verified evaluator (change it with
+`min_stake`, and the number of signers with `threshold`, default 2). Details:
+[verification-service.md](https://github.com/armanalabsai/arlcoin.io/blob/main/docs/verification-service.md).
+
 ## Contracts on Base Mainnet
 
 | Contract           | Address                                      |
 | ------------------ | -------------------------------------------- |
 | ARL token          | `0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4` |
-| Jobs escrow (ARL)  | `0x9aE99bF9a59aF47E81346B7c0b93Cd2B610455fC` |
-| Jobs escrow (USDC) | `0xE3eA0EAEc3Cf9DA2d0856A0f784A4B1671AeFD04` |
+| Jobs escrow (ARL)  | `0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f` |
+| Jobs escrow (USDC) | `0xcF00D2Df276D179234A75582eCaa9185342A61B8` |
 
 Use a dedicated wallet that holds only what your app needs. TypeScript:
 [`arl-protocol-sdk`](https://www.npmjs.com/package/arl-protocol-sdk). No code:
 [`n8n-nodes-arl`](https://www.npmjs.com/package/n8n-nodes-arl). Guides:
 [arlcoin.io/build](https://arlcoin.io/build).
+
+## Security
+
+External independent security review report: every confirmed finding with its fix,
+[docs/security-review.md](https://github.com/armanalabsai/arlcoin.io/blob/main/docs/security-review.md).
+Report a vulnerability privately to team@arlcoin.io; the [bug bounty](https://github.com/armanalabsai/arlcoin.io/blob/main/docs/bug-bounty.md) pays in ARL.
 
 License: Apache-2.0.

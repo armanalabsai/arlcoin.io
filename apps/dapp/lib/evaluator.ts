@@ -5,9 +5,49 @@
 
 import type { Address } from "viem";
 
-export const EVALUATOR: Address = "0x0D160C869bd2a7AaEDd29e11fc60fdAEf21c3E28";
-/** The retired v5 evaluator: no job was ever created on it; validators withdraw their stake from it. */
-export const RETIRED_EVALUATOR: Address = "0x6648e141cb7473822ddBd8bC039b91e5af3259B4";
+export const EVALUATOR: Address = "0x752B276908cBAd2646144d5363Af89690682Fc29";
+/**
+ * Every earlier evaluator on Base Mainnet, newest first (docs/mainnet-services.md). None takes new
+ * jobs; validators withdraw their stake from them and stake on EVALUATOR.
+ */
+export const RETIRED_EVALUATORS: readonly { address: Address; label: string }[] = [
+  {
+    address: "0xEA538EFb20a254a6Bd6a02FdEe651AE38F14C52e",
+    label: "v8 (ARL), replaced 27 November 2026",
+  },
+  {
+    address: "0xB1E469DB9b9203514E7ff93E8b77f60CC74fbC29",
+    label: "v8 (USDC), replaced 27 November 2026",
+  },
+  {
+    address: "0x45236f5238192570D08E1A8fE890ddC0f23bC94A",
+    label: "v7 (USDC), replaced 27 November 2026",
+  },
+  {
+    address: "0x0D160C869bd2a7AaEDd29e11fc60fdAEf21c3E28",
+    label: "v7 (ARL), replaced 27 November 2026",
+  },
+  {
+    address: "0x7A00D45598Da7C13feEA8962fc1110FC4Db4D850",
+    label: "v7 (USDC), replaced 27 November 2026",
+  },
+  {
+    address: "0xcF87CF8751648919b5A7F3b45795999dFDeE5861",
+    label: "v6 (ARL), replaced 19 November 2026",
+  },
+  {
+    address: "0xc121c4fE9460c55d85dE0175C1C7045235f94c07",
+    label: "v6 (USDC), replaced 19 November 2026",
+  },
+  {
+    address: "0x6648e141cb7473822ddBd8bC039b91e5af3259B4",
+    label: "v5 (ARL), replaced 19 November 2026",
+  },
+  {
+    address: "0x6bFfdEace7d0B2F7711f604F0A5D2545be2961AF",
+    label: "v5 (USDC), replaced 19 November 2026",
+  },
+];
 export const ARBITER_SAFE: Address = "0x8FF6c3aD0991Ac848BFf5d0acD78BBc5e190466f";
 export const EXPLORER = "https://basescan.org";
 

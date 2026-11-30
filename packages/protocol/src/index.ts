@@ -71,3 +71,30 @@ export {
   type PreparedTask,
   type UnsignedTx,
 } from "./prepare.ts";
+export {
+  ATTESTATION_VERSION,
+  AttestationError,
+  VERDICT_TYPES,
+  checkSignature,
+  decideVerdict,
+  parseSignedVerdict,
+  verdictDigest,
+  verdictDomain,
+} from "./attestation.ts";
+export type {
+  SignedVerdict,
+  StakeReader,
+  Verdict,
+  VerdictDecision,
+  VerdictRules,
+} from "./attestation.ts";
+export {
+  COMMITTEE_DRAW_VERSION,
+  CommitteeDrawError,
+  checkDraw,
+  drawCommittee,
+  drawSeed,
+  eligible as eligibleForDraw,
+  type DrawCandidate,
+  type DrawInputs,
+} from "./committee.ts";

@@ -608,6 +608,64 @@ contract ARLJobsTest is ARLTestBase {
         assertEq(uint256(denyJobs.getJob(id).status), uint256(ARLJobs.JobStatus.Expired));
     }
 
+    function test_deniedProviderTakesThePaymentToAnotherAddress() public {
+        DenyListToken deny = new DenyListToken();
+        ARLJobs denyJobs = new ARLJobs(IERC20(address(deny)));
+        deny.transfer(client, BUDGET);
+        vm.startPrank(client);
+        deny.approve(address(denyJobs), BUDGET);
+        uint256 id =
+            denyJobs.createJob(provider, evaluator, block.timestamp + 1 days, "job", address(0));
+        denyJobs.setBudget(id, BUDGET, "");
+        denyJobs.fund(id, BUDGET, "");
+        vm.stopPrank();
+        vm.prank(provider);
+        denyJobs.submit(id, WORK, "");
+        deny.deny(provider);
+
+        // The evaluator completes anyway; the payment waits in the escrow.
+        vm.expectEmit(address(denyJobs));
+        emit ARLJobs.PaymentDeferred(id, provider, BUDGET);
+        vm.prank(evaluator);
+        denyJobs.complete(id, REASON, "");
+        assertEq(uint256(denyJobs.getJob(id).status), uint256(ARLJobs.JobStatus.Completed));
+        assertEq(denyJobs.unpaidOf(id), BUDGET);
+
+        address fresh = makeAddr("fresh");
+        vm.prank(stranger);
+        vm.expectRevert(ARLJobs.Unauthorized.selector);
+        denyJobs.claimPaymentTo(id, fresh);
+        vm.prank(provider);
+        vm.expectRevert(ARLJobs.ZeroAddress.selector);
+        denyJobs.claimPaymentTo(id, address(0));
+        vm.prank(provider);
+        vm.expectRevert(ARLJobs.ZeroAddress.selector);
+        denyJobs.claimPaymentTo(id, address(denyJobs)); // would strand it in the escrow
+        vm.prank(provider);
+        vm.expectRevert("denied");
+        denyJobs.claimPaymentTo(id, provider);
+
+        vm.expectEmit(address(denyJobs));
+        emit ARLJobs.PaymentReleased(id, fresh, BUDGET);
+        vm.prank(provider);
+        denyJobs.claimPaymentTo(id, fresh);
+        assertEq(deny.balanceOf(fresh), BUDGET);
+        assertEq(deny.balanceOf(address(denyJobs)), 0);
+        vm.prank(provider);
+        vm.expectRevert(ARLJobs.NothingToClaim.selector);
+        denyJobs.claimPaymentTo(id, fresh); // once only
+    }
+
+    function test_RevertWhen_ClaimPaymentWithNothingUnpaid() public {
+        uint256 id = _submitted();
+        vm.prank(evaluator);
+        jobs.complete(id, REASON, "");
+        assertEq(token.balanceOf(provider), BUDGET);
+        vm.prank(provider);
+        vm.expectRevert(ARLJobs.NothingToClaim.selector);
+        jobs.claimPaymentTo(id, provider);
+    }
+
     function test_claimRefundToRules() public {
         uint256 id = _submitted();
         address fresh = makeAddr("fresh");
@@ -621,6 +679,9 @@ contract ARLJobsTest is ARLTestBase {
         vm.prank(client);
         vm.expectRevert(ARLJobs.ZeroAddress.selector);
         jobs.claimRefundTo(id, address(0));
+        vm.prank(client);
+        vm.expectRevert(ARLJobs.ZeroAddress.selector);
+        jobs.claimRefundTo(id, address(jobs)); // would strand it in the escrow
         vm.prank(client);
         jobs.claimRefundTo(id, fresh);
         assertEq(token.balanceOf(fresh), BUDGET);

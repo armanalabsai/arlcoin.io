@@ -49,8 +49,8 @@ submission, and either completes (paying the provider) or rejects (refunding the
 
 | Escrow          | Address on Base Mainnet                      |
 | --------------- | -------------------------------------------- |
-| Paid in ARL     | `0x9aE99bF9a59aF47E81346B7c0b93Cd2B610455fC` |
-| Paid in USDC    | `0xE3eA0EAEc3Cf9DA2d0856A0f784A4B1671AeFD04` |
+| Paid in ARL     | `0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f` |
+| Paid in USDC    | `0xcF00D2Df276D179234A75582eCaa9185342A61B8` |
 
 ARL token: `0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4`. Source and tests:
 [github.com/armanalabsai/arlcoin.io](https://github.com/armanalabsai/arlcoin.io).
@@ -73,5 +73,11 @@ USDC, from the task's payment token), configures the committee, sets the budget,
 it. These are the same transactions the SDK, the MCP server and the Agent API
 (`https://arlcoin.io/api/v1`) prepare. The provider approves the committee next, and the
 validators check the work against the task.
+
+## Security
+
+External independent security review report: every confirmed finding with its fix,
+[docs/security-review.md](https://github.com/armanalabsai/arlcoin.io/blob/main/docs/security-review.md).
+Report a vulnerability privately to team@arlcoin.io; the [bug bounty](https://github.com/armanalabsai/arlcoin.io/blob/main/docs/bug-bounty.md) pays in ARL.
 
 License: MIT (this package only; the rest of the ARL repository is Apache-2.0).

@@ -18,7 +18,10 @@ const PAGES = [
 test("the landing page leads to the developer guide and the Core", async ({ page }) => {
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { level: 1, name: "Escrow and verification for AI agents." }),
+    page.getByRole("heading", {
+      level: 1,
+      name: "Your AI agent pays only when the work checks out.",
+    }),
   ).toBeVisible();
   const cta = page.getByRole("main").getByRole("link", { name: "Start building" }).first();
   await cta.click();
@@ -29,24 +32,22 @@ test("the landing page leads to the developer guide and the Core", async ({ page
   await expect(page.getByTestId("arl-core")).toBeVisible();
 });
 
-test("the landing page shows the launch route, open with the Base Mainnet token", async ({
+test("the landing page leads with the product: one token button, and every card opens the site", async ({
   page,
 }) => {
   await page.goto("/");
-  const launch = page.locator("section", {
-    has: page.getByRole("heading", { name: "Launch on Base." }),
+  const main = page.getByRole("main");
+  await expect(main).not.toContainText("21,000,000");
+  await expect(page.getByRole("banner").getByRole("link", { name: "Token" })).toHaveCount(1);
+  await expect(page.getByRole("main").locator("video")).toHaveCount(1);
+  // The developer cards open the feature on this site, not a code or package page.
+  const build = page.locator("section", {
+    has: page.getByRole("heading", { name: "Build in minutes." }),
   });
-  await launch.scrollIntoViewIfNeeded();
-  await expect(launch.getByTestId("launch-when-1")).toHaveText("Open now");
-  await expect(launch.getByTestId("launch-when-2")).toHaveText("Open now");
-  await expect(launch.getByTestId("launch-when-3")).toHaveText("Open");
-  await expect(launch.getByTestId("launch-when-4")).toHaveText("Open");
-  // No airdrop at the launch: the route never links to a claim.
-  await expect(launch.getByRole("link", { name: /claim/i })).toHaveCount(0);
-  await expect(launch).toContainText("There is no airdrop at launch.");
-  await expect(launch.getByRole("button", { name: "Add ARL to your wallet" })).toHaveCount(1);
-  await launch.getByRole("link", { name: "How to get ARL ›" }).click();
-  await expect(page).toHaveURL(/\/buy\/?$/);
+  for (const href of await build
+    .locator("a")
+    .evaluateAll((as) => as.map((a) => a.getAttribute("href") ?? "")))
+    expect(href.startsWith("/"), href).toBe(true);
 });
 
 test("the FAQ page lists every question and carries FAQPage markup", async ({ page }) => {
@@ -128,7 +129,7 @@ for (const path of PAGES) {
 }
 
 test("header, footer and landing controls are at least 44px tall", async ({ page }) => {
-  for (const path of ["/", "/faq", "/whitelist"]) {
+  for (const path of ["/", "/faq", "/contact"]) {
     await page.goto(path);
     const small = await page
       .locator("header a, header button, footer a, main a.inline-flex, main button")
@@ -148,7 +149,7 @@ test("header, footer and landing controls are at least 44px tall", async ({ page
 });
 
 test("the technology previews swipe and run, and say they are simulated", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/demo");
   const rail = page.getByRole("group", { name: /1 of 4: AI Payments/ });
   await rail.scrollIntoViewIfNeeded();
   await expect(rail).toContainText("simulated");
@@ -200,8 +201,8 @@ test("navigation between pages stays in the same document, through header links 
     (window as unknown as { sameDocument?: boolean }).sameDocument = true;
   });
 
-  // Get ARL shows in the header at every width (Contact gives way on narrow screens).
-  await page.locator("header").getByRole("link", { name: "Get ARL" }).click();
+  // The Token button shows in the header at every width.
+  await page.locator('header a[href="/buy"]').click();
   await expect(page).toHaveURL(/\/buy\/?$/);
   // A plain anchor, as in documents, is navigated inside the app too.
   await page.evaluate(() => {

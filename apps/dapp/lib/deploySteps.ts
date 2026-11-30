@@ -51,6 +51,23 @@ export const SAFE_SINGLETONS_V150: readonly Address[] = [
 
 /** The canonical CREATE2 deployer (Arachnid's deterministic deployment proxy), used by forge
  * for libraries: `to` it, the data is a 32-byte salt followed by the creation code. */
+/** Canonical Safe v1.5.0 CompatibilityFallbackHandler, the one CreateSafes sets. */
+export const SAFE_FALLBACK_V150: Address = "0x3EfCBb83A4A7AfcB4F68D501E2c2203a38be77f4";
+const ZERO: Address = "0x0000000000000000000000000000000000000000";
+/** Field names of `ARLToken.Recipients`, in order. */
+export const TOKEN_RECIPIENTS = [
+  "publicLaunch",
+  "communityStaking",
+  "ecosystemGrowth",
+  "strategicPartnerships",
+  "liquidity",
+  "founder",
+  "investors",
+  "treasury",
+  "team",
+  "earlyUsers",
+  "grantsBugBounty",
+] as const;
 export const CREATE2_DEPLOYER: Address = "0x4e59b44847b379578588920cA78FbF26c0B4956C";
 const ZERO_SALT = `0x${"00".repeat(32)}` as const;
 
@@ -308,6 +325,7 @@ export function parseRun(
       if (typeof t.contractAddress === "string" && getAddress(t.contractAddress) !== address) {
         fail(`transaction ${String(index + 1)}: address does not follow from sender and nonce`);
       }
+      if (contract === "ARLToken") checkTokenRecipients(args, from, index);
       return { kind: "create", contract, address, args, ...base };
     }
 
@@ -331,14 +349,45 @@ export function parseRun(
       }
       let owners: readonly Address[];
       let threshold: bigint;
+      let extra: readonly [Address, Hex, Address, Address, bigint, Address];
       try {
         const setup = decodeFunctionData({ abi: safeAbi, data: initializer });
         [owners, threshold] = [setup.args[0], setup.args[1]];
+        extra = [
+          setup.args[2],
+          setup.args[3],
+          setup.args[4],
+          setup.args[5],
+          setup.args[6],
+          setup.args[7],
+        ];
       } catch {
         fail(`transaction ${String(index + 1)}: unreadable Safe setup`);
       }
       if (threshold < 1n || threshold > BigInt(owners.length)) {
         fail(`transaction ${String(index + 1)}: Safe threshold out of range`);
+      }
+      if (owners.some((o) => getAddress(o) === ZERO)) {
+        fail(`transaction ${String(index + 1)}: a Safe owner is the zero address`);
+      }
+      if (new Set(owners.map((o) => getAddress(o))).size !== owners.length) {
+        fail(`transaction ${String(index + 1)}: a Safe owner is listed twice`);
+      }
+      // Security report 2026-11-15: the setup must not run a call, pay anyone or install another
+      // fallback handler, as CreateSafes builds it.
+      const [to, data, fallbackHandler, paymentToken, payment, paymentReceiver] = extra;
+      if (getAddress(to) !== ZERO || data !== "0x") {
+        fail(`transaction ${String(index + 1)}: the Safe setup runs a call`);
+      }
+      if (
+        getAddress(paymentToken) !== ZERO ||
+        payment !== 0n ||
+        getAddress(paymentReceiver) !== ZERO
+      ) {
+        fail(`transaction ${String(index + 1)}: the Safe setup makes a payment`);
+      }
+      if (chainId !== LOCAL_CHAIN_ID && getAddress(fallbackHandler) !== SAFE_FALLBACK_V150) {
+        fail(`transaction ${String(index + 1)}: not the canonical Safe v1.5.0 fallback handler`);
       }
       const created = t.additionalContracts?.[0]?.address;
       return {
@@ -354,6 +403,26 @@ export function parseRun(
     fail(`transaction ${String(index + 1)}: unsupported type`);
   });
   return { chainId, from: from ?? fail("no sender"), steps };
+}
+
+/**
+ * Security report 2026-11-15: every ARL allocation holder is set, none twice and none the
+ * deployer, so the fixed supply cannot be minted to the account that signs.
+ */
+function checkTokenRecipients(args: readonly unknown[], from: Address, index: number): void {
+  const r = args[0] as Record<string, unknown> | undefined;
+  const seen = new Set<string>();
+  for (const field of TOKEN_RECIPIENTS) {
+    const value = r?.[field];
+    if (typeof value !== "string" || !isAddress(value)) {
+      fail(`transaction ${String(index + 1)}: ARLToken ${field} is missing`);
+    }
+    const a = getAddress(value);
+    if (a === ZERO) fail(`transaction ${String(index + 1)}: ARLToken ${field} is the zero address`);
+    if (a === from) fail(`transaction ${String(index + 1)}: ARLToken ${field} is the deployer`);
+    if (seen.has(a)) fail(`transaction ${String(index + 1)}: ARLToken ${field} repeats a holder`);
+    seen.add(a);
+  }
 }
 
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
@@ -394,8 +463,7 @@ export function describeStep(step: DeployStep): { title: string; detail: string 
     case "ARLToken":
       return {
         title: "Create the ARL token",
-        detail:
-          "Creates the ARL token and mints the fixed 21,000,000 ARL once, to the eleven allocation holders. Nothing is minted to your address and the token has no owner.",
+        detail: `Creates the ARL token and mints the fixed 21,000,000 ARL once, to the eleven allocation holders: ${TOKEN_RECIPIENTS.map((f) => `${f} ${short(String((a[0] as Record<string, unknown>)[f]))}`).join(", ")}. Nothing is minted to your address and the token has no owner.`,
       };
     case "ARLJobs":
       return {

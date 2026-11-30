@@ -71,8 +71,8 @@ The evaluators on Base Mainnet, both staked in ARL:
 
 | Jobs paid in | Evaluator                                    |
 | ------------ | -------------------------------------------- |
-| ARL          | `0x0D160C869bd2a7AaEDd29e11fc60fdAEf21c3E28` |
-| USDC         | `0x7A00D45598Da7C13feEA8962fc1110FC4Db4D850` |
+| ARL          | `0x752B276908cBAd2646144d5363Af89690682Fc29` |
+| USDC         | `0x5341Eb853d864B4E9968C855CCcB778a7B1EB0B3` |
 
 Stake on the one whose jobs you want to check. To withdraw, use **Unstake** on the same page:
 `unstake(amount)` returns any stake that no accepted job has locked.
@@ -82,7 +82,7 @@ Stake on the one whose jobs you want to check. To withdraw, use **Unstake** on t
 ```sh
 ARL_VALIDATOR_KEY=0x<the validator account's private key> \
   node packages/verifier/src/cli.ts watch \
-  https://mainnet.base.org 0x0D160C869bd2a7AaEDd29e11fc60fdAEf21c3E28 -20000
+  https://mainnet.base.org 0x752B276908cBAd2646144d5363Af89690682Fc29 -20000
 ```
 
 `watch` runs unattended. Every 15 seconds it accepts the funded jobs whose committee names your
@@ -93,6 +93,20 @@ continues where it stopped. `-20000` starts 20,000 blocks back from the head.
 
 The key is read from the environment only, never from an argument, and is never printed. Keep it
 in your service manager's secret store, and keep only validator funds in that account.
+
+### Verification requests (no escrow)
+
+Platforms that keep their own payments post verification requests to the ARL queue
+([verification-service.md](verification-service.md)). Run `serve-queue` next to `watch` with the
+same key to re-run them and sign your verdicts:
+
+```sh
+ARL_VALIDATOR_KEY=0x<the validator account's private key>   node packages/verifier/src/cli.ts serve-queue   https://arlcoin.io/api/v1 0x752B276908cBAd2646144d5363Af89690682Fc29
+```
+
+Every 30 seconds it reads the open requests, re-runs each new one in Docker and posts the signed
+verdict back. Your signature counts for a platform only while your free stake on the evaluator is
+at least the platform's minimum (100 ARL by default).
 
 What your validator accepts is yours to set, through the environment:
 

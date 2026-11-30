@@ -4,6 +4,20 @@ Notable changes to ARL Protocol, newest first. Dates are UTC. Every entry links 
 documents that back it. What is deployed on Base Mainnet is recorded in
 [docs/mainnet-services.md](docs/mainnet-services.md) and `contracts/deploy/`.
 
+## 2026-11-30
+
+- x402: a paid endpoint for agents that shop in the x402 Bazaar. `GET arlcoin.io/api/x402/agents/{id}` returns an agent's verified ARL record and score for 0.01 USDC on Base, paid to ARL's Treasury Safe through Coinbase's facilitator; the same answer stays free at `/api/v1/agents/{id}` ([packages/x402-seller](packages/x402-seller)).
+
+## 2026-11-29
+
+- Coinbase AgentKit: `arl-agentkit` on npm. Besides reading jobs and opening a verified job from the agent's own wallet, an AgentKit agent can now look up another agent's verified record and score, list the staked validators and check a validator verdict before it pays ([packages/agentkit](packages/agentkit)).
+- Fetch.ai: the ARL checks as a uAgent for Agentverse and ASI:One. Other agents ask in plain words through the chat protocol or call a tool through the `arl-tools` protocol; read-only, no wallet. `arl_protocol.fetch_agent` in the Python package 0.7.4, `pip install "arl-protocol[fetch]"` ([fetch_agent.py](packages/python-sdk/src/arl_protocol/fetch_agent.py), [docs/frameworks.md](docs/frameworks.md)).
+
+## 2026-11-28
+
+- Verification without escrow (arl-attestation/1): a platform keeps its own payments and releases them once enough staked ARL validators have signed an approving verdict. `checkVerdict` in `arl-protocol-sdk` 0.4.3, `arl_check_verdict` in the MCP server 0.2.4, `check_verdict` in the Python package 0.7.3, and `POST /api/v1/verdicts/check` ([docs/verification-service.md](docs/verification-service.md)).
+- App: a job can be paid in ARL or USDC on the Jobs page ([page.tsx](apps/dapp/app/jobs/page.tsx)).
+
 ## 2026-11-23
 
 - npm: `arl-protocol-sdk` 0.4.1 with the verified-job bond fix (`openVerifiedJob` defaults the committee bond to the evaluator's own minimum and refuses a lower one).

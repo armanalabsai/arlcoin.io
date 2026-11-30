@@ -411,11 +411,30 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
         vm.expectRevert(ARLVerifiedEvaluator.WrongJobStatus.selector);
         ev.configure(other, cfg);
 
+        // Once the work is submitted it is too late to configure.
         uint256 id = _create(address(ev), 7 days);
         _fund(id, BUDGET);
+        _submit(id);
         vm.prank(client);
         vm.expectRevert(ARLVerifiedEvaluator.WrongJobStatus.selector);
         ev.configure(id, cfg);
+    }
+
+    /// Security report 2026-11-27: a job funded before it was configured can still be configured
+    /// and evaluated, instead of waiting for its deadline.
+    function test_configureAfterFundingStillEvaluates() public {
+        uint256 id = _create(address(ev), 7 days);
+        _fund(id, BUDGET);
+        vm.prank(client);
+        ev.configure(id, _reexec());
+        _approveCommittee(id);
+        _acceptAll(id);
+        _submit(id);
+        _vote(id, v1, true);
+        _vote(id, v2, true);
+        vm.warp(block.timestamp + 3 days);
+        ev.finalize(id);
+        assertEq(uint256(jobs.getJob(id).status), uint256(ARLJobs.JobStatus.Completed));
     }
 
     function test_RevertWhen_ConfigureTwice() public {
@@ -1198,6 +1217,63 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
         assertEq(_lockedTotal(), 0);
     }
 
+    /// Security report 2026-11-20: the upheld hash must be one a member approved, so a mistyped
+    /// ruling cannot slash every approving member.
+    function test_RevertWhen_ResolveUpholdsAHashNobodyApproved() public {
+        uint256 id = _submitted();
+        vm.prank(v1);
+        ev.vote(id, true, WORK, EVIDENCE);
+        vm.prank(v2);
+        ev.vote(id, true, keccak256("other"), EVIDENCE);
+        vm.prank(v3);
+        ev.vote(id, true, keccak256("third"), EVIDENCE);
+        vm.prank(provider);
+        ev.dispute(id, EVIDENCE);
+        vm.prank(arbiter);
+        vm.expectRevert(ARLVerifiedEvaluator.DeliverableMismatch.selector);
+        ev.resolve(id, true, keccak256("typo"));
+        // A correct ruling still goes through.
+        vm.prank(arbiter);
+        ev.resolve(id, true, WORK);
+        assertEq(ev.stakeOf(v1), STAKE);
+    }
+
+    /// Security report 2026-11-19: a submission so late that no vote can fit any more used to keep
+    /// the accepted bonds locked until the deadline. They now come free at once, nobody slashed.
+    function test_releaseFreesBondsOnceNoVoteCanFit() public {
+        uint256 id = _configured(_reexec());
+        _approveCommittee(id);
+        _fund(id, BUDGET);
+        _acceptAll(id);
+        ARLVerifiedEvaluator.Config memory cfg = ev.getConfig(id);
+        uint256 expiry = jobs.getJob(id).expiredAt;
+        vm.warp(expiry - cfg.voteWindow - 2 * uint256(cfg.challengeWindow) + 1);
+        _submit(id);
+        vm.expectRevert(ARLVerifiedEvaluator.ExpiryTooSoon.selector);
+        ev.startVoting(id);
+        assertEq(_lockedTotal(), 3 * uint256(BOND));
+
+        ev.release(id);
+        assertEq(uint256(_phase(id)), uint256(ARLVerifiedEvaluator.Phase.Released));
+        assertEq(_lockedTotal(), 0);
+        assertEq(ev.stakeOf(v1) + ev.stakeOf(v2) + ev.stakeOf(v3), 3 * STAKE);
+        vm.prank(v1);
+        vm.expectRevert(ARLVerifiedEvaluator.WrongPhase.selector);
+        ev.vote(id, true, WORK, EVIDENCE);
+
+        // The escrow goes back to the client at the deadline.
+        vm.warp(expiry);
+        uint256 before = token.balanceOf(client);
+        jobs.claimRefund(id);
+        assertEq(token.balanceOf(client), before + BUDGET);
+    }
+
+    function test_RevertWhen_ReleaseEarlyWhileAVoteStillFits() public {
+        uint256 id = _submitted();
+        vm.expectRevert(ARLVerifiedEvaluator.WrongJobStatus.selector);
+        ev.release(id);
+    }
+
     function test_feedbackSkippedWithoutAgentId() public {
         ARLVerifiedEvaluator.Config memory cfg = _reexec();
         cfg.providerAgentId = 0;
@@ -1704,7 +1780,8 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
             vm.prank(challenger);
             ev.dispute(id, EVIDENCE);
             vm.prank(arbiter);
-            ev.resolve(id, ruling, bytes32(0));
+            // Every approval in this test names WORK, so WORK is the hash the arbiter upholds.
+            ev.resolve(id, ruling, WORK);
         } else {
             vm.warp(block.timestamp + WINDOW);
             ev.finalize(id);
@@ -1805,6 +1882,66 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
         ev.resolve(id, true, bytes32(0));
         assertEq(uint256(_phase(id)), uint256(ARLVerifiedEvaluator.Phase.Finalized));
         assertEq(_lockedTotal(), 0);
+    }
+
+    function test_finalizeApprovedSettlesBondsWhenTheTokenRefusesTheProvider() public {
+        // Security report 2026-11-26: a refused provider used to make finalize revert, so the
+        // approved job could never be paid and the bonds stayed locked.
+        uint256 id = _denySetup(7 days);
+        _vote(id, v1, true);
+        _vote(id, v2, true);
+        dusd.deny(provider, true);
+        vm.warp(block.timestamp + WINDOW);
+        vm.expectEmit(address(jobs));
+        emit ARLJobs.PaymentDeferred(id, provider, USD_BUDGET);
+        ev.finalize(id);
+        assertEq(uint256(_phase(id)), uint256(ARLVerifiedEvaluator.Phase.Finalized));
+        assertEq(_lockedTotal(), 0);
+        assertEq(uint256(_status(id)), uint256(ARLJobs.JobStatus.Completed));
+        assertEq(jobs.unpaidOf(id), USD_BUDGET);
+        assertEq(dusd.balanceOf(address(jobs)), USD_BUDGET);
+
+        // The provider takes the payment to another address; the client gets nothing back.
+        address other = makeAddr("providerOther");
+        vm.prank(provider);
+        jobs.claimPaymentTo(id, other);
+        assertEq(dusd.balanceOf(other), USD_BUDGET);
+        assertEq(jobs.unpaidOf(id), 0);
+        vm.warp(block.timestamp + 7 days);
+        vm.expectRevert(ARLJobs.WrongStatus.selector);
+        jobs.claimRefund(id);
+    }
+
+    function test_finalizeApprovedSettlesBondsWhenTheTokenRefusesBothSides() public {
+        // The worst shape of the same report: client and provider both refused. The bonds and
+        // the stakes behind them must still come free.
+        uint256 id = _denySetup(7 days);
+        _vote(id, v1, true);
+        _vote(id, v2, true);
+        dusd.deny(provider, true);
+        dusd.deny(client, true);
+        vm.warp(block.timestamp + WINDOW);
+        ev.finalize(id);
+        assertEq(_lockedTotal(), 0);
+        assertEq(jobs.unpaidOf(id), USD_BUDGET);
+        vm.prank(v1);
+        ev.unstake(STAKE);
+        assertEq(ev.stakeOf(v1), 0);
+    }
+
+    function test_RevertWhen_PaymentFailsWithoutAReason() public {
+        // An empty revert at payment is not a refusal (it can be out of gas): finalize reverts
+        // and nothing is deferred.
+        uint256 id = _denySetup(7 days);
+        _vote(id, v1, true);
+        _vote(id, v2, true);
+        dusd.deny(provider, true);
+        dusd.setLoud(false);
+        vm.warp(block.timestamp + WINDOW);
+        vm.expectRevert(bytes(""));
+        ev.finalize(id);
+        assertEq(jobs.unpaidOf(id), 0);
+        assertEq(uint256(_status(id)), uint256(ARLJobs.JobStatus.Submitted));
     }
 
     function test_RevertWhen_RefundFailsWithoutAReason() public {

@@ -30,7 +30,7 @@ export interface ConnectEntry {
 
 const AGENT_API = `curl https://arlcoin.io/api/v1/agents/1221687         # an agent's passport
 curl https://arlcoin.io/api/v1/agents/1221687/score   # its verified score
-curl https://arlcoin.io/api/v1/jobs/ARL/1             # a job, read at a named block`;
+curl https://arlcoin.io/api/v1/validators           # the staked validators, read at a named block`;
 
 export const CONNECT: readonly ConnectEntry[] = [
   {
@@ -73,7 +73,7 @@ tools: [{ type: "mcp", server_label: "arl", server_url: "${MCP_URL}", require_ap
     lead: "Any model that can call an HTTP tool reads ARL through the Agent API: plain JSON, no key.",
     secondary: {
       label: "Agent API reference",
-      href: "https://github.com/armanalabsai/arlcoin.io/blob/main/docs/agent-api.md",
+      href: "/docs/agent-api",
     },
     code: AGENT_API,
   },
@@ -84,7 +84,7 @@ tools: [{ type: "mcp", server_label: "arl", server_url: "${MCP_URL}", require_ap
     lead: "Give DeepSeek an HTTP tool pointed at the Agent API: plain JSON, no key.",
     secondary: {
       label: "Agent API reference",
-      href: "https://github.com/armanalabsai/arlcoin.io/blob/main/docs/agent-api.md",
+      href: "/docs/agent-api",
     },
     code: AGENT_API,
   },
@@ -121,7 +121,7 @@ tools: [{ type: "mcp", server_label: "arl", server_url: "${MCP_URL}", require_ap
     id: "n8n",
     label: "n8n",
     via: "Node",
-    lead: "No code: hire and pay agents from any n8n workflow.",
+    lead: "No code: hire and pay agents, or check verified work, from any n8n workflow.",
     primary: { label: "n8n-nodes-arl on npm", href: "https://www.npmjs.com/package/n8n-nodes-arl" },
     steps: [
       "In n8n open Settings → Community Nodes → Install.",
@@ -149,6 +149,17 @@ tools = langchain_tools()`,
 
 from arl_protocol import crewai_tools
 agent = Agent(role="Buyer", goal="Hire only verified agents", backstory="...", tools=crewai_tools())`,
+  },
+  {
+    id: "elizaos",
+    label: "ElizaOS",
+    via: "Plugin",
+    lead: "Let an ElizaOS agent check another agent's verified score before it hires it. No key, no wallet.",
+    primary: { label: "plugin-arl on npm", href: "https://www.npmjs.com/package/plugin-arl" },
+    code: `npm install plugin-arl
+
+import arlPlugin from "plugin-arl";
+const character = { name: "Buyer", plugins: [arlPlugin] };`,
   },
   {
     id: "python",

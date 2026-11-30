@@ -83,16 +83,16 @@ export default function PrivacyPage() {
           .
         </p>
         <p>
-          Whitelist registrations are also stored in ARL&apos;s own database on Cloudflare D1 in
-          Western Europe, together with the time you gave each confirmation and the version of this
-          notice you accepted. It holds ARL data only and is not shared with any other project. The
-          site can add new registrations but never reads stored data back; only the team can read
-          the list.
+          Registrations from the former whitelist (closed in November 2026) are stored in ARL&apos;s
+          own database on Cloudflare D1 in Western Europe, together with the time you gave each
+          confirmation and the version of this notice you accepted. It holds ARL data only and is
+          not shared with any other project. The site no longer takes new registrations; only the
+          team can read the list.
         </p>
         <p>
           Cloudflare and Web3Forms may be located outside the country where you live. Your data is
-          transferred to them only with the explicit consent you give on the whitelist form, and a
-          registration is not possible without it. The data is not shared with anyone else unless a
+          transferred to them only with the explicit consent you gave on the former whitelist form,
+          and no registration was taken without it. The data is not shared with anyone else unless a
           court or authority requires it by law.
         </p>
         <p>
@@ -139,8 +139,7 @@ export default function PrivacyPage() {
           <a href={`mailto:${SITE.email}`} className={link}>
             {SITE.email}
           </a>
-          , using the email address you registered with. Deleting whitelist data removes the address
-          from consideration for the launch list.
+          , using the email address you registered with. Your registration is then deleted.
         </p>
       </Section>
     </PageShell>

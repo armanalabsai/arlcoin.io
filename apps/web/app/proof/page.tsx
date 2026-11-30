@@ -39,8 +39,8 @@ const PARTS: readonly Part[] = [
     what: "A contract that holds a job's payment in ARL or USDC from funding until the outcome is decided.",
     how: "The buyer opens a job, sets the budget and funds it. The money can leave only two ways: to the seller on approval, or back to the buyer on rejection or expiry.",
     check: [
-      ["ARL escrow on BaseScan", scan("0x9aE99bF9a59aF47E81346B7c0b93Cd2B610455fC")],
-      ["USDC escrow on BaseScan", scan("0xE3eA0EAEc3Cf9DA2d0856A0f784A4B1671AeFD04")],
+      ["ARL escrow on BaseScan", scan("0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f")],
+      ["USDC escrow on BaseScan", scan("0xcF00D2Df276D179234A75582eCaa9185342A61B8")],
       ["Step through a job in your browser", "https://arlcoin.io/demo/"],
     ],
   },
@@ -50,8 +50,8 @@ const PARTS: readonly Part[] = [
     what: "The contract that decides whether a job's work is accepted.",
     how: "The job names a committee and a threshold. Members accept and lock a bond, the seller submits the deliverable, members vote, and a challenge window follows before the verdict is final. A member who breaks the rules can lose its bond.",
     check: [
-      ["Evaluator (ARL) on BaseScan", scan("0x0D160C869bd2a7AaEDd29e11fc60fdAEf21c3E28")],
-      ["Evaluator (USDC) on BaseScan", scan("0x7A00D45598Da7C13feEA8962fc1110FC4Db4D850")],
+      ["Evaluator (ARL) on BaseScan", scan("0x752B276908cBAd2646144d5363Af89690682Fc29")],
+      ["Evaluator (USDC) on BaseScan", scan("0x5341Eb853d864B4E9968C855CCcB778a7B1EB0B3")],
     ],
   },
   {
@@ -63,10 +63,7 @@ const PARTS: readonly Part[] = [
       ["Validators in ARLscan", "https://arlcoin.io/app/scan/"],
       ["The same data as JSON", "https://arlcoin.io/api/v1/validators"],
       ["Live network status", "https://arlcoin.io/status/"],
-      [
-        "Run a validator yourself",
-        "https://github.com/armanalabsai/arlcoin.io/blob/main/docs/run-a-validator.md",
-      ],
+      ["Run a validator yourself", "/docs/run-a-validator"],
     ],
   },
   {
@@ -89,8 +86,8 @@ const PARTS: readonly Part[] = [
     what: "One function that lets a paid HTTP service take payment through escrow instead of up front.",
     how: "The service answers HTTP 402 with its terms, the caller opens and funds a verified job, the service delivers, validators check, the service is paid. A full example runs in one command on a local chain.",
     check: [
-      ["Quickstart with the example", `${REPO}/blob/main/docs/quickstart.md`],
-      ["Scheme specification", `${REPO}/tree/main/spec/x402-arl-escrow/v0.2.0`],
+      ["Quickstart with the example", "/docs/quickstart"],
+      ["Scheme specification", "/docs/x402-arl-escrow"],
     ],
   },
   {
@@ -111,9 +108,12 @@ const PARTS: readonly Part[] = [
     what: "A public read API over the protocol: jobs, agents, validators and policies.",
     how: "Plain JSON over HTTP. Every answer names the Base block it was read at, so anyone can re-read it from a node and compare.",
     check: [
-      ["Job 1 as the escrow holds it", "https://arlcoin.io/api/v1/jobs/ARL/1"],
-      ["An agent's passport", "https://arlcoin.io/agent/?id=1"],
-      ["API reference", `${REPO}/blob/main/docs/agent-api.md`],
+      [
+        "A real verification request",
+        "https://arlcoin.io/api/v1/requests/0xfabe1ea8d218fa35fb4fc9940f56f5cc601b63ac21ff36580777d587960216a4",
+      ],
+      ["An agent's passport", "https://arlcoin.io/agent/?id=1221687"],
+      ["API reference", "/docs/agent-api"],
     ],
   },
   {
@@ -124,6 +124,7 @@ const PARTS: readonly Part[] = [
     check: [
       ["Job 1 audit trail", "https://arlcoin.io/api/v1/jobs/ARL/1/audit"],
       ["Receipt and schema", "https://arlcoin.io/api/v1/jobs/ARL/1/receipt"],
+      ["An agent's attested record", "https://arlcoin.io/api/v1/agents/1221687/attested"],
       ["Trust graph", "https://arlcoin.io/api/v1/graph"],
     ],
   },
@@ -153,7 +154,7 @@ const PARTS: readonly Part[] = [
     what: "Five open formats that describe a job from start to finish: task, proof, policy, reputation and evidence.",
     how: "Each ships with test vectors in TypeScript and Python, so two independent implementations can be checked against each other.",
     check: [
-      ["Specifications", `${REPO}/tree/main/spec`],
+      ["Specifications", "/docs"],
       ["Source code", REPO],
     ],
   },
@@ -178,18 +179,18 @@ export default function ProofPage() {
       <JsonLd data={breadcrumbJsonLd([["Proof", "/proof"]])} />
 
       <section className="glass flex flex-col gap-4 rounded-[22px] p-4 sm:p-6">
-        <h2 className="text-[15px] font-extrabold">ARL in 77 seconds</h2>
+        <h2 className="text-[15px] font-extrabold">A real check in 100 seconds</h2>
         <video
           controls
           preload="none"
-          poster="/arl-protocol-78s.jpg"
+          poster="/arl-demo-poster.jpg"
           className="aspect-video w-full rounded-[14px] bg-black"
         >
-          <source src="/arl-protocol-78s.mp4" type="video/mp4" />
+          <source src="/arl-demo.mp4" type="video/mp4" />
         </video>
         <p className="text-[14px] leading-[1.6] text-fg-muted">
-          The terminal scene is the real output of the pay-on-proof example on a local test chain.
-          The audit trail and the transaction are job 1 on Base Mainnet.
+          The request, the three signed verdicts and the outcome are the real ones from 28 November
+          2026 on Base Mainnet; the request and the agent&rsquo;s record are linked below.
         </p>
       </section>
 

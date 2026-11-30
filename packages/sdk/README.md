@@ -108,18 +108,26 @@ database or KV store. On runtimes that stop work when the response ends, pass `w
 | `getValidators` | Every validator that staked: stake, locked bonds, jobs accepted, votes and slashes |
 | `getJobReceipt` | A finalized job's portable receipt and the unsigned EAS `attest` call that records it |
 | `getTrustGraph` | Every agent with a verified outcome, its score, and an edge per client and agent |
+| `checkVerdict` | Verification without escrow: approved, rejected or undecided from the `arl-attestation/1` verdicts staked validators signed; your payment stays on your own rails |
+| `drawVerifiedCommittee`, `checkCommitteeDraw` | Re-derive a job's validator committee from the chain (`arl-committee-draw/1`) and check it was drawn fairly |
 
 ## Contracts on Base Mainnet
 
 | Contract           | Address                                      |
 | ------------------ | -------------------------------------------- |
 | ARL token          | `0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4` |
-| Jobs escrow (ARL)  | `0x9aE99bF9a59aF47E81346B7c0b93Cd2B610455fC` |
-| Jobs escrow (USDC) | `0xE3eA0EAEc3Cf9DA2d0856A0f784A4B1671AeFD04` |
+| Jobs escrow (ARL)  | `0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f` |
+| Jobs escrow (USDC) | `0xcF00D2Df276D179234A75582eCaa9185342A61B8` |
 | Compute payment    | `0x1bFE932896fdd32175836a7364dcaf53d49EE464` |
 
 Use a dedicated wallet that holds only what your app needs. No-code? Use the n8n node
 [`n8n-nodes-arl`](https://www.npmjs.com/package/n8n-nodes-arl). Guides and other languages:
 [arlcoin.io/build](https://arlcoin.io/build).
+
+## Security
+
+External independent security review report: every confirmed finding with its fix,
+[docs/security-review.md](https://github.com/armanalabsai/arlcoin.io/blob/main/docs/security-review.md).
+Report a vulnerability privately to team@arlcoin.io; the [bug bounty](https://github.com/armanalabsai/arlcoin.io/blob/main/docs/bug-bounty.md) pays in ARL.
 
 License: Apache-2.0.

@@ -10,10 +10,10 @@ export const STATUS_RPCS = ["https://mainnet.base.org"] as const;
 /** The contracts of docs/mainnet-services.md. */
 export const STATUS_CONTRACTS = [
   { name: "ARL token", address: SITE.mainnet.token },
-  { name: "Job escrow (ARL)", address: "0x9aE99bF9a59aF47E81346B7c0b93Cd2B610455fC" },
-  { name: "Job escrow (USDC)", address: "0xE3eA0EAEc3Cf9DA2d0856A0f784A4B1671AeFD04" },
-  { name: "Verified evaluator (ARL)", address: "0x0D160C869bd2a7AaEDd29e11fc60fdAEf21c3E28" },
-  { name: "Verified evaluator (USDC)", address: "0x7A00D45598Da7C13feEA8962fc1110FC4Db4D850" },
+  { name: "Job escrow (ARL)", address: "0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f" },
+  { name: "Job escrow (USDC)", address: "0xcF00D2Df276D179234A75582eCaa9185342A61B8" },
+  { name: "Verified evaluator (ARL)", address: "0x752B276908cBAd2646144d5363Af89690682Fc29" },
+  { name: "Verified evaluator (USDC)", address: "0x5341Eb853d864B4E9968C855CCcB778a7B1EB0B3" },
   { name: "Compute payment", address: "0x1bFE932896fdd32175836a7364dcaf53d49EE464" },
   { name: "Anonymous signals", address: "0x87C05cB26FFB56181ca561Dd9c11DD5D9d2ea2d4" },
 ] as const;

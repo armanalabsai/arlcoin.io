@@ -8,6 +8,18 @@
 //   node src/cli.ts check <spec.json> <deliverable>
 //   ARL_VALIDATOR_KEY=0x… node src/cli.ts vote <rpc> <evaluator> <jobId> <spec.json>
 //   ARL_VALIDATOR_KEY=0x… node src/cli.ts watch <rpc> <evaluator> <fromBlock> [state.json]
+//   ARL_VALIDATOR_KEY=0x… node src/cli.ts attest <evaluator> <requestId> <spec.json> <deliverable> [chainId]
+//
+// `attest` is verification without escrow (arl-attestation/1): it re-runs the spec, decides as
+// `check` does and prints a verdict signed with the validator key, for a platform that keeps its own
+// payments. The platform counts signatures from staked validators (decideVerdict in @arl/protocol).
+//
+//   ARL_VALIDATOR_KEY=0x… node src/cli.ts serve-queue <api> <evaluator[,evaluator]> [state.json]
+//
+// `serve-queue` is the unattended side of `attest`: every 30 seconds it reads the open requests of
+// the verification queue at <api> (https://arlcoin.io/api/v1), re-runs each new one whose
+// evaluator is listed, and posts the signed verdict back. Handled request ids are kept in
+// state.json (default .arl-queue-state.json); ARL_WATCH_ONCE=1 makes one pass and exits.
 //
 // `make-spec` prints the spec of a test run with Node's built-in runner at an exact commit: the
 // job is accepted only when every test passes, and its result is the runner's summary counts.
@@ -50,6 +62,8 @@ import { createPublicClient, createWalletClient, http, isAddress, isHex } from "
 import { privateKeyToAccount } from "viem/accounts";
 import { base, baseSepolia } from "viem/chains";
 
+import { ATTESTATION_VERSION, VERDICT_TYPES, verdictDomain } from "@arl/protocol";
+
 import { castVote, MemberState, readJob } from "./chain.ts";
 import { DockerRunner } from "./docker.ts";
 import {
@@ -66,6 +80,7 @@ import { validatorKey } from "./key.ts";
 import { nodeTestSpec } from "./make.ts";
 import { parseSpec, specHash } from "./spec.ts";
 import { decide, execute } from "./verify.ts";
+import { queueStep } from "./queueWorker.ts";
 import { buildBundle, verifyBundle, type EvidenceBundle } from "./bundle.ts";
 import { gitPublisher } from "./publish.ts";
 import { networkSourceFetcher, openAiCompatibleJudge } from "./research.ts";
@@ -125,6 +140,108 @@ async function main(argv: readonly string[]): Promise<void> {
       }
       print(await decide(spec, specHash(spec), deliverable, opts));
       return;
+    }
+    case "attest": {
+      const [evaluator, requestId, specPath, deliverable, chainText = "8453"] = args;
+      const b32 = (v: string | undefined): v is `0x${string}` =>
+        v !== undefined && isHex(v, { strict: true }) && v.length === 66;
+      if (
+        evaluator === undefined ||
+        !isAddress(evaluator) ||
+        !b32(requestId) ||
+        !b32(deliverable)
+      ) {
+        fail(
+          "usage: attest <evaluator> <requestId 0x+64 hex> <spec.json> <deliverable 0x+64 hex> [chainId]",
+        );
+      }
+      const chainId = Number(chainText);
+      if (!Number.isSafeInteger(chainId) || chainId <= 0) fail("bad chainId");
+      let key: `0x${string}`;
+      try {
+        key = validatorKey(process.env.ARL_VALIDATOR_KEY);
+      } catch (error) {
+        fail((error as Error).message);
+      }
+      const account = privateKeyToAccount(key);
+      const spec = await loadSpec(specPath);
+      const hash = specHash(spec);
+      const decision = await decide(spec, hash, deliverable, opts);
+      const verdict = {
+        requestId,
+        specHash: hash,
+        deliverable,
+        approve: decision.approve,
+        evidence: decision.evidence,
+        issuedAt: BigInt(Math.floor(Date.now() / 1000)),
+      };
+      const signature = await account.signTypedData({
+        domain: verdictDomain(chainId, evaluator),
+        types: VERDICT_TYPES,
+        primaryType: "Verdict",
+        message: verdict,
+      });
+      print({
+        version: ATTESTATION_VERSION,
+        chainId,
+        evaluator,
+        verdict: { ...verdict, issuedAt: verdict.issuedAt.toString() },
+        signer: account.address,
+        signature,
+        reason: decision.reason,
+      });
+      return;
+    }
+    case "serve-queue": {
+      const [api, evaluatorList, statePath = ".arl-queue-state.json"] = args;
+      const evaluators = (evaluatorList ?? "").split(",").filter((e) => e !== "");
+      if (
+        api === undefined ||
+        !/^https:\/\/|^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(api) ||
+        evaluators.length === 0 ||
+        !evaluators.every((e) => isAddress(e))
+      ) {
+        fail("usage: serve-queue <api https url> <evaluator[,evaluator]> [state.json]");
+      }
+      let key: `0x${string}`;
+      try {
+        key = validatorKey(process.env.ARL_VALIDATOR_KEY);
+      } catch (error) {
+        fail((error as Error).message);
+      }
+      const account = privateKeyToAccount(key);
+      const done = new Set<string>();
+      try {
+        for (const id of JSON.parse(await readFile(statePath, "utf8")) as string[])
+          done.add(id.toLowerCase());
+      } catch {
+        // No state yet: every open request is new.
+      }
+      const base = api.replace(/\/$/, "");
+      for (;;) {
+        try {
+          const { handled, log } = await queueStep({
+            api: base,
+            account,
+            evaluators,
+            done,
+            decide: (spec, hash, deliverable) => decide(spec, hash, deliverable, opts),
+          });
+          for (const line of log)
+            process.stdout.write(`${new Date().toISOString()} ${line}
+`);
+          if (handled.length > 0) {
+            for (const id of handled) done.add(id.toLowerCase());
+            await writeFile(`${statePath}.tmp`, JSON.stringify([...done]));
+            await rename(`${statePath}.tmp`, statePath);
+          }
+        } catch (error) {
+          process.stderr.write(`${new Date().toISOString()} ${(error as Error).message}
+`);
+        }
+        if (process.env.ARL_WATCH_ONCE === "1") return;
+        await new Promise((r) => setTimeout(r, 30_000));
+      }
     }
     case "vote": {
       const [rpc, evaluator, jobIdText, specPath] = args;
