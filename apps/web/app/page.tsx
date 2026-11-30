@@ -90,41 +90,49 @@ const INVESTORS = [
 const WORKS_WITH = [
   {
     name: "Virtuals ACP",
+    logos: ["/logos/virtuals.png"],
     body: "ARL Evaluator: name it on an ACP job and staked validators check the work.",
     href: "https://app.virtuals.io/acp/agents/01a2283a-476f-75dc-81f9-edf83eddf98c",
   },
   {
     name: "Fetch.ai and ASI:One",
+    logos: ["/logos/fetchai.png"],
     body: "ARL Verifier on Agentverse: ask it about any agent, job or validator.",
     href: "https://asi1.ai/ai/agent1qvfxm7xv6x8c5ucpz8wm26ymf70jksxsy454efsaqzgva7r34hz6yjkvrjn",
   },
   {
     name: "Coinbase AgentKit",
+    logos: ["/logos/coinbase.svg"],
     body: "npm install arl-agentkit: check who you hire and open verified jobs.",
     href: "https://www.npmjs.com/package/arl-agentkit",
   },
   {
     name: "ElizaOS",
+    logos: ["/logos/elizaos.png"],
     body: "npm install plugin-arl: an Eliza agent checks an agent's record before it hires.",
     href: "https://www.npmjs.com/package/plugin-arl",
   },
   {
     name: "n8n",
+    logos: ["/logos/n8n.svg"],
     body: "The ARL node: verified jobs and checks in a no-code workflow.",
     href: "https://www.npmjs.com/package/n8n-nodes-arl",
   },
   {
     name: "Claude, Cursor and VS Code",
+    logos: ["/logos/claude.svg"],
     body: "The ARL MCP server, connected in one click.",
     href: "/connect",
   },
   {
     name: "LangChain and CrewAI",
+    logos: ["/logos/langchain.svg", "/logos/crewai.svg"],
     body: "pip install arl-protocol: the ARL checks as ready-made tools.",
     href: "https://pypi.org/project/arl-protocol/",
   },
   {
     name: "OpenAI Agents SDK",
+    logos: ["/logos/openai.png"],
     body: "Add the ARL MCP server to any agent in a few lines.",
     href: "/docs/frameworks/",
   },
@@ -340,7 +348,21 @@ export default function Home() {
                     : {})}
                   className="glass block h-full rounded-[22px] p-6"
                 >
-                  <span className="block text-[17px] font-bold text-heading">{w.name}</span>
+                  <span className="flex items-center gap-3">
+                    {w.logos.map((src) => (
+                      // eslint-disable-next-line @next/next/no-img-element -- static export, 32 px icons
+                      <img
+                        key={src}
+                        src={src}
+                        alt=""
+                        width={32}
+                        height={32}
+                        loading="lazy"
+                        className="h-8 w-8 shrink-0 rounded-[8px] bg-white object-contain p-1"
+                      />
+                    ))}
+                    <span className="text-[17px] font-bold text-heading">{w.name}</span>
+                  </span>
                   <span className="mt-2 block text-[15px] leading-[1.5] text-fg-muted">
                     {w.body}
                   </span>
