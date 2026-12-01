@@ -3,9 +3,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
-import { erc20Abi, formatUnits, parseEventLogs, parseUnits } from "viem";
+import { encodeFunctionData, erc20Abi, formatUnits, parseEventLogs, parseUnits } from "viem";
 import type { Address, Hex } from "viem";
-import { useAccount, usePublicClient } from "wagmi";
+import { useAccount, usePublicClient, useWalletClient } from "wagmi";
 import { useWriteContract } from "~~/hooks/useWriteContract";
 
 import {
@@ -388,6 +388,7 @@ const fetchable = (url: string) =>
 function OpenVerifiedJob({ minBond, minWindow }: { minBond?: bigint; minWindow?: bigint }) {
   const { address } = useAccount();
   const client = usePublicClient();
+  const { data: wallet } = useWalletClient();
   const { writeContractAsync } = useWriteContract();
   // A link can carry the job: ?spec=…&provider=…&agent=…&budget=… fills the form, nothing more.
   // Every value is checked like a typed one before anything is sent.
@@ -419,6 +420,86 @@ function OpenVerifiedJob({ minBond, minWindow }: { minBond?: bigint; minWindow?:
     return Number.isFinite(n) && n > 0 ? BigInt(Math.round(n * 3600)) : -1n;
   };
 
+  /** Opens and funds the job in one atomic batch; undefined when the wallet cannot batch. */
+  const openInOneConfirmation = async (
+    config: {
+      tier: number;
+      threshold: number;
+      voteWindow: bigint;
+      challengeWindow: bigint;
+      bond: bigint;
+      providerAgentId: bigint;
+      specHash: Hex;
+      committee: readonly Address[];
+    },
+    p: { provider: Address; specUrl: string; budget: bigint; deadlineSeconds: bigint },
+    now: bigint,
+  ): Promise<bigint | undefined> => {
+    if (!client || !wallet || !address) return undefined;
+    try {
+      const caps = await wallet.getCapabilities({ account: address, chainId: client.chain.id });
+      const atomic = (caps as { atomic?: { status?: string } }).atomic?.status;
+      if (atomic !== "supported" && atomic !== "ready") return undefined;
+    } catch {
+      return undefined;
+    }
+    const counter = await client.readContract({
+      address: JOBS.address,
+      abi: JOBS.abi,
+      functionName: "jobCounter",
+    });
+    const id = (counter as bigint) + 1n;
+    const call = (to: Address, data: Hex) => ({ to, data });
+    setNote(`Job ${String(id)}: one confirmation opens and funds it`);
+    const { id: callsId } = await wallet.sendCalls({
+      account: address,
+      chain: client.chain,
+      forceAtomic: true,
+      calls: [
+        call(
+          JOBS.address,
+          encodeFunctionData({
+            abi: JOBS.abi,
+            functionName: "createJob",
+            args: [p.provider, EVALUATOR, now + p.deadlineSeconds, p.specUrl, ZERO_ADDRESS],
+          }),
+        ),
+        call(
+          EVALUATOR,
+          encodeFunctionData({ abi: evaluatorAbi, functionName: "configure", args: [id, config] }),
+        ),
+        call(
+          JOBS.address,
+          encodeFunctionData({
+            abi: JOBS.abi,
+            functionName: "setBudget",
+            args: [id, p.budget, "0x"],
+          }),
+        ),
+        call(
+          TOKEN.address,
+          encodeFunctionData({
+            abi: TOKEN.abi,
+            functionName: "approve",
+            args: [JOBS.address, p.budget],
+          }),
+        ),
+        call(
+          JOBS.address,
+          encodeFunctionData({ abi: JOBS.abi, functionName: "fund", args: [id, p.budget, "0x"] }),
+        ),
+      ],
+    });
+    const result = await wallet.waitForCallsStatus({ id: callsId });
+    if (result.status !== "success") throw new Error("The batch was not executed");
+    const hash = result.receipts?.[0]?.transactionHash;
+    if (!hash) throw new Error("The batch has no receipt");
+    const receipt = await client.getTransactionReceipt({ hash });
+    const [event] = parseEventLogs({ abi: JOBS.abi, eventName: "JobCreated", logs: receipt.logs });
+    if (!event || event.args.jobId !== id) throw new Error("The job was not created");
+    return id;
+  };
+
   const open = async () => {
     if (!client || !address || minBond === undefined || minWindow === undefined) return;
     const checked = checkOpen({
@@ -445,9 +526,30 @@ function OpenVerifiedJob({ minBond, minWindow }: { minBond?: bigint; minWindow?:
       const response = await fetch(fetchable(p.specUrl));
       if (!response.ok) throw new Error(`The spec link answered ${String(response.status)}`);
       const specHash = specHashOf(await response.text());
+      const block = await client.getBlock();
+      const config = {
+        tier: REEXECUTION,
+        threshold: p.threshold,
+        voteWindow: p.voteWindow,
+        challengeWindow: p.challengeWindow,
+        bond: p.bond,
+        providerAgentId: p.providerAgentId,
+        specHash,
+        committee: p.committee,
+      };
+
+      // One confirmation when the wallet can send an atomic batch (EIP-5792): the job number is
+      // the next one on the escrow, and if another job takes it first, configure reverts and the
+      // whole batch with it, so nothing is half done. Otherwise the five steps below run in turn.
+      const batchId = await openInOneConfirmation(config, p, block.timestamp);
+      if (batchId !== undefined) {
+        setNote(
+          `Job ${String(batchId)} is open and funded. Next, the provider approves the committee, then each member accepts.`,
+        );
+        return;
+      }
 
       setNote("Posting the job (1 of 5)");
-      const block = await client.getBlock();
       const created = await writeContractAsync({
         address: JOBS.address,
         abi: JOBS.abi,
@@ -468,19 +570,7 @@ function OpenVerifiedJob({ minBond, minWindow }: { minBond?: bigint; minWindow?:
         address: EVALUATOR,
         abi: evaluatorAbi,
         functionName: "configure",
-        args: [
-          id,
-          {
-            tier: REEXECUTION,
-            threshold: p.threshold,
-            voteWindow: p.voteWindow,
-            challengeWindow: p.challengeWindow,
-            bond: p.bond,
-            providerAgentId: p.providerAgentId,
-            specHash,
-            committee: p.committee,
-          },
-        ],
+        args: [id, config],
       });
       await client.waitForTransactionReceipt({ hash: configured });
 
@@ -529,7 +619,8 @@ function OpenVerifiedJob({ minBond, minWindow }: { minBond?: bigint; minWindow?:
       <p className="text-sm text-muted">
         The job description is the link to an <code>arl-reexec/1</code> spec; its hash is recorded
         on chain, and the committee re-runs it and compares the result with what the provider
-        delivers. Five confirmations: post, name the committee, propose the budget, approve, escrow.
+        delivers. One confirmation in a wallet that batches calls (MetaMask on Base does); otherwise
+        five: post, name the committee, propose the budget, approve, escrow.
       </p>
       <label className="text-sm text-muted" htmlFor="open-spec">
         Spec link (https:// or ipfs://)
