@@ -155,6 +155,9 @@ export interface EventsClient {
   }): Promise<LogLike[]>;
 }
 
+/** Most addresses sent in one eth_getLogs call. */
+export const MAX_ADDRESSES_PER_CALL = 10;
+
 /** Every watched event from `fromBlock` to the head, in windows of at most `window` blocks. */
 export async function scan(
   client: EventsClient,
@@ -169,12 +172,18 @@ export async function scan(
     if (addresses.length === 0) continue;
     for (let from = fromBlock; from <= head; from += window) {
       const to = from + window - 1n < head ? from + window - 1n : head;
-      const logs = await client.getLogs({
-        address: addresses,
-        event: w.event,
-        fromBlock: from,
-        toBlock: to,
-      });
+      // Public RPCs cap the address list of one eth_getLogs call (publicnode: 10), so ask in batches.
+      const logs: LogLike[] = [];
+      for (let i = 0; i < addresses.length; i += MAX_ADDRESSES_PER_CALL) {
+        logs.push(
+          ...(await client.getLogs({
+            address: addresses.slice(i, i + MAX_ADDRESSES_PER_CALL),
+            event: w.event,
+            fromBlock: from,
+            toBlock: to,
+          })),
+        );
+      }
       for (const l of logs) {
         findings.push({
           level: w.level,
