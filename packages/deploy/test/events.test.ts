@@ -113,9 +113,8 @@ describe("protocol event alerts (S-4)", () => {
   it("splits more than 10 watched contracts across calls and finds events in every batch", async () => {
     const many: EventsConfig = {
       ...config,
-      evaluators: Array.from(
-        { length: 12 },
-        (_, i) => getAddress(`0x${(i + 1).toString(16).padStart(40, "0")}`),
+      evaluators: Array.from({ length: 12 }, (_, i) =>
+        getAddress(`0x${(i + 1).toString(16).padStart(40, "0")}`),
       ),
     };
     const last = many.evaluators[11] as Address;
