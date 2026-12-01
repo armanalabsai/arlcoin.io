@@ -18,12 +18,16 @@ const config = JSON.parse(
   readFileSync(new URL("../../../contracts/deploy/events-8453.json", import.meta.url), "utf8"),
 ) as EventsConfig;
 
-/** A chain with logs by event name; it refuses ranges wider than `cap`, like public RPCs. */
+/**
+ * A chain with logs by event name; like public RPCs, it refuses ranges wider than `cap` and more
+ * than 10 addresses in one call.
+ */
 function fakeClient(head: bigint, logs: Record<string, LogLike[]>, cap = 1_000n): EventsClient {
   return {
     getBlockNumber: () => Promise.resolve(head),
     getLogs: (p) => {
       if (p.toBlock - p.fromBlock + 1n > cap) return Promise.reject(new Error("range too wide"));
+      if (p.address.length > 10) return Promise.reject(new Error("too many addresses"));
       const name = p.event.name;
       return Promise.resolve(
         (logs[name] ?? []).filter(
@@ -104,6 +108,26 @@ describe("protocol event alerts (S-4)", () => {
     const report = await scan(fakeClient(5_000n, {}), config, 4_000n);
     assert.equal(report.alerts, 0);
     assert.ok(summary(report).includes("No events."));
+  });
+
+  it("splits more than 10 watched contracts across calls and finds events in every batch", async () => {
+    const many: EventsConfig = {
+      ...config,
+      evaluators: Array.from(
+        { length: 12 },
+        (_, i) => getAddress(`0x${(i + 1).toString(16).padStart(40, "0")}`),
+      ),
+    };
+    const last = many.evaluators[11] as Address;
+    const report = await scan(
+      fakeClient(5_000n, {
+        Disputed: [{ address: last, blockNumber: 4_500n, transactionHash: "0xee", args: {} }],
+      }),
+      many,
+      4_000n,
+    );
+    assert.equal(report.alerts, 1);
+    assert.equal(report.findings[0]?.contract, last);
   });
 
   it("stringifies decoded arguments", () => {
