@@ -4,7 +4,7 @@ import { FIRST_PARTY_CLIENTS, isFirstParty, markFirstParty } from "../src/firstP
 
 describe("first-party clients", () => {
   it("matches the team's client wallets in any letter case", () => {
-    assert.equal(isFirstParty(FIRST_PARTY_CLIENTS[0].toLowerCase()), true);
+    for (const a of FIRST_PARTY_CLIENTS) assert.equal(isFirstParty(a.toLowerCase()), true);
     assert.equal(isFirstParty("0x2907ca4052d792c64f0a72c98e4d1d354dc7a871"), true);
     assert.equal(isFirstParty("0x0000000000000000000000000000000000000001"), false);
   });
@@ -18,6 +18,6 @@ describe("first-party clients", () => {
       out.map((o) => o.first_party),
       [true, false],
     );
-    assert.equal(out[0].outcome, "completed");
+    assert.equal(out[0]?.outcome, "completed");
   });
 });
