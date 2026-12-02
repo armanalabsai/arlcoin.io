@@ -92,6 +92,7 @@ const PARTNERS = [
   {
     name: "402.com.tr",
     role: "Token check before payment",
+    logo: "/partners/402-com-tr.png",
     body: "Their x402 token-verdict tells a buyer agent whether a token is safe before it pays; ARL checks the work after delivery.",
     href: "https://402.com.tr",
   },
@@ -393,7 +394,18 @@ export default function Home() {
                   rel="noopener noreferrer"
                   className="glass block h-full rounded-[22px] p-6"
                 >
-                  <span className="block text-[17px] font-bold text-heading">{p.name}</span>
+                  <span className="flex items-center gap-3">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- static export, partner logo used with permission */}
+                    <img
+                      src={p.logo}
+                      alt=""
+                      width={32}
+                      height={32}
+                      loading="lazy"
+                      className="h-8 w-8 shrink-0 rounded-[8px] bg-white object-contain p-1"
+                    />
+                    <span className="text-[17px] font-bold text-heading">{p.name}</span>
+                  </span>
                   <span className="mt-1 block text-[13px] font-semibold uppercase tracking-wide text-fg-muted">
                     {p.role}
                   </span>
