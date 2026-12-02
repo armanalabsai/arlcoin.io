@@ -3,7 +3,9 @@
 //
 // Completed and rejected outcomes come only from the feedback the deployed verified evaluators
 // wrote to the ERC-8004 ReputationRegistry (tag "arl-verified", value 100 or 0). Each record is
-// joined to its job through the evaluator's Finalized event with the same vote hash. Expired
+// joined to its job through the evaluator's Finalized event emitted in the same transaction (the
+// evaluator writes the feedback while it settles), and that event must carry the same vote hash.
+// A vote hash alone is not unique: two jobs with the same committee votes share one. Expired
 // outcomes are jobs the agent took (CommitteeApproved with the agent bound) that were refunded
 // after their deadline without a committee failure. Anything that does not join is left out and
 // reported, never guessed.
@@ -26,6 +28,8 @@ export interface FeedbackRecord {
   feedbackHash: Hex;
   /** Unix seconds of the block. */
   timestamp: number;
+  /** Transaction that wrote it; joins the record to the Finalized event of the same settlement. */
+  tx?: Hex;
   revoked?: boolean;
 }
 
@@ -39,7 +43,7 @@ export interface EvaluatorLogs {
   committeeApproved: bigint[];
   /** Jobs whose agent could not be bound at approval (FeedbackFailed before any vote). */
   unbound: bigint[];
-  finalized: { jobId: bigint; voteHash: Hex }[];
+  finalized: { jobId: bigint; voteHash: Hex; tx?: Hex }[];
   disputed: bigint[];
   failed: bigint[];
 }
@@ -84,8 +88,12 @@ export function outcomesFromChain(
       skipped.push({ what, reason: "value is not 100 or 0" });
       continue;
     }
+    // Same transaction first: the settlement that wrote this feedback. Without transaction hashes
+    // the vote hash is the only link, and a hash shared by several jobs cannot be resolved.
     const fin = ev.finalized.filter(
-      (x) => x.voteHash.toLowerCase() === f.feedbackHash.toLowerCase(),
+      (x) =>
+        same(x.voteHash, f.feedbackHash) &&
+        (f.tx === undefined || x.tx === undefined || same(x.tx, f.tx)),
     );
     const jobIds = [...new Set(fin.map((x) => x.jobId))];
     if (jobIds.length !== 1) {

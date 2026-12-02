@@ -145,4 +145,57 @@ describe("arl-reputation/1 read path", () => {
     assert.deepEqual(outcomes, []);
     assert.match(skipped[0]?.reason ?? "", /not configured for this agent/);
   });
+
+  it("keeps every outcome when jobs share a vote hash, joining each record by its transaction", () => {
+    // Two rejected jobs of the same agent with identical committee votes share one vote hash.
+    const tx = (n: number) => `0x${(n + 100).toString(16).padStart(64, "0")}` as const;
+    const ev = logs({
+      committeeApproved: [1n, 2n, 5n],
+      finalized: [
+        { jobId: 1n, voteHash: h(9), tx: tx(1) },
+        { jobId: 2n, voteHash: h(9), tx: tx(2) },
+        { jobId: 5n, voteHash: h(5), tx: tx(5) },
+      ],
+      disputed: [],
+      failed: [],
+    });
+    const fb = [
+      feedback(9, 0n, { tx: tx(1) }),
+      feedback(9, 0n, { tx: tx(2) }),
+      feedback(5, 100n, { tx: tx(5) }),
+    ];
+    const allJobs: JobRecord[] = [
+      ...jobs.filter((j) => j.jobId === 1n || j.jobId === 2n),
+      { escrow: ESCROW, jobId: 5n, client: client(5), budget: 100n * ARL, status: "Completed" },
+    ];
+    const { outcomes, skipped } = outcomesFromChain(AGENT, fb, [ev], allJobs);
+    assert.deepEqual(skipped, []);
+    assert.deepEqual(outcomes.map((o) => [o.job.split(":")[1], o.outcome]).sort(), [
+      ["1", "rejected"],
+      ["2", "rejected"],
+      ["5", "completed"],
+    ]);
+  });
+
+  it("does not let a later job with the same vote hash hide an earlier rejection", () => {
+    const tx = (n: number) => `0x${n.toString(16).padStart(64, "0")}` as const;
+    const ev = logs({
+      configured: [
+        { jobId: 1n, providerAgentId: AGENT },
+        { jobId: 2n, providerAgentId: 99n },
+      ],
+      committeeApproved: [1n, 2n],
+      finalized: [
+        { jobId: 1n, voteHash: h(7), tx: tx(11) },
+        { jobId: 2n, voteHash: h(7), tx: tx(12) },
+      ],
+      disputed: [],
+      failed: [],
+    });
+    const { outcomes } = outcomesFromChain(AGENT, [feedback(7, 0n, { tx: tx(11) })], [ev], jobs);
+    assert.deepEqual(
+      outcomes.map((o) => o.outcome),
+      ["rejected"],
+    );
+  });
 });
