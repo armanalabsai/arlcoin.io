@@ -96,13 +96,13 @@ type EcoItem = { name: string; logo?: string; href: string };
  */
 const ECOSYSTEM: { title: string; sub: string; items: EcoItem[] }[] = [
   {
-    title: "Partners",
-    sub: "Teams building with ARL, by written agreement.",
+    title: "Strategic Partners",
+    sub: "Official partners building the ARL ecosystem, by written agreement.",
     items: [{ name: "402.com.tr", logo: "/partners/402-com-tr.png", href: "https://402.com.tr" }],
   },
   {
-    title: "Live integrations",
-    sub: "ARL runs inside these agent platforms today.",
+    title: "Ecosystem Integrations",
+    sub: "Platforms where ARL is integrated and live today.",
     items: [
       {
         name: "Virtuals ACP",
@@ -119,8 +119,8 @@ const ECOSYSTEM: { title: string; sub: string; items: EcoItem[] }[] = [
     ],
   },
   {
-    title: "Works with your stack",
-    sub: "Packages and guides for the frameworks agents are built with.",
+    title: "Technology Stack",
+    sub: "Agent frameworks ARL ships packages and guides for.",
     items: [
       {
         name: "AgentKit",
@@ -143,8 +143,8 @@ const ECOSYSTEM: { title: string; sub: string; items: EcoItem[] }[] = [
     ],
   },
   {
-    title: "Built on",
-    sub: "Open standards and the chain ARL settles on.",
+    title: "Infrastructure",
+    sub: "The chain and open standards ARL is built on.",
     items: [
       { name: "Base", href: "https://base.org" },
       { name: "ERC-8004", href: "https://eips.ethereum.org/EIPS/eip-8004" },
@@ -352,14 +352,14 @@ export default function Home() {
         <Section
           id="ecosystem"
           heading="Our ecosystem."
-          sub="Building the trust layer for AI agent work, together. Each card opens the real thing."
+          sub="Building the infrastructure of trust through collaboration."
         >
           <div className="mt-12 grid grid-cols-1 gap-4 text-left lg:grid-cols-2">
             {ECOSYSTEM.map((g, i) => (
               <Reveal key={g.title} delay={i * 60}>
                 <div
                   className="glass h-full rounded-[22px] p-6"
-                  id={g.title === "Partners" ? "partners" : undefined}
+                  id={g.title === "Strategic Partners" ? "partners" : undefined}
                 >
                   <span className="block text-[19px] font-bold text-heading">{g.title}</span>
                   <span className="mt-1 block text-[14px] text-fg-muted">{g.sub}</span>
@@ -401,10 +401,12 @@ export default function Home() {
                 {/* eslint-disable-next-line @next/next/no-img-element -- static export, brand mark */}
                 <img src="/arl-logo.svg" alt="" width={36} height={36} className="h-9 w-9" />
                 <span className="text-[16px] font-semibold text-heading">
-                  Together we are building a trusted, autonomous agent economy.
+                  Together, we are building a more trusted, autonomous future.
                 </span>
               </span>
-              <span className="text-[15px] font-semibold text-accent">Build with ARL ›</span>
+              <span className="text-[15px] font-semibold text-accent">
+                Explore the ARL ecosystem ›
+              </span>
             </a>
           </Reveal>
         </Section>
