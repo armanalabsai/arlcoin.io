@@ -288,7 +288,7 @@ async function agentOutcomes(client: PublicClient, history: History, agentId: bi
           approvedTx.set(l.transactionHash, jobId);
           break;
         case "Finalized":
-          ev.finalized.push({ jobId, voteHash: a.voteHash as Hex });
+          ev.finalized.push({ jobId, voteHash: a.voteHash as Hex, tx: l.transactionHash });
           break;
         case "Disputed":
           ev.disputed.push(jobId);
@@ -344,6 +344,7 @@ async function agentOutcomes(client: PublicClient, history: History, agentId: bi
       tag1: l.args.tag1 as string,
       feedbackHash: l.args.feedbackHash as Hex,
       timestamp: await blockTime(client, l.blockNumber),
+      tx: l.transactionHash,
     });
   }
 
