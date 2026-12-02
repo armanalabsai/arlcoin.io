@@ -53,6 +53,12 @@ The task format is specified in
 [spec/arl-task](https://github.com/armanalabsai/arlcoin.io/tree/main/spec/arl-task/v0.1.0). The same
 transactions are sent by `openTask` in [`arl-protocol-sdk`](https://www.npmjs.com/package/arl-protocol-sdk).
 
+## Pair it with a token check
+
+ARL checks whether the work was delivered. To check the token itself before paying, pair it with
+[402.com.tr](https://402.com.tr) token-verdict (x402 on Base, one free call a day with `&free=1`):
+see [Before and after the payment](../../docs/frameworks.md#before-and-after-the-payment-token-check-plus-delivery-check).
+
 ## Security
 
 External independent security review report: every confirmed finding with its fix,

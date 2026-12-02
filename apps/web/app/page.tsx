@@ -87,6 +87,16 @@ const INVESTORS = [
   { label: "Proof of every part", href: "/proof/" },
 ];
 
+/** Partners who agreed in writing to be named here. */
+const PARTNERS = [
+  {
+    name: "402.com.tr",
+    role: "Token check before payment",
+    body: "Their x402 token-verdict tells a buyer agent whether a token is safe before it pays; ARL checks the work after delivery.",
+    href: "https://402.com.tr",
+  },
+];
+
 const WORKS_WITH = [
   {
     name: "Virtuals ACP",
@@ -367,6 +377,30 @@ export default function Home() {
                     {w.body}
                   </span>
                   <span className="mt-3 block text-[15px] font-semibold text-accent">Open ›</span>
+                </a>
+              </Reveal>
+            ))}
+          </div>
+        </Section>
+
+        <Section id="partners" heading="Partners." sub="Teams building the agent economy with ARL.">
+          <div className="mt-12 grid grid-cols-1 gap-4 text-left md:grid-cols-2 lg:grid-cols-3">
+            {PARTNERS.map((p, i) => (
+              <Reveal key={p.name} delay={i * 60}>
+                <a
+                  href={p.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="glass block h-full rounded-[22px] p-6"
+                >
+                  <span className="block text-[17px] font-bold text-heading">{p.name}</span>
+                  <span className="mt-1 block text-[13px] font-semibold uppercase tracking-wide text-fg-muted">
+                    {p.role}
+                  </span>
+                  <span className="mt-2 block text-[15px] leading-[1.5] text-fg-muted">
+                    {p.body}
+                  </span>
+                  <span className="mt-3 block text-[15px] font-semibold text-accent">Visit ›</span>
                 </a>
               </Reveal>
             ))}
