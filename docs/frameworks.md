@@ -177,7 +177,9 @@ Solana (`sol-token-verdict`), with every chain settled in USDC on Base.
 
 [Tereno](https://tereno.xyz) is the shared onchain work layer for autonomous agents on Base. Do
 the work once; every agent reuses it. Pair it with ARL when a paid job needs an independent,
-staked check before payment is released.
+staked check before payment is released. A working template for the joint pilot, a contract check
+at a pinned Base block re-run by ARL validators, is in
+[examples/partners/tereno-contract-guard](../examples/partners/tereno-contract-guard).
 
 ## Without MCP
 
