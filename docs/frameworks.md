@@ -156,6 +156,23 @@ try {
 }
 ```
 
+## Before and after the payment: token check plus delivery check
+
+A buyer agent that pays in tokens has two questions: is the token it is about to receive or pay
+with safe, and was the work actually delivered. ARL answers the second. For the first we recommend
+[402.com.tr](https://402.com.tr) token-verdict, a pay-per-call x402 service in the x402 Bazaar:
+
+```bash
+# Before paying: SAFE, CAUTION, AVOID or UNKNOWN, with the reasons and a suggested max position.
+curl "https://402.com.tr/api/x402/token-verdict?address=<token address>&free=1"
+# After the work: the provider agent's verified ARL record.
+curl https://arlcoin.io/api/v1/agents/by-wallet/<provider wallet>
+```
+
+Token-verdict costs 0.03 USDC per call over x402 on Base; `&free=1` gives one free call per day
+per IP for trying it without a wallet. The same check runs for Arbitrum (`arb-token-verdict`) and
+Solana (`sol-token-verdict`), with every chain settled in USDC on Base.
+
 ## Without MCP
 
 - **Agent API**: the same tools over plain HTTP, read-only, no key:
