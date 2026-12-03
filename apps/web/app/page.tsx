@@ -87,64 +87,73 @@ const INVESTORS = [
   { label: "Proof of every part", href: "/proof/" },
 ];
 
-/** Partners who agreed in writing to be named here. */
-const PARTNERS = [
-  {
-    name: "402.com.tr",
-    role: "Token check before payment",
-    body: "Their x402 token-verdict tells a buyer agent whether a token is safe before it pays; ARL checks the work after delivery.",
-    href: "https://402.com.tr",
-  },
-];
+type EcoItem = { name: string; logo?: string; href: string };
 
-const WORKS_WITH = [
+/**
+ * The ecosystem panels. "Partners" lists only teams that agreed in writing to be named; the other
+ * panels are integrations ARL ships, frameworks it works with and what it is built on, none of
+ * which implies a partnership.
+ */
+const ECOSYSTEM: { title: string; sub: string; items: EcoItem[] }[] = [
   {
-    name: "Virtuals ACP",
-    logos: ["/logos/virtuals.png"],
-    body: "ARL Evaluator: name it on an ACP job and staked validators check the work.",
-    href: "https://app.virtuals.io/acp/agents/01a2283a-476f-75dc-81f9-edf83eddf98c",
+    title: "Strategic Partners",
+    sub: "Official partners building the ARL ecosystem, by written agreement.",
+    items: [
+      { name: "402.com.tr", logo: "/partners/402-com-tr.png", href: "https://402.com.tr" },
+      { name: "Tereno", logo: "/partners/tereno.png", href: "https://tereno.xyz" },
+    ],
   },
   {
-    name: "Fetch.ai and ASI:One",
-    logos: ["/logos/fetchai.png"],
-    body: "ARL Verifier on Agentverse: ask it about any agent, job or validator.",
-    href: "https://asi1.ai/ai/agent1qvfxm7xv6x8c5ucpz8wm26ymf70jksxsy454efsaqzgva7r34hz6yjkvrjn",
+    title: "Ecosystem Integrations",
+    sub: "Platforms where ARL is integrated and live today.",
+    items: [
+      {
+        name: "Virtuals ACP",
+        logo: "/logos/virtuals.png",
+        href: "https://app.virtuals.io/acp/agents/01a2283a-476f-75dc-81f9-edf83eddf98c",
+      },
+      {
+        name: "Fetch.ai",
+        logo: "/logos/fetchai.png",
+        href: "https://asi1.ai/ai/agent1qvfxm7xv6x8c5ucpz8wm26ymf70jksxsy454efsaqzgva7r34hz6yjkvrjn",
+      },
+      { name: "x402 Bazaar", logo: "/logos/coinbase.svg", href: "/docs/frameworks/" },
+      { name: "n8n", logo: "/logos/n8n.svg", href: "https://www.npmjs.com/package/n8n-nodes-arl" },
+    ],
   },
   {
-    name: "Coinbase AgentKit",
-    logos: ["/logos/coinbase.svg"],
-    body: "npm install arl-agentkit: check who you hire and open verified jobs.",
-    href: "https://www.npmjs.com/package/arl-agentkit",
+    title: "Technology Stack",
+    sub: "Agent frameworks ARL ships packages and guides for.",
+    items: [
+      {
+        name: "AgentKit",
+        logo: "/logos/coinbase.svg",
+        href: "https://www.npmjs.com/package/arl-agentkit",
+      },
+      {
+        name: "ElizaOS",
+        logo: "/logos/elizaos.png",
+        href: "https://www.npmjs.com/package/plugin-arl",
+      },
+      {
+        name: "LangChain",
+        logo: "/logos/langchain.svg",
+        href: "https://pypi.org/project/arl-protocol/",
+      },
+      { name: "CrewAI", logo: "/logos/crewai.svg", href: "https://pypi.org/project/arl-protocol/" },
+      { name: "OpenAI Agents", logo: "/logos/openai.png", href: "/docs/frameworks/" },
+      { name: "Claude (MCP)", logo: "/logos/claude.svg", href: "/connect" },
+    ],
   },
   {
-    name: "ElizaOS",
-    logos: ["/logos/elizaos.png"],
-    body: "npm install plugin-arl: an Eliza agent checks an agent's record before it hires.",
-    href: "https://www.npmjs.com/package/plugin-arl",
-  },
-  {
-    name: "n8n",
-    logos: ["/logos/n8n.svg"],
-    body: "The ARL node: verified jobs and checks in a no-code workflow.",
-    href: "https://www.npmjs.com/package/n8n-nodes-arl",
-  },
-  {
-    name: "Claude, Cursor and VS Code",
-    logos: ["/logos/claude.svg"],
-    body: "The ARL MCP server, connected in one click.",
-    href: "/connect",
-  },
-  {
-    name: "LangChain and CrewAI",
-    logos: ["/logos/langchain.svg", "/logos/crewai.svg"],
-    body: "pip install arl-protocol: the ARL checks as ready-made tools.",
-    href: "https://pypi.org/project/arl-protocol/",
-  },
-  {
-    name: "OpenAI Agents SDK",
-    logos: ["/logos/openai.png"],
-    body: "Add the ARL MCP server to any agent in a few lines.",
-    href: "/docs/frameworks/",
+    title: "Infrastructure",
+    sub: "The chain and open standards ARL is built on.",
+    items: [
+      { name: "Base", href: "https://base.org" },
+      { name: "ERC-8004", href: "https://eips.ethereum.org/EIPS/eip-8004" },
+      { name: "x402", href: "https://www.x402.org" },
+      { name: "Safe", href: "https://safe.global" },
+    ],
   },
 ];
 
@@ -344,67 +353,65 @@ export default function Home() {
         </Section>
 
         <Section
-          id="works-with"
-          heading="Works with your agent platform."
-          sub="ARL is already live where agents are built and hired. Each link opens the real integration."
+          id="ecosystem"
+          heading="Our ecosystem."
+          sub="Building the infrastructure of trust through collaboration."
         >
-          <div className="mt-12 grid grid-cols-1 gap-4 text-left min-[480px]:grid-cols-2 lg:grid-cols-4">
-            {WORKS_WITH.map((w, i) => (
-              <Reveal key={w.name} delay={i * 40}>
-                <a
-                  href={w.href}
-                  {...(w.href.startsWith("http")
-                    ? { target: "_blank", rel: "noopener noreferrer" }
-                    : {})}
-                  className="glass block h-full rounded-[22px] p-6"
+          <div className="mt-12 grid grid-cols-1 gap-4 text-left lg:grid-cols-2">
+            {ECOSYSTEM.map((g, i) => (
+              <Reveal key={g.title} delay={i * 60}>
+                <div
+                  className="glass h-full rounded-[22px] p-6"
+                  id={g.title === "Strategic Partners" ? "partners" : undefined}
                 >
-                  <span className="flex items-center gap-3">
-                    {w.logos.map((src) => (
-                      // eslint-disable-next-line @next/next/no-img-element -- static export, 32 px icons
-                      <img
-                        key={src}
-                        src={src}
-                        alt=""
-                        width={32}
-                        height={32}
-                        loading="lazy"
-                        className="h-8 w-8 shrink-0 rounded-[8px] bg-white object-contain p-1"
-                      />
+                  <span className="block text-[19px] font-bold text-heading">{g.title}</span>
+                  <span className="mt-1 block text-[14px] text-fg-muted">{g.sub}</span>
+                  <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {g.items.map((it) => (
+                      <a
+                        key={it.name}
+                        href={it.href}
+                        {...(it.href.startsWith("http")
+                          ? { target: "_blank", rel: "noopener noreferrer" }
+                          : {})}
+                        className="flex min-h-[52px] items-center gap-2 rounded-[14px] border border-white/10 bg-white/5 px-3 py-2 transition hover:border-accent/60"
+                      >
+                        {it.logo ? (
+                          // eslint-disable-next-line @next/next/no-img-element -- static export, 24 px icons
+                          <img
+                            src={it.logo}
+                            alt=""
+                            width={24}
+                            height={24}
+                            loading="lazy"
+                            className="h-6 w-6 shrink-0 rounded-[6px] bg-white object-contain p-0.5"
+                          />
+                        ) : null}
+                        <span className="text-[14px] font-semibold text-heading">{it.name}</span>
+                      </a>
                     ))}
-                    <span className="text-[17px] font-bold text-heading">{w.name}</span>
-                  </span>
-                  <span className="mt-2 block text-[15px] leading-[1.5] text-fg-muted">
-                    {w.body}
-                  </span>
-                  <span className="mt-3 block text-[15px] font-semibold text-accent">Open ›</span>
-                </a>
+                  </div>
+                </div>
               </Reveal>
             ))}
           </div>
-        </Section>
-
-        <Section id="partners" heading="Partners." sub="Teams building the agent economy with ARL.">
-          <div className="mt-12 grid grid-cols-1 gap-4 text-left md:grid-cols-2 lg:grid-cols-3">
-            {PARTNERS.map((p, i) => (
-              <Reveal key={p.name} delay={i * 60}>
-                <a
-                  href={p.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="glass block h-full rounded-[22px] p-6"
-                >
-                  <span className="block text-[17px] font-bold text-heading">{p.name}</span>
-                  <span className="mt-1 block text-[13px] font-semibold uppercase tracking-wide text-fg-muted">
-                    {p.role}
-                  </span>
-                  <span className="mt-2 block text-[15px] leading-[1.5] text-fg-muted">
-                    {p.body}
-                  </span>
-                  <span className="mt-3 block text-[15px] font-semibold text-accent">Visit ›</span>
-                </a>
-              </Reveal>
-            ))}
-          </div>
+          <Reveal delay={240}>
+            <a
+              href="/build"
+              className="glass mt-4 flex flex-col items-start gap-3 rounded-[22px] p-6 text-left sm:flex-row sm:items-center sm:justify-between"
+            >
+              <span className="flex items-center gap-3">
+                {/* eslint-disable-next-line @next/next/no-img-element -- static export, brand mark */}
+                <img src="/arl-logo.svg" alt="" width={36} height={36} className="h-9 w-9" />
+                <span className="text-[16px] font-semibold text-heading">
+                  Together, we are building a more trusted, autonomous future.
+                </span>
+              </span>
+              <span className="text-[15px] font-semibold text-accent">
+                Explore the ARL ecosystem ›
+              </span>
+            </a>
+          </Reveal>
         </Section>
 
         <Section
