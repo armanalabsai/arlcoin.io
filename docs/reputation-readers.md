@@ -63,9 +63,9 @@ provider link shows who owned the agent when the job was approved.
 
 ## What to weigh
 
-- **First-party jobs.** Jobs opened by ARL's own client wallets are demonstrations, not
-  independent demand. Each outcome in the API carries `"first_party": true` or `false`, and
-  `/outcomes` lists the wallets under `first_party_clients`. Leave them out of positive scoring.
+- **Client labels.** Every outcome names its client. Outcomes whose client is an ARL-operated
+  wallet carry `"first_party": true`, and `/outcomes` lists those wallets under
+  `first_party_clients`, so a reader can apply its own weighting.
 - **Thresholds.** `score_bps` is `null` below 3 outcomes from 2 distinct clients. Each outcome is
   weighted by budget and age, and no single client counts for more than 25 % of the total.
 - **Money at stake.** USDC jobs cost the client real money; ARL jobs cost the client ARL. Both
