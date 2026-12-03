@@ -198,4 +198,125 @@ describe("arl-reputation/1 read path", () => {
       ["rejected"],
     );
   });
+
+  describe("several settlements in one transaction (a batch finalizer)", () => {
+    const BATCH = `0x${"b".repeat(64)}` as const;
+    const twoJobs: JobRecord[] = jobs.filter((j) => j.jobId === 1n || j.jobId === 2n);
+
+    it("keeps both rejections of one agent that share a vote hash", () => {
+      // finalize(1) then finalize(2) from one contract call: Finalized, feedback, Finalized, feedback.
+      const ev = logs({
+        committeeApproved: [1n, 2n],
+        finalized: [
+          { jobId: 1n, voteHash: h(9), tx: BATCH, logIndex: 3 },
+          { jobId: 2n, voteHash: h(9), tx: BATCH, logIndex: 8 },
+        ],
+        disputed: [],
+        failed: [],
+      });
+      const fb = [
+        feedback(9, 0n, { tx: BATCH, logIndex: 5 }),
+        feedback(9, 0n, { tx: BATCH, logIndex: 10 }),
+      ];
+      const { outcomes, skipped } = outcomesFromChain(AGENT, fb, [ev], twoJobs);
+      assert.deepEqual(skipped, []);
+      assert.deepEqual(outcomes.map((o) => [o.job.split(":")[1], o.outcome]).sort(), [
+        ["1", "rejected"],
+        ["2", "rejected"],
+      ]);
+    });
+
+    it("gives the same outcomes as finalizing the two jobs in separate transactions", () => {
+      const fin = (tx1: `0x${string}`, tx2: `0x${string}`) =>
+        logs({
+          committeeApproved: [1n, 2n],
+          finalized: [
+            { jobId: 1n, voteHash: h(9), tx: tx1, logIndex: 3 },
+            { jobId: 2n, voteHash: h(9), tx: tx2, logIndex: 8 },
+          ],
+          disputed: [],
+          failed: [],
+        });
+      const fb = (tx1: `0x${string}`, tx2: `0x${string}`) => [
+        feedback(9, 0n, { tx: tx1, logIndex: 5 }),
+        feedback(9, 0n, { tx: tx2, logIndex: 10 }),
+      ];
+      const batch = outcomesFromChain(AGENT, fb(BATCH, BATCH), [fin(BATCH, BATCH)], twoJobs);
+      const apart = outcomesFromChain(AGENT, fb(h(71), h(72)), [fin(h(71), h(72))], twoJobs);
+      assert.deepEqual(batch.outcomes, apart.outcomes);
+      assert.equal(reputationScore(batch.outcomes, 5_000).rejected, 2);
+    });
+
+    it("joins a record to its own job when another agent's job shares the hash and the transaction", () => {
+      const ev = logs({
+        configured: [
+          { jobId: 1n, providerAgentId: 99n },
+          { jobId: 2n, providerAgentId: AGENT },
+        ],
+        committeeApproved: [1n, 2n],
+        finalized: [
+          { jobId: 1n, voteHash: h(9), tx: BATCH, logIndex: 3 },
+          { jobId: 2n, voteHash: h(9), tx: BATCH, logIndex: 8 },
+        ],
+        disputed: [],
+        failed: [],
+      });
+      // Only this agent's record is passed in; the other agent's sits at log 5.
+      const { outcomes, skipped } = outcomesFromChain(
+        AGENT,
+        [feedback(9, 0n, { tx: BATCH, logIndex: 10 })],
+        [ev],
+        twoJobs,
+      );
+      assert.deepEqual(skipped, []);
+      assert.deepEqual(
+        outcomes.map((o) => o.job.split(":")[1]),
+        ["2"],
+      );
+    });
+
+    it("skips a settlement whose feedback write failed and still joins the next one", () => {
+      // Job 1 finalized without feedback (the registry refused it); job 2 follows in the batch.
+      const ev = logs({
+        committeeApproved: [1n, 2n],
+        finalized: [
+          { jobId: 1n, voteHash: h(9), tx: BATCH, logIndex: 3 },
+          { jobId: 2n, voteHash: h(9), tx: BATCH, logIndex: 8 },
+        ],
+        disputed: [],
+        failed: [],
+      });
+      const { outcomes } = outcomesFromChain(
+        AGENT,
+        [feedback(9, 0n, { tx: BATCH, logIndex: 10 })],
+        [ev],
+        twoJobs,
+      );
+      assert.deepEqual(
+        outcomes.map((o) => o.job.split(":")[1]),
+        ["2"],
+      );
+    });
+
+    it("leaves the records out, and says so, when log positions are missing", () => {
+      const ev = logs({
+        committeeApproved: [1n, 2n],
+        finalized: [
+          { jobId: 1n, voteHash: h(9), tx: BATCH },
+          { jobId: 2n, voteHash: h(9), tx: BATCH },
+        ],
+        disputed: [],
+        failed: [],
+      });
+      const { outcomes, skipped } = outcomesFromChain(
+        AGENT,
+        [feedback(9, 0n, { tx: BATCH }), feedback(9, 0n, { tx: BATCH })],
+        [ev],
+        twoJobs,
+      );
+      assert.deepEqual(outcomes, []);
+      assert.equal(skipped.length, 2);
+      assert.match(skipped[0]?.reason ?? "", /2 finalized jobs carry this vote hash/);
+    });
+  });
 });
