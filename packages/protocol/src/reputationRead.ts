@@ -5,7 +5,10 @@
 // wrote to the ERC-8004 ReputationRegistry (tag "arl-verified", value 100 or 0). Each record is
 // joined to its job through the evaluator's Finalized event emitted in the same transaction (the
 // evaluator writes the feedback while it settles), and that event must carry the same vote hash.
-// A vote hash alone is not unique: two jobs with the same committee votes share one. Expired
+// A vote hash alone is not unique: two jobs with the same committee votes share one, and one
+// transaction can settle several of them (anyone may call `finalize` from a batching contract).
+// Inside a settlement the evaluator emits Finalized first and writes the feedback after it, so
+// a record belongs to the closest Finalized event before it in the transaction's logs. Expired
 // outcomes are jobs the agent took (CommitteeApproved with the agent bound) that were refunded
 // after their deadline without a committee failure. Anything that does not join is left out and
 // reported, never guessed.
@@ -30,6 +33,8 @@ export interface FeedbackRecord {
   timestamp: number;
   /** Transaction that wrote it; joins the record to the Finalized event of the same settlement. */
   tx?: Hex;
+  /** Position of the event in its block; orders it against Finalized events of one transaction. */
+  logIndex?: number;
   revoked?: boolean;
 }
 
@@ -43,7 +48,7 @@ export interface EvaluatorLogs {
   committeeApproved: bigint[];
   /** Jobs whose agent could not be bound at approval (FeedbackFailed before any vote). */
   unbound: bigint[];
-  finalized: { jobId: bigint; voteHash: Hex; tx?: Hex }[];
+  finalized: { jobId: bigint; voteHash: Hex; tx?: Hex; logIndex?: number }[];
   disputed: bigint[];
   failed: bigint[];
 }
@@ -90,11 +95,23 @@ export function outcomesFromChain(
     }
     // Same transaction first: the settlement that wrote this feedback. Without transaction hashes
     // the vote hash is the only link, and a hash shared by several jobs cannot be resolved.
-    const fin = ev.finalized.filter(
+    let fin = ev.finalized.filter(
       (x) =>
         same(x.voteHash, f.feedbackHash) &&
         (f.tx === undefined || x.tx === undefined || same(x.tx, f.tx)),
     );
+    // Several settlements with this vote hash in one transaction: the record belongs to the
+    // closest Finalized event before it. Without log positions it stays unresolved.
+    const at = f.logIndex;
+    if (new Set(fin.map((x) => x.jobId)).size > 1 && at !== undefined) {
+      const positioned = fin.every((x) => x.logIndex !== undefined);
+      const before = fin.filter((x) => x.logIndex !== undefined && x.logIndex < at);
+      const closest = before.reduce<(typeof fin)[number] | undefined>(
+        (best, x) => (best === undefined || (x.logIndex ?? 0) > (best.logIndex ?? 0) ? x : best),
+        undefined,
+      );
+      if (positioned && closest) fin = [closest];
+    }
     const jobIds = [...new Set(fin.map((x) => x.jobId))];
     if (jobIds.length !== 1) {
       skipped.push({
