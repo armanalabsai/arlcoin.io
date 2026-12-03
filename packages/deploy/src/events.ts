@@ -155,6 +155,13 @@ export interface EventsClient {
   }): Promise<LogLike[]>;
 }
 
+/**
+ * Blocks left out at the head. Public RPCs balance requests across nodes, so the node that answers
+ * eth_getLogs can be a few blocks behind the one that reported the head ("block range extends
+ * beyond current head block"); the next scheduled run covers the skipped blocks.
+ */
+export const HEAD_MARGIN = 30n;
+
 /** Most addresses sent in one eth_getLogs call. */
 export const MAX_ADDRESSES_PER_CALL = 10;
 
@@ -165,7 +172,8 @@ export async function scan(
   fromBlock: bigint,
   window = 1_000n,
 ): Promise<EventsReport> {
-  const head = await client.getBlockNumber();
+  const latest = await client.getBlockNumber();
+  const head = latest > HEAD_MARGIN ? latest - HEAD_MARGIN : latest;
   const findings: Finding[] = [];
   for (const w of WATCHED) {
     const addresses = config[w.kind];
