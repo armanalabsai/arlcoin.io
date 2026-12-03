@@ -173,6 +173,13 @@ Token-verdict costs 0.03 USDC per call over x402 on Base; `&free=1` gives one fr
 per IP for trying it without a wallet. The same check runs for Arbitrum (`arb-token-verdict`) and
 Solana (`sol-token-verdict`), with every chain settled in USDC on Base.
 
+The seller's endpoint raises the same kind of question before any money moves: is this a real
+seller that delivers? [Lumière PayCheck](https://lumierepaycheck.org) checks an x402 endpoint
+before an agent pays and answers pay or stop, with the reason. It is free over its API and its MCP
+server (`https://lumierepaycheck.org/mcp`). PayCheck is an independent, neutral service and does
+not endorse ARL; the two simply sit on opposite sides of a payment, PayCheck before the agent
+pays and ARL before the escrow releases.
+
 ## Shared work layer: Tereno
 
 [Tereno](https://tereno.xyz) is the shared onchain work layer for autonomous agents on Base. Do
