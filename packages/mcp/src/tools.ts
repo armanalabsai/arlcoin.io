@@ -24,6 +24,7 @@ import {
   type Token,
 } from "../../protocol/src/index.ts";
 import { getAgentScore, getAgentsByWallet, getTrustGraph } from "../../sdk/src/agentScore.ts";
+import { FIRST_PARTY_CLIENTS, markFirstParty } from "../../sdk/src/firstParty.ts";
 import { getJobAudit } from "../../sdk/src/audit.ts";
 import { getAgentPassport } from "../../sdk/src/passport.ts";
 import { getJobReceipt } from "../../sdk/src/receipt.ts";
@@ -415,7 +416,15 @@ export function arlTools(opts: ToolOptions): Tool[] {
           rejected += r;
           byToken[t] = { evaluator: deployments[t].evaluator, approved: a, rejected: r };
         });
-        return { chainId, block, agentId: id, approved, rejected, byToken };
+        return {
+          chainId,
+          block,
+          agentId: id,
+          approved,
+          rejected,
+          byToken,
+          first_party_clients: FIRST_PARTY_CLIENTS,
+        };
       },
     },
     {
@@ -440,7 +449,7 @@ export function arlTools(opts: ToolOptions): Tool[] {
           block: r.block,
           agentId: id,
           ...r.score,
-          outcomes: r.outcomes,
+          outcomes: markFirstParty(r.outcomes),
           skipped: r.skipped,
           passport: `https://arlcoin.io/agent/?id=${id.toString()}`,
           ...(r.outcomes.length === 0 ? { join: JOIN_HINT } : {}),
@@ -468,7 +477,7 @@ export function arlTools(opts: ToolOptions): Tool[] {
           chainId: 8453,
           ...p,
           ...score,
-          outcomes: p.outcomes,
+          outcomes: markFirstParty(p.outcomes),
           badge: `https://arlcoin.io/api/v1/agents/${id.toString()}/badge.svg`,
           passport: `https://arlcoin.io/agent/?id=${id.toString()}`,
           ...(p.outcomes.length === 0 ? { join: JOIN_HINT } : {}),
