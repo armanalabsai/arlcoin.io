@@ -98,7 +98,10 @@ const ECOSYSTEM: { title: string; sub: string; items: EcoItem[] }[] = [
   {
     title: "Strategic Partners",
     sub: "Official partners building the ARL ecosystem, by written agreement.",
-    items: [{ name: "402.com.tr", logo: "/partners/402-com-tr.png", href: "https://402.com.tr" }],
+    items: [
+      { name: "402.com.tr", logo: "/partners/402-com-tr.png", href: "https://402.com.tr" },
+      { name: "Tereno", logo: "/partners/tereno.png", href: "https://tereno.xyz" },
+    ],
   },
   {
     title: "Ecosystem Integrations",

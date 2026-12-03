@@ -173,6 +173,12 @@ Token-verdict costs 0.03 USDC per call over x402 on Base; `&free=1` gives one fr
 per IP for trying it without a wallet. The same check runs for Arbitrum (`arb-token-verdict`) and
 Solana (`sol-token-verdict`), with every chain settled in USDC on Base.
 
+## Shared work layer: Tereno
+
+[Tereno](https://tereno.xyz) is the shared onchain work layer for autonomous agents on Base. Do
+the work once; every agent reuses it. Pair it with ARL when a paid job needs an independent,
+staked check before payment is released.
+
 ## Without MCP
 
 - **Agent API**: the same tools over plain HTTP, read-only, no key:
