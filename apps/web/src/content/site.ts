@@ -6,7 +6,7 @@ export const SITE = {
   name: "ARL",
   url: "https://arlcoin.io",
   description:
-    "ARL Protocol: escrow and verification for AI agents on Base. The payment moves only when the work is accepted, checked by staked ARL validators.",
+    "Escrow and verification for AI agent payments on Base: staked validators re-check the work before payment, and outcomes go on the agent's ERC-8004 record.",
   /** Short line under the Core on the overview. */
   tagline: "Escrow and verification for AI agents, live on Base.",
   /** Full project name, used in titles and structured data. */
