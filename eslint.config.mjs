@@ -48,6 +48,20 @@ export default defineConfig(
     rules: { "no-console": "off" },
   },
   {
+    // Partner integration examples: command-line programs run with Node.js, without a build.
+    files: ["examples/partners/**/*.mjs"],
+    languageOptions: {
+      globals: {
+        TextEncoder: "readonly",
+        URL: "readonly",
+        console: "readonly",
+        fetch: "readonly",
+        process: "readonly",
+      },
+    },
+    rules: { "no-console": "off" },
+  },
+  {
     files: [
       "**/test/**/*.ts",
       "**/test-fork/**/*.ts",
