@@ -195,6 +195,13 @@ export const DOCS: readonly DocEntry[] = [
       "Use ARL from LangChain, CrewAI, the OpenAI Agents SDK, ElizaOS, MCP clients and n8n, with copy-paste examples.",
   },
   {
+    slug: "reputation-readers",
+    source: "docs/reputation-readers.md",
+    title: "Reading ARL outcomes",
+    description:
+      "For trust-score, risk and underwriting teams: the Base contracts, how to read verified outcomes on chain or over HTTP, and what to weigh.",
+  },
+  {
     slug: "jobs",
     source: "docs/jobs.md",
     title: "Jobs: escrowed work (ERC-8183)",
