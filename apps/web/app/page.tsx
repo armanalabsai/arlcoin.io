@@ -90,9 +90,10 @@ const INVESTORS = [
 type EcoItem = { name: string; logo?: string; href: string };
 
 /**
- * The ecosystem panels. "Partners" lists only teams that agreed in writing to be named; the other
- * panels are integrations ARL ships, frameworks it works with and what it is built on, none of
- * which implies a partnership.
+ * The ecosystem panels. "Partners" lists only teams that agreed in writing to be named. "Pilots"
+ * lists teams running a first joint flow, named with their written approval and not described as
+ * partners. The other panels are integrations ARL ships, frameworks it works with and what it is
+ * built on, none of which implies a partnership.
  */
 const ECOSYSTEM: { title: string; sub: string; items: EcoItem[] }[] = [
   {
@@ -108,6 +109,11 @@ const ECOSYSTEM: { title: string; sub: string; items: EcoItem[] }[] = [
       },
       { name: "Fizzl", href: "https://fizzl.eu" },
     ],
+  },
+  {
+    title: "Pilots",
+    sub: "Teams running a first joint flow with ARL.",
+    items: [{ name: "Proof Rail", logo: "/partners/proof-rail.png", href: "https://proofrail.me" }],
   },
   {
     title: "Ecosystem Integrations",
@@ -365,7 +371,13 @@ export default function Home() {
         >
           <div className="mt-12 grid grid-cols-1 gap-4 text-left lg:grid-cols-2">
             {ECOSYSTEM.map((g, i) => (
-              <Reveal key={g.title} delay={i * 60}>
+              <Reveal
+                key={g.title}
+                delay={i * 60}
+                className={
+                  ECOSYSTEM.length % 2 === 1 && i === ECOSYSTEM.length - 1 ? "lg:col-span-2" : ""
+                }
+              >
                 <div
                   className="glass h-full rounded-[22px] p-6"
                   id={g.title === "Strategic Partners" ? "partners" : undefined}
