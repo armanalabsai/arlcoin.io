@@ -218,7 +218,6 @@ sales. No project funds are added to the pools.
 | Website   | [arlcoin.io](https://arlcoin.io)                                 |
 | X         | [@arlprotocol](https://x.com/arlprotocol)                        |
 | Telegram  | [t.me/arlprotocol_community](https://t.me/arlprotocol_community) (announcements), [t.me/arlprotocol_chat](https://t.me/arlprotocol_chat) (chat) |
-| Farcaster | [farcaster.xyz/arlprotocol](https://farcaster.xyz/arlprotocol) |
 | DEV       | [dev.to/armanalabs_b86b3803a4445c](https://dev.to/armanalabs_b86b3803a4445c) |
 | Product Hunt | [producthunt.com/products/arl-protocol](https://www.producthunt.com/products/arl-protocol) |
 | Email     | [team@arlcoin.io](mailto:team@arlcoin.io)                        |

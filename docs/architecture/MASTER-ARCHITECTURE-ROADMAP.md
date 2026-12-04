@@ -101,7 +101,7 @@ deployed but **has not been exercised on mainnet**.
 
 | Component                               | Purpose                                                                                     | Status                                                                                                                                                                                                                                                   | Evidence                                                                   |
 | --------------------------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `packages/verifier` (`arl-verifier`)    | Reference validator: `run`, `watch`, `bundle`, `verify-bundle`; `arl-reexec/1` re-execution | LIVE: three operator validators run `watch` on Base Mainnet (evaluator v7) and checked the first verified job on 20 November 2026, which settled and was paid on 21 November 2026; anyone can stake (the list is at `/api/v1/validators`)                | `docs/reexecution-spec.md`, baseline                                       |
+| `packages/verifier` (`arl-verifier`)    | Reference validator: `run`, `watch`, `bundle`, `verify-bundle`; `arl-reexec/1` re-execution | LIVE: three operator validators run `watch` on Base Mainnet (evaluator v9 today) and checked the first verified job on 20 November 2026, which settled and was paid on 21 November 2026; anyone can stake (the list is at `/api/v1/validators`)          | `docs/reexecution-spec.md`, baseline                                       |
 | Evidence bundle `arl-evidence/1`        | Portable settlement evidence, verifiable offline and against chain                          | BUILDING                                                                                                                                                                                                                                                 | `packages/verifier/src/bundle.ts`                                          |
 | `packages/payments`                     | x402 `upto` (Permit2) facilitator, metering, receipts                                       | BUILDING: Base Sepolia only, **does not open 8453**                                                                                                                                                                                                      | `docs/payments.md`                                                         |
 | `spec/x402-arl-upto` v0.1.0             | x402 `upto` scheme for ARL with test vectors                                                | BUILDING (spec released, facilitator not on mainnet)                                                                                                                                                                                                     | `spec/x402-arl-upto/v0.1.0`                                                |
@@ -141,11 +141,11 @@ deployed but **has not been exercised on mainnet**.
 flowchart TB
   subgraph Current["Current (LIVE / BUILDING)"]
     direction TB
-    C_SDK[SDKs: TS, Python, n8n]:::live --> C_JOBS[ARLJobs v3 escrow]:::live
-    C_SDK --> C_EVAL[ARLVerifiedEvaluator v7]:::live
+    C_SDK[SDKs: TS, Python, n8n]:::live --> C_JOBS[ARLJobs escrow]:::live
+    C_SDK --> C_EVAL[ARLVerifiedEvaluator v9]:::live
     C_EVAL --> C_JOBS
     C_EVAL --> C_REP[ERC-8004 Reputation]:::live
-    C_VER[arl-verifier: re-exec, bundle]:::building -.not running on mainnet.-> C_EVAL
+    C_VER[arl-verifier: re-exec, bundle]:::live --> C_EVAL
     C_PAY[x402 upto facilitator]:::building -.Sepolia only.-> C_X402[(x402)]
     C_APP[dApp + site]:::live --> C_JOBS
   end
