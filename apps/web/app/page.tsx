@@ -101,6 +101,11 @@ const ECOSYSTEM: { title: string; sub: string; items: EcoItem[] }[] = [
     items: [
       { name: "402.com.tr", logo: "/partners/402-com-tr.png", href: "https://402.com.tr" },
       { name: "Tereno", logo: "/partners/tereno.png", href: "https://tereno.xyz" },
+      {
+        name: "Liquid Logic X",
+        logo: "/partners/liquid-logic-x.png",
+        href: "https://liquidlogicx.com",
+      },
     ],
   },
   {
