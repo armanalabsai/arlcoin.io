@@ -188,6 +188,12 @@ staked check before payment is released. A working template for the joint pilot,
 at a pinned Base block re-run by ARL validators, is in
 [examples/partners/tereno-contract-guard](../examples/partners/tereno-contract-guard).
 
+## On-chain escrow with a deadline: Liquid Logic X
+
+[Liquid Logic X](https://liquidlogicx.com): on-chain tools to launch, trade, lock and pay.
+LLX-Escrow holds a payment on-chain until the job is done, with a deadline both sides can see.
+Pair it with ARL when you want an independent check that the work was delivered before release.
+
 ## Without MCP
 
 - **Agent API**: the same tools over plain HTTP, read-only, no key:
