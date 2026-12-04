@@ -98,7 +98,7 @@ ARL_VALIDATOR_KEY=0x… node packages/verifier/src/cli.ts watch <rpc> <evaluator
 ```
 
 `vote` reads the job, refuses a validator that has not accepted it, re-runs the spec against the
-job's committed `specHash` and votes. Base Sepolia and the local chain only; the key is read from
+job's committed `specHash` and votes. Base Mainnet, Base Sepolia and the local chain; the key is read from
 the environment, never from the command line.
 
 `watch` runs a validator unattended. Every 15 seconds it reads the evaluator's `Configured` events
@@ -110,12 +110,12 @@ so a restarted validator continues where it stopped. Jobs that are decided drop 
 
 ### Running a validator
 
-A validator needs Base Sepolia ETH for gas, ARL staked on the evaluator (`stake`, at least the
+A validator needs ETH on Base for gas, ARL staked on the evaluator (`stake`, at least the
 job bonds it accepts), Docker for the job containers, and Node.js 24:
 
 ```sh
 npm ci
-ARL_VALIDATOR_KEY=0x… node packages/verifier/src/cli.ts watch   https://sepolia.base.org 0x6808F80Eb11538543d31cf4b50332B268dDd4d14 48277116
+ARL_VALIDATOR_KEY=0x… node packages/verifier/src/cli.ts watch   https://mainnet.base.org 0x752B276908cBAd2646144d5363Af89690682Fc29 -20000
 ```
 
 Clients open jobs for such a committee with the SDK (`openVerifiedJob` in `@arl/sdk`, which

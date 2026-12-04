@@ -106,10 +106,10 @@ export const roadmap: Layer = {
     {
       id: "hardening",
       title: "Security Hardening",
-      shortDescription: "Bug bounty fixes, evaluator v7 live",
+      shortDescription: "Bug bounty fixes, evaluator v9 live",
       progress: "active",
       weight: "tertiary",
-      metric: { kind: "static", value: "Evaluator v7 live 2026-11-19" },
+      metric: { kind: "static", value: "Evaluator v9 live 2026-11-27" },
       detail: {
         summary:
           "ARLJobs v3 and evaluator v5 went live on 16 November 2026 and close the issues found through the bug bounty: disputes always settle before the job's deadline, a refused refund no longer blocks the validators' bonds, and conflicts of interest are refused on chain. Hourly protocol event alerts watch the live contracts. Evaluator v6 went live on 19 November 2026 with further fixes from bounty reports: the arbiter cannot open a dispute it would rule on, late rejections still reach the ERC-8004 record, the provider must own the agent it is hired as, and rulings name the upheld deliverable. Evaluator v7 followed the same day, and v9, live since 27 November 2026, closed the remaining findings from the bug bounty. The first verified job ran on v7 on 20 November 2026: three staked validators accepted it and locked their bonds, re-executed the work, and two of them, the threshold, approved it on chain. It settled on 21 November 2026: the challenge window passed with no dispute, the escrow paid the provider and every validator bond was returned. Hardening continues with every report.",

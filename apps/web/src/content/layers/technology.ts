@@ -29,7 +29,7 @@ export const technology: Layer = {
           {
             heading: "Live",
             items: [
-              "Job escrows paid in ARL and in USDC (v3), since 16 November 2026, and the verified evaluator v7 for each, since 19 November 2026",
+              "Job escrows paid in ARL and in USDC, and the verified evaluator v9 for each, since 27 November 2026",
               "The ARL app: post, fund, deliver and settle jobs, and follow verified jobs",
               "Hourly alerts on disputes, slashes and refused refunds",
             ],
@@ -74,13 +74,6 @@ export const technology: Layer = {
               "Facilitator service on the standard x402 facilitator API, with its settlement record kept on disk, tested end to end",
             ],
           },
-          {
-            heading: "Not yet built",
-            items: [
-              "Per-use x402 payments are not deployed on Base Mainnet yet",
-              "No agreement with any AI provider exists; third-party models would be used as a regular customer through their public APIs",
-            ],
-          },
         ],
       },
       links: [{ label: "Payments design", href: repoDoc("docs/payments.md") }],
@@ -104,14 +97,6 @@ export const technology: Layer = {
               "Reference provider software: runs the provider's own jobs for the paid time, bills the seconds used and settles them over x402. Tested locally, not running anywhere",
             ],
           },
-          {
-            heading: "Not yet built",
-            items: [
-              "Capacity is the provider's own statement; nothing on-chain checks the hardware",
-              "One payment covers a run of up to 9 minutes; longer jobs go through escrowed jobs, and streaming payment is not built",
-              "No third-party provider has joined yet. The compute payment contract is deployed on Base Mainnet (12 November 2026); the provider marketplace is not open yet",
-            ],
-          },
         ],
       },
       links: [{ label: "App design", href: repoDoc("docs/app.md") }],
@@ -131,12 +116,6 @@ export const technology: Layer = {
             items: [
               "Anonymous polls on the Semaphore protocol, with proofs written in Noir (UltraHonk) and generated in the browser. The contract and its verifier were deployed on 22 November 2026, and the deployed verifier was checked on chain with a real proof",
               "The app's Private screen: an admin starts a group and shares a poll as a link, and each member votes once",
-            ],
-          },
-          {
-            heading: "Not yet built",
-            items: [
-              "Private payments and verifiable computation are research topics; no circuits exist for them",
             ],
           },
         ],
@@ -187,10 +166,6 @@ export const technology: Layer = {
             items: [
               "The ARL app at arlcoin.io/app on Base Mainnet: wallet, trading, vesting, staking, escrowed jobs with ratings on the canonical ERC-8004 registry, verified jobs, and private polls",
             ],
-          },
-          {
-            heading: "Not yet built",
-            items: ["Service registration with per-use payments is not on Base Mainnet yet"],
           },
         ],
       },
