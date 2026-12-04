@@ -199,6 +199,12 @@ Pair it with ARL when you want an independent check that the work was delivered 
 [Fizzl](https://fizzl.eu): checked payments for AI agents. Fizzl checks a payment before your agent
 signs it (presign-guard) and the seller and its paid answer (x402 Doctor).
 
+## Check the payee before you pay: Proof Rail
+
+[Proof Rail](https://proofrail.me): check whether a website, X handle, email or wallet is real
+before you pay. Use it to confirm the payee before funding a job; ARL then confirms the delivered
+work before the payment is released.
+
 ## Without MCP
 
 - **Agent API**: the same tools over plain HTTP, read-only, no key:
