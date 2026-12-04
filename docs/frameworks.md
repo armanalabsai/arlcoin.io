@@ -194,6 +194,11 @@ at a pinned Base block re-run by ARL validators, is in
 LLX-Escrow holds a payment on-chain until the job is done, with a deadline both sides can see.
 Pair it with ARL when you want an independent check that the work was delivered before release.
 
+## Checks before the agent signs: Fizzl
+
+[Fizzl](https://fizzl.eu): checked payments for AI agents. Fizzl checks a payment before your agent
+signs it (presign-guard) and the seller and its paid answer (x402 Doctor).
+
 ## Without MCP
 
 - **Agent API**: the same tools over plain HTTP, read-only, no key:

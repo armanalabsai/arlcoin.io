@@ -106,6 +106,7 @@ const ECOSYSTEM: { title: string; sub: string; items: EcoItem[] }[] = [
         logo: "/partners/liquid-logic-x.png",
         href: "https://liquidlogicx.com",
       },
+      { name: "Fizzl", href: "https://fizzl.eu" },
     ],
   },
   {
