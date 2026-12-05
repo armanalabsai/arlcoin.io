@@ -49,8 +49,7 @@ const width = (text: string) => Math.round(text.length * 6.6) + 12;
  * A two-part SVG badge: "ARL verified" and what the chain records. Both texts are built here from
  * numbers only, so nothing a caller sends reaches the SVG.
  */
-export function badgeSvg(right: string, color: string): string {
-  const left = "ARL verified";
+export function badgeSvg(right: string, color: string, left = "ARL verified"): string {
   const lw = width(left);
   const rw = width(right);
   const w = lw + rw;
@@ -98,6 +97,39 @@ async function badge(agentId: string, tools: readonly Tool[]): Promise<Response>
     );
   } catch {
     return svg(502, badgeSvg("unavailable", "#6b7280"), "no-store");
+  }
+}
+
+const CHECK_BADGE = /^\/api\/v1\/verifications\/(0x[0-9a-fA-F]{64})\/badge\.svg$/;
+
+/** What a verification badge says: the outcome and, for a tests-pass claim, the short commit id. */
+export function checkBadge(v: { status?: unknown; claim?: { commit?: unknown } }): {
+  text: string;
+  color: string;
+  settled: boolean;
+} {
+  const commit = v.claim?.commit;
+  const at =
+    typeof commit === "string" && /^[0-9a-f]{40}$/.test(commit) ? ` @ ${commit.slice(0, 7)}` : "";
+  if (v.status === "approved") return { text: `tests pass${at}`, color: "#15803d", settled: true };
+  if (v.status === "rejected") return { text: `tests fail${at}`, color: "#b91c1c", settled: true };
+  if (v.status === "pending") return { text: "checking", color: "#6b7280", settled: false };
+  return { text: "no result", color: "#6b7280", settled: false };
+}
+
+/** GET /verifications/{requestId}/badge.svg: the outcome of one check, for a README or a page. */
+async function verificationBadge(requestId: string, tools: readonly Tool[]): Promise<Response> {
+  const tool = tools.find((t) => t.name === "arl_get_verification");
+  try {
+    if (!tool) throw new Error("tool missing");
+    const b = checkBadge((await tool.run({ requestId })) as Parameters<typeof checkBadge>[0]);
+    return svg(
+      200,
+      badgeSvg(b.text, b.color, "ARL check"),
+      b.settled ? "public, max-age=300" : "public, max-age=30",
+    );
+  } catch {
+    return svg(502, badgeSvg("unavailable", "#6b7280", "ARL check"), "no-store");
   }
 }
 
@@ -248,6 +280,11 @@ export async function handleHttp(request: Request, tools: readonly Tool[]): Prom
   if (badgeMatch) {
     if (request.method !== "GET") return json(405, { error: "use GET" });
     return badge(badgeMatch[1] as string, tools);
+  }
+  const checkMatch = CHECK_BADGE.exec(pathname);
+  if (checkMatch) {
+    if (request.method !== "GET") return json(405, { error: "use GET" });
+    return verificationBadge(checkMatch[1] as string, tools);
   }
   const csvMatch = AUDIT_CSV.exec(pathname);
   if (csvMatch) {

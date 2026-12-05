@@ -1,0 +1,49 @@
+name: ARL Verify
+description: Independent staked validators re-run this commit's tests and sign the result. Adds a public proof page and a badge.
+author: ARL Protocol
+branding:
+  icon: check-circle
+  color: green
+inputs:
+  runtime:
+    description: '"node" (node --test) or "python" (unittest)'
+    default: node
+  directory:
+    description: Directory inside the repository to run the tests in (default its root)
+    default: ""
+  commit:
+    description: Full commit id to check (default the pull request head, or the pushed commit)
+    default: ""
+  timeout-minutes:
+    description: How long to wait for the validators
+    default: "10"
+  fail-on-reject:
+    description: Fail the step when the validators did not get a passing run
+    default: "true"
+outputs:
+  request-id:
+    description: The id of the verification request
+    value: ${{ steps.check.outputs.request-id }}
+  status:
+    description: approved, rejected, pending or undecided
+    value: ${{ steps.check.outputs.status }}
+  proof:
+    description: The public proof page
+    value: ${{ steps.check.outputs.proof }}
+  badge:
+    description: The address of the SVG badge
+    value: ${{ steps.check.outputs.badge }}
+runs:
+  using: composite
+  steps:
+    - id: check
+      shell: bash
+      env:
+        ARL_API: https://arlcoin.io/api/v1
+        ARL_REPOSITORY: ${{ github.server_url }}/${{ github.repository }}
+        ARL_COMMIT: ${{ inputs.commit || github.event.pull_request.head.sha || github.sha }}
+        ARL_RUNTIME: ${{ inputs.runtime }}
+        ARL_DIRECTORY: ${{ inputs.directory }}
+        ARL_TIMEOUT: ${{ inputs.timeout-minutes }}
+        ARL_FAIL: ${{ inputs.fail-on-reject }}
+      run: bash "$GITHUB_ACTION_PATH/verify.sh"

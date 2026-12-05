@@ -86,6 +86,10 @@ the deliverable validators must reproduce:
   `arl_get_verification` with the `requestId` it returned.
 - HTTP: `POST https://arlcoin.io/api/v1/verifications` with the same body, then
   `GET https://arlcoin.io/api/v1/verifications/{requestId}`.
+- Badge: `https://arlcoin.io/api/v1/verifications/{requestId}/badge.svg` shows the outcome and
+  the short commit id, for a README.
+- GitHub: the [ARL Verify action](../actions/verify/README.md) opens the check on every pull
+  request and puts the proof link and the badge line in the job summary.
 - In a browser: <https://arlcoin.io/verify>; the page of a request is its proof.
 
 `runtime` is `node` (`node --test`, at least one test must pass) or `python`

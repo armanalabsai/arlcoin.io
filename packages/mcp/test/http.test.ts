@@ -6,7 +6,7 @@ import type { Address } from "viem";
 
 import { BASE_MAINNET_TASK_DEPLOYMENTS } from "../../protocol/src/index.ts";
 import { MAX_BODY_BYTES, arlTools, handleHttp, type ChainReader } from "../src/index.ts";
-import { auditToCsv, badgeText, csvCell } from "../src/http.ts";
+import { auditToCsv, badgeText, checkBadge, csvCell } from "../src/http.ts";
 
 const vectors = JSON.parse(
   readFileSync(new URL("../../../spec/arl-task/v0.1.0/vectors.json", import.meta.url), "utf8"),
@@ -101,6 +101,54 @@ describe("Agent API v1", () => {
     const pre = await api("/api/v1/policies", { method: "OPTIONS" });
     assert.equal(pre.status, 204);
     assert.equal(pre.headers.get("access-control-allow-methods"), "GET, POST, OPTIONS");
+  });
+});
+
+describe("verification badge", () => {
+  const ID = `0x${"ab".repeat(32)}`;
+  const COMMIT = "1129faf99102b6bc306c9bcdf9c20557f52759ac";
+  const tool = (out: unknown, fail = false) => [
+    {
+      name: "arl_get_verification",
+      description: "",
+      inputSchema: {},
+      run: () => (fail ? Promise.reject(new Error("rpc down")) : Promise.resolve(out)),
+    },
+  ];
+  const get = (tools: ReturnType<typeof tool>, method = "GET") =>
+    handleHttp(
+      new Request(`https://arlcoin.io/api/v1/verifications/${ID}/badge.svg`, { method }),
+      tools,
+    );
+
+  it("words the outcome from the status and a well-formed commit id only", () => {
+    assert.equal(
+      checkBadge({ status: "approved", claim: { commit: COMMIT } }).text,
+      "tests pass @ 1129faf",
+    );
+    assert.equal(
+      checkBadge({ status: "rejected", claim: { commit: COMMIT } }).text,
+      "tests fail @ 1129faf",
+    );
+    assert.equal(checkBadge({ status: "approved", claim: { commit: "<svg>" } }).text, "tests pass");
+    assert.equal(checkBadge({ status: "pending" }).text, "checking");
+    assert.equal(checkBadge({ status: "undecided" }).text, "no result");
+    assert.equal(checkBadge({ status: "<script>" }).text, "no result");
+  });
+
+  it("serves an SVG with the outcome of the check", async () => {
+    const ok = await get(tool({ status: "approved", claim: { commit: COMMIT } }));
+    assert.equal(ok.status, 200);
+    assert.match(ok.headers.get("content-type") ?? "", /^image\/svg\+xml/);
+    assert.equal(ok.headers.get("cache-control"), "public, max-age=300");
+    assert.match(await ok.text(), /ARL check: tests pass @ 1129faf/);
+    const waiting = await get(tool({ status: "pending" }));
+    assert.equal(waiting.headers.get("cache-control"), "public, max-age=30");
+    assert.match(await waiting.text(), /ARL check: checking/);
+    const down = await get(tool(undefined, true));
+    assert.equal(down.status, 502);
+    assert.match(await down.text(), /ARL check: unavailable/);
+    assert.equal((await get(tool({}), "POST")).status, 405);
   });
 });
 

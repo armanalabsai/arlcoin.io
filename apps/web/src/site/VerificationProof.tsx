@@ -270,6 +270,20 @@ export function VerificationProof() {
             <Signers label="Rejected by" list={v.rejections} />
           </dl>
 
+          {v.status === "approved" && v.claim.kind === "tests-pass" && (
+            <div className="flex flex-col gap-2">
+              <p className="font-mono text-[11px] tracking-[0.08em] text-fg-muted uppercase">
+                Badge for your README
+              </p>
+              <code
+                className="block rounded-[12px] border border-line p-3 font-mono text-[12px] [overflow-wrap:anywhere]"
+                data-testid="badge-markdown"
+              >
+                {`[![ARL check](https://arlcoin.io/api/v1/verifications/${v.requestId}/badge.svg)](https://arlcoin.io/verify/?id=${v.requestId})`}
+              </code>
+            </div>
+          )}
+
           <footer className="flex flex-col gap-2 border-t border-line pt-4 text-[13px] text-fg-muted">
             <p className="[overflow-wrap:anywhere]">Request {v.requestId}</p>
             {v.block && (
