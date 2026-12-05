@@ -1,0 +1,17 @@
+{
+  "name": "@arl/elizaos",
+  "version": "0.1.0",
+  "author": "Alazdg <team@arlcoin.io>",
+  "private": true,
+  "description": "ARL Protocol plugin for ElizaOS: check an agent's verified record, read verified jobs and open a task as a verified job on Base Mainnet from the agent's own wallet",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "viem": "2.56.9"
+  },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.ts\""
+  }
+}
