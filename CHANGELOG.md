@@ -6,6 +6,7 @@ documents that back it. What is deployed on Base Mainnet is recorded in
 
 ## 2026-12-05
 
+- Verify figures, not only code: `arl_request_numbers_check` and `POST /api/v1/verifications/numbers` have staked validators recompute a total, an average, a row count or the smallest and largest value of a CSV column from a file pinned by its SHA-256 ([numbers.ts](packages/verifier/src/numbers.ts), [docs/verification-service.md](docs/verification-service.md)).
 - Verify AI-written code in one call: name a public repository and a commit, and staked validators re-run its tests in an isolated container and sign the result. `arl_request_verification` and `arl_get_verification` in the MCP server at `arlcoin.io/mcp`, `POST /api/v1/verifications`, and a proof page per request at [arlcoin.io/verify](https://arlcoin.io/verify); Node.js and Python tests ([docs/verification-service.md](docs/verification-service.md#one-call-do-the-tests-pass-at-this-commit)).
 
 ## 2026-11-30

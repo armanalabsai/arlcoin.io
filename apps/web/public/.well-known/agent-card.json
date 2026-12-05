@@ -118,6 +118,12 @@
       "name": "arl_get_verification",
       "description": "Read the outcome of a verification request: approved, rejected, pending or undecided, with the validators that signed. A signature counts only from a signer with enough free stake on the ARL verified evaluator at the block read (default: 2 signers, 100 ARL each). For a tests-pass claim it also returns the repository, commit and what the outcome means. Send a data part { \"skill\": \"arl_get_verification\", \"arguments\": { ... } }.",
       "tags": ["arl", "base", "escrow", "verification"]
+    },
+    {
+      "id": "arl_request_numbers_check",
+      "name": "arl_request_numbers_check",
+      "description": "Have figures checked instead of believed: \"column X of this CSV file sums to Y\" (also count, mean, min, max). Use it for a total, an average or a row count that an AI assistant (or anyone) reports from a spreadsheet or a data export. Name the file by an https URL and its SHA-256; staked validators fetch that exact file, recompute each figure in an isolated container without network and sign the result. A computed value is rounded half up to the number of decimals the stated figure is written with. Returns the requestId and a proof page; read the outcome with arl_get_verification. Nothing is signed or paid by this tool Send a data part { \"skill\": \"arl_request_numbers_check\", \"arguments\": { ... } }.",
+      "tags": ["arl", "base", "escrow", "verification"]
     }
   ]
 }

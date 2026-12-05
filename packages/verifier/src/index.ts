@@ -13,3 +13,4 @@ export * from "./make.ts";
 export * from "./research.ts";
 export * from "./researchDesk.ts";
 export * from "./claim.ts";
+export * from "./numbers.ts";

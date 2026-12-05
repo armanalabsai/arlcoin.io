@@ -1,0 +1,6 @@
+invoice,customer,amount,paid
+1001,Aksoy Ltd,1250.50,yes
+1002,Birlik AS,980.00,yes
+1003,Cinar Co,2310.25,no
+1004,Deniz Ltd,,no
+1005,Ege AS,459.25,yes

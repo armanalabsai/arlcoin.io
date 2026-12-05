@@ -36,6 +36,7 @@ export default function VerifyPage() {
           "Each validator clones the commit and runs the tests in an isolated container without network. A run with no test at all does not pass.",
           "A signature counts only from a validator with ARL staked on the ARL evaluator on Base; two must agree. The stake is read from the chain when you open the page.",
           "Only what can be re-run is checked. Whether the tests are good tests, or an answer is wise, stays a human judgement.",
+          "Figures work the same way: name a CSV file by its link and fingerprint, state a total, an average or a row count, and validators recompute it from that exact file.",
           "From an assistant: add https://arlcoin.io/mcp as a connector and ask it to verify its work; it calls arl_request_verification and arl_get_verification.",
         ]}
       />

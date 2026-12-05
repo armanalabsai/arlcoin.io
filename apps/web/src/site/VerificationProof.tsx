@@ -8,6 +8,12 @@ interface Verification {
   status: "approved" | "rejected" | "pending" | "undecided";
   claim:
     | { kind: "tests-pass"; repository: string; commit: string; directory: string; runtime: string }
+    | {
+        kind: "numbers-match";
+        file: string;
+        sha256: string;
+        checks: { column: string; is: string; equals: string }[];
+      }
     | { kind: "custom" };
   meaning: string;
   approvals: string[];
@@ -36,6 +42,12 @@ const ID = /^0x[0-9a-fA-F]{64}$/;
 const HEADLINE = {
   approved: "Verified: the tests pass",
   rejected: "Not verified: the tests did not pass",
+  pending: "Being checked",
+  undecided: "Closed without a decision",
+} as const;
+const FIGURES_HEADLINE = {
+  approved: "Verified: the figures match",
+  rejected: "Not verified: the figures do not match",
   pending: "Being checked",
   undecided: "Closed without a decision",
 } as const;
@@ -129,16 +141,25 @@ export function VerificationProof() {
       return typeof v === "string" ? v.trim() : "";
     };
     const directory = text("directory");
+    const figures = event.currentTarget.dataset.claim === "figures";
     setSending(true);
-    void fetch("/api/v1/verifications", {
+    void fetch(figures ? "/api/v1/verifications/numbers" : "/api/v1/verifications", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        repository: text("repository"),
-        commit: text("commit").toLowerCase(),
-        runtime: text("runtime"),
-        ...(directory === "" ? {} : { directory }),
-      }),
+      body: JSON.stringify(
+        figures
+          ? {
+              file: text("file"),
+              sha256: text("sha256").toLowerCase(),
+              checks: [{ column: text("column"), is: text("is"), equals: text("equals") }],
+            }
+          : {
+              repository: text("repository"),
+              commit: text("commit").toLowerCase(),
+              runtime: text("runtime"),
+              ...(directory === "" ? {} : { directory }),
+            },
+      ),
     })
       .then(async (r) => {
         const body = (await r.json()) as { requestId?: string; status?: string; error?: string };
@@ -212,6 +233,88 @@ export function VerificationProof() {
         </button>
       </form>
 
+      <form
+        onSubmit={submit}
+        data-claim="figures"
+        className="glass grid gap-4 rounded-[22px] p-5 sm:grid-cols-3"
+        data-testid="figures-form"
+      >
+        <p className="text-[15px] leading-[1.6] text-fg-muted sm:col-span-3">
+          Not code? Check a figure from a spreadsheet export: a total, an average or a row count.
+        </p>
+        <label className="flex flex-col gap-2 text-[14px] text-fg-muted sm:col-span-3">
+          CSV file (public https link)
+          <input
+            name="file"
+            type="url"
+            required
+            pattern="https://.+"
+            placeholder="https://example.com/invoices.csv"
+            className={field}
+          />
+        </label>
+        <label className="flex flex-col gap-2 text-[14px] text-fg-muted sm:col-span-3">
+          Fingerprint of the file (SHA-256). Pick the same file here to fill it in; it stays on your
+          device.
+          <input
+            type="file"
+            accept=".csv,text/csv"
+            className="text-[14px] text-fg-muted"
+            onChange={(event) => {
+              const picked = event.currentTarget.files?.[0];
+              const target = event.currentTarget.form?.elements.namedItem("sha256");
+              if (!picked || !(target instanceof HTMLInputElement)) return;
+              void picked
+                .arrayBuffer()
+                .then((bytes) => crypto.subtle.digest("SHA-256", bytes))
+                .then((digest) => {
+                  target.value = [...new Uint8Array(digest)]
+                    .map((b) => b.toString(16).padStart(2, "0"))
+                    .join("");
+                });
+            }}
+          />
+          <input
+            name="sha256"
+            required
+            pattern="[0-9a-fA-F]{64}"
+            placeholder="64 hex characters"
+            className={field}
+          />
+        </label>
+        <label className="flex flex-col gap-2 text-[14px] text-fg-muted">
+          Column
+          <input name="column" required placeholder="amount" className={field} />
+        </label>
+        <label className="flex flex-col gap-2 text-[14px] text-fg-muted">
+          Figure
+          <select name="is" defaultValue="sum" className={field}>
+            <option value="sum">Total (sum)</option>
+            <option value="count">Row count</option>
+            <option value="mean">Average</option>
+            <option value="min">Smallest</option>
+            <option value="max">Largest</option>
+          </select>
+        </label>
+        <label className="flex flex-col gap-2 text-[14px] text-fg-muted">
+          Stated value
+          <input
+            name="equals"
+            required
+            pattern="-?[0-9]{1,30}([.][0-9]{1,12})?"
+            placeholder="5000.00"
+            className={field}
+          />
+        </label>
+        <button
+          type="submit"
+          disabled={sending}
+          className="glass-pill inline-flex h-11 items-center justify-center rounded-full px-6 text-[15px] font-semibold text-fg disabled:opacity-60 sm:col-span-3 sm:justify-self-start"
+        >
+          {sending ? "Opening…" : "Check the figure"}
+        </button>
+      </form>
+
       {state.kind === "loading" && (
         <p role="status" className="text-[15px] text-fg-muted">
           Reading the request…
@@ -238,7 +341,11 @@ export function VerificationProof() {
                 ` · ${String(v.approvals.length + v.rejections.length)} of ${String(v.threshold)} validators so far`}
             </p>
             <h2 className="text-[28px] leading-[1.15] font-bold">
-              {v.claim.kind === "tests-pass" ? HEADLINE[v.status] : `Request ${v.status}`}
+              {v.claim.kind === "tests-pass"
+                ? HEADLINE[v.status]
+                : v.claim.kind === "numbers-match"
+                  ? FIGURES_HEADLINE[v.status]
+                  : `Request ${v.status}`}
             </h2>
             <p className="text-[15px] leading-[1.6] text-fg-muted">{v.meaning}</p>
           </header>
@@ -265,12 +372,43 @@ export function VerificationProof() {
             </dl>
           )}
 
+          {v.claim.kind === "numbers-match" && (
+            <dl className="flex flex-col gap-3 text-[14px]" data-testid="figures-claim">
+              <div className="flex flex-col gap-1">
+                <dt className="font-mono text-[11px] tracking-[0.08em] text-fg-muted uppercase">
+                  File
+                </dt>
+                <dd>
+                  <a href={v.claim.file} {...ext} className={link}>
+                    {v.claim.file}
+                  </a>
+                </dd>
+              </div>
+              <div className="flex flex-col gap-1">
+                <dt className="font-mono text-[11px] tracking-[0.08em] text-fg-muted uppercase">
+                  SHA-256
+                </dt>
+                <dd className="font-mono [overflow-wrap:anywhere]">{v.claim.sha256}</dd>
+              </div>
+              <div className="flex flex-col gap-1">
+                <dt className="font-mono text-[11px] tracking-[0.08em] text-fg-muted uppercase">
+                  Stated figures
+                </dt>
+                {v.claim.checks.map((c) => (
+                  <dd key={`${c.is} ${c.column}`} className="font-mono [overflow-wrap:anywhere]">
+                    {c.is} of {c.column} = {c.equals}
+                  </dd>
+                ))}
+              </div>
+            </dl>
+          )}
+
           <dl className="flex flex-col gap-3">
             <Signers label="Approved by" list={v.approvals} />
             <Signers label="Rejected by" list={v.rejections} />
           </dl>
 
-          {v.status === "approved" && v.claim.kind === "tests-pass" && (
+          {v.status === "approved" && v.claim.kind !== "custom" && (
             <div className="flex flex-col gap-2">
               <p className="font-mono text-[11px] tracking-[0.08em] text-fg-muted uppercase">
                 Badge for your README

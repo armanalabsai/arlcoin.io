@@ -132,6 +132,10 @@ describe("verification badge", () => {
     );
     assert.equal(checkBadge({ status: "approved", claim: { commit: "<svg>" } }).text, "tests pass");
     assert.equal(checkBadge({ status: "pending" }).text, "checking");
+    const figures = { kind: "numbers-match" };
+    assert.equal(checkBadge({ status: "approved", claim: figures }).text, "figures match");
+    assert.equal(checkBadge({ status: "rejected", claim: figures }).text, "figures differ");
+    assert.equal(checkBadge({ status: "pending", claim: figures }).text, "checking");
     assert.equal(checkBadge({ status: "undecided" }).text, "no result");
     assert.equal(checkBadge({ status: "<script>" }).text, "no result");
   });

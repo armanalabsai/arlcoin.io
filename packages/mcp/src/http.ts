@@ -103,11 +103,16 @@ async function badge(agentId: string, tools: readonly Tool[]): Promise<Response>
 const CHECK_BADGE = /^\/api\/v1\/verifications\/(0x[0-9a-fA-F]{64})\/badge\.svg$/;
 
 /** What a verification badge says: the outcome and, for a tests-pass claim, the short commit id. */
-export function checkBadge(v: { status?: unknown; claim?: { commit?: unknown } }): {
+export function checkBadge(v: { status?: unknown; claim?: { kind?: unknown; commit?: unknown } }): {
   text: string;
   color: string;
   settled: boolean;
 } {
+  if (v.claim?.kind === "numbers-match" && (v.status === "approved" || v.status === "rejected")) {
+    return v.status === "approved"
+      ? { text: "figures match", color: "#15803d", settled: true }
+      : { text: "figures differ", color: "#b91c1c", settled: true };
+  }
   const commit = v.claim?.commit;
   const at =
     typeof commit === "string" && /^[0-9a-f]{40}$/.test(commit) ? ` @ ${commit.slice(0, 7)}` : "";
@@ -231,6 +236,11 @@ const ROUTES: { method: "GET" | "POST"; path: RegExp; tool: string }[] = [
   { method: "POST", path: /^\/api\/v1\/jobs\/prepare$/, tool: "arl_prepare_job" },
   { method: "POST", path: /^\/api\/v1\/jobs\/prepare-funding$/, tool: "arl_prepare_funding" },
   { method: "POST", path: /^\/api\/v1\/verifications$/, tool: "arl_request_verification" },
+  {
+    method: "POST",
+    path: /^\/api\/v1\/verifications\/numbers$/,
+    tool: "arl_request_numbers_check",
+  },
   {
     method: "GET",
     path: /^\/api\/v1\/verifications\/(0x[0-9a-fA-F]{64})$/,

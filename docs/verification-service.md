@@ -102,6 +102,35 @@ then. It runs on the queue above: the same requests, signatures and fee terms
 Only what can be re-run is checked: that these tests pass on this code. Whether the tests cover
 what matters stays the reader's judgement.
 
+## Figures, not only code
+
+The same queue checks a figure someone reports from a spreadsheet or a data export: "column
+`amount` of this file sums to 5000.00".
+
+```sh
+curl -s https://arlcoin.io/api/v1/verifications/numbers -H 'content-type: application/json' -d '{
+  "file": "https://raw.githubusercontent.com/armanalabsai/arlcoin.io/main/examples/verify-numbers/invoices.csv",
+  "sha256": "29e43125423842995f8373d5b5aa2b55b92bd360ecfb0df107886ae65077cf2d",
+  "checks": [
+    { "column": "amount", "is": "sum", "equals": "5000.00" },
+    { "column": "amount", "is": "count", "equals": "4" }
+  ]
+}'
+```
+
+- `file` is an https link to a CSV file (UTF-8, first row holds the column names) and `sha256` is
+  its fingerprint: validators fetch the file and refuse it when the bytes differ, so the file
+  cannot be swapped after the check.
+- A check is `sum`, `count`, `mean`, `min` or `max` of one column; up to 16 in one request. Empty
+  cells are skipped. A cell that is not a plain number, or a missing column, fails the claim.
+- `equals` is the stated figure as text. The computed value is rounded half up to the number of
+  decimals it is written with: `"5000"` and `"5000.00"` both match a sum of 5000.004.
+- The answer, the proof page and the badge ("figures match" or "figures differ") work as for a
+  tests-pass check; the MCP tool is `arl_request_numbers_check`.
+
+The check is a fixed script carried in the request itself (`packages/verifier/src/numbers.ts`), so
+validators need nothing but the file.
+
 ## An agent's attested record
 
 A request may name the agent that did the work: add `"agentId"` (its ERC-8004 id, as a decimal
