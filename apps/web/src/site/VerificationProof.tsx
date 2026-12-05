@@ -73,8 +73,9 @@ export function VerificationProof() {
 
   function load(raw: string) {
     clearTimeout(timer.current);
-    // Only a request id (0x + 64 hex) ever becomes part of the path.
-    const id = ID.exec(raw)?.[0].toLowerCase();
+    // Only a request id ever becomes part of the path: it is read as a number and written back
+    // out as its 64 hex digits.
+    const id = ID.test(raw) ? `0x${BigInt(raw).toString(16).padStart(64, "0")}` : undefined;
     if (id === undefined) {
       setState({ kind: "error", message: "No request with this id exists." });
       return;
