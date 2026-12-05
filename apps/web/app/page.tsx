@@ -116,7 +116,6 @@ const ECOSYSTEM: { title: string; sub: string; items: EcoItem[] }[] = [
     items: [
       { name: "Proof Rail", logo: "/partners/proof-rail.png", href: "https://proofrail.me" },
       { name: "EpochRail", logo: "/partners/epochrail.png", href: "https://epochrail.com" },
-      { name: "Agent Credit Bureau", href: "https://agentcreditdata.com" },
     ],
   },
   {
