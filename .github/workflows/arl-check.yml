@@ -1,0 +1,23 @@
+name: ARL check
+
+# Independent staked validators re-run the tests of the pull request's head commit
+# (actions/verify). The proof link and the badge line are in the job summary.
+on:
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: arl-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  arl:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: armanalabsai/arlcoin.io/actions/verify@9f0ce594580d7b344795d60edaf6648da2dd1333
+        with:
+          runtime: node
+          directory: examples/partners/epochrail-signed-diff
