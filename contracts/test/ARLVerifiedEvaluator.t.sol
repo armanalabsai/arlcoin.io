@@ -2066,4 +2066,105 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
         vm.expectRevert(ARLVerifiedEvaluator.WrongPhase.selector);
         ev.expireDispute(id);
     }
+
+    // ---------------------------------------------------------------- economic attacks
+
+    /// Cartel: a threshold of validators approves work that is wrong. When the job follows the
+    /// policy rule `threshold x bond >= budget`, the overturned approval burns at least the
+    /// job's budget, the client is refunded and the member outside the cartel loses nothing.
+    function test_economic_cartelBurnsAtLeastTheBudget() public {
+        ARLVerifiedEvaluator.Config memory cfg = _reexec();
+        cfg.bond = uint96(BUDGET / cfg.threshold);
+        uint256 id = _ready(cfg);
+        uint256 bond = ev.getVerdict(id).bond;
+        _vote(id, v1, true);
+        _vote(id, v2, true);
+        vm.prank(challenger);
+        ev.dispute(id, EVIDENCE);
+
+        uint256 clientBefore = token.balanceOf(client);
+        uint256 providerBefore = token.balanceOf(provider);
+        vm.prank(arbiter);
+        ev.resolve(id, false, keccak256("re-ran: output differs"));
+
+        assertGe(token.balanceOf(SINK), BUDGET);
+        assertEq(token.balanceOf(SINK), 2 * bond);
+        assertEq(ev.stakeOf(v1), STAKE - bond);
+        assertEq(ev.stakeOf(v2), STAKE - bond);
+        assertEq(ev.stakeOf(v3), STAKE);
+        assertEq(token.balanceOf(client), clientBefore + BUDGET);
+        assertEq(token.balanceOf(provider), providerBefore);
+        assertEq(_lockedTotal(), 0);
+    }
+
+    /// Sybil: one operator runs every seat of a committee under different addresses. Each
+    /// address locks its own bond, the same stake cannot back a second job at the same time, and
+    /// every address that approved the wrong work loses its bond.
+    function test_economic_sybilIdentitiesEachLockAndLoseTheirOwnBond() public {
+        address[] memory sybils = new address[](3);
+        for (uint256 i; i < sybils.length; ++i) {
+            sybils[i] = makeAddr(string.concat("sybil", vm.toString(i)));
+            vm.prank(launchSafe);
+            token.transfer(sybils[i], BOND);
+            vm.startPrank(sybils[i]);
+            token.approve(address(ev), type(uint256).max);
+            ev.stake(BOND);
+            vm.stopPrank();
+        }
+        ARLVerifiedEvaluator.Config memory cfg =
+            _cfg(ARLVerifiedEvaluator.Tier.Reexecution, sybils, 2);
+        uint256 id = _configured(cfg);
+        _approveCommittee(id);
+        _fund(id, BUDGET);
+        _acceptAll(id);
+        for (uint256 i; i < sybils.length; ++i) {
+            assertEq(ev.lockedOf(sybils[i]), BOND);
+        }
+
+        uint256 other = _configured(cfg);
+        _approveCommittee(other);
+        _fund(other, BUDGET);
+        vm.prank(sybils[0]);
+        vm.expectRevert(ARLVerifiedEvaluator.InsufficientStake.selector);
+        ev.accept(other);
+        vm.prank(sybils[0]);
+        vm.expectRevert(ARLVerifiedEvaluator.InsufficientStake.selector);
+        ev.unstake(1);
+
+        _submit(id);
+        _vote(id, sybils[0], true);
+        _vote(id, sybils[1], true);
+        vm.prank(challenger);
+        ev.dispute(id, EVIDENCE);
+        uint256 clientBefore = token.balanceOf(client);
+        vm.prank(arbiter);
+        ev.resolve(id, false, keccak256("re-ran: output differs"));
+
+        assertEq(ev.stakeOf(sybils[0]), 0);
+        assertEq(ev.stakeOf(sybils[1]), 0);
+        assertEq(ev.stakeOf(sybils[2]), BOND);
+        assertEq(token.balanceOf(SINK), 2 * uint256(BOND));
+        assertEq(token.balanceOf(client), clientBefore + BUDGET);
+    }
+
+    /// Challenge window: at no moment inside the window can the approval be paid out, and a
+    /// challenge is accepted at every such moment.
+    function testFuzz_economic_noPayoutInsideTheChallengeWindow(uint64 elapsed) public {
+        uint256 id = _approved();
+        elapsed = uint64(bound(elapsed, 0, WINDOW - 1));
+        vm.warp(block.timestamp + elapsed);
+
+        uint256 providerBefore = token.balanceOf(provider);
+        vm.expectRevert(ARLVerifiedEvaluator.ChallengeWindowOpen.selector);
+        ev.finalize(id);
+        assertEq(token.balanceOf(provider), providerBefore);
+
+        vm.prank(challenger);
+        ev.dispute(id, EVIDENCE);
+        assertEq(uint256(_phase(id)), uint256(ARLVerifiedEvaluator.Phase.Disputed));
+        vm.warp(block.timestamp + WINDOW);
+        vm.expectRevert(ARLVerifiedEvaluator.WrongPhase.selector);
+        ev.finalize(id);
+        assertEq(token.balanceOf(provider), providerBefore);
+    }
 }
