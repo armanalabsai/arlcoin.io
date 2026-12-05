@@ -49,30 +49,51 @@ const width = (text: string) => Math.round(text.length * 6.6) + 12;
 /** Room on the left of a badge for the logo. */
 const LOGO_ROOM = 20;
 
+/** Dollar green, the accent of every badge, and the bright tone used for the glow. */
+const ACCENT = "#85bb65";
+const ACCENT_BRIGHT = "#b6e89a";
+
+/** The neon tone of each outcome colour on the dark badge. */
+const NEON: Record<string, string> = {
+  "#15803d": ACCENT_BRIGHT,
+  "#b91c1c": "#ff6b6b",
+  "#6b7280": "#9ca3af",
+};
+
 /**
- * A two-part SVG badge: the ARL logo with a soft glow that breathes, "ARL verified", and what the
- * chain records. Both texts are built here from numbers only, so nothing a caller sends reaches
- * the SVG.
+ * A dark, two-part SVG badge: the ARL logo inside a dollar-green glow that breathes, the label,
+ * and what the chain records in the tone of its outcome, with a light that travels along the
+ * lower edge. Both texts are built here from numbers only, so nothing a caller sends reaches the
+ * SVG.
  */
 export function badgeSvg(right: string, color: string, left = "ARL verified"): string {
   const lw = width(left) + LOGO_ROOM;
   const rw = width(right);
   const w = lw + rw;
+  const tone = NEON[color] ?? "#9ca3af";
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${String(w)}" height="20" role="img" aria-label="${left}: ${right}">` +
     `<title>${left}: ${right}</title>` +
-    `<defs><radialGradient id="g"><stop offset="0" stop-color="#f3e3bf" stop-opacity=".95"/>` +
-    `<stop offset=".55" stop-color="#d9b77a" stop-opacity=".45"/>` +
-    `<stop offset="1" stop-color="#d9b77a" stop-opacity="0"/></radialGradient></defs>` +
+    `<defs><radialGradient id="g"><stop offset="0" stop-color="${ACCENT_BRIGHT}" stop-opacity=".95"/>` +
+    `<stop offset=".55" stop-color="${ACCENT}" stop-opacity=".5"/>` +
+    `<stop offset="1" stop-color="${ACCENT}" stop-opacity="0"/></radialGradient>` +
+    `<linearGradient id="s"><stop offset="0" stop-color="${ACCENT}" stop-opacity="0"/>` +
+    `<stop offset=".5" stop-color="${ACCENT_BRIGHT}"/>` +
+    `<stop offset="1" stop-color="${ACCENT}" stop-opacity="0"/></linearGradient></defs>` +
     `<clipPath id="r"><rect width="${String(w)}" height="20" rx="3"/></clipPath>` +
-    `<g clip-path="url(#r)"><rect width="${String(lw)}" height="20" fill="#050B1E"/>` +
-    `<rect x="${String(lw)}" width="${String(rw)}" height="20" fill="${color}"/>` +
+    `<g clip-path="url(#r)"><rect width="${String(w)}" height="20" fill="#050B1E"/>` +
+    `<rect x="${String(lw)}" width="${String(rw)}" height="20" fill="${tone}" fill-opacity=".14"/>` +
+    `<rect x="${String(lw)}" width="1" height="20" fill="${ACCENT}" fill-opacity=".6"/>` +
     `<circle cx="12" cy="10" r="11" fill="url(#g)">` +
     `<animate attributeName="opacity" values="0.45;1;0.45" dur="3s" repeatCount="indefinite"/></circle>` +
-    `<image x="4" y="2" width="16" height="16" href="${LOGO_DATA_URI}"/></g>` +
-    `<g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11">` +
-    `<text x="${String(LOGO_ROOM + (lw - LOGO_ROOM) / 2)}" y="14">${left}</text>` +
-    `<text x="${String(lw + rw / 2)}" y="14">${right}</text></g></svg>
+    `<image x="4" y="2" width="16" height="16" href="${LOGO_DATA_URI}"/>` +
+    `<rect y="19" width="${String(w)}" height="1" fill="${ACCENT}" fill-opacity=".35"/>` +
+    `<rect x="-40" y="19" width="40" height="1" fill="url(#s)">` +
+    `<animate attributeName="x" values="-40;${String(w)}" dur="2.8s" repeatCount="indefinite"/></rect></g>` +
+    `<rect x=".5" y=".5" width="${String(w - 1)}" height="19" rx="3" fill="none" stroke="${ACCENT}" stroke-opacity=".55"/>` +
+    `<g text-anchor="middle" font-family="DejaVu Sans Mono,Consolas,Menlo,monospace" font-size="11">` +
+    `<text x="${String(LOGO_ROOM + (lw - LOGO_ROOM) / 2)}" y="14" fill="#e5e7eb">${left}</text>` +
+    `<text x="${String(lw + rw / 2)}" y="14" fill="${tone}">${right}</text></g></svg>
 `
   );
 }
