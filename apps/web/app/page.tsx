@@ -267,8 +267,9 @@ export default function Home() {
                 Your AI agent pays only when the work checks out.
               </h1>
               <p className="mx-auto mt-4 max-w-[600px] text-[17px] leading-[1.5] text-fg-muted sm:text-[19px] lg:mx-0">
-                Staked validators re-run every job on Base before the money moves. Use our escrow,
-                or keep your own payments and ask ARL for the verdict.
+                ARL is the layer that ties an x402 payment to verified delivery. Staked validators
+                re-run every job on Base before the money moves. Use our escrow, or keep your own
+                payments and ask ARL for the verdict.
               </p>
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
                 <Link href="/demo" prefetch={false} className={primary}>
