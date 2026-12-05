@@ -120,7 +120,7 @@ const ECOSYSTEM: { title: string; sub: string; items: EcoItem[] }[] = [
   },
   {
     title: "Ecosystem Integrations",
-    sub: "Platforms where ARL is integrated and live today.",
+    sub: "Platforms and services that work with ARL today.",
     items: [
       {
         name: "Virtuals ACP",
@@ -138,6 +138,8 @@ const ECOSYSTEM: { title: string; sub: string; items: EcoItem[] }[] = [
         name: "agent-tools.cloud",
         href: "https://agent-tools.cloud/mcp/servers/arl-protocol-arlcoin-io",
       },
+      { name: "DYOE Way", href: "https://agents.dyoeway.org" },
+      { name: "AIPayGen", href: "https://aipaygen.com" },
     ],
   },
   {

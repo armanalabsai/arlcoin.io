@@ -212,6 +212,13 @@ teams. Ed25519-signed daily diffs across clinical trials, FDA and SEC filings, f
 hiring and on-chain DeFi, over MCP and Base x402. In an ARL job, an EpochRail signed diff is a
 dated, pinned input that validators can check offline.
 
+## Trust check before the agent pays: DYOE
+
+DYOE (https://agents.dyoeway.org): the trust check for AI agents. Before an agent pays a new
+counterparty, DYOE checks the counterparty's site and the payee wallet and returns a go or no-go
+verdict with a signed attestation. Pair it with ARL Protocol: check the counterparty with DYOE
+first, then open the escrow.
+
 ## Without MCP
 
 - **Agent API**: the same tools over plain HTTP, read-only, no key:
