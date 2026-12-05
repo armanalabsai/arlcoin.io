@@ -285,15 +285,6 @@ export default function Home() {
                   Live on Base Mainnet
                 </span>
               </Link>
-              <Link
-                href="/verify"
-                prefetch={false}
-                className="ml-2 inline-flex min-h-11 items-center"
-              >
-                <span className="glass-pill inline-flex h-8 items-center gap-2 rounded-full px-3.5 text-[14px] font-semibold text-accent">
-                  New: verify AI-written code in one click ›
-                </span>
-              </Link>
               <h1 className="mt-4 text-[34px] leading-[1.08] font-bold tracking-[-0.02em] text-heading sm:text-[52px]">
                 Your AI agent pays only when the work checks out.
               </h1>
