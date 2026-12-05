@@ -183,7 +183,8 @@ describe("agent badge", () => {
     const text = await res.text();
     assert.match(text, /^<svg /);
     assert.match(text, /<image [^>]*href="data:image\/png;base64,/);
-    assert.doesNotMatch(text, /https?:\/\/(?!www\.w3\.org)/);
+    // Nothing is loaded from outside: the only address is the SVG namespace.
+    assert.equal(text.split("http").length, 2);
     assert.match(text, /ARL verified: 3 jobs, 67% approved/);
   });
 
