@@ -6,6 +6,7 @@
 // key pinned below, so a provider cannot swap the key inside the evidence file. Exit code 0 only
 // when the signature verifies and every claimed field is reproduced from the signed bytes.
 
+import { Buffer } from "node:buffer";
 import { createHash, createPublicKey, verify } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
