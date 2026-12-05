@@ -182,6 +182,9 @@ describe("agent badge", () => {
     assert.equal(res.headers.get("cache-control"), "public, max-age=300");
     const text = await res.text();
     assert.match(text, /^<svg /);
+    assert.match(text, /<image [^>]*href="data:image\/png;base64,/);
+    // Nothing is loaded from outside: the only address is the SVG namespace.
+    assert.equal(text.split("http").length, 2);
     assert.match(text, /ARL verified: 3 jobs, 67% approved/);
   });
 
