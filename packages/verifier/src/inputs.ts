@@ -7,6 +7,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { lstat, mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve, sep } from "node:path";
 
+import { publicHost } from "./net.ts";
 import type { FileInput, GitInput, ReexecSpec } from "./spec.ts";
 
 /** Largest input file accepted, in bytes. */
@@ -278,14 +279,34 @@ export async function readLimited(
   return Buffer.concat(chunks, total);
 }
 
+/** Redirects followed for one input file. */
+const MAX_REDIRECTS = 5;
+
 export const networkFetcher: Fetcher = {
   async file(url) {
     // The URL is chosen by the job's client, so the whole download (headers and body) has a
     // deadline (security report 2026-11-20).
-    const res = await fetch(httpUrl(url), {
-      redirect: "follow",
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    });
+    // It may name any host, so only public https addresses are fetched and every redirect is
+    // checked the same way before it is followed (security report 2026-12-05). The IPFS gateway
+    // is the operator's own choice and is fetched as configured.
+    const gateway = url.startsWith("ipfs://") ? new URL(ipfsGateway()).origin : null;
+    const signal = AbortSignal.timeout(FETCH_TIMEOUT_MS);
+    let current = new URL(httpUrl(url));
+    let res: Response | undefined;
+    for (let hop = 0; hop < MAX_REDIRECTS && !res; hop++) {
+      if (current.origin !== gateway) {
+        if (current.protocol !== "https:") throw new InputError(`${current.href} is not https`);
+        if (!(await publicHost(current.hostname)))
+          throw new InputError(`${current.hostname} is not a public address`);
+      }
+      const answer = await fetch(current, { redirect: "manual", signal });
+      const next = answer.status >= 300 && answer.status < 400 && answer.headers.get("location");
+      if (next) {
+        await answer.body?.cancel().catch(() => undefined);
+        current = new URL(next, current);
+      } else res = answer;
+    }
+    if (!res) throw new InputError(`${url} redirects too many times`);
     if (!res.ok) throw new InputError(`GET ${url}: HTTP ${res.status}`);
     const length = Number(res.headers.get("content-length") ?? "0");
     if (length > MAX_FILE_BYTES)

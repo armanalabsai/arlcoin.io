@@ -347,6 +347,19 @@ export async function provideStep(deps: ProvideDeps, state: ProvideState): Promi
       if (!deliverable) {
         // The spec the job commits to, or nothing: a spec that cannot be fetched or does not hash
         // to the committed specHash is never run.
+        const terms = {
+          client: job.client,
+          budget: job.budget,
+          expiredAt: job.expiredAt,
+          committee: config.committee,
+        };
+        // The terms that need no spec are checked first, so a job from a client this provider
+        // does not serve never makes it download anything (security report 2026-12-05).
+        const unwanted = provideProblem(terms, null, deps.policy, now);
+        if (unwanted) {
+          log({ jobId: id, event: "not-taken", reason: unwanted });
+          continue;
+        }
         let spec: ReexecSpec;
         try {
           spec = await fetchJobSpec(job.description, deps.specFetcher);
@@ -366,17 +379,7 @@ export async function provideStep(deps: ProvideDeps, state: ProvideState): Promi
           });
           continue;
         }
-        const refused = provideProblem(
-          {
-            client: job.client,
-            budget: job.budget,
-            expiredAt: job.expiredAt,
-            committee: config.committee,
-          },
-          spec,
-          deps.policy,
-          now,
-        );
+        const refused = provideProblem(terms, spec, deps.policy, now);
         if (refused) {
           log({ jobId: id, event: "not-taken", reason: refused });
           continue;

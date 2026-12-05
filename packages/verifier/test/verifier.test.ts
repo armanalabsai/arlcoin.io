@@ -304,6 +304,19 @@ describe("inputs", () => {
     );
   });
 
+  it("fetch files only from public https addresses", async () => {
+    for (const url of [
+      "https://127.0.0.1/spec.json",
+      "https://10.0.0.5/spec.json",
+      "https://169.254.169.254/latest/meta-data",
+      "https://[::1]/spec.json",
+      "https://localhost/spec.json",
+    ]) {
+      await assert.rejects(networkFetcher.file(url), /is not a public address/, url);
+    }
+    await assert.rejects(networkFetcher.file("http://example.org/spec.json"), /unsupported URL/);
+  });
+
   it("refuse a file whose hash differs", async () => {
     const wrong: Fetcher = {
       file: () => Promise.resolve(Buffer.from("other")),

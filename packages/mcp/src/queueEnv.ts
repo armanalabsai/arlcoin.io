@@ -9,6 +9,7 @@ import {
   handleQueue,
   type D1Like,
   type QueueFee,
+  type StakeReader,
   type Transfer,
   type TransferReader,
 } from "./queue.ts";
@@ -66,12 +67,46 @@ export function transferReader(chain: ReceiptReader): TransferReader {
   };
 }
 
+const stakeOfAbi = [
+  {
+    type: "function",
+    name: "stakeOf",
+    stateMutability: "view",
+    inputs: [{ name: "validator", type: "address" }],
+    outputs: [{ type: "uint256" }],
+  },
+] as const;
+
+interface ContractReader {
+  readContract(args: {
+    address: Address;
+    abi: typeof stakeOfAbi;
+    functionName: "stakeOf";
+    args: readonly [Address];
+  }): Promise<unknown>;
+}
+
+/** Reads a signer's stake on an evaluator, for the check made when a signature is posted. */
+export function stakeReader(chain: ContractReader): StakeReader {
+  return async (evaluator, signer) =>
+    (await chain.readContract({
+      address: evaluator,
+      abi: stakeOfAbi,
+      functionName: "stakeOf",
+      args: [signer],
+    })) as bigint;
+}
+
 /**
  * The queue for the tools of a hosted function. `env` returns the variables of the request being
  * served (they are only known inside the handler), or undefined before the first request.
  */
-export function envQueue(env: () => QueueEnv | undefined, chain: ReceiptReader): QueueCall {
+export function envQueue(
+  env: () => QueueEnv | undefined,
+  chain: ReceiptReader & ContractReader,
+): QueueCall {
   const readTransfers = transferReader(chain);
+  const readStake = stakeReader(chain);
   return (request) => {
     const e = env();
     if (!e?.VERIFICATION_DB) {
@@ -86,6 +121,7 @@ export function envQueue(env: () => QueueEnv | undefined, chain: ReceiptReader):
     return handleQueue(request, d1Store(e.VERIFICATION_DB), {
       ...(fee ? { fee } : {}),
       readTransfers,
+      readStake,
     });
   };
 }

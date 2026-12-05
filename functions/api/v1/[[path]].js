@@ -9,7 +9,7 @@ import { cachedLogsProvider, freshestSnapshot } from "../../../packages/mcp/src/
 import { handleHttp } from "../../../packages/mcp/src/http.ts";
 import { logIndex } from "../../../packages/mcp/src/logIndex.ts";
 import { QUEUE_PATH, d1Store, handleQueue } from "../../../packages/mcp/src/queue.ts";
-import { envQueue } from "../../../packages/mcp/src/queueEnv.ts";
+import { envQueue, stakeReader } from "../../../packages/mcp/src/queueEnv.ts";
 import { arlTools } from "../../../packages/mcp/src/tools.ts";
 
 // Public Base endpoints, tried in order. retryCount is 0 because the fallback already moves on to
@@ -167,6 +167,7 @@ export function onRequest({ request, env }) {
     return handleQueue(request, d1Store(env.VERIFICATION_DB), {
       fee: queueFee(env),
       readTransfers,
+      readStake: stakeReader(chain),
     });
   }
   if (

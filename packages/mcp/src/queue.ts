@@ -44,6 +44,13 @@ export const REQUEST_TTL_SECONDS = 7 * 24 * 3600;
 export const MAX_OPEN_REQUESTS = 500;
 /** Signatures kept per request. */
 export const MAX_SIGNATURES = 64;
+/**
+ * Stake a signer must hold on the evaluator for its signature to be stored (100 ARL, the queue's
+ * documented default). Without it, 64 signers that stake nothing could fill a request and keep
+ * the staked validators out (security report 2026-12-05). Whether a signature counts is still
+ * decided when the verdict is checked.
+ */
+export const MIN_POSTING_STAKE = 100n * 10n ** 18n;
 /** Largest request body, in bytes (the spec travels in it). */
 export const MAX_QUEUE_BODY = 32 * 1024;
 
@@ -68,10 +75,15 @@ export interface Transfer {
 /** Reads the ERC-20 transfers of a transaction; [] when it failed or does not exist. */
 export type TransferReader = (tx: Hex) => Promise<Transfer[]>;
 
+/** The ARL a signer has staked on an evaluator, at the latest block. */
+export type StakeReader = (evaluator: Address, signer: Address) => Promise<bigint>;
+
 export interface QueueOptions {
   now?: number;
   fee?: QueueFee;
   readTransfers?: TransferReader;
+  /** When set, a signature is stored only from a signer holding MIN_POSTING_STAKE. */
+  readStake?: StakeReader;
 }
 
 export interface QueuedRequest {
@@ -229,7 +241,7 @@ export async function handleQueue(
       });
     }
     if (request.method !== "POST") return reply(405, { error: "use POST" });
-    return await addSignature(request, store, requestId, now);
+    return await addSignature(request, store, requestId, now, o);
   } catch (e) {
     if (e instanceof QueueError) {
       return reply(e.status, { error: e.message, ...(e.fee ? { fee: e.fee } : {}) });
@@ -357,6 +369,7 @@ async function addSignature(
   store: QueueStore,
   requestId: Hex,
   now: number,
+  o: QueueOptions,
 ): Promise<Response> {
   const r = await store.getRequest(requestId);
   if (!r) throw new QueueError(404, "no such request");
@@ -385,6 +398,17 @@ async function addSignature(
   if (!(await checkSignature(signed)))
     throw new QueueError(400, "the signature does not match the signer");
   const signer = signed.signer.toLowerCase() as Address;
+  if (o.readStake) {
+    let staked: bigint;
+    try {
+      staked = await o.readStake(evaluator, signer);
+    } catch {
+      throw new QueueError(503, "the signer's stake cannot be read right now, post again later");
+    }
+    if (staked < MIN_POSTING_STAKE) {
+      throw new QueueError(403, "the signer holds less than 100 ARL of stake on the evaluator");
+    }
+  }
   if (
     !(await store.hasSignature(requestId, signer)) &&
     (await store.countSignatures(requestId)) >= MAX_SIGNATURES
