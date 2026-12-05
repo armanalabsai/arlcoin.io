@@ -7,7 +7,7 @@ timelocked treasury, staking, compute payments, open protocol standards and deve
 
 **Live on Base Mainnet since 2026-10-24.** Token
 [`0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4`](https://basescan.org/token/0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4)
-(block 53,023,206, source-verified on Basescan) and four Uniswap v3 pools holding 5,000,000 ARL.
+(block 53,023,206, source-verified on Basescan) and two Uniswap v3 pools (ARL/USDC and ARL/USDT).
 This is the only official ARL contract. A CoinMarketCap listing has been requested (#1470740) and
 is not live yet; listing status is in [listing-pack.md](docs/listing-pack.md#status-2026-11-01).
 Every claim below links to the code, the tests and the document that back it.
@@ -15,6 +15,9 @@ Every claim below links to the code, the tests and the document that back it.
 **Build on ARL in a minute:** `npm install arl-protocol-sdk` for TypeScript, `pip install arl-protocol` for Python, `n8n-nodes-arl` for n8n, `plugin-arl` for ElizaOS, `npx arl-protocol-mcp` or the hosted MCP server at `https://arlcoin.io/mcp` (`claude mcp add --transport http arl https://arlcoin.io/mcp`), the A2A endpoint or the Agent API at `arlcoin.io/api/v1` for AI agents, or plain contract calls from any language. See [arlcoin.io/build](https://arlcoin.io/build/).
 
 [![ARL Protocol MCP server](https://mcprush.com/badge/arl-protocol-mcp/card.svg)](https://mcprush.com/to/arl-protocol-mcp?ref=badge)
+
+[![ARL check](https://arlcoin.io/api/v1/verifications/0xb5d6bbc2f0e9dfe3252a3bbe6b49e499e9fde1d50f620bfcb21a9237c56ae36e/badge.svg)](https://arlcoin.io/verify/?id=0xb5d6bbc2f0e9dfe3252a3bbe6b49e499e9fde1d50f620bfcb21a9237c56ae36e)
+Tests re-run by independent staked validators. Add the same check to your repository with the [ARL Verify action](actions/verify/README.md).
 
 | Live                 | URL                                                                                                                                                        | What it is                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
