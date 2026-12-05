@@ -9,6 +9,7 @@ import { cachedLogsProvider, freshestSnapshot } from "../../../packages/mcp/src/
 import { handleHttp } from "../../../packages/mcp/src/http.ts";
 import { logIndex } from "../../../packages/mcp/src/logIndex.ts";
 import { QUEUE_PATH, d1Store, handleQueue } from "../../../packages/mcp/src/queue.ts";
+import { envQueue } from "../../../packages/mcp/src/queueEnv.ts";
 import { arlTools } from "../../../packages/mcp/src/tools.ts";
 
 // Public Base endpoints, tried in order. retryCount is 0 because the fallback already moves on to
@@ -83,7 +84,14 @@ const logReader = createPublicClient({
     { retryCount: 0 },
   ),
 });
-const tools = arlTools({ chain, logReader, wholeRangeLogs: true });
+// The variables of the request being served, for the verification tools (/api/v1/verifications).
+let queueEnv;
+const tools = arlTools({
+  chain,
+  logReader,
+  wholeRangeLogs: true,
+  queue: envQueue(() => queueEnv, chain),
+});
 
 /** GET /api/v1/health: how each endpoint answers from here, for the uptime monitor. */
 async function health() {
@@ -146,6 +154,7 @@ async function readTransfers(hash) {
 
 export function onRequest({ request, env }) {
   logCache.bind(env.INDEX_DB);
+  queueEnv = env;
   // The verification request queue (packages/mcp/src/queue.ts) keeps its rows in the D1 database
   // `arl-verification`, bound as VERIFICATION_DB in wrangler.toml.
   if (QUEUE_PATH.test(new URL(request.url).pathname)) {

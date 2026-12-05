@@ -73,6 +73,28 @@ signatures back:
    as above (`/verdicts/check`, `checkVerdict`, `check_verdict`). Stake is checked then, at the
    block read, so the queue itself never decides.
 
+## One call: do the tests pass at this commit?
+
+The most common claim needs no spec written by hand. Name a public repository and a full commit id;
+the spec is built for you and its passing result is known in advance, so the request already names
+the deliverable validators must reproduce:
+
+- MCP: `arl_request_verification` with `{ "repository", "commit", "runtime"?, "directory"? }`, then
+  `arl_get_verification` with the `requestId` it returned.
+- HTTP: `POST https://arlcoin.io/api/v1/verifications` with the same body, then
+  `GET https://arlcoin.io/api/v1/verifications/{requestId}`.
+- In a browser: <https://arlcoin.io/verify>; the page of a request is its proof.
+
+`runtime` is `node` (`node --test`, at least one test must pass) or `python`
+(`python -m unittest discover`). The container has no network, so the tests must run from the
+checkout alone. The answer is `approved` when two validators with at least 100 ARL of free stake
+each re-ran the tests and they passed, `rejected` when their run did not pass, and `pending` until
+then. It runs on the queue above: the same requests, signatures and fee terms
+(`packages/verifier/src/claim.ts`, `packages/mcp/src/verify.ts`).
+
+Only what can be re-run is checked: that these tests pass on this code. Whether the tests cover
+what matters stays the reader's judgement.
+
 ## An agent's attested record
 
 A request may name the agent that did the work: add `"agentId"` (its ERC-8004 id, as a decimal
@@ -85,4 +107,5 @@ says about an agent is shown as a claim with its signatures, never folded into t
 
 Live in this repository: the format and rule (`packages/protocol/src/attestation.ts`), the
 validator commands (`attest`, `serve-queue`), the request queue (`packages/mcp/src/queue.ts`), the
-API routes and MCP tool, the SDK and Python functions, and the agent's attested record.
+API routes and MCP tools, the SDK and Python functions, the one-call tests-pass check and the
+agent's attested record.

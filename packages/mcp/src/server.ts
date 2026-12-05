@@ -82,7 +82,7 @@ export async function handle(message: unknown, tools: readonly Tool[]): Promise<
           capabilities: { tools: { listChanged: false } },
           serverInfo: SERVER_INFO,
           instructions:
-            "ARL Protocol on Base Mainnet. Check arl-task/1 tasks, read verified jobs and prepare unsigned transactions. This server holds no key and sends nothing: the user's own wallet signs every transaction it prepares.",
+            'ARL Protocol on Base Mainnet. Check arl-task/1 tasks, read verified jobs and prepare unsigned transactions. To have the claim "the tests pass at this commit" checked by staked validators, call arl_request_verification, then arl_get_verification. This server holds no key and sends no transaction: the user\'s own wallet signs every transaction it prepares.',
         },
       };
     }

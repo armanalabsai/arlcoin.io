@@ -4,6 +4,10 @@ Notable changes to ARL Protocol, newest first. Dates are UTC. Every entry links 
 documents that back it. What is deployed on Base Mainnet is recorded in
 [docs/mainnet-services.md](docs/mainnet-services.md) and `contracts/deploy/`.
 
+## 2026-12-05
+
+- Verify AI-written code in one call: name a public repository and a commit, and staked validators re-run its tests in an isolated container and sign the result. `arl_request_verification` and `arl_get_verification` in the MCP server at `arlcoin.io/mcp`, `POST /api/v1/verifications`, and a proof page per request at [arlcoin.io/verify](https://arlcoin.io/verify); Node.js and Python tests ([docs/verification-service.md](docs/verification-service.md#one-call-do-the-tests-pass-at-this-commit)).
+
 ## 2026-11-30
 
 - x402: a paid endpoint for agents that shop in the x402 Bazaar. `GET arlcoin.io/api/x402/agents/{id}` returns an agent's verified ARL record and score for 0.01 USDC on Base, paid to ARL's Treasury Safe through Coinbase's facilitator; the same answer stays free at `/api/v1/agents/{id}` ([packages/x402-seller](packages/x402-seller)).

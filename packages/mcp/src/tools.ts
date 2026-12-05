@@ -30,6 +30,7 @@ import { getAgentPassport } from "../../sdk/src/passport.ts";
 import { getJobReceipt } from "../../sdk/src/receipt.ts";
 import { getValidators } from "../../sdk/src/validators.ts";
 import type { Tool } from "./server.ts";
+import { verificationTools, type QueueCall } from "./verify.ts";
 
 /** The chain reads the tools need (a viem PublicClient satisfies it). */
 export interface ChainReader {
@@ -60,6 +61,11 @@ export interface ToolOptions {
    * (`cachedLogsProvider`): the history is then asked for in one request.
    */
   wholeRangeLogs?: boolean;
+  /**
+   * How the verification tools reach the request queue (verify.ts). Over https at
+   * arlcoin.io/api/v1 by default; the hosted server passes the queue it runs itself.
+   */
+  queue?: QueueCall;
 }
 
 const stakeAbi = parseAbi([
@@ -724,6 +730,11 @@ export function arlTools(opts: ToolOptions): Tool[] {
         };
       },
     },
+    ...verificationTools({
+      chain: opts.chain,
+      deployments,
+      ...(opts.queue ? { queue: opts.queue } : {}),
+    }),
   ];
 }
 
