@@ -216,6 +216,21 @@ const BUILD = [
   },
 ];
 
+const VERIFY_STEPS = [
+  {
+    title: "Point at the work",
+    body: "Paste the public repository and the commit your assistant says is finished. Pick Node.js or Python.",
+  },
+  {
+    title: "Validators re-run it",
+    body: "Independent validators with ARL at stake clone that exact commit and run the tests in an isolated container.",
+  },
+  {
+    title: "Get a proof you can share",
+    body: "Each validator signs what it got. The result has its own public page, and anyone can open it and check the signatures.",
+  },
+];
+
 const primary =
   "press inline-flex h-12 items-center glass-tint rounded-full px-6 text-[17px] font-semibold";
 const secondary =
@@ -271,6 +286,15 @@ export default function Home() {
                   Live on Base Mainnet
                 </span>
               </Link>
+              <Link
+                href="/verify"
+                prefetch={false}
+                className="ml-2 inline-flex min-h-11 items-center"
+              >
+                <span className="glass-pill inline-flex h-8 items-center gap-2 rounded-full px-3.5 text-[14px] font-semibold text-accent">
+                  New: verify AI-written code in one click ›
+                </span>
+              </Link>
               <h1 className="mt-4 text-[34px] leading-[1.08] font-bold tracking-[-0.02em] text-heading sm:text-[52px]">
                 Your AI agent pays only when the work checks out.
               </h1>
@@ -280,7 +304,10 @@ export default function Home() {
                 payments and ask ARL for the verdict.
               </p>
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
-                <Link href="/demo" prefetch={false} className={primary}>
+                <Link href="/verify" prefetch={false} className={primary}>
+                  Verify AI-written code
+                </Link>
+                <Link href="/demo" prefetch={false} className={secondary}>
                   Try a real check
                 </Link>
                 <Link href="/build" prefetch={false} className={secondary}>
@@ -332,6 +359,44 @@ export default function Home() {
             address.
           </p>
         </section>
+
+        <Section
+          id="verify"
+          heading="Did the AI really finish the job?"
+          sub="Your assistant says the tests pass. Do not take its word for it. Have the claim checked in one click, and get a proof anyone can open."
+        >
+          <ol className="mt-12 grid grid-cols-1 gap-4 text-left md:grid-cols-3">
+            {VERIFY_STEPS.map((s, i) => (
+              <li key={s.title} className="list-none">
+                <Reveal delay={i * 80}>
+                  <div className="glass h-full rounded-[22px] p-6">
+                    <span className="block font-mono text-[15px] font-semibold text-accent">
+                      {i + 1}
+                    </span>
+                    <span className="mt-2 block text-[19px] font-bold text-heading">{s.title}</span>
+                    <span className="mt-2 block text-[15px] leading-[1.55] text-fg-muted">
+                      {s.body}
+                    </span>
+                  </div>
+                </Reveal>
+              </li>
+            ))}
+          </ol>
+          <Reveal delay={240}>
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+              <Link href="/verify" prefetch={false} className={primary}>
+                Verify code now
+              </Link>
+              <Link href="/connect" prefetch={false} className={more}>
+                Use it from ChatGPT, Claude or Cursor ›
+              </Link>
+            </div>
+            <p className="mx-auto mt-4 max-w-[640px] text-[14px] leading-[1.5] text-fg-subtle">
+              In an assistant, add https://arlcoin.io/mcp as a connector and ask it to verify its
+              own work.
+            </p>
+          </Reveal>
+        </Section>
 
         <Section
           alt
