@@ -71,8 +71,14 @@ export function VerificationProof() {
   const [sending, setSending] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  function load(id: string) {
+  function load(raw: string) {
     clearTimeout(timer.current);
+    // Only a request id (0x + 64 hex) ever becomes part of the path.
+    const id = ID.exec(raw)?.[0].toLowerCase();
+    if (id === undefined) {
+      setState({ kind: "error", message: "No request with this id exists." });
+      return;
+    }
     void fetch(`/api/v1/verifications/${id}`)
       .then(async (r) => {
         const body = (await r.json()) as Verification & { error?: string };
