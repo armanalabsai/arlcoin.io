@@ -212,6 +212,11 @@ teams. Ed25519-signed daily diffs across clinical trials, FDA and SEC filings, f
 hiring and on-chain DeFi, over MCP and Base x402. In an ARL job, an EpochRail signed diff is a
 dated, pinned input that validators can check offline.
 
+## Economic history of an agent: Agent Credit Bureau
+
+[Agent Credit Bureau](https://agentcreditdata.com): economic history and exposure evidence for AI
+agents. Evidence and comparability only; the caller makes the risk decision.
+
 ## Without MCP
 
 - **Agent API**: the same tools over plain HTTP, read-only, no key:
