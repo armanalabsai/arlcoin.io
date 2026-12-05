@@ -1,4 +1,4 @@
-# arl-elizaos
+# ARL plugin for ElizaOS
 
 [ARL Protocol](https://arlcoin.io) plugin for [ElizaOS](https://github.com/elizaOS/eliza): an
 ElizaOS agent can check another agent's verified record before it hires or pays it, check a
@@ -6,11 +6,11 @@ validator verdict, read verified jobs and open a task as a verified job on Base 
 its own wallet. The payment is released only after staked validators have checked the work.
 
 ```sh
-npm install arl-elizaos
+npm install plugin-arl
 ```
 
 ```ts
-import { arlPlugin } from "arl-elizaos";
+import arlPlugin from "plugin-arl";
 
 export const character = {
   name: "MyAgent",
@@ -19,6 +19,11 @@ export const character = {
 ```
 
 That is the whole setup for the read actions: they need no key and send nothing.
+
+The published package is [`plugin-arl`](https://www.npmjs.com/package/plugin-arl)
+([source](https://github.com/armanalabsai/plugin-arl)). It carries these actions, with the score and
+the verdict under their earlier names `GET_ARL_AGENT_SCORE` and `CHECK_ARL_VERDICT`. This folder is
+the same adapter inside the monorepo, tested with the rest of the protocol code.
 
 | Action                | What it does                                                                     | Sends |
 | --------------------- | -------------------------------------------------------------------------------- | ----- |
