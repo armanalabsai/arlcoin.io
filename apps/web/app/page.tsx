@@ -134,6 +134,10 @@ const ECOSYSTEM: { title: string; sub: string; items: EcoItem[] }[] = [
       },
       { name: "x402 Bazaar", logo: "/logos/coinbase.svg", href: "/docs/frameworks/" },
       { name: "n8n", logo: "/logos/n8n.svg", href: "https://www.npmjs.com/package/n8n-nodes-arl" },
+      {
+        name: "agent-tools.cloud",
+        href: "https://agent-tools.cloud/mcp/servers/arl-protocol-arlcoin-io",
+      },
     ],
   },
   {
