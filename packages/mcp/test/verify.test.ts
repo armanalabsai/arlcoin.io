@@ -1,0 +1,344 @@
+import { strict as assert } from "node:assert";
+import { createHash } from "node:crypto";
+import { describe, it } from "node:test";
+
+import { privateKeyToAccount } from "viem/accounts";
+
+import {
+  ATTESTATION_VERSION,
+  BASE_MAINNET_TASK_DEPLOYMENTS,
+  VERDICT_TYPES,
+  verdictDomain,
+} from "../../protocol/src/index.ts";
+import {
+  PASS_SHA256,
+  PASS_TEXT,
+  passDeliverable,
+  testsPassSpec,
+} from "../../verifier/src/claim.ts";
+import { parseSpec, specHash } from "../../verifier/src/spec.ts";
+import { handleHttp } from "../src/http.ts";
+import { handleQueue, memoryStore, type QueueStore } from "../src/queue.ts";
+import { envQueue, feeFromEnv, type QueueEnv } from "../src/queueEnv.ts";
+import { arlTools } from "../src/tools.ts";
+import { claimOf, type QueueCall } from "../src/verify.ts";
+
+type Hex = `0x${string}`;
+const EVAL = BASE_MAINNET_TASK_DEPLOYMENTS.ARL.evaluator;
+const NOW = 1_800_000_000;
+const REPO = "https://github.com/armanalabsai/arlcoin.io";
+const COMMIT = "07d6c7859852c1d7657867bdfb3cee452e9420d6";
+const DIRECTORY = "examples/partners/epochrail-signed-diff";
+const ID: Hex = `0x${"ab".repeat(32)}`;
+
+const first = privateKeyToAccount(
+  "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d",
+);
+const second = privateKeyToAccount(
+  "0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a",
+);
+const validators = [first, second];
+
+/** A chain where every validator but `poor` holds 1,000 ARL of free stake. */
+function chain(poor: string[] = []) {
+  return {
+    getChainId: () => Promise.resolve(8453),
+    getBlock: () => Promise.resolve({ number: 123n, timestamp: BigInt(NOW) }),
+    readContract: (a: { functionName: string; args?: readonly unknown[] }) => {
+      const who = String(a.args?.[0]).toLowerCase();
+      if (a.functionName === "stakeOf") {
+        return Promise.resolve(poor.includes(who) ? 0n : 1000n * 10n ** 18n);
+      }
+      return Promise.resolve(0n);
+    },
+  };
+}
+
+const queueOf =
+  (store: QueueStore, options: Parameters<typeof handleQueue>[2] = NOW): QueueCall =>
+  (request) =>
+    handleQueue(request, store, options);
+
+function tools(store: QueueStore, over: { poor?: string[]; queue?: QueueCall } = {}) {
+  const all = arlTools({ chain: chain(over.poor), queue: over.queue ?? queueOf(store) });
+  const run = (name: string, args: Record<string, unknown>) => {
+    const tool = all.find((t) => t.name === name);
+    assert.ok(tool, name);
+    return tool.run(args) as Promise<Record<string, unknown>>;
+  };
+  return { all, run };
+}
+
+async function vote(
+  store: QueueStore,
+  account: typeof first,
+  request: { requestId: Hex; specHash: Hex; deliverable: Hex },
+  approve: boolean,
+) {
+  const verdict = {
+    ...request,
+    approve,
+    evidence: `0x${"00".repeat(32)}` as const,
+    issuedAt: BigInt(NOW),
+  };
+  const signature = await account.signTypedData({
+    domain: verdictDomain(8453, EVAL),
+    types: VERDICT_TYPES,
+    primaryType: "Verdict",
+    message: verdict,
+  });
+  const res = await handleQueue(
+    new Request(`https://arlcoin.io/api/v1/requests/${request.requestId}/signatures`, {
+      method: "POST",
+      body: JSON.stringify({
+        version: ATTESTATION_VERSION,
+        chainId: 8453,
+        evaluator: EVAL,
+        verdict: { ...verdict, issuedAt: verdict.issuedAt.toString() },
+        signer: account.address,
+        signature,
+      }),
+    }),
+    store,
+    NOW,
+  );
+  assert.equal(res.status, 200, await res.clone().text());
+}
+
+describe("tests-pass claim", () => {
+  it("pins the passing result before anyone runs it", () => {
+    assert.equal(createHash("sha256").update(PASS_TEXT).digest("hex"), PASS_SHA256);
+    const spec = testsPassSpec({ repository: REPO, commit: COMMIT, directory: DIRECTORY });
+    assert.deepEqual(spec.outputs, ["result.txt"]);
+    assert.equal(spec.expected_exit_code, 0);
+    assert.equal(spec.workdir, `repo/${DIRECTORY}`);
+    // The hashes a real container run of this spec produced (recorded 2026-12-05).
+    assert.equal(
+      specHash(spec),
+      "0x15bf6e7ad8e5813276eb89ff5c137a446aaf5767d0ce8e91bd3439f43e198344",
+    );
+    assert.equal(
+      passDeliverable(spec),
+      "0xf0ddbcb219c418bc34d57597db43049e8bad6a8028a9397946e21bd87ec19761",
+    );
+  });
+
+  it("differs by runtime and reads a spec back as the claim it states", () => {
+    const node = testsPassSpec({ repository: REPO, commit: COMMIT });
+    const python = testsPassSpec({ repository: REPO, commit: COMMIT, runtime: "python" });
+    assert.notEqual(specHash(node), specHash(python));
+    assert.match(python.container_digest, /^docker\.io\/library\/python@sha256:[0-9a-f]{64}$/);
+    assert.deepEqual(claimOf(python, passDeliverable(python)), {
+      kind: "tests-pass",
+      repository: REPO,
+      commit: COMMIT,
+      directory: "",
+      runtime: "python",
+    });
+    // Another deliverable, or a spec that only looks alike, is not the claim.
+    assert.equal(claimOf(node, `0x${"11".repeat(32)}`), undefined);
+    const altered = parseSpec({
+      ...node,
+      command: ["sh", "-c", "echo tests-pass > /out/result.txt"],
+    });
+    assert.equal(claimOf(altered, passDeliverable(altered)), undefined);
+  });
+});
+
+describe("verification tools", () => {
+  it("opens a request for the claim and reports it pending, then approved", async () => {
+    const store = memoryStore();
+    const t = tools(store);
+    assert.deepEqual(
+      t.all.slice(-2).map((x) => x.name),
+      ["arl_request_verification", "arl_get_verification"],
+    );
+    const opened = await t.run("arl_request_verification", {
+      repository: REPO,
+      commit: COMMIT,
+      directory: DIRECTORY,
+      agentId: "42",
+    });
+    assert.equal(opened.status, "open");
+    const requestId = opened.requestId as Hex;
+    assert.match(requestId, /^0x[0-9a-f]{64}$/);
+    assert.equal(opened.proof, `https://arlcoin.io/verify/?id=${requestId}`);
+    assert.equal(opened.evaluator, EVAL);
+    assert.equal(
+      opened.deliverable,
+      "0xf0ddbcb219c418bc34d57597db43049e8bad6a8028a9397946e21bd87ec19761",
+    );
+
+    // What validators read from the queue is the spec the tool built, unchanged.
+    const queued = await store.getRequest(requestId);
+    assert.equal(specHash(parseSpec(queued?.spec)), opened.specHash);
+    assert.equal(queued?.agentId, "42");
+
+    const pending = await t.run("arl_get_verification", { requestId });
+    assert.equal(pending.status, "pending");
+    assert.deepEqual(pending.claim, {
+      kind: "tests-pass",
+      repository: REPO,
+      commit: COMMIT,
+      directory: DIRECTORY,
+      runtime: "node",
+    });
+
+    const about = {
+      requestId,
+      specHash: opened.specHash as Hex,
+      deliverable: opened.deliverable as Hex,
+    };
+    await vote(store, first, about, true);
+    assert.equal((await t.run("arl_get_verification", { requestId })).status, "pending");
+    await vote(store, second, about, true);
+    const done = await t.run("arl_get_verification", { requestId });
+    assert.equal(done.status, "approved");
+    assert.equal((done.approvals as string[]).length, 2);
+    assert.equal(done.block, "123");
+    assert.equal(done.agentId, "42");
+    assert.match(String(done.meaning), /every test passed/);
+  });
+
+  it("reports a failed re-run as rejected and never counts a signer without stake", async () => {
+    const store = memoryStore();
+    const t = tools(store);
+    const opened = await t.run("arl_request_verification", { repository: REPO, commit: COMMIT });
+    const about = {
+      requestId: opened.requestId as Hex,
+      specHash: opened.specHash as Hex,
+      deliverable: opened.deliverable as Hex,
+    };
+    await vote(store, first, about, false);
+    await vote(store, second, about, false);
+    const rejected = await t.run("arl_get_verification", { requestId: about.requestId });
+    assert.equal(rejected.status, "rejected");
+    assert.match(String(rejected.meaning), /does not hold/);
+
+    // The same two signatures from signers without stake decide nothing.
+    const poor = tools(store, { poor: validators.map((v) => v.address.toLowerCase()) });
+    const undecided = await poor.run("arl_get_verification", { requestId: about.requestId });
+    assert.equal(undecided.status, "pending");
+    assert.equal(undecided.ignored, 2);
+
+    // A signature about another spec does not count either.
+    const other = memoryStore();
+    const o = tools(other);
+    const again = await o.run("arl_request_verification", { repository: REPO, commit: COMMIT });
+    const wrong = {
+      requestId: again.requestId as Hex,
+      specHash: `0x${"22".repeat(32)}` as const,
+      deliverable: again.deliverable as Hex,
+    };
+    await vote(other, first, wrong, true);
+    await vote(other, second, wrong, true);
+    const still = await o.run("arl_get_verification", { requestId: again.requestId });
+    assert.equal(still.status, "pending");
+    assert.equal(still.ignored, 2);
+  });
+
+  it("refuses what cannot be pinned", async () => {
+    const t = tools(memoryStore());
+    const bad = (args: Record<string, unknown>, message: RegExp) =>
+      assert.rejects(t.run("arl_request_verification", args), (e: Error) => {
+        assert.equal(e.name, "ToolInputError");
+        assert.match(e.message, message);
+        return true;
+      });
+    await bad({ repository: "git@github.com:a/b.git", commit: COMMIT }, /https/);
+    await bad({ repository: REPO, commit: "main" }, /full commit id/);
+    await bad({ repository: REPO, commit: COMMIT.slice(0, 7) }, /full commit id/);
+    await bad({ repository: REPO, commit: COMMIT, runtime: "ruby" }, /runtime/);
+    await bad({ repository: REPO, commit: COMMIT, directory: "../etc" }, /relative path/);
+    await bad({ repository: REPO, commit: COMMIT, token: "ETH" }, /token/);
+    await bad({ repository: REPO, commit: COMMIT, agentId: "x" }, /agentId/);
+    await assert.rejects(t.run("arl_get_verification", { requestId: "0x12" }), /64 hex/);
+    await assert.rejects(t.run("arl_get_verification", { requestId: ID }), /no such request/);
+  });
+
+  it("returns the fee terms instead of opening a request when the queue charges", async () => {
+    const store = memoryStore();
+    const recipient = "0x00000000000000000000000000000000000000fe";
+    const fee = feeFromEnv({ FEE_RECIPIENT: recipient, FEE_ARL: "5000000000000000000" });
+    assert.deepEqual(fee, { recipient, arl: 5000000000000000000n });
+    assert.equal(feeFromEnv({ FEE_RECIPIENT: recipient }), undefined);
+    assert.equal(feeFromEnv({ FEE_ARL: "1" }), undefined);
+    const arl = BASE_MAINNET_TASK_DEPLOYMENTS.ARL.token;
+    const paid: Hex = `0x${"cd".repeat(32)}`;
+    const t = tools(store, {
+      queue: queueOf(store, {
+        now: NOW,
+        fee,
+        readTransfers: (tx) =>
+          Promise.resolve(
+            tx === paid ? [{ token: arl, to: recipient, amount: 5000000000000000000n }] : [],
+          ),
+      }),
+    });
+    const asked = await t.run("arl_request_verification", { repository: REPO, commit: COMMIT });
+    assert.equal(asked.status, "payment_required");
+    assert.equal(await store.countOpen(NOW), 0);
+    const terms = asked.fee as { recipient: string; accepts: { token: string; amount: string }[] };
+    assert.equal(terms.recipient, recipient);
+    assert.deepEqual(
+      terms.accepts.map((a) => [a.token, a.amount]),
+      [["ARL", "5000000000000000000"]],
+    );
+    const opened = await t.run("arl_request_verification", {
+      repository: REPO,
+      commit: COMMIT,
+      paymentTx: paid,
+    });
+    assert.equal(opened.status, "open");
+    assert.equal(await store.countOpen(NOW), 1);
+  });
+
+  it("answers 503 through the hosted queue until its database is bound", async () => {
+    const receipts = { getTransactionReceipt: () => Promise.reject(new Error("unused")) };
+    const bound: { env?: QueueEnv } = {};
+    const t = tools(memoryStore(), { queue: envQueue(() => bound.env, receipts) });
+    await assert.rejects(
+      t.run("arl_request_verification", { repository: REPO, commit: COMMIT }),
+      /503: the request queue is not configured/,
+    );
+    bound.env = {};
+    await assert.rejects(t.run("arl_get_verification", { requestId: ID }), /503/);
+  });
+
+  it("serves both tools over the HTTP API", async () => {
+    const store = memoryStore();
+    const t = tools(store);
+    const post = await handleHttp(
+      new Request("https://arlcoin.io/api/v1/verifications", {
+        method: "POST",
+        body: JSON.stringify({ repository: REPO, commit: COMMIT, runtime: "python" }),
+      }),
+      t.all,
+    );
+    assert.equal(post.status, 200);
+    const opened = (await post.json()) as { requestId: string; status: string };
+    assert.equal(opened.status, "open");
+    const get = await handleHttp(
+      new Request(`https://arlcoin.io/api/v1/verifications/${opened.requestId}`),
+      t.all,
+    );
+    assert.equal(get.status, 200);
+    assert.equal(get.headers.get("cache-control"), "no-store");
+    const read = (await get.json()) as { status: string; claim: { runtime: string } };
+    assert.equal(read.status, "pending");
+    assert.equal(read.claim.runtime, "python");
+    const bad = await handleHttp(
+      new Request("https://arlcoin.io/api/v1/verifications", {
+        method: "POST",
+        body: JSON.stringify({ repository: REPO, commit: "main" }),
+      }),
+      t.all,
+    );
+    assert.equal(bad.status, 400);
+    const missing = await handleHttp(
+      new Request(`https://arlcoin.io/api/v1/verifications/${ID}`),
+      t.all,
+    );
+    assert.equal(missing.status, 400);
+  });
+});

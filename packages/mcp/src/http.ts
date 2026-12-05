@@ -198,6 +198,12 @@ const ROUTES: { method: "GET" | "POST"; path: RegExp; tool: string }[] = [
   { method: "POST", path: /^\/api\/v1\/verdicts\/check$/, tool: "arl_check_verdict" },
   { method: "POST", path: /^\/api\/v1\/jobs\/prepare$/, tool: "arl_prepare_job" },
   { method: "POST", path: /^\/api\/v1\/jobs\/prepare-funding$/, tool: "arl_prepare_funding" },
+  { method: "POST", path: /^\/api\/v1\/verifications$/, tool: "arl_request_verification" },
+  {
+    method: "GET",
+    path: /^\/api\/v1\/verifications\/(0x[0-9a-fA-F]{64})$/,
+    tool: "arl_get_verification",
+  },
 ];
 
 async function body(request: Request): Promise<Record<string, unknown>> {
@@ -272,7 +278,9 @@ export async function handleHttp(request: Request, tools: readonly Tool[]): Prom
             ? { agentId: m[1] }
             : route.tool === "arl_get_agents_by_wallet" && m
               ? { wallet: m[1] }
-              : {};
+              : route.tool === "arl_get_verification" && m
+                ? { requestId: m[1] }
+                : {};
     } else {
       args = await body(request);
     }

@@ -106,6 +106,18 @@
       "name": "arl_prepare_funding",
       "description": "Step 2 of opening a task: for the jobId created in step 1, returns the unsigned configure, setBudget, approve and fund transactions, in order, for the client wallet. Pass the same arguments as arl_prepare_job. Send a data part { \"skill\": \"arl_prepare_funding\", \"arguments\": { ... } }.",
       "tags": ["arl", "base", "escrow", "verification"]
+    },
+    {
+      "id": "arl_request_verification",
+      "name": "arl_request_verification",
+      "description": "Have a claim checked instead of believed: \"the tests of this repository pass at this commit\". Use it for code an AI assistant (or anyone) says is finished. Opens a request on ARL's verification queue; staked validators re-run the tests in an isolated container without network and sign the result. Needs a public https repository and the full commit id; tests must run from the checkout alone (runtime \"node\": node --test, \"python\": python -m unittest discover). Returns a requestId and a proof page; read the outcome with arl_get_verification. Checks only what can be re-run, never opinions. If the queue charges a fee, the terms are returned instead: the user pays them from their own wallet and the call is repeated with paymentTx. Send a data part { \"skill\": \"arl_request_verification\", \"arguments\": { ... } }.",
+      "tags": ["arl", "base", "escrow", "verification"]
+    },
+    {
+      "id": "arl_get_verification",
+      "name": "arl_get_verification",
+      "description": "Read the outcome of a verification request: approved, rejected, pending or undecided, with the validators that signed. A signature counts only from a signer with enough free stake on the ARL verified evaluator at the block read (default: 2 signers, 100 ARL each). For a tests-pass claim it also returns the repository, commit and what the outcome means. Send a data part { \"skill\": \"arl_get_verification\", \"arguments\": { ... } }.",
+      "tags": ["arl", "base", "escrow", "verification"]
     }
   ]
 }

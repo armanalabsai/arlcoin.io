@@ -107,6 +107,8 @@ describe("MCP protocol", () => {
       "arl_check_verdict",
       "arl_prepare_job",
       "arl_prepare_funding",
+      "arl_request_verification",
+      "arl_get_verification",
     ]);
     assert.equal(
       await handle({ jsonrpc: "2.0", method: "notifications/initialized" }, tools),
