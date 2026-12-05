@@ -3,7 +3,7 @@
 // `.git` directory is removed afterwards, so the workspace is a function of the commit's tree.
 
 import { spawn } from "node:child_process";
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { lstat, mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve, sep } from "node:path";
 
@@ -98,18 +98,36 @@ function run(
   args: readonly string[],
   timeoutMs = GIT_TIMEOUT_MS,
   watch?: { dir: string; maxBytes: number },
+  container?: string,
 ): Promise<string> {
   return new Promise((resolvePromise, reject) => {
-    const child = spawn(cmd, [...args], {
-      shell: false,
-      stdio: ["ignore", "pipe", "pipe"],
-      env: { PATH: process.env.PATH ?? "/usr/bin:/bin", GIT_TERMINAL_PROMPT: "0" },
-    });
+    const env: Record<string, string> = {
+      PATH: process.env.PATH ?? "/usr/bin:/bin",
+      GIT_TERMINAL_PROMPT: "0",
+    };
+    // The Docker CLI finds its engine through these; nothing else of the environment is passed on.
+    if (container !== undefined) {
+      for (const k of DOCKER_ENV) {
+        const v = process.env[k];
+        if (v !== undefined) env[k] = v;
+      }
+    }
+    const child = spawn(cmd, [...args], { shell: false, stdio: ["ignore", "pipe", "pipe"], env });
+    // Killing the Docker CLI leaves its container running, so the container is killed by name.
+    const kill = (): void => {
+      child.kill("SIGKILL");
+      if (container !== undefined) {
+        spawn("docker", ["kill", container], { shell: false, stdio: "ignore", env }).on(
+          "error",
+          () => undefined,
+        );
+      }
+    };
     // The remote is chosen by the job's client: a stalled transfer must not hold the validator.
     let timedOut = false;
     const timer = setTimeout(() => {
       timedOut = true;
-      child.kill("SIGKILL");
+      kill();
     }, timeoutMs);
     // The repository is chosen by the job's client: its size is bounded while it downloads, not
     // after (security report 2026-11-20).
@@ -125,7 +143,7 @@ function run(
               .then((n) => {
                 if (n > watch.maxBytes) {
                   tooLarge = true;
-                  child.kill("SIGKILL");
+                  kill();
                 }
               })
               .finally(() => {
@@ -159,6 +177,71 @@ function run(
         );
     });
   });
+}
+
+/**
+ * The image git runs in where the host's own git cannot run (for example Windows Smart App Control
+ * blocks git.exe). Pinned by digest; ARL_GIT_IMAGE names another one.
+ */
+export const GIT_IMAGE =
+  process.env.ARL_GIT_IMAGE ??
+  "alpine/git@sha256:27279f417b0d0f6267fe22468fb12ecc2dd84783e6b44a6642d1c31f61e174b7";
+const DOCKER_ENV = [
+  "USERPROFILE",
+  "HOME",
+  "SystemRoot",
+  "ProgramData",
+  "LOCALAPPDATA",
+  "APPDATA",
+  "DOCKER_HOST",
+  "DOCKER_CONTEXT",
+  "DOCKER_CONFIG",
+] as const;
+
+let localGit: Promise<boolean> | undefined;
+/** Whether the host's git runs at all, asked once. */
+function hasLocalGit(): Promise<boolean> {
+  localGit ??= run("git", ["--version"], 15_000).then(
+    () => true,
+    () => false,
+  );
+  return localGit;
+}
+
+/**
+ * `git <args>` in `dir`: the host's git, or the pinned image through Docker with `dir` mounted at
+ * /w when the host has no usable git (or ARL_GIT_DOCKER=1 asks for it). Same commands either way.
+ */
+async function git(
+  dir: string,
+  args: readonly string[],
+  timeoutMs = GIT_TIMEOUT_MS,
+  watch?: { dir: string; maxBytes: number },
+): Promise<string> {
+  if (process.env.ARL_GIT_DOCKER !== "1" && (await hasLocalGit())) {
+    return run("git", ["-C", dir, ...args], timeoutMs, watch);
+  }
+  const name = `arl-git-${randomBytes(8).toString("hex")}`;
+  return run(
+    "docker",
+    [
+      "run",
+      "--rm",
+      "--name",
+      name,
+      "--mount",
+      `type=bind,source=${dir},target=/w`,
+      GIT_IMAGE,
+      "-c",
+      "safe.directory=/w",
+      "-C",
+      "/w",
+      ...args,
+    ],
+    timeoutMs,
+    watch,
+    name,
+  );
 }
 
 export function ipfsGateway(): string {
@@ -212,17 +295,12 @@ export const networkFetcher: Fetcher = {
     return readLimited(res.body, MAX_FILE_BYTES, url);
   },
   async git(url, commit, dir) {
-    await run("git", ["-C", dir, "init", "-q"]);
+    await git(dir, ["init", "-q"]);
     const watch = { dir, maxBytes: MAX_GIT_BYTES };
-    await run(
-      "git",
-      ["-C", dir, "fetch", "-q", "--depth", "1", url, commit],
-      GIT_TIMEOUT_MS,
-      watch,
-    );
-    await run(
-      "git",
-      ["-C", dir, "-c", "advice.detachedHead=false", "checkout", "-q", "FETCH_HEAD"],
+    await git(dir, ["fetch", "-q", "--depth", "1", url, commit], GIT_TIMEOUT_MS, watch);
+    await git(
+      dir,
+      ["-c", "advice.detachedHead=false", "checkout", "-q", "FETCH_HEAD"],
       GIT_TIMEOUT_MS,
       watch,
     );
@@ -244,7 +322,7 @@ async function materializeFile(input: FileInput, target: string, fetcher: Fetche
 async function materializeGit(input: GitInput, target: string, fetcher: Fetcher): Promise<void> {
   await mkdir(target, { recursive: true });
   await fetcher.git(input.url, input.commit, target);
-  const head = (await run("git", ["-C", target, "rev-parse", "HEAD"])).trim();
+  const head = (await git(target, ["rev-parse", "HEAD"])).trim();
   if (head !== input.commit) throw new InputError(`${input.path}: HEAD ${head} != ${input.commit}`);
   await rm(join(target, ".git"), { recursive: true, force: true });
 }
