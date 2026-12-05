@@ -218,11 +218,11 @@ const BUILD = [
 const VERIFY_STEPS = [
   {
     title: "Point at the work",
-    body: "Paste the public repository and the commit your assistant says is finished. Pick Node.js or Python.",
+    body: "Paste the repository and the commit your assistant says is finished, or a CSV file and the figure it reported.",
   },
   {
     title: "Validators re-run it",
-    body: "Independent validators with ARL at stake clone that exact commit and run the tests in an isolated container.",
+    body: "Independent validators with ARL at stake take that exact code or file and re-run the check in an isolated container.",
   },
   {
     title: "Get a proof you can share",
@@ -353,7 +353,7 @@ export default function Home() {
         <Section
           id="verify"
           heading="Did the AI really finish the job?"
-          sub="Your assistant says the tests pass. Do not take its word for it. Have the claim checked in one click, and get a proof anyone can open."
+          sub="Your assistant says the tests pass, or the total is right. Do not take its word for it. Have the claim checked in one click, and get a proof anyone can open."
         >
           <ol className="mt-12 grid grid-cols-1 gap-4 text-left md:grid-cols-3">
             {VERIFY_STEPS.map((s, i) => (
