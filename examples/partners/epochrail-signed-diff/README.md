@@ -24,6 +24,7 @@ validator:  same container, same inputs ──► same result.json ──► app
 | `check.mjs`      | The check. Pure Node.js, no dependencies; Ed25519 through `node:crypto`  |
 | `check.test.mjs` | Tests: a valid response, a changed body, a re-serialized body, wrong key |
 | `evidence.json`  | The pilot's input: one paid response from 2026-12-05, exactly as signed  |
+| `spec.json`      | The job spec: this folder at a pinned commit, run with no network        |
 
 ## The evidence file
 
