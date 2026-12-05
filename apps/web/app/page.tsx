@@ -113,7 +113,10 @@ const ECOSYSTEM: { title: string; sub: string; items: EcoItem[] }[] = [
   {
     title: "Pilots",
     sub: "Teams running a first joint flow with ARL.",
-    items: [{ name: "Proof Rail", logo: "/partners/proof-rail.png", href: "https://proofrail.me" }],
+    items: [
+      { name: "Proof Rail", logo: "/partners/proof-rail.png", href: "https://proofrail.me" },
+      { name: "EpochRail", logo: "/partners/epochrail.png", href: "https://epochrail.com" },
+    ],
   },
   {
     title: "Ecosystem Integrations",
