@@ -1,5 +1,9 @@
 # Owner inputs
 
+> **Historical record.** This page shows the state before the Base Mainnet deployment. ARL has been live on
+> Base Mainnet since 2026-10-24; the current state is in the [README](../README.md) and in
+> [mainnet-plan.md](mainnet-plan.md).
+
 Everything in the repository that can be built without the owner is built. The items below
 need a decision, an account or a public address that only the owner can give. Each entry
 says where the input plugs in and what is done once it arrives.

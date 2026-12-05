@@ -1,5 +1,9 @@
 # Launchpad readiness
 
+> **Historical record.** This page shows the state before the Base Mainnet deployment. ARL has been live on
+> Base Mainnet since 2026-10-24; the current state is in the [README](../README.md) and in
+> [mainnet-plan.md](mainnet-plan.md).
+
 Status as of 2026-10-05. ARL is deployed on **Base Sepolia**; the Base Mainnet deployment is the TGE on 2026-10-23.
 Evidence: [verification-evidence.md](verification-evidence.md).
 

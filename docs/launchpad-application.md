@@ -1,5 +1,9 @@
 # Launchpad Application Pack
 
+> **Historical record.** This page shows the state before the Base Mainnet deployment. ARL has been live on
+> Base Mainnet since 2026-10-24; the current state is in the [README](../README.md) and in
+> [mainnet-plan.md](mainnet-plan.md).
+
 Status: **used for applications from 2026-10-05.** This collects what launchpads ask for, in one place, from the
 repository's own sources. Every value is either a fact from this repository or marked `TBD`.
 Nothing marked `TBD` may be filled in until it exists and can be verified

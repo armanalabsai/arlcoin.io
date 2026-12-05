@@ -1,5 +1,9 @@
 # Launch route (approved 2026-10-05)
 
+> **Historical record.** This page shows the state before the Base Mainnet deployment. ARL has been live on
+> Base Mainnet since 2026-10-24; the current state is in the [README](../README.md) and in
+> [mainnet-plan.md](mainnet-plan.md).
+
 **Owner decision:** launch ARL ourselves with no project cash; also apply to launchpads, but only
 where applying and launching cost nothing up front. Nothing has been submitted or deployed.
 

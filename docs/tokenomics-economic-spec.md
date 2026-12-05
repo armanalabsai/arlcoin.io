@@ -34,8 +34,8 @@ Every rule in this document carries one of these labels:
   emission curve, program budgets, liquidity funding and the LP lock remain
   **TBD**.
 - The token, the two vesting wallets and the treasury timelock are deployed on Base Mainnet
-  (2026-10-24, token `0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4`); the other contracts run on the Base Sepolia
-  testnet, where tokens have no value.
+  (2026-10-24, token `0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4`). Staking, the jobs escrow and the verified
+  evaluators run on Base Mainnet too; the addresses are in [mainnet-services.md](mainnet-services.md).
 - ARL Core, the planned native chain, uses **8 decimals**: 1 ARL =
   100,000,000 motes. The ERC-20 token keeps **18 decimals**. The Core monetary
   standard, including the 10,000,000 ARL burn floor and the burn epoch, is in

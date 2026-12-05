@@ -1,5 +1,9 @@
 # Polkastarter IDO application (answers, ready to paste)
 
+> **Historical record.** This page shows the state before the Base Mainnet deployment. ARL has been live on
+> Base Mainnet since 2026-10-24; the current state is in the [README](../README.md) and in
+> [mainnet-plan.md](mainnet-plan.md).
+
 Form: https://forms.polkastarter.com/apply. The form ends with a reCAPTCHA, so the owner submits
 it. **Submitted by the owner on 2026-10-05** with the answers below; Polkastarter research reviews
 it and replies by e-mail.
