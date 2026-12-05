@@ -1,0 +1,19 @@
+{
+  "version": "arl-reexec/1",
+  "container_digest": "docker.io/library/node@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a",
+  "inputs": [
+    {
+      "kind": "git",
+      "path": "repo",
+      "url": "https://github.com/armanalabsai/arlcoin.io",
+      "commit": "07d6c7859852c1d7657867bdfb3cee452e9420d6"
+    }
+  ],
+  "command": ["node", "check.mjs", "evidence.json", "/out/result.json"],
+  "workdir": "repo/examples/partners/epochrail-signed-diff",
+  "env": { "TZ": "UTC" },
+  "outputs": ["result.json"],
+  "limits": { "seconds": 120, "memory_mb": 256, "cpus": 1 },
+  "verifier_digest": "sha256:02119efebb69c51cd27855462ab8618d4d6f8cc0ebbc2e6943b41f9ca99efc02",
+  "expected_exit_code": 0
+}
