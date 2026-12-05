@@ -353,7 +353,7 @@ export default function Home() {
         <Section
           id="verify"
           heading="Did the AI really finish the job?"
-          sub="Your assistant says the tests pass, or the total is right. Do not take its word for it. Have the claim checked in one click, and get a proof anyone can open."
+          sub="Your assistant says the tests pass, or the total is right. Before you hand that work to a client, a maintainer or a buyer, have the claim checked in one click and send them a proof anyone can open."
         >
           <ol className="mt-12 grid grid-cols-1 gap-4 text-left md:grid-cols-3">
             {VERIFY_STEPS.map((s, i) => (
@@ -380,6 +380,12 @@ export default function Home() {
               <Link href="/connect" prefetch={false} className={more}>
                 Use it from ChatGPT, Claude or Cursor ›
               </Link>
+              <a
+                href="https://github.com/armanalabsai/arlcoin.io/tree/main/actions/verify"
+                className={more}
+              >
+                Add the badge to your GitHub repo ›
+              </a>
             </div>
             <p className="mx-auto mt-4 max-w-[640px] text-[14px] leading-[1.5] text-fg-subtle">
               In an assistant, add https://arlcoin.io/mcp as a connector and ask it to verify its
