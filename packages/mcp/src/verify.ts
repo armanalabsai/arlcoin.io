@@ -228,6 +228,11 @@ export function verificationTools(opts: VerifyOptions): Tool[] {
             type: "string",
             description: "ERC-8004 id of the agent that did the work, to add it to its record",
           },
+          assistant: {
+            type: "string",
+            description:
+              'What wrote the work, in the requester\'s own words: "chatgpt", "claude", "cursor", "copilot", "gemini", "human" or another short label. Optional; stored as stated, not checked',
+          },
           token: { type: "string", enum: ["ARL", "USDC"], default: "ARL" },
           paymentTx: {
             type: "string",
@@ -250,6 +255,7 @@ export function verificationTools(opts: VerifyOptions): Tool[] {
           deliverable: built.deliverable,
           token,
           ...(args.agentId !== undefined ? { agentId: args.agentId } : {}),
+          ...(args.assistant !== undefined ? { assistant: args.assistant } : {}),
           ...(args.paymentTx !== undefined ? { paymentTx: args.paymentTx } : {}),
         };
         const res = await queue(
@@ -396,6 +402,7 @@ export function verificationTools(opts: VerifyOptions): Tool[] {
           createdAt: r.createdAt,
           expiresAt: r.expiresAt,
           ...(typeof r.agentId === "string" ? { agentId: r.agentId } : {}),
+          ...(typeof r.assistant === "string" ? { assistant: r.assistant } : {}),
           proof,
         };
       },

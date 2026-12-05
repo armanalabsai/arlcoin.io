@@ -158,6 +158,7 @@ describe("verification tools", () => {
       commit: COMMIT,
       directory: DIRECTORY,
       agentId: "42",
+      assistant: " Claude ",
     });
     assert.equal(opened.status, "open");
     const requestId = opened.requestId as Hex;
@@ -173,6 +174,7 @@ describe("verification tools", () => {
     const queued = await store.getRequest(requestId);
     assert.equal(specHash(parseSpec(queued?.spec)), opened.specHash);
     assert.equal(queued?.agentId, "42");
+    assert.equal(queued.assistant, "claude");
 
     const pending = await t.run("arl_get_verification", { requestId });
     assert.equal(pending.status, "pending");
@@ -197,6 +199,7 @@ describe("verification tools", () => {
     assert.equal((done.approvals as string[]).length, 2);
     assert.equal(done.block, "123");
     assert.equal(done.agentId, "42");
+    assert.equal(done.assistant, "claude");
     assert.match(String(done.meaning), /every test passed/);
   });
 
@@ -252,6 +255,7 @@ describe("verification tools", () => {
     await bad({ repository: REPO, commit: COMMIT, directory: "../etc" }, /relative path/);
     await bad({ repository: REPO, commit: COMMIT, token: "ETH" }, /token/);
     await bad({ repository: REPO, commit: COMMIT, agentId: "x" }, /agentId/);
+    await bad({ repository: REPO, commit: COMMIT, assistant: "<b>gpt</b>" }, /assistant/);
     await assert.rejects(t.run("arl_get_verification", { requestId: "0x12" }), /64 hex/);
     await assert.rejects(t.run("arl_get_verification", { requestId: ID }), /no such request/);
   });
