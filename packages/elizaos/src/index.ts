@@ -1,6 +1,6 @@
 // ARL Protocol plugin for ElizaOS (github.com/elizaOS/eliza).
 //
-//   import { arlPlugin } from "arl-elizaos";
+//   import arlPlugin from "plugin-arl";      // the published package (github.com/armanalabsai/plugin-arl)
 //   const character = { ...yours, plugins: [arlPlugin] };
 //
 // The actions are the AgentKit actions (packages/agentkit), which are the MCP server's tools
