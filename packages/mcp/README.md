@@ -39,6 +39,7 @@ endpoints and the first answer wins. Requires Node.js 22 or later.
 | `arl_prepare_funding` | Step 2: the unsigned `configure`, `setBudget`, `approve` and `fund` transactions for that job      |
 | `arl_request_verification` | Has the claim "the tests of this repository pass at this commit" checked by staked validators |
 | `arl_get_verification` | The outcome of that check: approved, rejected or pending, with the validators that signed |
+| `arl_request_numbers_check` | Has figures checked: "column X of this CSV file sums to Y" (also count, mean, min, max) |
 
 `arl_prepare_funding` checks that the job is the one step 1 created for the same task (client,
 provider, evaluator and on-chain description) before preparing anything that moves funds.

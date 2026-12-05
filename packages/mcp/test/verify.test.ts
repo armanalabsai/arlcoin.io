@@ -1,5 +1,6 @@
 import { strict as assert } from "node:assert";
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 import { privateKeyToAccount } from "viem/accounts";
@@ -16,12 +17,19 @@ import {
   passDeliverable,
   testsPassSpec,
 } from "../../verifier/src/claim.ts";
+import {
+  MATCH_SHA256,
+  MATCH_TEXT,
+  matchDeliverable,
+  numbersMatchSpec,
+  numbersOf,
+} from "../../verifier/src/numbers.ts";
 import { parseSpec, specHash } from "../../verifier/src/spec.ts";
 import { handleHttp } from "../src/http.ts";
 import { handleQueue, memoryStore, type QueueStore } from "../src/queue.ts";
 import { envQueue, feeFromEnv, type QueueEnv } from "../src/queueEnv.ts";
 import { arlTools } from "../src/tools.ts";
-import { claimOf, type QueueCall } from "../src/verify.ts";
+import { claimOf, numbersClaimOf, type QueueCall } from "../src/verify.ts";
 
 type Hex = `0x${string}`;
 const EVAL = BASE_MAINNET_TASK_DEPLOYMENTS.ARL.evaluator;
@@ -150,8 +158,8 @@ describe("verification tools", () => {
     const store = memoryStore();
     const t = tools(store);
     assert.deepEqual(
-      t.all.slice(-2).map((x) => x.name),
-      ["arl_request_verification", "arl_get_verification"],
+      t.all.slice(-3).map((x) => x.name),
+      ["arl_request_verification", "arl_get_verification", "arl_request_numbers_check"],
     );
     const opened = await t.run("arl_request_verification", {
       repository: REPO,
@@ -343,5 +351,128 @@ describe("verification tools", () => {
       t.all,
     );
     assert.equal(missing.status, 400);
+  });
+});
+
+describe("numbers-match claim", () => {
+  const FILE = "https://example.org/invoices.csv";
+  // SHA-256 of examples/verify-numbers/invoices.csv.
+  const SHA = "29e43125423842995f8373d5b5aa2b55b92bd360ecfb0df107886ae65077cf2d";
+  const checks = [
+    { column: "amount", is: "sum", equals: "5000.00" },
+    { column: "amount", is: "count", equals: "4" },
+  ] as const;
+
+  it("pins the matching result before anyone runs it", () => {
+    assert.equal(createHash("sha256").update(MATCH_TEXT).digest("hex"), MATCH_SHA256);
+    assert.equal(
+      createHash("sha256")
+        .update(
+          readFileSync(new URL("../../../examples/verify-numbers/invoices.csv", import.meta.url)),
+        )
+        .digest("hex"),
+      SHA,
+    );
+    const spec = numbersMatchSpec({ file: FILE, sha256: SHA, checks });
+    assert.deepEqual(spec.inputs, [{ kind: "file", path: "data.csv", url: FILE, sha256: SHA }]);
+    assert.deepEqual(spec.outputs, ["result.txt"]);
+    assert.equal(spec.expected_exit_code, 0);
+    // The hashes a real container run of this spec produced (recorded 2026-12-05).
+    assert.equal(
+      specHash(spec),
+      "0xd5f96faf67d72a9c3b2f98dc956717f2283cde008b6666f89d52ca1bf4aa63e1",
+    );
+    assert.equal(
+      matchDeliverable(spec),
+      "0x877e0fc865bce9fc4a3575f5053ffe31a7cb8a2744147684bf2311daa788aceb",
+    );
+  });
+
+  it("reads a spec back as the figures it states, and nothing that only looks alike", () => {
+    const spec = numbersMatchSpec({ file: FILE, sha256: SHA, checks });
+    assert.deepEqual(numbersOf(spec), { file: FILE, sha256: SHA, checks: [...checks] });
+    assert.deepEqual(numbersClaimOf(spec, matchDeliverable(spec)), {
+      kind: "numbers-match",
+      file: FILE,
+      sha256: SHA,
+      checks: [...checks],
+    });
+    assert.equal(numbersClaimOf(spec, `0x${"11".repeat(32)}`), undefined);
+    const altered = parseSpec({
+      ...spec,
+      command: ["python", "-c", "open('/out/result.txt','w').write('numbers-match\\n')", "[]"],
+    });
+    assert.equal(numbersOf(altered), undefined);
+    assert.equal(claimOf(spec, matchDeliverable(spec)), undefined);
+    for (const equals of ["5,000.00", "5e3", "", " 5000"]) {
+      assert.throws(
+        () => numbersMatchSpec({ file: FILE, sha256: SHA, checks: [{ ...checks[0], equals }] }),
+        /plain number/,
+      );
+    }
+    assert.throws(() => numbersMatchSpec({ file: FILE, sha256: SHA, checks: [] }), /1 to 16/);
+  });
+
+  it("opens the check, reports it pending, then approved, and words the badge", async () => {
+    const store = memoryStore();
+    const t = tools(store);
+    const opened = await t.run("arl_request_numbers_check", {
+      file: FILE,
+      sha256: SHA,
+      checks,
+    });
+    assert.equal(opened.status, "open");
+    const requestId = opened.requestId as Hex;
+    assert.equal(
+      opened.deliverable,
+      "0x877e0fc865bce9fc4a3575f5053ffe31a7cb8a2744147684bf2311daa788aceb",
+    );
+    const about = {
+      requestId,
+      specHash: opened.specHash as Hex,
+      deliverable: opened.deliverable as Hex,
+    };
+    const pending = await t.run("arl_get_verification", { requestId });
+    assert.equal(pending.status, "pending");
+    assert.deepEqual(pending.claim, {
+      kind: "numbers-match",
+      file: FILE,
+      sha256: SHA,
+      checks: [...checks],
+    });
+    await vote(store, first, about, true);
+    await vote(store, second, about, true);
+    const done = await t.run("arl_get_verification", { requestId });
+    assert.equal(done.status, "approved");
+    assert.match(String(done.meaning), /every stated figure held/);
+    const badge = await handleHttp(
+      new Request(`https://arlcoin.io/api/v1/verifications/${requestId}/badge.svg`),
+      t.all,
+    );
+    assert.match(await badge.text(), /figures match/);
+  });
+
+  it("refuses figures that cannot be pinned, also over the HTTP API", async () => {
+    const t = tools(memoryStore());
+    const bad = (args: Record<string, unknown>, message: RegExp) =>
+      assert.rejects(t.run("arl_request_numbers_check", args), (e: Error) => {
+        assert.equal(e.name, "ToolInputError");
+        assert.match(e.message, message);
+        return true;
+      });
+    await bad({ file: "http://example.org/a.csv", sha256: SHA, checks }, /https/);
+    await bad({ file: FILE, sha256: "abc", checks }, /SHA-256/);
+    await bad({ file: FILE, sha256: SHA }, /checks/);
+    await bad({ file: FILE, sha256: SHA, checks: [{ column: "amount", is: "median" }] }, /one of/);
+    await bad({ file: FILE, sha256: SHA, checks: ["amount"] }, /column/);
+    const post = await handleHttp(
+      new Request("https://arlcoin.io/api/v1/verifications/numbers", {
+        method: "POST",
+        body: JSON.stringify({ file: FILE, sha256: SHA, checks }),
+      }),
+      t.all,
+    );
+    assert.equal(post.status, 200);
+    assert.equal(((await post.json()) as { status: string }).status, "open");
   });
 });

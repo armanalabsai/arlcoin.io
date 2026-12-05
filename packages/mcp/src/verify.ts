@@ -20,6 +20,14 @@ import {
   testsPassSpec,
   type ClaimRuntime,
 } from "../../verifier/src/claim.ts";
+import {
+  MAX_NUMBER_CHECKS,
+  NUMBER_OPS,
+  matchDeliverable,
+  numbersMatchSpec,
+  numbersOf,
+  type NumberCheck,
+} from "../../verifier/src/numbers.ts";
 import { SpecError, parseSpec, specHash, type ReexecSpec } from "../../verifier/src/spec.ts";
 import type { Tool } from "./server.ts";
 
@@ -185,6 +193,84 @@ export function claimOf(spec: ReexecSpec, deliverable: string): TestsPassClaim |
   return undefined;
 }
 
+export interface NumbersMatchClaim {
+  kind: "numbers-match";
+  /** Where the file is, and the SHA-256 it must have. */
+  file: string;
+  sha256: string;
+  checks: NumberCheck[];
+}
+
+const SHA256 = /^[0-9a-f]{64}$/;
+
+/** The spec and expected result of a numbers-match claim, from the tool's arguments. */
+export function numbersFromArgs(args: Record<string, unknown>): {
+  spec: ReexecSpec;
+  specHash: Hex;
+  deliverable: Hex;
+  claim: NumbersMatchClaim;
+} {
+  const file = args.file;
+  if (typeof file !== "string" || !file.startsWith("https://")) {
+    throw new VerifyInputError("file must be an https:// URL the CSV file can be fetched from");
+  }
+  const sha256 = args.sha256;
+  if (typeof sha256 !== "string" || !SHA256.test(sha256)) {
+    throw new VerifyInputError(
+      "sha256 must be the SHA-256 of the file (64 lowercase hex characters)",
+    );
+  }
+  if (!Array.isArray(args.checks)) {
+    throw new VerifyInputError(
+      `checks must be a list of 1 to ${String(MAX_NUMBER_CHECKS)} figures: { column, is, equals }`,
+    );
+  }
+  const checks = args.checks.map((c): NumberCheck => {
+    const o = isRecord(c) ? c : {};
+    return {
+      column: o.column as string,
+      is: o.is as NumberCheck["is"],
+      equals: o.equals as string,
+    };
+  });
+  let spec: ReexecSpec;
+  try {
+    spec = numbersMatchSpec({ file, sha256, checks });
+  } catch (e) {
+    if (e instanceof SpecError) throw new VerifyInputError(e.message);
+    throw e;
+  }
+  const read = numbersOf(spec);
+  if (!read) throw new VerifyInputError("the figures could not be read back from the spec");
+  return {
+    spec,
+    specHash: specHash(spec),
+    deliverable: matchDeliverable(spec),
+    claim: { kind: "numbers-match", file, sha256, checks: [...read.checks] },
+  };
+}
+
+/** Reads a queued request back as a numbers-match claim, as `claimOf` does for tests. */
+export function numbersClaimOf(
+  spec: ReexecSpec,
+  deliverable: string,
+): NumbersMatchClaim | undefined {
+  const read = numbersOf(spec);
+  if (!read) return undefined;
+  if (matchDeliverable(spec).toLowerCase() !== deliverable.toLowerCase()) return undefined;
+  return { kind: "numbers-match", file: read.file, sha256: read.sha256, checks: [...read.checks] };
+}
+
+const NUMBERS_MEANING = {
+  approved:
+    "Staked validators each fetched this exact file (matched by its SHA-256), recomputed the figures in an isolated container without network, and every stated figure held.",
+  rejected:
+    "Staked validators fetched this exact file (matched by its SHA-256), recomputed the figures in an isolated container without network and did not get the stated figures: the claim does not hold as stated.",
+  pending:
+    "Waiting for validators to recompute the figures. Ask again shortly; a request stays open for 7 days.",
+  undecided: "The request closed before enough staked validators agreed.",
+} as const;
+
 const MEANING = {
   approved:
     "Staked validators each re-ran the tests at this exact commit in an isolated container without network, and every test passed.",
@@ -207,6 +293,61 @@ export function verificationTools(opts: VerifyOptions): Tool[] {
     } catch {
       return {};
     }
+  }
+
+  /** Opens the request for a built claim on the queue; shared by the request tools. */
+  async function open(
+    built: { spec: ReexecSpec; specHash: Hex; deliverable: Hex; claim: object },
+    args: Record<string, unknown>,
+  ): Promise<Record<string, unknown>> {
+    const token = args.token === undefined ? "ARL" : args.token;
+    if (token !== "ARL" && token !== "USDC") {
+      throw new VerifyInputError('token must be "ARL" or "USDC"');
+    }
+    const requestId = newRequestId();
+    const body = {
+      requestId,
+      spec: built.spec,
+      deliverable: built.deliverable,
+      token,
+      ...(args.agentId !== undefined ? { agentId: args.agentId } : {}),
+      ...(args.paymentTx !== undefined ? { paymentTx: args.paymentTx } : {}),
+    };
+    const res = await queue(
+      new Request(`${QUEUE_API}/requests`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      }),
+    );
+    const out = await answer(res);
+    if (res.status === 402) {
+      return {
+        status: "payment_required",
+        claim: built.claim,
+        fee: out.fee,
+        next: "Nothing was opened. Transfer one of the listed amounts to the recipient on Base from the user's own wallet, then call this tool again with the same arguments and paymentTx set to the transaction hash.",
+      };
+    }
+    if (res.status === 400 || res.status === 409) {
+      throw new VerifyInputError(detail(out.error, "the queue refused the request"));
+    }
+    if (res.status !== 201) {
+      throw new Error(
+        `the queue answered ${String(res.status)}: ${detail(out.error, "no detail")}`,
+      );
+    }
+    return {
+      status: "open",
+      requestId,
+      claim: built.claim,
+      specHash: built.specHash,
+      deliverable: built.deliverable,
+      evaluator: deployments[token].evaluator,
+      expiresAt: out.expiresAt,
+      proof: `${PROOF_PAGE}?id=${requestId}`,
+      next: "Validators pick the request up within about a minute. Call arl_get_verification with this requestId, or open the proof page.",
+    };
   }
 
   return [
@@ -238,55 +379,7 @@ export function verificationTools(opts: VerifyOptions): Tool[] {
         additionalProperties: false,
       },
       async run(args) {
-        const built = claimFromArgs(args);
-        const token = args.token === undefined ? "ARL" : args.token;
-        if (token !== "ARL" && token !== "USDC") {
-          throw new VerifyInputError('token must be "ARL" or "USDC"');
-        }
-        const requestId = newRequestId();
-        const body = {
-          requestId,
-          spec: built.spec,
-          deliverable: built.deliverable,
-          token,
-          ...(args.agentId !== undefined ? { agentId: args.agentId } : {}),
-          ...(args.paymentTx !== undefined ? { paymentTx: args.paymentTx } : {}),
-        };
-        const res = await queue(
-          new Request(`${QUEUE_API}/requests`, {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify(body),
-          }),
-        );
-        const out = await answer(res);
-        if (res.status === 402) {
-          return {
-            status: "payment_required",
-            claim: built.claim,
-            fee: out.fee,
-            next: "Nothing was opened. Transfer one of the listed amounts to the recipient on Base from the user's own wallet, then call this tool again with the same arguments and paymentTx set to the transaction hash.",
-          };
-        }
-        if (res.status === 400 || res.status === 409) {
-          throw new VerifyInputError(detail(out.error, "the queue refused the request"));
-        }
-        if (res.status !== 201) {
-          throw new Error(
-            `the queue answered ${String(res.status)}: ${detail(out.error, "no detail")}`,
-          );
-        }
-        return {
-          status: "open",
-          requestId,
-          claim: built.claim,
-          specHash: built.specHash,
-          deliverable: built.deliverable,
-          evaluator: deployments[token].evaluator,
-          expiresAt: out.expiresAt,
-          proof: `${PROOF_PAGE}?id=${requestId}`,
-          next: "Validators pick the request up within about a minute. Call arl_get_verification with this requestId, or open the proof page.",
-        };
+        return await open(claimFromArgs(args), args);
       },
     },
     {
@@ -376,13 +469,16 @@ export function verificationTools(opts: VerifyOptions): Tool[] {
         const status =
           decision.outcome === "undecided" ? (open ? "pending" : "undecided") : decision.outcome;
         const claim = claimOf(spec, deliverable);
+        const numbers = claim ? undefined : numbersClaimOf(spec, deliverable);
         return {
           requestId,
           status,
-          claim: claim ?? { kind: "custom" },
+          claim: claim ?? numbers ?? { kind: "custom" },
           meaning: claim
             ? MEANING[status]
-            : "A custom request: the outcome says whether the validators' re-run produced the stated deliverable.",
+            : numbers
+              ? NUMBERS_MEANING[status]
+              : "A custom request: the outcome says whether the validators' re-run produced the stated deliverable.",
           approvals: decision.approvals,
           rejections: decision.rejections,
           ignored: decision.ignored.length,
@@ -398,6 +494,57 @@ export function verificationTools(opts: VerifyOptions): Tool[] {
           ...(typeof r.agentId === "string" ? { agentId: r.agentId } : {}),
           proof,
         };
+      },
+    },
+    {
+      name: "arl_request_numbers_check",
+      description:
+        'Have figures checked instead of believed: "column X of this CSV file sums to Y" (also count, mean, min, max). Use it for a total, an average or a row count that an AI assistant (or anyone) reports from a spreadsheet or a data export. Name the file by an https URL and its SHA-256; staked validators fetch that exact file, recompute each figure in an isolated container without network and sign the result. A computed value is rounded half up to the number of decimals the stated figure is written with. Returns the requestId and a proof page; read the outcome with arl_get_verification. Nothing is signed or paid by this tool',
+      inputSchema: {
+        type: "object",
+        properties: {
+          file: {
+            type: "string",
+            description: "https URL of the CSV file (UTF-8, first row holds the column names)",
+          },
+          sha256: {
+            type: "string",
+            description: "SHA-256 of the file (64 lowercase hex characters)",
+          },
+          checks: {
+            type: "array",
+            minItems: 1,
+            maxItems: MAX_NUMBER_CHECKS,
+            items: {
+              type: "object",
+              properties: {
+                column: { type: "string", description: "Column name, as in the first row" },
+                is: { type: "string", enum: [...NUMBER_OPS] },
+                equals: {
+                  type: "string",
+                  description:
+                    'The stated figure as text, like "5000.00" (plain digits, no separators)',
+                },
+              },
+              required: ["column", "is", "equals"],
+              additionalProperties: false,
+            },
+          },
+          agentId: {
+            type: "string",
+            description: "ERC-8004 id of the agent that did the work, to add it to its record",
+          },
+          token: { type: "string", enum: ["ARL", "USDC"], default: "ARL" },
+          paymentTx: {
+            type: "string",
+            description: "Hash of the fee payment on Base, when the queue asked for one",
+          },
+        },
+        required: ["file", "sha256", "checks"],
+        additionalProperties: false,
+      },
+      async run(args) {
+        return await open(numbersFromArgs(args), args);
       },
     },
   ];
