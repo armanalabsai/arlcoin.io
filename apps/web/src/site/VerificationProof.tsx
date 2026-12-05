@@ -129,6 +129,7 @@ export function VerificationProof() {
       return typeof v === "string" ? v.trim() : "";
     };
     const directory = text("directory");
+    const assistant = text("assistant");
     setSending(true);
     void fetch("/api/v1/verifications", {
       method: "POST",
@@ -138,6 +139,7 @@ export function VerificationProof() {
         commit: text("commit").toLowerCase(),
         runtime: text("runtime"),
         ...(directory === "" ? {} : { directory }),
+        ...(assistant === "" ? {} : { assistant }),
       }),
     })
       .then(async (r) => {
@@ -202,6 +204,19 @@ export function VerificationProof() {
         <label className="flex flex-col gap-2 text-[14px] text-fg-muted">
           Folder (optional)
           <input name="directory" placeholder="repository root" className={field} />
+        </label>
+        <label className="flex flex-col gap-2 text-[14px] text-fg-muted sm:col-span-2">
+          Written with (optional)
+          <select name="assistant" defaultValue="" className={field}>
+            <option value="">Prefer not to say</option>
+            <option value="chatgpt">ChatGPT</option>
+            <option value="claude">Claude</option>
+            <option value="cursor">Cursor</option>
+            <option value="copilot">GitHub Copilot</option>
+            <option value="gemini">Gemini</option>
+            <option value="other">Another AI assistant</option>
+            <option value="human">A person</option>
+          </select>
         </label>
         <button
           type="submit"

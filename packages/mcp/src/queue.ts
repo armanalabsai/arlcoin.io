@@ -94,9 +94,14 @@ export interface QueuedRequest {
   token: QueueToken;
   /** The ERC-8004 id of the agent that did the work, when the platform names it (decimal). */
   agentId?: string;
+  /** What the requester says wrote the work ("chatgpt", "claude", ...): its own word, unchecked. */
+  assistant?: string;
   createdAt: number;
   expiresAt: number;
 }
+
+/** A requester's label for what wrote the work: short, lowercase, no markup. */
+export const ASSISTANT_LABEL = /^[a-z0-9][a-z0-9 ._-]{0,39}$/;
 
 export interface StoredSignature {
   signer: Address;
@@ -168,6 +173,7 @@ const view = (r: QueuedRequest) => ({
   deliverable: r.deliverable,
   token: r.token,
   ...(r.agentId !== undefined ? { agentId: r.agentId } : {}),
+  ...(r.assistant !== undefined ? { assistant: r.assistant } : {}),
   evaluator: BASE_MAINNET_TASK_DEPLOYMENTS[r.token].evaluator,
   chainId: 8453,
   createdAt: r.createdAt,
@@ -338,6 +344,15 @@ async function openRequest(
     throw new QueueError(400, "agentId must be the agent's ERC-8004 id as a decimal string");
   }
   const agentId = agentRaw === undefined ? undefined : String(agentRaw).replace(/^0+(?=\d)/, "");
+  const assistantRaw = b.assistant;
+  const assistant =
+    typeof assistantRaw === "string" ? assistantRaw.trim().toLowerCase() : undefined;
+  if (assistantRaw !== undefined && !(assistant !== undefined && ASSISTANT_LABEL.test(assistant))) {
+    throw new QueueError(
+      400,
+      "assistant must be a short label (letters, digits, space, dot, dash; at most 40 characters)",
+    );
+  }
   const spec = b.spec;
   if (typeof spec !== "object" || spec === null || Array.isArray(spec)) {
     throw new QueueError(400, "spec must be the arl-task/1 re-execution spec object");
@@ -355,6 +370,7 @@ async function openRequest(
     deliverable: deliverable.toLowerCase() as Hex,
     token,
     ...(agentId !== undefined ? { agentId } : {}),
+    ...(assistant !== undefined ? { assistant } : {}),
     createdAt: now,
     expiresAt: now + REQUEST_TTL_SECONDS,
   };
@@ -443,6 +459,7 @@ interface RequestRow {
   created_at: number;
   expires_at: number;
   agent_id?: string | null;
+  assistant?: string | null;
   signatures?: number;
 }
 
@@ -452,6 +469,7 @@ const fromRow = (row: RequestRow): QueuedRequest => ({
   deliverable: row.deliverable as Hex,
   token: row.token === "USDC" ? "USDC" : "ARL",
   ...(row.agent_id ? { agentId: row.agent_id } : {}),
+  ...(row.assistant ? { assistant: row.assistant } : {}),
   createdAt: row.created_at,
   expiresAt: row.expires_at,
 });
@@ -469,7 +487,7 @@ export function d1Store(db: D1Like): QueueStore {
     async insertRequest(r, paymentTx) {
       const res = await db
         .prepare(
-          "INSERT OR IGNORE INTO requests (request_id, spec, deliverable, token, created_at, expires_at, payment_tx, agent_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+          "INSERT OR IGNORE INTO requests (request_id, spec, deliverable, token, created_at, expires_at, payment_tx, agent_id, assistant) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
         )
         .bind(
           r.requestId,
@@ -480,6 +498,7 @@ export function d1Store(db: D1Like): QueueStore {
           r.expiresAt,
           paymentTx ?? null,
           r.agentId ?? null,
+          r.assistant ?? null,
         )
         .run();
       return res.meta.changes > 0;
