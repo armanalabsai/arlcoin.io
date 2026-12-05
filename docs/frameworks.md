@@ -205,6 +205,13 @@ signs it (presign-guard) and the seller and its paid answer (x402 Doctor).
 before you pay. Use it to confirm the payee before funding a job; ARL then confirms the delivered
 work before the payment is released.
 
+## Signed point-in-time data: EpochRail
+
+[EpochRail](https://epochrail.com): cryptographically signed point-in-time data for agents and
+teams. Ed25519-signed daily diffs across clinical trials, FDA and SEC filings, federal contracts,
+hiring and on-chain DeFi, over MCP and Base x402. In an ARL job, an EpochRail signed diff is a
+dated, pinned input that validators can check offline.
+
 ## Without MCP
 
 - **Agent API**: the same tools over plain HTTP, read-only, no key:
