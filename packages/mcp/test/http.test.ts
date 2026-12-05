@@ -182,6 +182,8 @@ describe("agent badge", () => {
     assert.equal(res.headers.get("cache-control"), "public, max-age=300");
     const text = await res.text();
     assert.match(text, /^<svg /);
+    assert.match(text, /<image [^>]*href="data:image\/png;base64,/);
+    assert.doesNotMatch(text, /https?:\/\/(?!www\.w3\.org)/);
     assert.match(text, /ARL verified: 3 jobs, 67% approved/);
   });
 
