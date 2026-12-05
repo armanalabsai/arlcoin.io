@@ -50,6 +50,9 @@ minus locked bonds) on that evaluator at the block the check reads. Each signer 
 who signed both ways is ignored. The outcome is `approved` or `rejected` when `threshold` distinct
 signers agree (default 2, minimum stake 100 ARL), otherwise `undecided`.
 
+The queue stores a signature only from a signer that holds at least 100 ARL of stake on the
+evaluator when it is posted, so a request cannot be filled by signers that stake nothing.
+
 Binding the signature to the evaluator means a stake elsewhere never counts, and the stake behind a
 signature is the same stake that can be slashed in ARL's escrowed jobs.
 

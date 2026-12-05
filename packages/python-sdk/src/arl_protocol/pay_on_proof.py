@@ -244,8 +244,8 @@ class PayOnProof:
         job_id = int(m.group(3))
         job = self.jobs.functions.getJob(job_id).call()
         cfg = self.evaluator.functions.getConfig(job_id).call()
-        _, client, provider, evaluator, _, budget, expired_at, status, _ = job
-        _, threshold, vote_window, challenge_window, _, _, spec_hash, committee = cfg
+        _, client, provider, evaluator, description, budget, expired_at, status, _ = job
+        _, threshold, vote_window, challenge_window, bond, _, spec_hash, committee = cfg
         problems = []
         if status != _FUNDED:
             problems.append("not funded")
@@ -257,8 +257,18 @@ class PayOnProof:
             problems.append("another budget")
         if "0x" + bytes(spec_hash).hex() != self.offer.spec_hash.lower():
             problems.append("another spec")
+        if description != self.offer.spec_uri:
+            problems.append("another spec address")
         if threshold != self.offer.threshold:
             problems.append("another threshold")
+        # A job with other windows or another bond is one the committee may never accept: the
+        # answer would be given and the escrow returned at the deadline.
+        if vote_window != self.offer.vote_window:
+            problems.append("another vote window")
+        if challenge_window != self.offer.challenge_window:
+            problems.append("another challenge window")
+        if bond != self.offer.bond:
+            problems.append("another bond")
         if [c.lower() for c in committee] != [c.lower() for c in self.offer.committee]:
             problems.append("another committee")
         if problems:

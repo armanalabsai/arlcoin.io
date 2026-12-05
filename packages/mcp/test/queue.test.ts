@@ -9,7 +9,13 @@ import {
   VERDICT_TYPES,
   verdictDomain,
 } from "../../protocol/src/index.ts";
-import { MAX_OPEN_REQUESTS, REQUEST_TTL_SECONDS, handleQueue, memoryStore } from "../src/queue.ts";
+import {
+  MAX_OPEN_REQUESTS,
+  MIN_POSTING_STAKE,
+  REQUEST_TTL_SECONDS,
+  handleQueue,
+  memoryStore,
+} from "../src/queue.ts";
 
 const H = (n: number): `0x${string}` => `0x${n.toString(16).padStart(64, "0")}`;
 const EVAL = BASE_MAINNET_TASK_DEPLOYMENTS.ARL.evaluator;
@@ -249,5 +255,42 @@ describe("verification request queue", () => {
       await handleQueue(call("GET", "/api/v1/agents/7/attested"), store, NOW)
     ).json()) as { requests: unknown[] };
     assert.equal(none.requests.length, 0);
+  });
+
+  it("stores a signature only from a signer with stake, when the stake can be read", async () => {
+    const store = memoryStore();
+    await handleQueue(
+      call("POST", "/api/v1/requests", { requestId: H(1), spec: SPEC, deliverable: H(3) }),
+      store,
+      NOW,
+    );
+    const asked: string[] = [];
+    const post = async (readStake: () => Promise<bigint>) =>
+      (
+        await handleQueue(
+          call("POST", `/api/v1/requests/${H(1)}/signatures`, await signed()),
+          store,
+          {
+            now: NOW,
+            readStake: (evaluator, signer) => {
+              asked.push(`${evaluator}:${signer}`.toLowerCase());
+              return readStake();
+            },
+          },
+        )
+      ).status;
+    assert.equal(await post(() => Promise.resolve(0n)), 403);
+    assert.equal(await post(() => Promise.resolve(MIN_POSTING_STAKE - 1n)), 403);
+    assert.equal(await post(() => Promise.reject(new Error("rpc down"))), 503);
+    const before = (await (
+      await handleQueue(call("GET", `/api/v1/requests/${H(1)}`), store, NOW)
+    ).json()) as { signatures: unknown[] };
+    assert.equal(before.signatures.length, 0);
+    assert.equal(await post(() => Promise.resolve(MIN_POSTING_STAKE)), 200);
+    assert.deepEqual([...new Set(asked)], [`${EVAL}:${validator.address}`.toLowerCase()]);
+    const after = (await (
+      await handleQueue(call("GET", `/api/v1/requests/${H(1)}`), store, NOW)
+    ).json()) as { signatures: unknown[] };
+    assert.equal(after.signatures.length, 1);
   });
 });

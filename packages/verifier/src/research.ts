@@ -19,9 +19,9 @@
 // Any other rule gets no outcome, so the vote is a reject: a validator never approves a rule it
 // did not check.
 
-import { isIP } from "node:net";
-import { lookup } from "node:dns/promises";
 import { createHash } from "node:crypto";
+
+import { publicHost } from "./net.ts";
 
 import {
   builtinPolicy,
@@ -189,29 +189,6 @@ export interface SourceFetcher {
   fetch(url: string, maxBytes: number): Promise<{ status: number; body: Buffer }>;
 }
 
-const PRIVATE_V4 = [
-  /^0\./,
-  /^10\./,
-  /^127\./,
-  /^169\.254\./,
-  /^172\.(1[6-9]|2\d|3[01])\./,
-  /^192\.168\./,
-  /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./,
-];
-
-function privateAddress(ip: string): boolean {
-  if (isIP(ip) === 4) return PRIVATE_V4.some((r) => r.test(ip));
-  const v6 = ip.toLowerCase();
-  return (
-    v6 === "::1" ||
-    v6 === "::" ||
-    v6.startsWith("fc") ||
-    v6.startsWith("fd") ||
-    v6.startsWith("fe80") ||
-    v6.startsWith("::ffff:")
-  );
-}
-
 /**
  * The default fetcher: https only, the host must not resolve to a private or loopback address,
  * redirects are followed only to https, a deadline and a size cap on every response.
@@ -221,11 +198,7 @@ export const networkSourceFetcher: SourceFetcher = {
     let current = new URL(url);
     for (let hop = 0; hop < 5; hop++) {
       if (current.protocol !== "https:") throw new ResearchError(`${current.href} is not https`);
-      const host = current.hostname.replace(/^\[|\]$/g, "");
-      const addresses = isIP(host)
-        ? [host]
-        : (await lookup(host, { all: true })).map((a) => a.address);
-      if (addresses.length === 0 || addresses.some(privateAddress)) {
+      if (!(await publicHost(current.hostname))) {
         throw new ResearchError(`${current.hostname} is not a public address`);
       }
       const res = await fetch(current, {

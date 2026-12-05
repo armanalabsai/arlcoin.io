@@ -93,8 +93,10 @@ const FUNDED = 1;
 
 /**
  * Checks the job named by the `X-ARL-Job` header against the offer before any work: same chain
- * and escrow, the service as provider, the offer's evaluator, budget, spec, committee and
- * threshold, and the job funded. Returns the job id and the client.
+ * and escrow, the service as provider, the offer's evaluator, budget, spec (hash and address),
+ * committee, threshold, vote window, challenge window and bond, and the job funded. A job with
+ * other windows or another bond is one the committee may never accept, so it is not served
+ * (security report 2026-12-05). Returns the job id and the client.
  */
 export async function checkFundedJob(
   publicClient: VerifiedClients["publicClient"],
@@ -127,7 +129,11 @@ export async function checkFundedJob(
   if (getAddress(job.evaluator) !== offer.evaluator) problems.push("another evaluator");
   if (job.budget !== offer.budget) problems.push("another budget");
   if (cfg.specHash.toLowerCase() !== offer.specHash.toLowerCase()) problems.push("another spec");
+  if (job.description !== offer.specUri) problems.push("another spec address");
   if (cfg.threshold !== offer.threshold) problems.push("another threshold");
+  if (cfg.voteWindow !== offer.voteWindow) problems.push("another vote window");
+  if (cfg.challengeWindow !== offer.challengeWindow) problems.push("another challenge window");
+  if (cfg.bond !== offer.bond) problems.push("another bond");
   const committee = cfg.committee.map((c) => getAddress(c)).join();
   if (committee !== offer.committee.join()) problems.push("another committee");
   if (problems.length > 0)

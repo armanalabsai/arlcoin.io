@@ -294,7 +294,10 @@ describe("verification tools", () => {
   });
 
   it("answers 503 through the hosted queue until its database is bound", async () => {
-    const receipts = { getTransactionReceipt: () => Promise.reject(new Error("unused")) };
+    const receipts = {
+      getTransactionReceipt: () => Promise.reject(new Error("unused")),
+      readContract: () => Promise.reject(new Error("unused")),
+    };
     const bound: { env?: QueueEnv } = {};
     const t = tools(memoryStore(), { queue: envQueue(() => bound.env, receipts) });
     await assert.rejects(
