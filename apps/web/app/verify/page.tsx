@@ -8,7 +8,7 @@ import { VerificationProof } from "@/site/VerificationProof.tsx";
 
 const title = "Verify AI-written code · ARL Protocol";
 const description =
-  "Your AI assistant says the code works. Have it checked: independent staked validators re-run the tests at the exact commit and sign the result.";
+  "Your AI says the code works or the total is right. Have it checked: staked validators re-run the tests or recompute the figure and sign the result.";
 
 export const metadata: Metadata = {
   title,
@@ -22,7 +22,7 @@ export default function VerifyPage() {
     <PageShell
       eyebrow="Verify"
       title="Did the AI really finish the job?"
-      lead="An assistant can say the tests pass. Here the claim is checked instead of believed: independent validators with ARL at stake re-run the tests at the exact commit and sign what they got. The page of a request is its proof, and anyone can open it."
+      lead="An assistant can say the tests pass. Here the claim is checked instead of believed: independent validators with ARL at stake re-run the tests at the exact commit and sign what they got. A figure from a spreadsheet export is checked the same way. The page of a request is its proof, and anyone can open it."
       wide
     >
       <JsonLd data={breadcrumbJsonLd([["Verify", "/verify"]])} />

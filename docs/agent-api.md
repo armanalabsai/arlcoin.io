@@ -50,15 +50,16 @@ cut to a short length and stripped of control characters; nothing in them change
 
 ### Checks and preparation
 
-| Route                                      | Body                                                   | Answers                                                                                                                                |
-| ------------------------------------------ | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /tasks/check`                        | `{ "task": {...}, "policy"?: ... }`                    | Whether an [arl-task/1](../spec/arl-task/v0.1.0) document is valid under its policy, and its hashes.                                   |
-| `POST /evidence/check`                     | `{ "evidence": {...} }`                                | Whether an arl-evidence/2 package agrees with itself (settlement record, task, proof, policy).                                         |
-| `POST /jobs/prepare`                       | as the `arl_prepare_job` MCP tool                      | The unsigned `createJob` transaction for a task.                                                                                       |
-| `POST /jobs/prepare-funding`               | as `arl_prepare_funding`                               | The unsigned `configure`, `setBudget`, `approve` and `fund` transactions.                                                              |
-| `POST /verifications`                      | `{ "repository", "commit", "runtime"?, "directory"? }` | Opens a check of the claim "the tests pass at this commit" ([how](verification-service.md#one-call-do-the-tests-pass-at-this-commit)). |
-| `GET /verifications/{requestId}`           |                                                        | The outcome: `approved`, `rejected`, `pending` or `undecided`, with the validators that signed.                                        |
-| `GET /verifications/{requestId}/badge.svg` |                                                        | An SVG badge with the outcome, "ARL check: tests pass @ 1129faf", for a README.                                                        |
+| Route                                      | Body                                                             | Answers                                                                                                                                  |
+| ------------------------------------------ | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /tasks/check`                        | `{ "task": {...}, "policy"?: ... }`                              | Whether an [arl-task/1](../spec/arl-task/v0.1.0) document is valid under its policy, and its hashes.                                     |
+| `POST /evidence/check`                     | `{ "evidence": {...} }`                                          | Whether an arl-evidence/2 package agrees with itself (settlement record, task, proof, policy).                                           |
+| `POST /jobs/prepare`                       | as the `arl_prepare_job` MCP tool                                | The unsigned `createJob` transaction for a task.                                                                                         |
+| `POST /jobs/prepare-funding`               | as `arl_prepare_funding`                                         | The unsigned `configure`, `setBudget`, `approve` and `fund` transactions.                                                                |
+| `POST /verifications`                      | `{ "repository", "commit", "runtime"?, "directory"? }`           | Opens a check of the claim "the tests pass at this commit" ([how](verification-service.md#one-call-do-the-tests-pass-at-this-commit)).   |
+| `POST /verifications/numbers`              | `{ "file", "sha256", "checks": [{ "column", "is", "equals" }] }` | Opens a check of figures in a CSV file: sum, count, mean, min or max of a column ([how](verification-service.md#figures-not-only-code)). |
+| `GET /verifications/{requestId}`           |                                                                  | The outcome: `approved`, `rejected`, `pending` or `undecided`, with the validators that signed.                                          |
+| `GET /verifications/{requestId}/badge.svg` |                                                                  | An SVG badge with the outcome, "ARL check: tests pass @ 1129faf", for a README.                                                          |
 
 Prepared transactions are for the caller's own wallet. The API does not sign, hold funds or submit
 anything.
