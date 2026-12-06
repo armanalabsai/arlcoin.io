@@ -1,6 +1,6 @@
 #!/bin/sh
-# ARL validator for a Linux server or PC. One line installs it; after that it runs as a service
-# of your user, starts with the machine and restarts itself.
+# ARL validator for Linux and macOS. One line installs it; after that it runs as a service of
+# your user (systemd on Linux, launchd on a Mac), starts by itself and restarts itself.
 #
 #   curl -fsSL https://arlcoin.io/validator.sh | sh
 #
@@ -18,6 +18,9 @@ ROOT="${ARL_VALIDATOR_HOME:-$HOME/.arl-validator}"
 REF="${ARL_VALIDATOR_REF:-refs/heads/main}"
 REPO="armanalabsai/arlcoin.io"
 UNIT="$HOME/.config/systemd/user/arl-validator.service"
+PLIST="$HOME/Library/LaunchAgents/io.arlcoin.validator.plist"
+MAC=""
+[ "$(uname -s)" = Darwin ] && MAC=1
 
 say() { printf '%s\n' "$*"; }
 
@@ -27,7 +30,11 @@ for tool in node npm docker tar curl; do
 done
 if [ -n "$missing" ]; then
   say "Install these first, then run the same line again:$missing"
-  say "Node.js 24: https://nodejs.org   Docker: https://docs.docker.com/engine/install/"
+  if [ -n "$MAC" ]; then
+    say "Node.js 24: https://nodejs.org   Docker Desktop: https://www.docker.com/products/docker-desktop"
+  else
+    say "Node.js 24: https://nodejs.org   Docker: https://docs.docker.com/engine/install/"
+  fi
   exit 1
 fi
 if ! node -e 'const [a, b] = process.versions.node.split(".").map(Number); process.exit(a > 22 || (a === 22 && b >= 18) ? 0 : 1)'; then
@@ -68,6 +75,9 @@ cat >"$ROOT/arl-validator" <<'EOF'
 set -eu
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 UNIT="$HOME/.config/systemd/user/arl-validator.service"
+PLIST="$HOME/Library/LaunchAgents/io.arlcoin.validator.plist"
+AGENT="gui/$(id -u)/io.arlcoin.validator"
+mac() { [ "$(uname -s)" = Darwin ]; }
 verifier() {
   ARL_VALIDATOR_KEY="$(cat "$ROOT/key")" ARL_STATE_DIR="$ROOT/state" ARL_MODE="$(cat "$ROOT/mode" 2>/dev/null || true)" \
     exec node "$ROOT/app/packages/verifier/src/cli.ts" "$@"
@@ -76,16 +86,16 @@ case "${1:-status}" in
   run) verifier start ;;
   status) verifier status ;;
   withdraw) verifier withdraw "${2:-}" ;;
-  start) systemctl --user start arl-validator ;;
-  stop) systemctl --user stop arl-validator ;;
-  logs) journalctl --user -u arl-validator -n 60 --no-pager ;;
+  start) if mac; then launchctl bootstrap "gui/$(id -u)" "$PLIST"; else systemctl --user start arl-validator; fi ;;
+  stop) if mac; then launchctl bootout "$AGENT"; else systemctl --user stop arl-validator; fi ;;
+  logs) if mac; then tail -n 60 "$ROOT/validator.log"; else journalctl --user -u arl-validator -n 60 --no-pager; fi ;;
   uninstall)
     echo "Withdraw the ARL first: after the key is deleted nobody can reach the stake."
     printf 'Remove the validator from this machine? Type YES: '
     read -r answer
     [ "$answer" = "YES" ] || { echo "Nothing was removed."; exit 0; }
-    systemctl --user disable --now arl-validator 2>/dev/null || true
-    rm -f "$UNIT"
+    if mac; then launchctl bootout "$AGENT" 2>/dev/null || true; else systemctl --user disable --now arl-validator 2>/dev/null || true; fi
+    rm -f "$UNIT" "$PLIST"
     rm -rf "$ROOT/app" "$ROOT/state"
     echo "Removed. The key is kept in $ROOT/key; delete that file yourself once it is empty of funds."
     ;;
@@ -106,11 +116,19 @@ if [ ! -f "$ROOT/key" ]; then
 fi
 
 # ARL_VALIDATOR_MODE=queue: verification requests only; no job is accepted, so no bond is ever
-# locked. The default sits on job committees too. Change it later by editing the file `mode`.
-[ -f "$ROOT/mode" ] || printf '%s\n' "${ARL_VALIDATOR_MODE:-full}" >"$ROOT/mode"
+# locked. `full` sits on job committees too: the machine must stay on while a job runs, or that
+# job's bond is lost. A Mac starts in queue mode, a Linux machine in full mode. Change it later
+# by editing the file `mode`.
+default_mode=full
+[ -n "$MAC" ] && default_mode=queue
+[ -f "$ROOT/mode" ] || printf '%s\n' "${ARL_VALIDATOR_MODE:-$default_mode}" >"$ROOT/mode"
 
 # Swap the new code in only now that it is complete.
-systemctl --user stop arl-validator 2>/dev/null || true
+if [ -n "$MAC" ]; then
+  launchctl bootout "gui/$(id -u)/io.arlcoin.validator" 2>/dev/null || true
+else
+  systemctl --user stop arl-validator 2>/dev/null || true
+fi
 rm -rf "$app"
 mv "$app.new" "$app"
 
@@ -119,7 +137,39 @@ if ! "$ROOT/arl-validator" status; then
   exit 1
 fi
 
-if command -v systemctl >/dev/null 2>&1 && systemctl --user show-environment >/dev/null 2>&1; then
+if [ -n "$MAC" ]; then
+  mkdir -p "$(dirname "$PLIST")"
+  # caffeinate keeps the Mac from sleeping on idle while the validator runs.
+  cat >"$PLIST" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>io.arlcoin.validator</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/caffeinate</string>
+    <string>-i</string>
+    <string>$ROOT/arl-validator</string>
+    <string>run</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict><key>PATH</key><string>$PATH</string></dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>ThrottleInterval</key><integer>30</integer>
+  <key>StandardOutPath</key><string>$ROOT/validator.log</string>
+  <key>StandardErrorPath</key><string>$ROOT/validator.log</string>
+</dict>
+</plist>
+EOF
+  launchctl bootstrap "gui/$(id -u)" "$PLIST"
+  say ""
+  say "DONE. The validator runs in the background and starts when you sign in to this Mac."
+  if [ "$(cat "$ROOT/mode")" = queue ]; then
+    say "Mode: safe. It answers verification requests only, so nothing is lost when the Mac is off."
+  fi
+elif command -v systemctl >/dev/null 2>&1 && systemctl --user show-environment >/dev/null 2>&1; then
   mkdir -p "$(dirname "$UNIT")"
   cat >"$UNIT" <<EOF
 [Unit]

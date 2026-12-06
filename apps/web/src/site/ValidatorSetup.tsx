@@ -8,6 +8,11 @@ const SYSTEMS = {
     line: "irm https://arlcoin.io/validator.ps1 | iex",
     open: "Press the Windows key, type PowerShell and press Enter.",
   },
+  mac: {
+    label: "Mac",
+    line: "curl -fsSL https://arlcoin.io/validator.sh | sh",
+    open: "Press Command and Space, type Terminal and press Enter.",
+  },
   linux: {
     label: "Linux",
     line: "curl -fsSL https://arlcoin.io/validator.sh | sh",
