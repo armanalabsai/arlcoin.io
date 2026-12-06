@@ -157,7 +157,7 @@ escrows, nonces 34 and 36):
 
 Arbiter: a Safe v1.5.0 with at least 3 signers and a majority threshold ≥ 2, created by
 [`CreateArbiterSafe.s.sol`](../contracts/script/CreateArbiterSafe.s.sol) and required by the
-deployment script on Base Sepolia ([arbiter-safe.md](arbiter-safe.md)).
+deployment scripts; live on Base Mainnet ([arbiter-safe.md](arbiter-safe.md)).
 
 ### Phase 2 (design): `ARLX402JobGateway`
 

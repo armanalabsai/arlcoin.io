@@ -59,7 +59,7 @@ can be tried with one wallet. Results are referenced on-chain by their keccak256
 
 After a paid job has ended (completed, rejected after funding, or expired), its client can rate
 the provider's ERC-8004 agent from 1 to 5 stars. The rating is written to the canonical ERC-8004
-ReputationRegistry (`0x8004B663…8713` on Base Sepolia) with `giveFeedback`: tag1 `starred` with a
+ReputationRegistry (`0x8004BAa1…9b63` on Base Mainnet) with `giveFeedback`: tag1 `starred` with a
 0-100 value, as the standard suggests, and tag2 `arl-job`. The feedback file (on-chain, as a base64
 JSON data URI; its keccak256 is the feedback hash) follows the standard's structure and names the
 job.
