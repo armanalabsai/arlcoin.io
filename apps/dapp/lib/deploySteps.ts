@@ -31,7 +31,7 @@ import {
 } from "viem";
 
 import { DEPLOY_ARTIFACTS, ZK_DEPLOY_ARTIFACTS } from "./deployArtifacts.ts";
-import { LOCAL_CHAIN_ID, assertAllowedChain } from "./network.ts";
+import { DEPLOY_CHAIN_RPCS, LOCAL_CHAIN_ID, assertDeployChain } from "./network.ts";
 
 /** The creation code a run may contain, per contract. */
 export type DeployArtifacts = {
@@ -205,7 +205,7 @@ export function parseRun(
     fail("the file has no transactions");
   }
   const chainId = typeof run.chain === "number" ? run.chain : fail("the file has no chain id");
-  assertAllowedChain(chainId);
+  assertDeployChain(chainId);
 
   let from: Address | undefined;
   let nextNonce: number | undefined;
@@ -519,9 +519,14 @@ export function recordCommand(
   command: string;
 } {
   const rpc =
-    run.chainId === LOCAL_CHAIN_ID ? "<local-rpc-url> --local-anvil" : "https://mainnet.base.org";
+    run.chainId === LOCAL_CHAIN_ID
+      ? "<local-rpc-url> --local-anvil"
+      : (DEPLOY_CHAIN_RPCS[run.chainId] ?? "https://mainnet.base.org");
+  // On Celo and BNB Chain the same run first creates the arbiter Safe (DeployChainJobs).
+  const otherChain = DEPLOY_CHAIN_RPCS[run.chainId] !== undefined;
   const isJobs = (s: DeployStep) =>
-    s.kind === "create" && (s.contract === "ARLJobs" || s.contract === "ARLVerifiedEvaluator");
+    (s.kind === "create" && (s.contract === "ARLJobs" || s.contract === "ARLVerifiedEvaluator")) ||
+    (otherChain && s.kind === "safe");
   if (run.steps.some(isJobs)) {
     if (!run.steps.every(isJobs)) fail("the run mixes the jobs contracts with other steps");
     // The escrow paid in USDC is recorded apart from the one paid in ARL. A run that creates only
@@ -584,6 +589,12 @@ export function recordCommand(
   };
 }
 
+const CHAIN_NAMES: Readonly<Record<number, string>> = {
+  [LOCAL_CHAIN_ID]: "the local chain",
+  42_220: "Celo",
+  56: "BNB Smart Chain",
+};
+
 /** Checks the connected wallet against a step just before it is sent. */
 export function checkBeforeSend(
   step: DeployStep,
@@ -591,7 +602,7 @@ export function checkBeforeSend(
   runChainId: number,
 ): string | undefined {
   if (wallet.chainId !== runChainId) {
-    return `switch the wallet to ${runChainId === LOCAL_CHAIN_ID ? "the local chain" : "Base"}`;
+    return `switch the wallet to ${CHAIN_NAMES[runChainId] ?? "Base"}`;
   }
   if (getAddress(wallet.account) !== step.from) {
     return `connect ${short(step.from)}: this plan was prepared for that address`;
