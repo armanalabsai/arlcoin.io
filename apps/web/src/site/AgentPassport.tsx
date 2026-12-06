@@ -116,7 +116,13 @@ export function AgentPassport() {
   const input = useRef<HTMLInputElement>(null);
 
   function loadSubject(subject: Subject) {
-    const path = `/api/v1/subjects/${subject.platform}/${encodeURIComponent(subject.account)}/attested`;
+    // Only a listed platform and a well-formed account reach the request, as a same-origin path.
+    const slug = PLATFORMS.find((x) => x.slug === subject.platform && x.slug !== "erc8004")?.slug;
+    if (!slug || !ACCOUNT.test(subject.account)) return;
+    const path = new URL(
+      `/api/v1/subjects/${slug}/${encodeURIComponent(subject.account)}/attested`,
+      window.location.origin,
+    );
     void Promise.resolve()
       .then(() => {
         setState({ kind: "loading", id: subject.account });
