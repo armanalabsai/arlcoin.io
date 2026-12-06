@@ -1,0 +1,37 @@
+{
+  "version": "arl-reexec/1",
+  "container_digest": "docker.io/library/node@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a",
+  "inputs": [
+    {
+      "kind": "git",
+      "path": "repo",
+      "url": "https://github.com/armanalabsai/arlcoin.io",
+      "commit": "66309b1162ac0e70dac6dc153ab23e854754465d"
+    },
+    {
+      "kind": "file",
+      "path": "stamp.json",
+      "url": "https://raw.githubusercontent.com/armanalabsai/arlcoin.io/66309b1162ac0e70dac6dc153ab23e854754465d/examples/partners/signed-stamp/pilot/stamp.json",
+      "sha256": "017594a4dfa88226a20590b37eacd01c6b296ba82dea10ee55afe8f22586af28"
+    },
+    {
+      "kind": "file",
+      "path": "work.txt",
+      "url": "https://raw.githubusercontent.com/armanalabsai/arlcoin.io/66309b1162ac0e70dac6dc153ab23e854754465d/examples/partners/signed-stamp/pilot/work.txt",
+      "sha256": "b9666a01005e6c6a6231efd7476e46c395089cac98df21c75cb1d5431fbb259e"
+    }
+  ],
+  "command": [
+    "node",
+    "check.mjs",
+    "../../../../stamp.json",
+    "../../../../work.txt",
+    "/out/result.json"
+  ],
+  "workdir": "repo/examples/partners/signed-stamp",
+  "env": { "STAMP_PUBKEY": "KDLqPfw015Flrq8nslm6BEgrB0DNgWIO9njMZDAN+/s=", "TZ": "UTC" },
+  "outputs": ["result.json"],
+  "limits": { "seconds": 120, "memory_mb": 256, "cpus": 1 },
+  "verifier_digest": "sha256:02119efebb69c51cd27855462ab8618d4d6f8cc0ebbc2e6943b41f9ca99efc02",
+  "expected_exit_code": 0
+}
