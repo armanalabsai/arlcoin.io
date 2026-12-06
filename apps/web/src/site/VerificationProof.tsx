@@ -192,6 +192,12 @@ export function VerificationProof() {
         className="glass grid gap-4 rounded-[22px] p-5 sm:grid-cols-2"
         data-testid="verify-form"
       >
+        <p className="text-[14px] leading-[1.6] text-fg-muted sm:col-span-2">
+          The repository needs tests that run straight from the checkout, with no install step and
+          no network: <code>node --test</code> for Node.js, or{" "}
+          <code>python -m unittest discover</code> for Python. A repository with no tests cannot be
+          checked.
+        </p>
         <label className="flex flex-col gap-2 text-[14px] text-fg-muted sm:col-span-2">
           Public repository (https)
           <input
