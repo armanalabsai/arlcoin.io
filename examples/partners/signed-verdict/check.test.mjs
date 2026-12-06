@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { Buffer } from "node:buffer";
 import { createHash } from "node:crypto";
 import { describe, it } from "node:test";
-import { checkVerdict, eventId, liftX, mul, taggedHash, verifySchnorr } from "./check.mjs";
+import { checkVerdict, eventId, liftX, mul, nip01, taggedHash, verifySchnorr } from "./check.mjs";
 
 const N = 0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141n;
 const G = liftX(0x79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798n);
@@ -68,6 +68,54 @@ describe("BIP-340", () => {
   });
 });
 
+describe("NIP-01 serialization", () => {
+  it("escapes exactly the seven characters NIP-01 names", () => {
+    assert.equal(nip01('a\nb"c\\d\re\tf\bg\fh'), '"a\\nb\\"c\\\\d\\re\\tf\\bg\\fh"');
+  });
+
+  it("writes every other character as itself", () => {
+    const s = "\u0001\u001f é€😀/";
+    assert.equal(nip01(s), `"${s}"`);
+    assert.notEqual(nip01(s), JSON.stringify(s));
+  });
+
+  it("has no whitespace between values", () => {
+    assert.equal(nip01([0, "ab", 12, [["t", "x"]], ""]), '[0,"ab",12,[["t","x"]],""]');
+  });
+
+  it("refuses values NIP-01 does not have", () => {
+    assert.throws(() => nip01(1.5));
+    assert.throws(() => nip01({}));
+  });
+
+  it("checks a verdict whose tags hold a control character, as NIP-01 serializes it", () => {
+    const content = JSON.stringify({ artifact_hash: sha(TERMS), verdict: "approve" });
+    const secret = 0x4242n;
+    const pubkey = hex(mul(G, secret)[0]);
+    const tags = [["note", "a\u0001b"]];
+    const e = { pubkey, created_at: 1788447413, kind: 30078, tags, content };
+    e.id = eventId(e);
+    e.sig = sign(e.id, secret, 0xabcdefn).sig;
+    assert.equal(checkVerdict(e, Buffer.from(TERMS), pubkey).ok, true);
+    const stringified = JSON.stringify([0, e.pubkey, e.created_at, e.kind, e.tags, e.content]);
+    assert.notEqual(sha(stringified), e.id);
+  });
+
+  it("fails an event with an unpaired surrogate or a tag that is not text", () => {
+    const e = signedVerdict("approve");
+    assert.equal(
+      checkVerdict({ ...e, content: "\uD800" }, Buffer.from(TERMS), e.pubkey).checks
+        .event_well_formed,
+      false,
+    );
+    assert.equal(
+      checkVerdict({ ...e, tags: [["t", 1]] }, Buffer.from(TERMS), e.pubkey).checks
+        .event_well_formed,
+      false,
+    );
+  });
+});
+
 describe("signed verdict", () => {
   const event = signedVerdict("approve");
 
@@ -79,11 +127,30 @@ describe("signed verdict", () => {
     assert.deepEqual(checkVerdict(event, Buffer.from(TERMS), event.pubkey), r);
   });
 
-  it("reports a reject verdict without failing the check", () => {
-    const e = signedVerdict("reject");
+  it("passes approve_with_concerns", () => {
+    const e = signedVerdict("approve_with_concerns");
     const r = checkVerdict(e, Buffer.from(TERMS), e.pubkey);
     assert.equal(r.ok, true);
+    assert.equal(r.verdict, "approve_with_concerns");
+  });
+
+  it("fails a reject that is signed and valid, and reports it", () => {
+    const e = signedVerdict("reject");
+    const r = checkVerdict(e, Buffer.from(TERMS), e.pubkey);
+    assert.equal(r.ok, false);
     assert.equal(r.verdict, "reject");
+    assert.equal(r.checks.signature_valid, true);
+    assert.equal(r.checks.verdict_is_about_these_terms, true);
+    assert.equal(r.checks.verdict_lets_the_job_go_ahead, false);
+  });
+
+  it("fails any other verdict value, or none", () => {
+    for (const v of ["Approve", "approved", "", undefined]) {
+      const e = signedVerdict(v);
+      const r = checkVerdict(e, Buffer.from(TERMS), e.pubkey);
+      assert.equal(r.ok, false);
+      assert.equal(r.checks.verdict_lets_the_job_go_ahead, false);
+    }
   });
 
   it("fails a verdict whose value was changed after signing", () => {

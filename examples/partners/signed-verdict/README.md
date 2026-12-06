@@ -15,7 +15,7 @@ validator:  same container, same inputs ──► same result.json ──► app
 | File             | What it is                                                                  |
 | ---------------- | --------------------------------------------------------------------------- |
 | `check.mjs`      | The check. Pure Node.js, no dependencies; BIP-340 and NIP-01 in ~100 lines  |
-| `check.test.mjs` | Tests: BIP-340 vectors, a changed verdict, a replayed verdict, a wrong key  |
+| `check.test.mjs` | Tests: BIP-340 vectors, NIP-01 escaping, a reject, a replay, a wrong key    |
 
 ## The inputs
 
@@ -32,13 +32,16 @@ Both files are pinned in the spec as `file` inputs by their SHA-256.
 ## What the check does
 
 1. The event's key is the pinned key.
-2. The event id is the SHA-256 of the event's canonical serialization.
+2. The event id is the SHA-256 of the event's NIP-01 serialization: no whitespace, and in strings
+   only line feed, double quote, backslash, carriage return, tab, backspace and form feed are
+   escaped; every other character is written as itself in UTF-8.
 3. The BIP-340 signature over that id is valid for that key.
 4. `artifact_hash` in the signed content equals the SHA-256 of the terms.
+5. The signed verdict is `approve` or `approve_with_concerns`.
 
-It exits 0 only when all four hold, so the spec's `expected_exit_code: 0` turns a changed verdict,
-a verdict about other terms or another signer into a rejected job. The verdict's value is written
-to `result.json` as the reviewer gave it; the check does not judge it.
+It exits 0 only when all of them hold, so the spec's `expected_exit_code: 0` turns a changed
+verdict, a verdict about other terms, another signer or a `reject` into a rejected job. The
+verdict's value is written to `result.json` as the reviewer gave it.
 
 ## What a validator does and does not confirm
 
