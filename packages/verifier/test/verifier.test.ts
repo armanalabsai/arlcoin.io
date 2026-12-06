@@ -51,7 +51,12 @@ function rawSpec(): Record<string, unknown> {
         url: "https://github.com/example/repo.git",
         commit: "b".repeat(40),
       },
-      { kind: "file", path: "data/in.txt", url: "https://example.com/in.txt", sha256: FILE_SHA },
+      {
+        kind: "file",
+        path: "data/in.txt",
+        url: "https://example.com/in.txt",
+        sha256: FILE_SHA,
+      },
     ],
     command: ["npm", "test", "--", "--reporter=json"],
     workdir: "repo",
@@ -74,7 +79,10 @@ describe("canonical JSON", () => {
   });
 
   it("sorts keys by UTF-16 code units, as RFC 8785 does", () => {
-    assert.equal(canonicalize({ é: 1, z: 2, A: 3, "\u{1F600}": 4 }), '{"A":3,"z":2,"é":1,"😀":4}');
+    assert.equal(
+      canonicalize({ é: 1, z: 2, A: 3, "\u{1F600}": 4 }),
+      '{"A":3,"z":2,"é":1,"😀":4}',
+    );
   });
 
   it("escapes strings as JSON.stringify", () => {
@@ -95,7 +103,10 @@ describe("canonical JSON", () => {
   });
 
   it("hashes the UTF-8 bytes of the canonical form", () => {
-    assert.equal(canonicalHash({ b: 1, a: 2 }), keccak256(stringToBytes('{"a":2,"b":1}')));
+    assert.equal(
+      canonicalHash({ b: 1, a: 2 }),
+      keccak256(stringToBytes('{"a":2,"b":1}')),
+    );
   });
 });
 
@@ -132,37 +143,96 @@ describe("spec", () => {
     ["image with short digest", { container_digest: "node@sha256:abc" }],
     ["verifier digest", { verifier_digest: "latest" }],
     ["inputs not an array", { inputs: {} }],
-    ["input kind", { inputs: [{ kind: "s3", path: "a", url: "https://x.y/a" }] }],
+    [
+      "input kind",
+      { inputs: [{ kind: "s3", path: "a", url: "https://x.y/a" }] },
+    ],
     ["input not an object", { inputs: ["a"] }],
     [
       "git unknown field",
       {
         inputs: [
-          { kind: "git", path: "a", url: "https://x.y/a", commit: "b".repeat(40), ref: "main" },
+          {
+            kind: "git",
+            path: "a",
+            url: "https://x.y/a",
+            commit: "b".repeat(40),
+            ref: "main",
+          },
         ],
       },
     ],
     [
       "short commit",
-      { inputs: [{ kind: "git", path: "a", url: "https://x.y/a", commit: "abc123" }] },
+      {
+        inputs: [
+          { kind: "git", path: "a", url: "https://x.y/a", commit: "abc123" },
+        ],
+      },
     ],
     [
       "bad sha256",
-      { inputs: [{ kind: "file", path: "a", url: "https://x.y/a", sha256: "A".repeat(64) }] },
+      {
+        inputs: [
+          {
+            kind: "file",
+            path: "a",
+            url: "https://x.y/a",
+            sha256: "A".repeat(64),
+          },
+        ],
+      },
     ],
-    ["http url", { inputs: [{ kind: "file", path: "a", url: "http://x.y/a", sha256: FILE_SHA }] }],
-    ["not a url", { inputs: [{ kind: "file", path: "a", url: "x", sha256: FILE_SHA }] }],
+    [
+      "http url",
+      {
+        inputs: [
+          { kind: "file", path: "a", url: "http://x.y/a", sha256: FILE_SHA },
+        ],
+      },
+    ],
+    [
+      "not a url",
+      { inputs: [{ kind: "file", path: "a", url: "x", sha256: FILE_SHA }] },
+    ],
     [
       "path traversal",
-      { inputs: [{ kind: "file", path: "../a", url: "https://x.y/a", sha256: FILE_SHA }] },
+      {
+        inputs: [
+          {
+            kind: "file",
+            path: "../a",
+            url: "https://x.y/a",
+            sha256: FILE_SHA,
+          },
+        ],
+      },
     ],
     [
       "absolute path",
-      { inputs: [{ kind: "file", path: "/etc/a", url: "https://x.y/a", sha256: FILE_SHA }] },
+      {
+        inputs: [
+          {
+            kind: "file",
+            path: "/etc/a",
+            url: "https://x.y/a",
+            sha256: FILE_SHA,
+          },
+        ],
+      },
     ],
     [
       "dot segment",
-      { inputs: [{ kind: "file", path: "a/./b", url: "https://x.y/a", sha256: FILE_SHA }] },
+      {
+        inputs: [
+          {
+            kind: "file",
+            path: "a/./b",
+            url: "https://x.y/a",
+            sha256: FILE_SHA,
+          },
+        ],
+      },
     ],
     [
       "overlapping inputs",
@@ -184,9 +254,15 @@ describe("spec", () => {
     ["no outputs", { outputs: [] }],
     ["duplicate outputs", { outputs: ["a", "a"] }],
     ["limits not an object", { limits: 1 }],
-    ["unknown limit", { limits: { seconds: 1, memory_mb: 64, cpus: 1, gpus: 1 } }],
+    [
+      "unknown limit",
+      { limits: { seconds: 1, memory_mb: 64, cpus: 1, gpus: 1 } },
+    ],
     ["fractional limit", { limits: { seconds: 1.5, memory_mb: 64, cpus: 1 } }],
-    ["limit out of range", { limits: { seconds: 3601, memory_mb: 64, cpus: 1 } }],
+    [
+      "limit out of range",
+      { limits: { seconds: 3601, memory_mb: 64, cpus: 1 } },
+    ],
     ["exit code out of range", { expected_exit_code: 256 }],
     ["output hash format", { expected_output_hash: "0xABC" }],
   ];
@@ -212,18 +288,30 @@ describe("result", () => {
   } as const;
 
   it("is accepted without conditions", () => {
-    assert.deepEqual(acceptance(spec(), { ...result, outputs: [...result.outputs] }), {
-      ok: true,
-      reason: "accepted",
-    });
+    assert.deepEqual(
+      acceptance(spec(), { ...result, outputs: [...result.outputs] }),
+      {
+        ok: true,
+        reason: "accepted",
+      },
+    );
   });
 
   it("refuses a timeout, a wrong exit code and a different expected hash", () => {
     const r = { ...result, outputs: [...result.outputs] };
-    assert.equal(acceptance(spec(), { ...r, timed_out: true, exit_code: null }).ok, false);
+    assert.equal(
+      acceptance(spec(), { ...r, timed_out: true, exit_code: null }).ok,
+      false,
+    );
     assert.equal(acceptance(spec({ expected_exit_code: 1 }), r).ok, false);
-    assert.equal(acceptance(spec({ expected_output_hash: `0x${"0".repeat(64)}` }), r).ok, false);
-    assert.equal(acceptance(spec({ expected_output_hash: resultHash(r) }), r).ok, true);
+    assert.equal(
+      acceptance(spec({ expected_output_hash: `0x${"0".repeat(64)}` }), r).ok,
+      false,
+    );
+    assert.equal(
+      acceptance(spec({ expected_output_hash: resultHash(r) }), r).ok,
+      true,
+    );
   });
 });
 
@@ -241,7 +329,16 @@ describe("docker arguments", () => {
     has("--cap-drop", "ALL");
     has("--security-opt", "no-new-privileges");
     has("--user", "65534:65534");
-    has("--memory", "2048m", "--memory-swap", "2048m", "--cpus", "2", "--pids-limit", "512");
+    has(
+      "--memory",
+      "2048m",
+      "--memory-swap",
+      "2048m",
+      "--cpus",
+      "2",
+      "--pids-limit",
+      "512",
+    );
     has("--workdir", "/work/repo");
     has("--env", "CI=1", "--env", "HOME=/tmp", "--env", "TZ=UTC");
     assert.deepEqual(args.slice(-6), [
@@ -261,7 +358,13 @@ describe("docker arguments", () => {
     assert.notEqual(specHash(withInstall), specHash(spec()));
     const args = dockerInstallArgs(withInstall, "/tmp/w", "arl-install-x");
     assert.equal(args[args.indexOf("--network") + 1], "bridge");
-    for (const flag of ["--read-only", "--cap-drop", "--security-opt", "--user", "--memory"]) {
+    for (const flag of [
+      "--read-only",
+      "--cap-drop",
+      "--security-opt",
+      "--user",
+      "--memory",
+    ]) {
       assert.ok(args.includes(flag), `missing ${flag}`);
     }
     assert.equal(args.filter((a) => a === "--mount").length, 1);
@@ -272,11 +375,17 @@ describe("docker arguments", () => {
     const script = args.at(-1) ?? "";
     assert.match(script, /npm ci --ignore-scripts /);
     assert.match(script, /--registry=https:\/\/registry\.npmjs\.org\//);
-    assert.match(INSTALL_COMMANDS.pip.at(-1) ?? "", /--only-binary=:all: --target \.arl-deps /);
+    assert.match(
+      INSTALL_COMMANDS.pip.at(-1) ?? "",
+      /--only-binary=:all: --target \.arl-deps /,
+    );
     // The job itself still runs without network.
     const run = dockerRunArgs(withInstall, "/tmp/w", "/tmp/o", "n");
     assert.equal(run[run.indexOf("--network") + 1], "none");
-    assert.throws(() => spec({ install: "yarn" }), /install must be one of npm, pip/);
+    assert.throws(
+      () => spec({ install: "yarn" }),
+      /install must be one of npm, pip/,
+    );
   });
 
   it("use /work as the root workdir", () => {
@@ -313,7 +422,9 @@ describe("inputs", () => {
       git: (_u, c, d) => networkFetcher.git(repo, c, d),
     };
     const s = spec({
-      inputs: [{ kind: "git", path: "repo", url: "https://example.com/r.git", commit }],
+      inputs: [
+        { kind: "git", path: "repo", url: "https://example.com/r.git", commit },
+      ],
     });
     const work = await mkdtemp(join(tmpdir(), "arl-work-"));
     await materialize(s, work, local);
@@ -321,7 +432,12 @@ describe("inputs", () => {
 
     const other = spec({
       inputs: [
-        { kind: "git", path: "repo", url: "https://example.com/r.git", commit: "e".repeat(40) },
+        {
+          kind: "git",
+          path: "repo",
+          url: "https://example.com/r.git",
+          commit: "e".repeat(40),
+        },
       ],
     });
     await assert.rejects(
@@ -338,9 +454,16 @@ describe("inputs", () => {
       "https://[::1]/spec.json",
       "https://localhost/spec.json",
     ]) {
-      await assert.rejects(networkFetcher.file(url), /is not a public address/, url);
+      await assert.rejects(
+        networkFetcher.file(url),
+        /is not a public address/,
+        url,
+      );
     }
-    await assert.rejects(networkFetcher.file("http://example.org/spec.json"), /unsupported URL/);
+    await assert.rejects(
+      networkFetcher.file("http://example.org/spec.json"),
+      /unsupported URL/,
+    );
   });
 
   it("refuse a file whose hash differs", async () => {
@@ -349,7 +472,14 @@ describe("inputs", () => {
       git: () => Promise.resolve(),
     };
     const s = spec({
-      inputs: [{ kind: "file", path: "in.txt", url: "https://x.y/in", sha256: FILE_SHA }],
+      inputs: [
+        {
+          kind: "file",
+          path: "in.txt",
+          url: "https://x.y/in",
+          sha256: FILE_SHA,
+        },
+      ],
     });
     await assert.rejects(
       materialize(s, await mkdtemp(join(tmpdir(), "arl-work-")), wrong),
@@ -367,10 +497,20 @@ const fakeRunner = (
     return { exitCode: await job(work, out), timedOut };
   },
 });
-const files: Fetcher = { file: () => Promise.resolve(FILE_BYTES), git: () => Promise.resolve() };
+const files: Fetcher = {
+  file: () => Promise.resolve(FILE_BYTES),
+  git: () => Promise.resolve(),
+};
 const fileSpec = () =>
   spec({
-    inputs: [{ kind: "file", path: "data/in.txt", url: "https://x.y/in", sha256: FILE_SHA }],
+    inputs: [
+      {
+        kind: "file",
+        path: "data/in.txt",
+        url: "https://x.y/in",
+        sha256: FILE_SHA,
+      },
+    ],
     workdir: ".",
   });
 
@@ -381,15 +521,24 @@ describe("execute and decide", () => {
   });
 
   it("hashes declared outputs, sorted, with null for a missing one", async () => {
-    const { result, hash } = await execute(fileSpec(), { runner: job, fetcher: files });
+    const { result, hash } = await execute(fileSpec(), {
+      runner: job,
+      fetcher: files,
+    });
     assert.equal(result.spec_hash, specHash(fileSpec()));
     assert.deepEqual(result.outputs, [
       { path: "coverage/lcov.info", sha256: null },
-      { path: "result.json", sha256: sha256(Buffer.from('{"passed":3,"failed":0}')) },
+      {
+        path: "result.json",
+        sha256: sha256(Buffer.from('{"passed":3,"failed":0}')),
+      },
     ]);
     assert.equal(hash, resultHash(result));
     // Deterministic: a second run gives the same deliverable.
-    assert.equal((await execute(fileSpec(), { runner: job, fetcher: files })).hash, hash);
+    assert.equal(
+      (await execute(fileSpec(), { runner: job, fetcher: files })).hash,
+      hash,
+    );
   });
 
   it("does not follow a symlinked output", async () => {
@@ -398,7 +547,10 @@ describe("execute and decide", () => {
       await mkdir(join(out, "coverage"));
       return 0;
     });
-    const { result } = await execute(fileSpec(), { runner: linking, fetcher: files });
+    const { result } = await execute(fileSpec(), {
+      runner: linking,
+      fetcher: files,
+    });
     assert.deepEqual(
       result.outputs.map((o) => o.sha256),
       [null, null],
@@ -415,7 +567,10 @@ describe("execute and decide", () => {
       await symlink(host, join(out, "coverage"), "junction");
       return 0;
     });
-    const { result } = await execute(fileSpec(), { runner: linking, fetcher: files });
+    const { result } = await execute(fileSpec(), {
+      runner: linking,
+      fetcher: files,
+    });
     assert.deepEqual(
       result.outputs.map((o) => [o.path, o.sha256 === null]),
       [
@@ -435,7 +590,10 @@ describe("execute and decide", () => {
         return Promise.resolve(0);
       });
       const started = Date.now();
-      const { result } = await execute(fileSpec(), { runner: piping, fetcher: files });
+      const { result } = await execute(fileSpec(), {
+        runner: piping,
+        fetcher: files,
+      });
       assert.ok(Date.now() - started < 5_000);
       assert.deepEqual(
         result.outputs.map((o) => o.sha256),
@@ -446,8 +604,14 @@ describe("execute and decide", () => {
 
   it("approves the matching deliverable", async () => {
     const { hash } = await execute(fileSpec(), { runner: job, fetcher: files });
-    const d = await decide(fileSpec(), specHash(fileSpec()), hash, { runner: job, fetcher: files });
-    assert.deepEqual([d.approve, d.reason, d.evidence], [true, "accepted", hash]);
+    const d = await decide(fileSpec(), specHash(fileSpec()), hash, {
+      runner: job,
+      fetcher: files,
+    });
+    assert.deepEqual(
+      [d.approve, d.reason, d.evidence],
+      [true, "accepted", hash],
+    );
   });
 
   it("rejects a different deliverable, a different spec and a timeout", async () => {
@@ -467,7 +631,10 @@ describe("execute and decide", () => {
     assert.deepEqual([d2.approve, d2.result], [false, null]);
 
     const slow = fakeRunner(() => Promise.resolve(null), true);
-    const { hash } = await execute(fileSpec(), { runner: slow, fetcher: files });
+    const { hash } = await execute(fileSpec(), {
+      runner: slow,
+      fetcher: files,
+    });
     const d3 = await decide(fileSpec(), specHash(fileSpec()), hash, {
       runner: slow,
       fetcher: files,
@@ -479,19 +646,27 @@ describe("execute and decide", () => {
     const reading = fakeRunner(async (work, out) => {
       const { readFile, stat } = await import("node:fs/promises");
       assert.equal((await stat(work)).mode & 0o777, 0o777);
-      await writeFile(join(out, "result.json"), await readFile(join(work, "data/in.txt")));
+      await writeFile(
+        join(out, "result.json"),
+        await readFile(join(work, "data/in.txt")),
+      );
       return 0;
     });
-    const { result } = await execute(fileSpec(), { runner: reading, fetcher: files });
+    const { result } = await execute(fileSpec(), {
+      runner: reading,
+      fetcher: files,
+    });
     assert.equal(result.outputs[1]?.sha256, FILE_SHA);
   });
 });
 
 describe("chain gate", () => {
-  it("allows Base Mainnet, Base Sepolia and local only", () => {
+  it("allows Base Mainnet, Celo, BNB Smart Chain, Base Sepolia and local only", () => {
     checkChain(8_453);
     checkChain(84_532);
     checkChain(31_337);
+    checkChain(42_220);
+    checkChain(56);
     assert.throws(() => {
       checkChain(1);
     }, ChainError);
@@ -504,4 +679,5 @@ describe("chain gate", () => {
 // Pinned so that a change to canonicalization or to the spec type shows up as a test failure.
 // Cross-checked independently: Python json.dumps(sort_keys=True, separators=(",", ":"),
 // ensure_ascii=False) of the same spec, hashed with Foundry's `cast keccak`.
-const SPEC_VECTOR = "0xbe6be4554f5411cd3ae6069caf03c96e2764a21e2b08a851fc6b83279a1f7690";
+const SPEC_VECTOR =
+  "0xbe6be4554f5411cd3ae6069caf03c96e2764a21e2b08a851fc6b83279a1f7690";

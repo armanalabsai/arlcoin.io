@@ -1,6 +1,7 @@
 // The on-chain side of a validator: read a job and its committed spec hash, find the submitted
 // deliverable, accept, vote. Base Mainnet (where the evaluator is deployed, see
-// docs/mainnet-services.md), Base Sepolia and the local chain; any other chain is refused.
+// docs/mainnet-services.md), Celo and BNB Smart Chain (the same escrow and evaluator paid in USDC,
+// docs/celo-bnb.md), Base Sepolia and the local chain; any other chain is refused.
 
 import {
   parseAbi,
@@ -14,7 +15,7 @@ import {
   type WalletClient,
 } from "viem";
 
-export const ALLOWED_CHAINS = [8_453, 84_532, 31_337] as const;
+export const ALLOWED_CHAINS = [8_453, 42_220, 56, 84_532, 31_337] as const;
 
 export class ChainError extends Error {
   override name = "ChainError";
@@ -23,7 +24,7 @@ export class ChainError extends Error {
 export function checkChain(chainId: number): void {
   if (!(ALLOWED_CHAINS as readonly number[]).includes(chainId)) {
     throw new ChainError(
-      `chain ${chainId} is not allowed (Base Mainnet, Base Sepolia and local only)`,
+      `chain ${chainId} is not allowed (Base Mainnet, Celo, BNB Smart Chain, Base Sepolia and local only)`,
     );
   }
 }
@@ -51,7 +52,12 @@ export const evaluatorAbi = parseAbi([
 ]);
 
 /** ARLVerifiedEvaluator.Phase values the keeper acts on. */
-export const Phase = { Configured: 1, Approved: 2, Rejected: 3, Disputed: 4 } as const;
+export const Phase = {
+  Configured: 1,
+  Approved: 2,
+  Rejected: 3,
+  Disputed: 4,
+} as const;
 
 /**
  * The settlement call a decided job is due for, or null: `finalize` once the challenge window
@@ -78,7 +84,9 @@ export async function settlementDue(
   });
   const { timestamp } = await client.getBlock();
   if (v.phase === Phase.Configured) {
-    return v.voteEnds !== 0n && timestamp >= v.voteEnds ? "closeUndecided" : null;
+    return v.voteEnds !== 0n && timestamp >= v.voteEnds
+      ? "closeUndecided"
+      : null;
   }
   if (v.phase === Phase.Approved || v.phase === Phase.Rejected) {
     return timestamp >= v.challengeEnds ? "finalize" : null;
@@ -168,32 +176,38 @@ export async function readJob(
     abi: evaluatorAbi,
     functionName: "jobs",
   });
-  const [job, config, verdict, memberState, bondFollowsBudget] = await Promise.all([
-    client.readContract({ address: jobs, abi: jobsAbi, functionName: "getJob", args: [jobId] }),
-    client.readContract({
-      address: evaluator,
-      abi: evaluatorAbi,
-      functionName: "getConfig",
-      args: [jobId],
-    }),
-    client.readContract({
-      address: evaluator,
-      abi: evaluatorAbi,
-      functionName: "getVerdict",
-      args: [jobId],
-    }),
-    client.readContract({
-      address: evaluator,
-      abi: evaluatorAbi,
-      functionName: "voteOf",
-      args: [jobId, validator],
-    }),
-    client.readContract({
-      address: evaluator,
-      abi: evaluatorAbi,
-      functionName: "bondFollowsBudget",
-    }),
-  ]);
+  const [job, config, verdict, memberState, bondFollowsBudget] =
+    await Promise.all([
+      client.readContract({
+        address: jobs,
+        abi: jobsAbi,
+        functionName: "getJob",
+        args: [jobId],
+      }),
+      client.readContract({
+        address: evaluator,
+        abi: evaluatorAbi,
+        functionName: "getConfig",
+        args: [jobId],
+      }),
+      client.readContract({
+        address: evaluator,
+        abi: evaluatorAbi,
+        functionName: "getVerdict",
+        args: [jobId],
+      }),
+      client.readContract({
+        address: evaluator,
+        abi: evaluatorAbi,
+        functionName: "voteOf",
+        args: [jobId, validator],
+      }),
+      client.readContract({
+        address: evaluator,
+        abi: evaluatorAbi,
+        functionName: "bondFollowsBudget",
+      }),
+    ]);
   let deliverable: Hex | null = null;
   let submissionTx: Hex | null = null;
   if (job.status >= JobStatus.Submitted) {
@@ -259,7 +273,8 @@ export async function acceptJob(
     args: [jobId],
   });
   const receipt = await client.waitForTransactionReceipt({ hash });
-  if (receipt.status !== "success") throw new Error(`transaction ${hash} reverted`);
+  if (receipt.status !== "success")
+    throw new Error(`transaction ${hash} reverted`);
   return hash;
 }
 
@@ -280,7 +295,8 @@ export async function castVote(
     args: [jobId, approve, deliverable, evidence],
   });
   const receipt = await client.waitForTransactionReceipt({ hash });
-  if (receipt.status !== "success") throw new Error(`transaction ${hash} reverted`);
+  if (receipt.status !== "success")
+    throw new Error(`transaction ${hash} reverted`);
   return hash;
 }
 
@@ -300,6 +316,7 @@ export async function settle(
     args: [jobId],
   });
   const receipt = await client.waitForTransactionReceipt({ hash });
-  if (receipt.status !== "success") throw new Error(`transaction ${hash} reverted`);
+  if (receipt.status !== "success")
+    throw new Error(`transaction ${hash} reverted`);
   return hash;
 }

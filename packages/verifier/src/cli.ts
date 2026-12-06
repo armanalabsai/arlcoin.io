@@ -69,11 +69,22 @@
 import { readFile, rename, writeFile } from "node:fs/promises";
 import process from "node:process";
 
-import { createPublicClient, createWalletClient, formatUnits, http, isAddress, isHex } from "viem";
+import {
+  createPublicClient,
+  createWalletClient,
+  formatUnits,
+  http,
+  isAddress,
+  isHex,
+} from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { base, baseSepolia } from "viem/chains";
+import { base, baseSepolia, bsc, celo } from "viem/chains";
 
-import { ATTESTATION_VERSION, VERDICT_TYPES, verdictDomain } from "@arl/protocol";
+import {
+  ATTESTATION_VERSION,
+  VERDICT_TYPES,
+  verdictDomain,
+} from "@arl/protocol";
 
 import { castVote, MemberState, readJob } from "./chain.ts";
 import { DockerRunner } from "./docker.ts";
@@ -104,10 +115,22 @@ import {
   statusLine,
   withdrawAll,
 } from "./start.ts";
-import { DEFAULT_ACCEPT_POLICY, step, type AcceptPolicy, type WatchState } from "./watch.ts";
+import {
+  DEFAULT_ACCEPT_POLICY,
+  step,
+  type AcceptPolicy,
+  type WatchState,
+} from "./watch.ts";
 
 /** viem chain for signing: Base Mainnet as is, otherwise Base Sepolia's settings with the id. */
-const chainFor = (id: number) => (id === base.id ? base : { ...baseSepolia, id });
+const chainFor = (id: number) =>
+  id === base.id
+    ? base
+    : id === celo.id
+      ? celo
+      : id === bsc.id
+        ? bsc
+        : { ...baseSepolia, id };
 
 function print(value: unknown): void {
   process.stdout.write(`${JSON.stringify(value, null, 2)}\n`);
@@ -133,7 +156,11 @@ async function main(argv: readonly string[]): Promise<void> {
       if (repository === undefined || commit === undefined) {
         fail("usage: make-spec <repository https url> <commit> [directory]");
       }
-      const spec = nodeTestSpec({ repository, commit, ...(directory ? { directory } : {}) });
+      const spec = nodeTestSpec({
+        repository,
+        commit,
+        ...(directory ? { directory } : {}),
+      });
       print(spec);
       process.stderr.write(`specHash ${specHash(spec)}\n`);
       return;
@@ -161,7 +188,8 @@ async function main(argv: readonly string[]): Promise<void> {
       return;
     }
     case "attest": {
-      const [evaluator, requestId, specPath, deliverable, chainText = "8453"] = args;
+      const [evaluator, requestId, specPath, deliverable, chainText = "8453"] =
+        args;
       const b32 = (v: string | undefined): v is `0x${string}` =>
         v !== undefined && isHex(v, { strict: true }) && v.length === 66;
       if (
@@ -213,14 +241,18 @@ async function main(argv: readonly string[]): Promise<void> {
     }
     case "serve-queue": {
       const [api, evaluatorList, statePath = ".arl-queue-state.json"] = args;
-      const evaluators = (evaluatorList ?? "").split(",").filter((e) => e !== "");
+      const evaluators = (evaluatorList ?? "")
+        .split(",")
+        .filter((e) => e !== "");
       if (
         api === undefined ||
         !/^https:\/\/|^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(api) ||
         evaluators.length === 0 ||
         !evaluators.every((e) => isAddress(e))
       ) {
-        fail("usage: serve-queue <api https url> <evaluator[,evaluator]> [state.json]");
+        fail(
+          "usage: serve-queue <api https url> <evaluator[,evaluator]> [state.json]",
+        );
       }
       let key: `0x${string}`;
       try {
@@ -231,7 +263,9 @@ async function main(argv: readonly string[]): Promise<void> {
       const account = privateKeyToAccount(key);
       const done = new Set<string>();
       try {
-        for (const id of JSON.parse(await readFile(statePath, "utf8")) as string[])
+        for (const id of JSON.parse(
+          await readFile(statePath, "utf8"),
+        ) as string[])
           done.add(id.toLowerCase());
       } catch {
         // No state yet: every open request is new.
@@ -244,7 +278,8 @@ async function main(argv: readonly string[]): Promise<void> {
             account,
             evaluators,
             done,
-            decide: (spec, hash, deliverable) => decide(spec, hash, deliverable, opts),
+            decide: (spec, hash, deliverable) =>
+              decide(spec, hash, deliverable, opts),
           });
           for (const line of log)
             process.stdout.write(`${new Date().toISOString()} ${line}
@@ -255,7 +290,8 @@ async function main(argv: readonly string[]): Promise<void> {
             await rename(`${statePath}.tmp`, statePath);
           }
         } catch (error) {
-          process.stderr.write(`${new Date().toISOString()} ${(error as Error).message}
+          process.stderr
+            .write(`${new Date().toISOString()} ${(error as Error).message}
 `);
         }
         if (process.env.ARL_WATCH_ONCE === "1") return;
@@ -282,12 +318,23 @@ async function main(argv: readonly string[]): Promise<void> {
       const client = createPublicClient({ transport: http(rpc) });
       const chainId = await client.getChainId();
       const chain = chainFor(chainId);
-      const wallet = createWalletClient({ account, chain, transport: http(rpc) });
+      const wallet = createWalletClient({
+        account,
+        chain,
+        transport: http(rpc),
+      });
       const jobId = BigInt(jobIdText);
       const job = await readJob(client, evaluator, jobId, account.address);
-      if (job.memberState !== MemberState.Accepted) fail("this validator has not accepted the job");
-      if (job.deliverable === null) fail("the job has no submitted deliverable");
-      const decision = await decide(await loadSpec(specPath), job.specHash, job.deliverable, opts);
+      if (job.memberState !== MemberState.Accepted)
+        fail("this validator has not accepted the job");
+      if (job.deliverable === null)
+        fail("the job has no submitted deliverable");
+      const decision = await decide(
+        await loadSpec(specPath),
+        job.specHash,
+        job.deliverable,
+        opts,
+      );
       const tx = await castVote(
         wallet,
         client,
@@ -301,7 +348,8 @@ async function main(argv: readonly string[]): Promise<void> {
       return;
     }
     case "watch": {
-      const [rpc, evaluator, fromText, statePath = ".arl-verifier-state.json"] = args;
+      const [rpc, evaluator, fromText, statePath = ".arl-verifier-state.json"] =
+        args;
       if (
         rpc === undefined ||
         evaluator === undefined ||
@@ -326,12 +374,15 @@ async function main(argv: readonly string[]): Promise<void> {
           .map((c) => c.trim())
           .filter((c) => c !== "");
         const bad = clients.find((c) => !isAddress(c));
-        if (bad !== undefined) throw new Error(`ARL_CLIENTS: ${bad} is not an address`);
+        if (bad !== undefined)
+          throw new Error(`ARL_CLIENTS: ${bad} is not an address`);
         acceptPolicy = {
           minBudget: env.ARL_MIN_BUDGET
             ? BigInt(env.ARL_MIN_BUDGET)
             : DEFAULT_ACCEPT_POLICY.minBudget,
-          maxBond: env.ARL_MAX_BOND ? BigInt(env.ARL_MAX_BOND) : DEFAULT_ACCEPT_POLICY.maxBond,
+          maxBond: env.ARL_MAX_BOND
+            ? BigInt(env.ARL_MAX_BOND)
+            : DEFAULT_ACCEPT_POLICY.maxBond,
           maxSecondsToDeadline: env.ARL_MAX_DEADLINE_DAYS
             ? BigInt(env.ARL_MAX_DEADLINE_DAYS) * 86_400n
             : DEFAULT_ACCEPT_POLICY.maxSecondsToDeadline,
@@ -352,10 +403,16 @@ async function main(argv: readonly string[]): Promise<void> {
       const account = privateKeyToAccount(key);
       const client = createPublicClient({ transport: http(rpc) });
       const chain = chainFor(await client.getChainId());
-      const wallet = createWalletClient({ account, chain, transport: http(rpc) });
+      const wallet = createWalletClient({
+        account,
+        chain,
+        transport: http(rpc),
+      });
       // A negative fromBlock counts back from the head ("-86400": the last two days on Base).
       const head = await client.getBlockNumber({ cacheTime: 0 });
-      const from = fromText.startsWith("-") ? head + BigInt(fromText) : BigInt(fromText);
+      const from = fromText.startsWith("-")
+        ? head + BigInt(fromText)
+        : BigInt(fromText);
       let state: WatchState = { fromBlock: from < 0n ? 0n : from, jobs: [] };
       // A missing file is a first start; anything else that fails to load stops the validator
       // loudly instead of silently starting over and forgetting its jobs (security report
@@ -395,7 +452,10 @@ async function main(argv: readonly string[]): Promise<void> {
           state = await step(deps, state);
           await saveWatchState(statePath, state);
         } catch (e) {
-          print({ event: "error", error: e instanceof Error ? e.message : String(e) });
+          print({
+            event: "error",
+            error: e instanceof Error ? e.message : String(e),
+          });
         }
         // ARL_WATCH_ONCE=1: one pass and exit, for a scheduled job (.github/workflows/validators.yml).
         if (process.env.ARL_WATCH_ONCE === "1") return;
@@ -465,7 +525,15 @@ async function main(argv: readonly string[]): Promise<void> {
       }
       const client = createPublicClient({ transport: http(rpc) });
       const window = BigInt(process.env.ARL_LOG_WINDOW ?? "5000");
-      print(await buildBundle(client, evaluator, BigInt(jobIdText), BigInt(fromText), window));
+      print(
+        await buildBundle(
+          client,
+          evaluator,
+          BigInt(jobIdText),
+          BigInt(fromText),
+          window,
+        ),
+      );
       return;
     }
     case "verify-bundle": {
@@ -480,13 +548,19 @@ async function main(argv: readonly string[]): Promise<void> {
       const bundle = JSON.parse(await readFile(path, "utf8")) as EvidenceBundle;
       const client = createPublicClient({ transport: http(rpc) });
       const window = BigInt(process.env.ARL_LOG_WINDOW ?? "5000");
-      const problems = await verifyBundle(client, bundle, BigInt(fromText), window);
+      const problems = await verifyBundle(
+        client,
+        bundle,
+        BigInt(fromText),
+        window,
+      );
       print({ valid: problems.length === 0, problems });
       if (problems.length > 0) process.exit(1);
       return;
     }
     case "provide": {
-      const [rpc, evaluator, fromText, statePath = ".arl-provider-state.json"] = args;
+      const [rpc, evaluator, fromText, statePath = ".arl-provider-state.json"] =
+        args;
       if (
         rpc === undefined ||
         evaluator === undefined ||
@@ -517,11 +591,18 @@ async function main(argv: readonly string[]): Promise<void> {
         const addresses = (name: string) => {
           const items = list(name);
           const bad = items?.find((c) => !isAddress(c));
-          if (bad !== undefined) throw new Error(`${name}: ${bad} is not an address`);
+          if (bad !== undefined)
+            throw new Error(`${name}: ${bad} is not an address`);
           return items as `0x${string}`[] | null;
         };
-        if (!env.ARL_MIN_BUDGET || !/^\d+$/.test(env.ARL_MIN_BUDGET) || env.ARL_MIN_BUDGET === "0")
-          throw new Error("ARL_MIN_BUDGET must be set to the provider's price in base units");
+        if (
+          !env.ARL_MIN_BUDGET ||
+          !/^\d+$/.test(env.ARL_MIN_BUDGET) ||
+          env.ARL_MIN_BUDGET === "0"
+        )
+          throw new Error(
+            "ARL_MIN_BUDGET must be set to the provider's price in base units",
+          );
         policy = {
           minBudget: BigInt(env.ARL_MIN_BUDGET),
           maxSeconds: env.ARL_MAX_SECONDS
@@ -539,7 +620,10 @@ async function main(argv: readonly string[]): Promise<void> {
         };
         if (!Number.isSafeInteger(policy.maxSeconds) || policy.maxSeconds <= 0)
           throw new Error("ARL_MAX_SECONDS must be a positive integer");
-        if (!Number.isSafeInteger(policy.maxMemoryMb) || policy.maxMemoryMb <= 0)
+        if (
+          !Number.isSafeInteger(policy.maxMemoryMb) ||
+          policy.maxMemoryMb <= 0
+        )
           throw new Error("ARL_MAX_MEMORY_MB must be a positive integer");
       } catch (error) {
         fail(`provider policy: ${(error as Error).message}`);
@@ -549,14 +633,25 @@ async function main(argv: readonly string[]): Promise<void> {
         // The same format as the validator key; only the variable's name differs.
         key = validatorKey(process.env.ARL_PROVIDER_KEY);
       } catch (error) {
-        fail((error as Error).message.replace("ARL_VALIDATOR_KEY", "ARL_PROVIDER_KEY"));
+        fail(
+          (error as Error).message.replace(
+            "ARL_VALIDATOR_KEY",
+            "ARL_PROVIDER_KEY",
+          ),
+        );
       }
       const account = privateKeyToAccount(key);
       const client = createPublicClient({ transport: http(rpc) });
       const chain = chainFor(await client.getChainId());
-      const wallet = createWalletClient({ account, chain, transport: http(rpc) });
+      const wallet = createWalletClient({
+        account,
+        chain,
+        transport: http(rpc),
+      });
       const head = await client.getBlockNumber({ cacheTime: 0 });
-      const from = fromText.startsWith("-") ? head + BigInt(fromText) : BigInt(fromText);
+      const from = fromText.startsWith("-")
+        ? head + BigInt(fromText)
+        : BigInt(fromText);
       let state: ProvideState = { fromBlock: from < 0n ? 0n : from, jobs: [] };
       // A missing file is a first start; a file that does not load stops the provider loudly
       // instead of starting over and running paid work twice.
@@ -596,7 +691,10 @@ async function main(argv: readonly string[]): Promise<void> {
           await writeFile(`${statePath}.tmp`, serializeProvideState(state));
           await rename(`${statePath}.tmp`, statePath);
         } catch (e) {
-          print({ event: "error", error: e instanceof Error ? e.message : String(e) });
+          print({
+            event: "error",
+            error: e instanceof Error ? e.message : String(e),
+          });
         }
         // ARL_WATCH_ONCE=1: one pass and exit, for a scheduled job.
         if (process.env.ARL_WATCH_ONCE === "1") return;
