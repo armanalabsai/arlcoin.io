@@ -484,11 +484,13 @@ test("trade stays closed in a build without the Base Mainnet token", async ({ pa
 
 test("home: cards for every screen", async ({ page }) => {
   await connect(page);
-  const cards = page.getByRole("main");
-  for (const name of ["Jobs", "Verified", "Wallet", "Staking", "Trade", "Network", "Scan"])
-    await expect(cards.getByRole("link", { name: new RegExp(`^${name}`) })).toBeVisible();
-  await expect(cards.getByRole("link", { name: /^Wallet/ })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
+  // A card by its title (the wallet panel below has links with the same words).
+  const card = (title: string) =>
+    page
+      .getByRole("main")
+      .locator("a.nav-card")
+      .filter({ has: page.getByText(title, { exact: true }) });
+  for (const title of ["Jobs", "Verified", "Wallet", "Staking", "Trade", "Network", "Scan"])
+    await expect(card(title)).toBeVisible();
+  await expect(card("Wallet")).toHaveAttribute("aria-current", "page");
 });
