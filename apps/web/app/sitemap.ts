@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 
 import { DOCS, docPath } from "@/content/docs.ts";
+import { ECOSYSTEM_PATHS } from "@/content/ecosystem.ts";
 import { allPaths } from "@/content/registry.ts";
 import { SITE, SITE_PAGES } from "@/content/site.ts";
 import { SOLUTION_PATHS } from "@/content/solutions.ts";
@@ -29,6 +30,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...allPaths(),
     ...SITE_PAGES,
     ...SOLUTION_PATHS,
+    ...ECOSYSTEM_PATHS,
     ...DOCS.map((d) => docPath(d.slug)),
   ].map((path) => ({
     url: new URL(withSlash(path), SITE.url).toString(),

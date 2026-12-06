@@ -34,20 +34,20 @@ const SECURITY = cards("security", ["review-status", "testing", "bug-bounty", "o
 // The trust strip under the first screen: what ARL is built on and works with today. Each mark
 // opens its source; the full list, partners included, is in the ecosystem section.
 const TRUST: { name: string; logo?: string; href: string }[] = [
-  { name: "Base", href: "https://base.org" },
-  { name: "x402", href: "https://www.x402.org" },
-  { name: "ERC-8004", href: "https://eips.ethereum.org/EIPS/eip-8004" },
+  { name: "Base", href: "/ecosystem/base/" },
+  { name: "x402", href: "/ecosystem/x402/" },
+  { name: "ERC-8004", href: "/ecosystem/erc-8004/" },
   {
     name: "Virtuals ACP",
     logo: "/logos/virtuals.png",
-    href: "https://app.virtuals.io/acp/agents/01a2283a-476f-75dc-81f9-edf83eddf98c",
+    href: "/ecosystem/virtuals-acp/",
   },
   {
     name: "Fetch.ai",
     logo: "/logos/fetchai.png",
-    href: "https://asi1.ai/ai/agent1qvfxm7xv6x8c5ucpz8wm26ymf70jksxsy454efsaqzgva7r34hz6yjkvrjn",
+    href: "/ecosystem/fetch-ai/",
   },
-  { name: "n8n", logo: "/logos/n8n.svg", href: "https://www.npmjs.com/package/n8n-nodes-arl" },
+  { name: "n8n", logo: "/logos/n8n.svg", href: "/ecosystem/n8n/" },
 ];
 
 type Tone = "work" | "money";
@@ -172,15 +172,15 @@ const ECOSYSTEM: { title: string; sub: string; items: EcoItem[] }[] = [
       {
         name: "Virtuals ACP",
         logo: "/logos/virtuals.png",
-        href: "https://app.virtuals.io/acp/agents/01a2283a-476f-75dc-81f9-edf83eddf98c",
+        href: "/ecosystem/virtuals-acp/",
       },
       {
         name: "Fetch.ai",
         logo: "/logos/fetchai.png",
-        href: "https://asi1.ai/ai/agent1qvfxm7xv6x8c5ucpz8wm26ymf70jksxsy454efsaqzgva7r34hz6yjkvrjn",
+        href: "/ecosystem/fetch-ai/",
       },
-      { name: "x402 Bazaar", logo: "/logos/coinbase.svg", href: "/docs/frameworks/" },
-      { name: "n8n", logo: "/logos/n8n.svg", href: "https://www.npmjs.com/package/n8n-nodes-arl" },
+      { name: "x402 Bazaar", logo: "/logos/coinbase.svg", href: "/ecosystem/x402-bazaar/" },
+      { name: "n8n", logo: "/logos/n8n.svg", href: "/ecosystem/n8n/" },
       {
         name: "agent-tools.cloud",
         href: "https://agent-tools.cloud/mcp/servers/arl-protocol-arlcoin-io",
@@ -196,31 +196,31 @@ const ECOSYSTEM: { title: string; sub: string; items: EcoItem[] }[] = [
       {
         name: "AgentKit",
         logo: "/logos/coinbase.svg",
-        href: "https://www.npmjs.com/package/arl-agentkit",
+        href: "/ecosystem/agentkit/",
       },
       {
         name: "ElizaOS",
         logo: "/logos/elizaos.png",
-        href: "https://www.npmjs.com/package/plugin-arl",
+        href: "/ecosystem/elizaos/",
       },
       {
         name: "LangChain",
         logo: "/logos/langchain.svg",
-        href: "https://pypi.org/project/arl-protocol/",
+        href: "/ecosystem/langchain/",
       },
-      { name: "CrewAI", logo: "/logos/crewai.svg", href: "https://pypi.org/project/arl-protocol/" },
-      { name: "OpenAI Agents", logo: "/logos/openai.png", href: "/docs/frameworks/" },
-      { name: "Claude (MCP)", logo: "/logos/claude.svg", href: "/connect" },
+      { name: "CrewAI", logo: "/logos/crewai.svg", href: "/ecosystem/crewai/" },
+      { name: "OpenAI Agents", logo: "/logos/openai.png", href: "/ecosystem/openai-agents/" },
+      { name: "Claude (MCP)", logo: "/logos/claude.svg", href: "/ecosystem/claude-mcp/" },
     ],
   },
   {
     title: "Infrastructure",
     sub: "The chain and open standards ARL is built on.",
     items: [
-      { name: "Base", href: "https://base.org" },
-      { name: "ERC-8004", href: "https://eips.ethereum.org/EIPS/eip-8004" },
-      { name: "x402", href: "https://www.x402.org" },
-      { name: "Safe", href: "https://safe.global" },
+      { name: "Base", href: "/ecosystem/base/" },
+      { name: "ERC-8004", href: "/ecosystem/erc-8004/" },
+      { name: "x402", href: "/ecosystem/x402/" },
+      { name: "Safe", href: "/ecosystem/safe/" },
     ],
   },
 ];
@@ -386,7 +386,13 @@ export default function Home() {
             <ul aria-label="Built on and working with" className="trust-list">
               {TRUST.map((t) => (
                 <li key={t.name} className="list-none">
-                  <a href={t.href} target="_blank" rel="noopener noreferrer" className="trust-mark">
+                  <a
+                    href={t.href}
+                    {...(t.href.startsWith("http")
+                      ? { target: "_blank", rel: "noopener noreferrer" }
+                      : {})}
+                    className="trust-mark"
+                  >
                     {t.logo ? (
                       // eslint-disable-next-line @next/next/no-img-element -- static export, 20 px icons
                       <img src={t.logo} alt="" width={20} height={20} loading="lazy" />
