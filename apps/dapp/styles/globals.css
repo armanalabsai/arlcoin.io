@@ -535,6 +535,45 @@ h3 {
   text-shadow: 0 0 14px rgb(133 187 101 / 0.35);
 }
 
+/* The protocol's line, under the cards while no wallet is connected. */
+.slogan {
+  margin: 1.5rem auto 1rem;
+  max-width: 46rem;
+  text-align: center;
+  text-wrap: balance;
+  font-size: clamp(1.75rem, 5.2vw, 3.25rem);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  color: #efd9ab;
+  background: linear-gradient(180deg, #ffffff 25%, #efd9ab 105%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.slogan .text-dollar {
+  -webkit-text-fill-color: #85bb65;
+}
+.slogan::before,
+.slogan::after {
+  content: "";
+  display: block;
+  width: 7rem;
+  height: 1px;
+  margin: 0 auto 1.5rem;
+  background: linear-gradient(90deg, transparent, #d9b77a, transparent);
+  box-shadow: 0 0 12px rgb(217 183 122 / 0.5);
+}
+.slogan::after {
+  margin: 1.5rem auto 0;
+}
+@media (forced-colors: active) {
+  .slogan {
+    background: none;
+    -webkit-text-fill-color: currentColor;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .nav-card:active {
     transform: none;

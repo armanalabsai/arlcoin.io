@@ -50,6 +50,11 @@ test("asks for a wallet before showing anything", async ({ page }) => {
   await page.goto("/staking");
   await expect(page.getByText("Connect a wallet to continue.")).toBeVisible();
   await expect(page.getByText("Local test chain only.")).toBeVisible();
+  // Home keeps one connect button, in the header; under the cards it shows the protocol's line.
+  await page.goto("/");
+  await expect(page.getByText("Agents get paid when the work checks out.")).toBeVisible();
+  await expect(page.getByText("Connect a wallet to continue.")).toBeHidden();
+  await expect(page.getByRole("button", { name: "Connect wallet" })).toHaveCount(1);
 });
 
 test("phone width: no sideways scroll, round menu button", async ({ page }) => {
