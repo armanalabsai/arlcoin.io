@@ -120,7 +120,13 @@ export {
 export { publicClientOf, type ReadClient } from "./client.ts";
 export { getJobAudit, type AuditEntry, type AuditValue, type JobAudit } from "./audit.ts";
 export { IDENTITY_REGISTRY, getAgentPassport, type AgentPassport } from "./passport.ts";
-export { getValidators, type ValidatorRecord, type Validators } from "./validators.ts";
+export {
+  getOnlineValidators,
+  getValidators,
+  type OnlineValidator,
+  type ValidatorRecord,
+  type Validators,
+} from "./validators.ts";
 export {
   EAS,
   EAS_SCHEMA_REGISTRY,

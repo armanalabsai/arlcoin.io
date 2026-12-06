@@ -52,6 +52,16 @@ accepts jobs, votes and answers verification requests. `status` prints the balan
 thing to do; `withdraw <address>` unstakes what no job has locked and sends the account's ARL to
 that address. State is kept in `ARL_STATE_DIR`.
 
+**Not on all day?** Two things make that fine:
+
+- While it runs, the validator tells the ARL API that it is online (a signed note every five
+  minutes). Clients read that list at
+  [arlcoin.io/api/v1/validators/online](https://arlcoin.io/api/v1/validators/online) and name
+  committees from the validators running now (`getOnlineValidators` and the `only` option of
+  `drawVerifiedCommittee` in the SDK). Switched off, you are simply not named.
+- `ARL_MODE=queue` answers verification requests only. No job is accepted, so no bond is ever
+  locked and nothing can be lost by switching the computer off.
+
 The rest of this page explains what a validator does and risks, and the separate commands
 underneath `start`.
 

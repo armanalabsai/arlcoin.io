@@ -1,0 +1,175 @@
+name: Validator installer
+
+# Runs the one-line validator installers end to end on clean machines: Windows (validator.ps1)
+# and Linux (validator.sh). The repository at this commit stands in for the download.
+
+on:
+  pull_request:
+    paths:
+      - apps/web/public/validator.ps1
+      - apps/web/public/validator.sh
+      - packages/verifier/src/**
+      - packages/protocol/src/**
+      - .github/workflows/validator-installer.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validator-installer-${{ github.ref }}
+  cancel-in-progress: true
+
+# Actions are pinned to full commit SHAs; the tag is noted for review.
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      ROOT: C:\Users\runneradmin\AppData\Local\ARL\validator
+      # The public default endpoint limits requests from shared build machines.
+      ARL_RPC: https://base-rpc.publicnode.com
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Pack this commit as the download
+        run: |
+          git archive --format=tar.gz --prefix=arlcoin.io-main/ -o "$env:RUNNER_TEMP\code.tar.gz" HEAD packages/verifier packages/protocol apps/web/public/validator.ps1
+          "ARL_VALIDATOR_TARBALL=$env:RUNNER_TEMP\code.tar.gz" >> $env:GITHUB_ENV
+
+      - name: Without Docker and without winget, it says what to install and changes nothing
+        timeout-minutes: 4
+        run: |
+          $node = Split-Path (Get-Command node).Source
+          $env:Path = "$node;$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\WindowsPowerShell\v1.0"
+          # This machine has Docker in System32; put it aside so that it is a PC without Docker.
+          Move-Item "$env:SystemRoot\System32\docker.exe" "$env:RUNNER_TEMP\docker.exe"
+          "" | powershell -NoProfile -ExecutionPolicy Bypass -File apps\web\public\validator.ps1 | Tee-Object -Variable lines
+          $out = $lines | Out-String
+          if ($out -notmatch "Install Docker Desktop from") { throw "the Docker hint is missing" }
+          if (Test-Path $env:ROOT) { throw "something was installed" }
+
+      - name: Without Docker, it installs Docker and arranges to continue after the restart
+        run: |
+          # A stand-in for winget: the real Docker Desktop cannot be installed on this machine.
+          $shim = "$env:RUNNER_TEMP\shim"
+          New-Item -ItemType Directory -Force $shim | Out-Null
+          Set-Content "$shim\winget.cmd" "@echo winget %*`r`n@exit /b 0"
+          $node = Split-Path (Get-Command node).Source
+          $env:Path = "$shim;$node;$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\WindowsPowerShell\v1.0"
+          $out = "Y" | powershell -NoProfile -ExecutionPolicy Bypass -File apps\web\public\validator.ps1 | Out-String
+          $out
+          if ($out -notmatch "Docker.DockerDesktop") { throw "Docker Desktop was not requested" }
+          if ($out -notmatch "Restart the PC now") { throw "the restart message is missing" }
+          $again = (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\RunOnce").ARLValidatorSetup
+          if ($again -notmatch "arlcoin.io/validator.ps1") { throw "the setup does not continue after the restart" }
+          Remove-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\RunOnce" -Name ARLValidatorSetup
+
+      - name: Install (as after the restart, Docker present), new account, Safe mode
+        timeout-minutes: 10
+        run: |
+          Move-Item "$env:RUNNER_TEMP\docker.exe" "$env:SystemRoot\System32\docker.exe"
+          Start-Service docker -ErrorAction SilentlyContinue
+          "1" | powershell -NoProfile -ExecutionPolicy Bypass -File apps\web\public\validator.ps1 | Tee-Object -Variable lines
+          $out = $lines | Out-String
+          if ($out -notmatch "DONE") { throw "the setup did not finish" }
+          if ($out -notmatch "validator 0x[0-9a-fA-F]{40}") { throw "no validator address was shown" }
+          foreach ($p in "$env:ROOT\key.dat", "$env:ROOT\arl-validator.ps1", "$env:ROOT\app\packages\verifier\src\cli.ts",
+              "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup\ARL Validator.lnk",
+              "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\ARL Validator.lnk") {
+            if (-not (Test-Path $p)) { throw "missing: $p" }
+          }
+          if ((Get-Content "$env:ROOT\mode.txt") -ne "queue") { throw "Safe mode was not stored" }
+          if ((Get-Content "$env:ROOT\key.dat" -Raw) -match "^[0-9a-fA-F]{64}\s*$") { throw "the key is stored unencrypted" }
+
+      - name: It runs in the background and writes its log
+        run: |
+          Start-Sleep -Seconds 45
+          $id = Get-Content "$env:ROOT\run.pid"
+          if (-not (Get-Process -Id $id -ErrorAction SilentlyContinue)) { throw "the background loop is not running" }
+          Get-Content "$env:ROOT\validator.log"
+          if (-not (Select-String -Path "$env:ROOT\validator.log" -Pattern "for gas|not ready" -Quiet)) { throw "the validator did not report what it waits for" }
+
+      - name: It comes back after it is killed, as after a sign-in
+        run: |
+          $before = Get-Content "$env:ROOT\run.pid"
+          taskkill /PID $before /T /F
+          $link = (New-Object -ComObject WScript.Shell).CreateShortcut("$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup\ARL Validator.lnk")
+          Start-Process -FilePath $link.TargetPath -ArgumentList $link.Arguments -WindowStyle Hidden
+          Start-Sleep -Seconds 20
+          $after = Get-Content "$env:ROOT\run.pid"
+          if ($after -eq $before) { throw "no new background loop" }
+          if (-not (Get-Process -Id $after -ErrorAction SilentlyContinue)) {
+            Get-Content "$env:ROOT\validator.log" -Tail 20
+            throw "the background loop did not start from the Startup shortcut"
+          }
+
+      - name: A second run updates and keeps the account
+        timeout-minutes: 10
+        run: |
+          $key = Get-FileHash "$env:ROOT\key.dat"
+          "" | powershell -NoProfile -ExecutionPolicy Bypass -File apps\web\public\validator.ps1 | Tee-Object -Variable lines
+          $out = $lines | Out-String
+          if ($out -notmatch "DONE") { throw "the update did not finish" }
+          if ((Get-FileHash "$env:ROOT\key.dat").Hash -ne $key.Hash) { throw "the account changed" }
+
+      - name: Uninstall removes the program and keeps the key
+        run: |
+          "YES", "" | powershell -NoProfile -ExecutionPolicy Bypass -File "$env:ROOT\arl-validator.ps1" uninstall
+          Start-Sleep -Seconds 3
+          if (Test-Path "$env:ROOT\app") { throw "the program is still there" }
+          if (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup\ARL Validator.lnk") { throw "it would still start with Windows" }
+          if (-not (Test-Path "$env:ROOT\key.dat")) { throw "the key was deleted without being asked" }
+          if (Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -match "ARL\\validator" }) { throw "the validator is still running" }
+
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ARL_RPC: https://base-rpc.publicnode.com
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install as a user service
+        run: |
+          git archive --format=tar.gz --prefix=arlcoin.io-main/ -o "$RUNNER_TEMP/code.tar.gz" HEAD packages/verifier packages/protocol
+          sudo loginctl enable-linger "$(id -un)"
+          export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+          for i in 1 2 3 4 5 6 7 8 9 10; do [ -S "$XDG_RUNTIME_DIR/bus" ] && break; sleep 2; done
+          echo "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR" >> "$GITHUB_ENV"
+          ARL_VALIDATOR_TARBALL="$RUNNER_TEMP/code.tar.gz" sh apps/web/public/validator.sh | tee install.log
+          grep -q "runs as a service" install.log
+          test "$(stat -c %a "$HOME/.arl-validator/key")" = 600
+
+      - name: The service runs, reports what it waits for, and restarts when killed
+        run: |
+          sleep 30
+          systemctl --user is-active arl-validator
+          "$HOME/.arl-validator/arl-validator" logs | tee service.log
+          grep -Eq "for gas|not ready" service.log
+          systemctl --user kill --signal=KILL arl-validator
+          sleep 45
+          systemctl --user is-active arl-validator
+          "$HOME/.arl-validator/arl-validator" status
+
+      - name: Uninstall stops the service and keeps the key
+        run: |
+          echo YES | "$HOME/.arl-validator/arl-validator" uninstall
+          ! systemctl --user is-active arl-validator
+          test -f "$HOME/.arl-validator/key"
+          test ! -d "$HOME/.arl-validator/app"

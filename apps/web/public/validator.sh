@@ -69,7 +69,7 @@ set -eu
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 UNIT="$HOME/.config/systemd/user/arl-validator.service"
 verifier() {
-  ARL_VALIDATOR_KEY="$(cat "$ROOT/key")" ARL_STATE_DIR="$ROOT/state" \
+  ARL_VALIDATOR_KEY="$(cat "$ROOT/key")" ARL_STATE_DIR="$ROOT/state" ARL_MODE="$(cat "$ROOT/mode" 2>/dev/null || true)" \
     exec node "$ROOT/app/packages/verifier/src/cli.ts" "$@"
 }
 case "${1:-status}" in
@@ -105,6 +105,10 @@ if [ ! -f "$ROOT/key" ]; then
   chmod 600 "$ROOT/key"
 fi
 
+# ARL_VALIDATOR_MODE=queue: verification requests only; no job is accepted, so no bond is ever
+# locked. The default sits on job committees too. Change it later by editing the file `mode`.
+[ -f "$ROOT/mode" ] || printf '%s\n' "${ARL_VALIDATOR_MODE:-full}" >"$ROOT/mode"
+
 # Swap the new code in only now that it is complete.
 systemctl --user stop arl-validator 2>/dev/null || true
 rm -rf "$app"
@@ -124,6 +128,8 @@ After=network-online.target docker.service
 Wants=network-online.target
 
 [Service]
+# The service finds node and docker where this shell found them.
+Environment="PATH=$PATH"
 ExecStart=$ROOT/arl-validator run
 Restart=always
 RestartSec=30

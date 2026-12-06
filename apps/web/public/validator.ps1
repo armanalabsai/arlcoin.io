@@ -16,11 +16,14 @@ function Invoke-ArlValidator {
 
   $ErrorActionPreference = "Stop"
   $ProgressPreference = "SilentlyContinue"
+  # Started from PowerShell 7, Windows PowerShell inherits a module path it cannot load from.
+  if ($PSVersionTable.PSEdition -ne "Core") { $env:PSModulePath = [Environment]::GetEnvironmentVariable("PSModulePath", "Machine") }
   $Root = Join-Path $env:LOCALAPPDATA "ARL\validator"
   $App = Join-Path $Root "app"
   $KeyFile = Join-Path $Root "key.dat"
   $Log = Join-Path $Root "validator.log"
   $PidFile = Join-Path $Root "run.pid"
+  $ModeFile = Join-Path $Root "mode.txt"
   $Script = Join-Path $Root "arl-validator.ps1"
   $Cli = Join-Path $App "packages\verifier\src\cli.ts"
   $Startup = Join-Path ([Environment]::GetFolderPath("Startup")) "ARL Validator.lnk"
@@ -48,6 +51,7 @@ function Invoke-ArlValidator {
     try {
       $env:ARL_VALIDATOR_KEY = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)
       $env:ARL_STATE_DIR = Join-Path $Root "state"
+      $env:ARL_MODE = if ((Test-Path $ModeFile) -and ((Get-Content $ModeFile) -eq "queue")) { "queue" } else { "" }
       $quoted = ($Arguments | ForEach-Object { '"' + $_ + '"' }) -join " "
       if ($LogTo) { & cmd /c "node `"$Cli`" $quoted >> `"$LogTo`" 2>&1" }
       else { & cmd /c "node `"$Cli`" $quoted 2>&1" }
@@ -55,6 +59,17 @@ function Invoke-ArlValidator {
       Remove-Item Env:ARL_VALIDATOR_KEY -ErrorAction SilentlyContinue
       [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr)
     }
+  }
+
+  # Safe: verification requests only, nothing can be lost. Full: job committees too.
+  function Read-Mode {
+    Say ""
+    Say "How should your validator work?"
+    Say "1  Safe (best for a home PC): it checks verification requests only. Nothing can be lost when the PC is off."
+    Say "2  Full: it also sits on job committees. The PC must stay on while a job runs, or that job's bond is lost."
+    $choice = Read-Host "Choose 1 or 2"
+    $mode = if ($choice -eq "2") { "full" } else { "queue" }
+    Set-Content -Path $ModeFile -Value $mode -Encoding ascii
   }
 
   function Stop-Validator {
@@ -88,26 +103,40 @@ function Invoke-ArlValidator {
       Say "ARL VALIDATOR SETUP" "Cyan"
       Say ""
 
-      # 1. Node.js and Docker.
-      $nodeOk = $false
-      try { $v = (& cmd /c "node -p process.versions.node 2>nul"); if ($v) { $n = $v.Split("."); $nodeOk = ([int]$n[0] -gt 22) -or ([int]$n[0] -eq 22 -and [int]$n[1] -ge 18) } } catch { }
-      $dockerThere = [bool](Get-Command docker -ErrorAction SilentlyContinue)
-      if (-not $nodeOk -or -not $dockerThere) {
-        $missing = @()
-        if (-not $nodeOk) { $missing += @{ Name = "Node.js"; Id = "OpenJS.NodeJS.LTS"; Url = "https://nodejs.org" } }
-        if (-not $dockerThere) { $missing += @{ Name = "Docker Desktop"; Id = "Docker.DockerDesktop"; Url = "https://www.docker.com/products/docker-desktop" } }
-        foreach ($m in $missing) {
-          Say ("{0} is needed and is not on this PC." -f $m.Name) "Yellow"
-          if (Get-Command winget -ErrorAction SilentlyContinue) {
-            $yes = Read-Host ("Install {0} now? (Y/N)" -f $m.Name)
-            if ($yes -match "^[yY]") { & winget install -e --id $m.Id }
-          } else {
-            Say ("Install it from {0}" -f $m.Url)
-          }
-        }
+      # 1. Node.js and Docker. Both are installed here when they are missing; Docker needs one
+      # restart, after which this setup continues by itself.
+      $RunOnce = "HKCU:\Software\Microsoft\Windows\CurrentVersion\RunOnce"
+      function Test-Node {
+        try { $v = (& cmd /c "node -p process.versions.node 2>nul"); if ($v) { $n = $v.Split("."); return (([int]$n[0] -gt 22) -or ([int]$n[0] -eq 22 -and [int]$n[1] -ge 18)) } } catch { }
+        return $false
+      }
+      $winget = [bool](Get-Command winget -ErrorAction SilentlyContinue)
+      if (-not (Test-Node)) {
+        if (-not $winget) { Say "Node.js is needed. Install it from https://nodejs.org and run the same line again." "Yellow"; return }
+        Say "Installing Node.js..."
+        & winget install -e --id OpenJS.NodeJS.LTS --accept-source-agreements --accept-package-agreements
+        $env:Path = "$env:ProgramFiles\nodejs;$env:APPDATA\npm;$env:Path"
+        if (-not (Test-Node)) { Say "Node.js was not installed. Install it from https://nodejs.org and run the same line again." "Red"; return }
+      }
+      if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
+        Say "The validator runs each job inside Docker, so that a job can never touch your files." "Yellow"
+        if (-not $winget) { Say "Install Docker Desktop from https://www.docker.com/products/docker-desktop, restart the PC and run the same line again." "Yellow"; return }
+        Say "Docker Desktop will be installed now. By continuing you accept Docker's terms: https://www.docker.com/legal/docker-subscription-service-agreement"
+        if ((Read-Host "Install Docker Desktop? (Y/N)") -notmatch "^[yY]") { Say "Nothing was installed."; return }
+        & winget install -e --id Docker.DockerDesktop --accept-source-agreements --accept-package-agreements --override "install --quiet --accept-license"
+        if ($LASTEXITCODE -ne 0) { Say "Docker Desktop was not installed. Install it from https://www.docker.com/products/docker-desktop, restart the PC and run the same line again." "Red"; return }
+        # After the restart, this same setup runs once more by itself and finishes.
+        New-Item -Path $RunOnce -Force | Out-Null
+        Set-ItemProperty -Path $RunOnce -Name "ARLValidatorSetup" -Value 'powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "irm https://arlcoin.io/validator.ps1 | iex"'
         Say ""
-        Say "Then restart the PC, open Docker Desktop once, and run the same line again." "Yellow"
+        Say "Restart the PC now. When you sign in again, this setup continues by itself." "Green"
         return
+      }
+      if (-not (Test-Docker)) {
+        Say "Starting Docker (the first start can take a few minutes)..."
+        Start-Docker
+        $waited = 0
+        while (-not (Test-Docker) -and $waited -lt 300) { Start-Sleep -Seconds 10; $waited += 10 }
       }
 
       # 2. The validator's code.
@@ -147,7 +176,9 @@ function Invoke-ArlValidator {
         Say ""
         Say "A validator has its own account."
         Say "Press Enter to create a new one on this PC (recommended),"
-        $secure = Read-Host "or paste an existing private key (it stays hidden)" -AsSecureString
+        # Hidden input needs a real console; an unattended setup gets a new account.
+        $secure = if ([Console]::IsInputRedirected) { New-Object Security.SecureString }
+        else { Read-Host "or paste an existing private key (it stays hidden)" -AsSecureString }
         if ($secure.Length -eq 0) {
           $bytes = New-Object byte[] 32
           $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
@@ -158,6 +189,7 @@ function Invoke-ArlValidator {
         }
         $secure | ConvertFrom-SecureString | Set-Content -Path $KeyFile -Encoding ascii
       }
+      if (-not (Test-Path $ModeFile)) { Read-Mode }
       $status = Invoke-Verifier @("status")
       if ($LASTEXITCODE -ne 0) {
         Say ($status -join "`n") "Red"
@@ -181,7 +213,7 @@ function Invoke-ArlValidator {
       Say "Send them to the validator address above. The ARL is staked for you; there is nothing else to do." "Cyan"
       Say ""
       Say "Open 'ARL Validator' from the Start menu to see the status, back up the key or withdraw."
-      Say "Keep the PC on and awake while the validator has a job: a validator that accepts a job and does not vote in time loses that job's bond."
+      if ((Get-Content $ModeFile) -eq "full") { Say "Keep the PC on and awake while the validator has a job: a validator that accepts a job and does not vote in time loses that job's bond." }
     }
 
     # The background loop: one instance, restarts the validator when it stops.
@@ -213,6 +245,7 @@ function Invoke-ArlValidator {
         $running = $false
         if (Test-Path $PidFile) { $running = [bool](Get-Process -Id (Get-Content $PidFile) -ErrorAction SilentlyContinue) }
         if ($running) { Say "Running in the background." "Green" } else { Say "Stopped." "Yellow" }
+        if ((Test-Path $ModeFile) -and ((Get-Content $ModeFile) -eq "queue")) { Say "Mode: Safe (verification requests only)." } else { Say "Mode: Full (job committees too)." }
         Say ((Invoke-Verifier @("status")) -join "`n")
         Say ""
         Say "1  Refresh"
@@ -223,6 +256,7 @@ function Invoke-ArlValidator {
         Say "6  Withdraw the ARL to my wallet"
         Say "7  Update to the newest version"
         Say "8  Uninstall"
+        Say "9  Change the mode (Safe or Full)"
         Say "Enter  Close"
         $choice = Read-Host "Choose"
         switch ($choice) {
@@ -249,6 +283,7 @@ function Invoke-ArlValidator {
           }
           "7" { Invoke-ArlValidator "install"; Read-Host "Enter to go back" | Out-Null }
           "8" { Invoke-ArlValidator "uninstall"; Read-Host "Enter to close" | Out-Null; return }
+          "9" { Read-Mode; Stop-Validator; Start-Validator; Start-Sleep -Seconds 2 }
           "" { return }
         }
       }
@@ -259,7 +294,7 @@ function Invoke-ArlValidator {
       if ((Read-Host "Remove the validator from this PC? Type YES") -cne "YES") { Say "Nothing was removed."; return }
       Stop-Validator
       Remove-Item $Startup, $Menu -ErrorAction SilentlyContinue
-      foreach ($p in @($App, (Join-Path $Root "state"), $Log, "$Log.1", $Script)) { if (Test-Path $p) { Remove-Item $p -Recurse -Force } }
+      foreach ($p in @($App, (Join-Path $Root "state"), $Log, "$Log.1", $ModeFile, $Script)) { if (Test-Path $p) { Remove-Item $p -Recurse -Force } }
       if ((Read-Host "Delete the key too? It cannot be recovered. Type DELETE, or Enter to keep it") -ceq "DELETE") {
         Remove-Item $KeyFile -Force -ErrorAction SilentlyContinue
         Say "Removed, with the key."

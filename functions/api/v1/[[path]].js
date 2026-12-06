@@ -10,6 +10,11 @@ import { handleHttp } from "../../../packages/mcp/src/http.ts";
 import { logIndex } from "../../../packages/mcp/src/logIndex.ts";
 import { QUEUE_PATH, d1Store, handleQueue } from "../../../packages/mcp/src/queue.ts";
 import { envQueue, stakeReader } from "../../../packages/mcp/src/queueEnv.ts";
+import {
+  PRESENCE_PATH,
+  d1PresenceStore,
+  handlePresence,
+} from "../../../packages/mcp/src/presence.ts";
 import { arlTools } from "../../../packages/mcp/src/tools.ts";
 
 // Public Base endpoints, tried in order. retryCount is 0 because the fallback already moves on to
@@ -157,6 +162,18 @@ export function onRequest({ request, env }) {
   queueEnv = env;
   // The verification request queue (packages/mcp/src/queue.ts) keeps its rows in the D1 database
   // `arl-verification`, bound as VERIFICATION_DB in wrangler.toml.
+  // Which validators are running now (packages/mcp/src/presence.ts), in the same database.
+  if (PRESENCE_PATH.test(new URL(request.url).pathname)) {
+    if (!env.VERIFICATION_DB) {
+      return new Response(JSON.stringify({ error: "presence is not configured" }), {
+        status: 503,
+        headers: { "content-type": "application/json; charset=utf-8" },
+      });
+    }
+    return handlePresence(request, d1PresenceStore(env.VERIFICATION_DB), {
+      readStake: stakeReader(chain),
+    });
+  }
   if (QUEUE_PATH.test(new URL(request.url).pathname)) {
     if (!env.VERIFICATION_DB) {
       return new Response(JSON.stringify({ error: "the request queue is not configured" }), {
