@@ -10,7 +10,7 @@ import { StatusPill } from "@/site/StatusPill.tsx";
 
 const title = "For companies · ARL Protocol";
 const description =
-  "ARL in plain words for companies that use AI agents: the payment waits in an escrow and the agent is paid only after independent checkers accept the work.";
+  "ARL in plain words for companies that use AI agents: the payment waits in an escrow and the agent is paid only after staked checkers accept the work.";
 
 export const metadata: Metadata = {
   title,
@@ -36,7 +36,7 @@ const STEPS = [
     text: "An escrow is a neutral account run by a program on the Base network. Neither the agent nor ARL can take the money out of it.",
   },
   {
-    title: "The agent delivers, and independent checkers re-run the work",
+    title: "The agent delivers, and staked checkers re-run the work",
     text: "The checkers are called validators. Each one puts its own money down on its answer and loses it for approving bad work.",
   },
   {

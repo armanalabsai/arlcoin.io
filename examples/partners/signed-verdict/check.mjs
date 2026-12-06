@@ -4,8 +4,9 @@
 //
 // A reviewer signs its verdict on a job's terms as a Nostr event (NIP-01 id, BIP-340 signature).
 // This check confirms, with no network and no dependencies, that the pinned key signed exactly
-// this verdict and that the verdict is about exactly this text. It exits 0 only when every check
-// holds. The verdict's own value (approve, approve_with_concerns, reject) is reported, not judged.
+// this verdict, that the verdict is about exactly this text, and that the verdict lets the job go
+// ahead (approve or approve_with_concerns). It exits 0 only when every check holds, so a reject,
+// signed and valid, still makes the job's run fail.
 
 import { Buffer } from "node:buffer";
 import { createHash } from "node:crypto";
@@ -99,12 +100,43 @@ export function verifySchnorr(sigHex, msgHex, pubkeyHex) {
   return R !== null && (R[1] & 1n) === 0n && R[0] === r;
 }
 
-/** The NIP-01 id of an event: SHA-256 of its canonical serialization. */
+/** The verdict values under which the job goes ahead. */
+export const APPROVING = ["approve", "approve_with_concerns"];
+
+// NIP-01, "Events and signatures": no whitespace or line breaks, and in strings exactly these
+// seven characters are escaped. Every other character, other control characters and non-ASCII
+// included, is written as itself in UTF-8.
+const NIP01_ESCAPES = new Map([
+  ["\n", "\\n"],
+  ['"', '\\"'],
+  ["\\", "\\\\"],
+  ["\r", "\\r"],
+  ["\t", "\\t"],
+  ["\b", "\\b"],
+  ["\f", "\\f"],
+]);
+
+/** One value of the NIP-01 serialization: a string, an integer or an array of them. */
+export function nip01(value) {
+  if (typeof value === "string") {
+    return `"${value.replace(/[\n"\\\r\t\b\f]/g, (c) => NIP01_ESCAPES.get(c))}"`;
+  }
+  if (Number.isSafeInteger(value)) return String(value);
+  if (Array.isArray(value)) return `[${value.map(nip01).join(",")}]`;
+  throw new TypeError("NIP-01 serializes strings, integers and arrays only");
+}
+
+/** The NIP-01 id of an event: SHA-256 of the UTF-8 bytes of its serialization. */
 export function eventId(e) {
   return sha256(
-    Buffer.from(JSON.stringify([0, e.pubkey, e.created_at, e.kind, e.tags, e.content]), "utf8"),
+    Buffer.from(nip01([0, e.pubkey, e.created_at, e.kind, e.tags, e.content]), "utf8"),
   ).toString("hex");
 }
+
+/** A string that UTF-8 can carry unchanged: no unpaired surrogate. */
+const isText = (s) =>
+  typeof s === "string" &&
+  !/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(s);
 
 /**
  * Checks one signed verdict against the pinned key and the job's terms.
@@ -118,16 +150,20 @@ export function checkVerdict(document, terms, pinnedKey) {
     typeof e.pubkey === "string" &&
     typeof e.id === "string" &&
     typeof e.sig === "string" &&
-    typeof e.content === "string" &&
-    Number.isInteger(e.created_at) &&
-    Number.isInteger(e.kind) &&
-    Array.isArray(e.tags);
+    isText(e.content) &&
+    Number.isSafeInteger(e.created_at) &&
+    e.created_at >= 0 &&
+    Number.isSafeInteger(e.kind) &&
+    e.kind >= 0 &&
+    Array.isArray(e.tags) &&
+    e.tags.every((t) => Array.isArray(t) && t.every(isText));
   const checks = {
     event_well_formed: shaped,
     key_is_pinned: false,
     event_id_matches: false,
     signature_valid: false,
     verdict_is_about_these_terms: false,
+    verdict_lets_the_job_go_ahead: false,
   };
   let content = null;
   if (shaped) {
@@ -144,12 +180,21 @@ export function checkVerdict(document, terms, pinnedKey) {
       typeof content === "object" &&
       content.artifact_hash === sha256(terms).toString("hex");
   }
+  // The verdict's value is read only from a verdict that passed the first five checks.
+  const authentic =
+    checks.event_well_formed &&
+    checks.key_is_pinned &&
+    checks.event_id_matches &&
+    checks.signature_valid &&
+    checks.verdict_is_about_these_terms;
+  const verdict = authentic && typeof content.verdict === "string" ? content.verdict : null;
+  checks.verdict_lets_the_job_go_ahead = verdict !== null && APPROVING.includes(verdict);
   const ok = Object.values(checks).every(Boolean);
   return {
-    version: "signed-verdict-check/1",
+    version: "signed-verdict-check/2",
     ok,
     checks,
-    verdict: ok && typeof content.verdict === "string" ? content.verdict : null,
+    verdict,
     event_id: shaped ? e.id : null,
     terms_sha256: sha256(terms).toString("hex"),
   };
