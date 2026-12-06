@@ -1,0 +1,28 @@
+ARL verification run: funding decision under review
+
+Decision
+Fund one job on the ARL escrow with 137 ARL.
+
+Where
+Chain: Base Mainnet, chain id 8453
+Token (ARL): 0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4
+Escrow (ARLJobs): 0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f
+Evaluator (ARLVerifiedEvaluator): 0x752B276908cBAd2646144d5363Af89690682Fc29
+Job id: 8
+
+What the job runs
+Repository: https://github.com/armanalabsai/arlcoin.io
+Commit: 12bc0a39d1903f9fff046a8780e2da1b8efe4d65
+Check: examples/partners/signed-verdict/check.mjs
+A committee of 3 staked validators, threshold 2, runs the check offline in a pinned container. Inputs are the signed verdict about this text and this text itself, both pinned by SHA-256 in the job spec. The check confirms that the event is well formed, that the signing key is 6786e18a864893a900bd9858e650f67ccc3513f248fed374b591e2ff6922fbb7, that the event id recomputes, that the BIP-340 signature is valid, and that the verdict's artifact hash is the SHA-256 of this text.
+
+What each verdict leads to
+approve: the job is opened and funded as described here.
+approve_with_concerns: the job is opened and funded as described here, and the concerns are published with the result.
+reject: the job is not funded. The verdict and its reasons are published as the record of the run.
+
+Payment
+Client and provider are wallets operated by ARL. Nothing is paid to or by the reviewer. When the validators approve and the 24-hour challenge window has ended, the escrow pays the 137 ARL to the provider. If the check fails, the budget returns to the client.
+
+Wording
+The published result calls this a verification run.
