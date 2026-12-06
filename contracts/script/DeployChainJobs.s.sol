@@ -13,15 +13,16 @@ import {
 import {ARLDeployPlan} from "./ARLDeployPlan.sol";
 import {CreateSafes, ISafe, ISafeProxyFactory} from "./CreateSafes.s.sol";
 
-/// @title Jobs escrow and verified evaluator on Celo and BNB Chain
-/// @notice Celo (42220) and BNB Smart Chain (56) only. Deploys the same
+/// @title Jobs escrow and verified evaluator on Celo, BNB Chain, Arbitrum, Optimism and Polygon
+/// @notice Celo (42220), BNB Smart Chain (56), Arbitrum One (42161), OP Mainnet (10) and Polygon
+/// PoS (137) only. Deploys the same
 /// `ARLJobs` (ERC-8183 escrow) and `ARLVerifiedEvaluator` code that runs on Base Mainnet, paid in
 /// the chain's USDC with validator bonds in the same USDC (ARL itself stays on Base). The arbiter
 /// is the same 2-of-3 Safe v1.5.0 as on Base, at the same address: when it has no code yet on
 /// the chain, the script creates it first with the canonical Safe contracts, the same owners,
 /// threshold and salt, and checks that it lands on that address. The evaluator writes job
-/// outcomes to the canonical ERC-8004 registries, which have the same addresses on all three
-/// chains. Neither contract has an owner: the deployer keeps no role, and every parameter is
+/// outcomes to the canonical ERC-8004 registries, which have the same addresses on every
+/// chain. Neither contract has an owner: the deployer keeps no role, and every parameter is
 /// fixed at deployment.
 ///
 /// Inputs (environment), all optional: `ARL_MIN_CHALLENGE_WINDOW` (seconds, default 24 hours)
@@ -32,12 +33,19 @@ import {CreateSafes, ISafe, ISafeProxyFactory} from "./CreateSafes.s.sol";
 contract DeployChainJobs is Script {
     uint256 public constant CELO = 42_220;
     uint256 public constant BSC = 56;
+    uint256 public constant ARBITRUM = 42_161;
+    uint256 public constant OPTIMISM = 10;
+    uint256 public constant POLYGON = 137;
 
     /// @notice Circle's native USDC on Celo (6 decimals).
     address public constant CELO_USDC = 0xcebA9300f2b948710d2653dD7B07f33A8B32118C;
     /// @notice USDC on BNB Smart Chain, Binance-Peg (18 decimals).
     address public constant BSC_USDC = 0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d;
-    /// @notice Canonical ERC-8004 registries, at the same addresses on Base, Celo and BNB Chain.
+    /// @notice Circle's native USDC on Arbitrum One, OP Mainnet and Polygon PoS (6 decimals).
+    address public constant ARBITRUM_USDC = 0xaf88d065e77c8cC2239327C5EDb3A432268e5831;
+    address public constant OPTIMISM_USDC = 0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85;
+    address public constant POLYGON_USDC = 0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359;
+    /// @notice Canonical ERC-8004 registries, at the same addresses on Base and on every chain here.
     address public constant IDENTITY_REGISTRY = 0x8004A169FB4a3325136EB29fA0ceB6D2e539a432;
     address public constant REPUTATION_REGISTRY = 0x8004BAa17C55a88189AE136b182e5fdA19dE9b63;
 
@@ -64,6 +72,9 @@ contract DeployChainJobs is Script {
     function usdc() public view returns (address token, uint8 decimals) {
         if (block.chainid == CELO) return (CELO_USDC, 6);
         if (block.chainid == BSC) return (BSC_USDC, 18);
+        if (block.chainid == ARBITRUM) return (ARBITRUM_USDC, 6);
+        if (block.chainid == OPTIMISM) return (OPTIMISM_USDC, 6);
+        if (block.chainid == POLYGON) return (POLYGON_USDC, 6);
         revert ChainNotAllowed(block.chainid);
     }
 
@@ -75,7 +86,6 @@ contract DeployChainJobs is Script {
     }
 
     function run() external returns (ARLJobs jobs, ARLVerifiedEvaluator evaluator) {
-        if (block.chainid != CELO && block.chainid != BSC) revert ChainNotAllowed(block.chainid);
         (address token, uint8 decimals) = usdc();
         uint64 window =
             uint64(vm.envOr("ARL_MIN_CHALLENGE_WINDOW", uint256(DEFAULT_MIN_CHALLENGE_WINDOW)));
@@ -90,9 +100,7 @@ contract DeployChainJobs is Script {
         public
         returns (ARLJobs jobs, ARLVerifiedEvaluator evaluator)
     {
-        if (block.chainid != CELO && block.chainid != BSC) {
-            revert ChainNotAllowed(block.chainid);
-        }
+        usdc(); // reverts on any other chain
         if (token.code.length == 0) revert NoCode("USDC", token);
         if (IDENTITY_REGISTRY.code.length == 0) revert NoCode("identity", IDENTITY_REGISTRY);
         if (REPUTATION_REGISTRY.code.length == 0) revert NoCode("reputation", REPUTATION_REGISTRY);

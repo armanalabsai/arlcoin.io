@@ -11,9 +11,10 @@ import {
   custom,
   getAddress,
   type Address,
+  type Chain,
   type EIP1193Provider,
 } from "viem";
-import { base, bsc, celo } from "viem/chains";
+import { arbitrum, base, bsc, celo, optimism, polygon } from "viem/chains";
 
 import { Facts, PageTitle, Stat } from "~~/components/arl/ui";
 import {
@@ -26,21 +27,32 @@ import {
   type DeployRun,
   type DeployStep,
 } from "~~/lib/deploySteps";
-import { BASE_MAINNET_CHAIN_ID, BSC_CHAIN_ID, CELO_CHAIN_ID, localChain } from "~~/lib/network";
+import {
+  ARBITRUM_CHAIN_ID,
+  BASE_MAINNET_CHAIN_ID,
+  BSC_CHAIN_ID,
+  CELO_CHAIN_ID,
+  OPTIMISM_CHAIN_ID,
+  POLYGON_CHAIN_ID,
+  localChain,
+} from "~~/lib/network";
 
 type Status =
   { kind: "waiting" } | { kind: "sent"; hash: string } | { kind: "failed"; error: string };
 
 const noSubscription = () => () => undefined;
 
-const chainFor = (id: number) =>
-  id === BASE_MAINNET_CHAIN_ID
-    ? base
-    : id === CELO_CHAIN_ID
-      ? celo
-      : id === BSC_CHAIN_ID
-        ? bsc
-        : localChain(process.env.NEXT_PUBLIC_ARL_RPC_URL);
+const DEPLOY_CHAINS: Readonly<Record<number, Chain>> = {
+  [BASE_MAINNET_CHAIN_ID]: base,
+  [CELO_CHAIN_ID]: celo,
+  [BSC_CHAIN_ID]: bsc,
+  [ARBITRUM_CHAIN_ID]: arbitrum,
+  [OPTIMISM_CHAIN_ID]: optimism,
+  [POLYGON_CHAIN_ID]: polygon,
+};
+
+const chainFor = (id: number): Chain =>
+  DEPLOY_CHAINS[id] ?? localChain(process.env.NEXT_PUBLIC_ARL_RPC_URL);
 
 export default function DeployPage() {
   const [run, setRun] = useState<DeployRun>();
