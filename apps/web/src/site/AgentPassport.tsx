@@ -27,10 +27,19 @@ interface Passport {
   }[];
 }
 
+/** One check another platform asked for, as `GET /api/v1/agents/{id}/attested` lists it. */
+interface AttestedRequest {
+  requestId: string;
+  token: string;
+  createdAt: number;
+  approvals: number;
+  rejections: number;
+}
+
 type State =
   | { kind: "idle" }
   | { kind: "loading"; id: string }
-  | { kind: "ready"; passport: Passport }
+  | { kind: "ready"; passport: Passport; attested: AttestedRequest[] }
   | { kind: "error"; id: string };
 
 const link = "text-accent underline underline-offset-4 [overflow-wrap:anywhere]";
@@ -60,11 +69,21 @@ export function AgentPassport() {
     void Promise.resolve()
       .then(() => {
         setState({ kind: "loading", id });
-        return fetch(`/api/v1/agents/${id}`);
+        return Promise.all([
+          fetch(`/api/v1/agents/${id}`).then((r) =>
+            r.ok ? (r.json() as Promise<Passport>) : Promise.reject(new Error("failed")),
+          ),
+          // Checks other platforms asked for; the passport still shows without them.
+          fetch(`/api/v1/agents/${id}/attested`)
+            .then(
+              (r): Promise<{ requests?: AttestedRequest[] }> | { requests?: AttestedRequest[] } =>
+                r.ok ? (r.json() as Promise<{ requests?: AttestedRequest[] }>) : {},
+            )
+            .catch((): { requests?: AttestedRequest[] } => ({})),
+        ]);
       })
-      .then((r) => (r.ok ? (r.json() as Promise<Passport>) : Promise.reject(new Error("failed"))))
-      .then((passport) => {
-        setState({ kind: "ready", passport });
+      .then(([passport, record]) => {
+        setState({ kind: "ready", passport, attested: record.requests ?? [] });
       })
       .catch(() => {
         setState({ kind: "error", id });
@@ -88,6 +107,7 @@ export function AgentPassport() {
   }
 
   const p = state.kind === "ready" ? state.passport : undefined;
+  const attested = state.kind === "ready" ? state.attested : [];
   const decided = p ? p.completed + p.rejected : 0;
 
   return (
@@ -206,6 +226,43 @@ export function AgentPassport() {
             </section>
           )}
 
+          {attested.length > 0 && (
+            <section
+              className="flex flex-col gap-3"
+              aria-labelledby="attested-heading"
+              data-testid="agent-attested"
+            >
+              <h3 id="attested-heading" className="text-[15px] font-extrabold">
+                Checked for other platforms
+              </h3>
+              <p className="text-[14px] leading-[1.6] text-fg-muted">
+                Work this agent did elsewhere, sent to ARL validators for a check. Each line is one
+                request with the validators&apos; signed votes. These are shown apart from the score
+                above, which counts jobs paid through ARL only.
+              </p>
+              <ul className="flex flex-col gap-2 text-[14px]">
+                {attested.map((r) => (
+                  <li
+                    key={r.requestId}
+                    className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-[12px] border border-line px-4 py-2"
+                  >
+                    <span className="font-semibold">
+                      {r.approvals + r.rejections === 0
+                        ? "Waiting for votes"
+                        : `${String(r.approvals)} approve · ${String(r.rejections)} reject`}
+                    </span>
+                    <span className="text-fg-muted">
+                      {new Date(r.createdAt * 1000).toISOString().slice(0, 10)}
+                    </span>
+                    <a href={`/api/v1/requests/${r.requestId}`} className={link}>
+                      signatures
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           <footer className="flex flex-col gap-3 border-t border-line pt-4 text-[13px] text-fg-muted">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -214,6 +271,12 @@ export function AgentPassport() {
               height={20}
               className="h-5 w-auto self-start"
             />
+            <p>
+              Show this badge anywhere, on any platform:{" "}
+              <code className="font-mono text-[12px] [overflow-wrap:anywhere]">
+                {`[![ARL](https://arlcoin.io/api/v1/agents/${p.agentId}/badge.svg)](https://arlcoin.io/agent?id=${p.agentId})`}
+              </code>
+            </p>
             <p>
               Read from Base at block {p.block}.{" "}
               <a href={`/api/v1/agents/${p.agentId}`} className={link}>
