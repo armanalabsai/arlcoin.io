@@ -15,3 +15,9 @@
   ! Cross-Origin-Opener-Policy
   Content-Security-Policy: script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests
   Cross-Origin-Opener-Policy: same-origin-allow-popups
+
+/validator.ps1
+  Content-Type: text/plain; charset=utf-8
+
+/validator.sh
+  Content-Type: text/plain; charset=utf-8

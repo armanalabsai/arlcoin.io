@@ -21,6 +21,17 @@
 // evaluator is listed, and posts the signed verdict back. Handled request ids are kept in
 // state.json (default .arl-queue-state.json); ARL_WATCH_ONCE=1 makes one pass and exits.
 //
+//   ARL_VALIDATOR_KEY=0x… node src/cli.ts start
+//   ARL_VALIDATOR_KEY=0x… node src/cli.ts status
+//   ARL_VALIDATOR_KEY=0x… node src/cli.ts withdraw <address>
+//
+// `start` is the whole validator in one command, on Base Mainnet unless ARL_RPC and ARL_EVALUATOR
+// say otherwise: it says what is missing (Docker, gas, ARL), stakes the ARL that arrives in the
+// validator account (ARL_AUTO_STAKE=0 turns that off), then runs `watch` and `serve-queue`
+// together with their state in ARL_STATE_DIR. `status` prints the balances, the stake and the
+// next thing to do, and exits. `withdraw` unstakes everything no job has locked and sends the
+// account's ARL to the address.
+//
 // `make-spec` prints the spec of a test run with Node's built-in runner at an exact commit: the
 // job is accepted only when every test passes, and its result is the runner's summary counts.
 //
@@ -58,7 +69,7 @@
 import { readFile, rename, writeFile } from "node:fs/promises";
 import process from "node:process";
 
-import { createPublicClient, createWalletClient, http, isAddress, isHex } from "viem";
+import { createPublicClient, createWalletClient, formatUnits, http, isAddress, isHex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { base, baseSepolia } from "viem/chains";
 
@@ -85,6 +96,14 @@ import { buildBundle, verifyBundle, type EvidenceBundle } from "./bundle.ts";
 import { gitPublisher } from "./publish.ts";
 import { networkSourceFetcher, openAiCompatibleJudge } from "./research.ts";
 import { wikipediaFinder } from "./researchDesk.ts";
+import {
+  nextStep,
+  readStatus,
+  runValidator,
+  startConfig,
+  statusLine,
+  withdrawAll,
+} from "./start.ts";
 import { DEFAULT_ACCEPT_POLICY, step, type AcceptPolicy, type WatchState } from "./watch.ts";
 
 /** viem chain for signing: Base Mainnet as is, otherwise Base Sepolia's settings with the id. */
@@ -383,6 +402,54 @@ async function main(argv: readonly string[]): Promise<void> {
         await new Promise((r) => setTimeout(r, 15_000));
       }
     }
+    case "start":
+    case "status":
+    case "withdraw": {
+      let key: `0x${string}`;
+      try {
+        key = validatorKey(process.env.ARL_VALIDATOR_KEY);
+      } catch (error) {
+        fail((error as Error).message);
+      }
+      const say = (line: string) => {
+        process.stdout.write(`${new Date().toISOString()} ${line}\n`);
+      };
+      if (command === "status") {
+        const config = startConfig(process.env);
+        const status = await readStatus(config, key);
+        const next = nextStep(status, config.autoStake);
+        process.stdout.write(`${statusLine(status)}\n`);
+        process.stdout.write(
+          next.kind === "wait"
+            ? `To do: ${next.message}\n`
+            : next.kind === "stake"
+              ? "Ready: the ARL in the account is staked when the validator runs.\n"
+              : "Ready: nothing is missing.\n",
+        );
+        return;
+      }
+      if (command === "withdraw") {
+        const [to] = args;
+        if (to === undefined || !isAddress(to))
+          fail("usage: withdraw <address to send the ARL to>");
+        const config = startConfig(process.env);
+        const { decimals, symbol, locked } = await readStatus(config, key);
+        const { sent, transaction } = await withdrawAll(config, key, to);
+        const amount = (v: bigint) => `${formatUnits(v, decimals)} ${symbol}`;
+        process.stdout.write(
+          transaction === null
+            ? "Nothing to send: the account holds no free stake and no tokens.\n"
+            : `Sent ${amount(sent)} to ${to} in transaction ${transaction}\n`,
+        );
+        if (locked > 0n)
+          process.stdout.write(
+            `${amount(locked)} is still locked in jobs; withdraw again when they are finalized.\n`,
+          );
+        return;
+      }
+      process.exitCode = await runValidator(process.env, key, say);
+      return;
+    }
     case "bundle": {
       const [rpc, evaluator, jobIdText, fromText] = args;
       if (
@@ -537,7 +604,9 @@ async function main(argv: readonly string[]): Promise<void> {
       }
     }
     default:
-      fail("commands: make-spec, hash, run, check, vote, watch, provide, bundle, verify-bundle");
+      fail(
+        "commands: start, status, withdraw, make-spec, hash, run, check, vote, watch, serve-queue, provide, bundle, verify-bundle",
+      );
   }
 }
 
