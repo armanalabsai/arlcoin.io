@@ -488,15 +488,20 @@ describe("execute and decide", () => {
 });
 
 describe("chain gate", () => {
-  it("allows Base Mainnet, Base Sepolia and local only", () => {
+  it("allows the supported mainnets, Base Sepolia and local only", () => {
     checkChain(8_453);
     checkChain(84_532);
     checkChain(31_337);
+    checkChain(42_220);
+    checkChain(56);
+    checkChain(42_161);
+    checkChain(10);
+    checkChain(137);
     assert.throws(() => {
       checkChain(1);
     }, ChainError);
     assert.throws(() => {
-      checkChain(10);
+      checkChain(100);
     }, ChainError);
   });
 });
