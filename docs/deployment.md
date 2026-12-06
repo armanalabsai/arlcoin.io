@@ -298,8 +298,9 @@ deployments must leave the deployer nonce unchanged. CI runs the rehearsal on ev
 
 ## Network gate
 
-Approved network decision: **Base Sepolia (84532) is open. Base Mainnet (8453) opens at the
-approved TGE, 2026-10-23T00:00:00Z** (owner decision 2026-10-16).
+Approved network decision: **Base Sepolia (84532) is open. Base Mainnet (8453) opened at the
+approved TGE, 2026-10-23T00:00:00Z** (owner decision 2026-10-16); the token was deployed there on
+2026-10-24.
 
 | Chain                | Gate    | Notes                                                                                                                           |
 | -------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------- |

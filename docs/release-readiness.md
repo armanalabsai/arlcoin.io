@@ -1,5 +1,9 @@
 # Release readiness
 
+> **Historical record.** This page shows the state on 2026-10-05. ARL has been live on Base Mainnet
+> since 2026-10-24; the current state is in the [README](../README.md) and in
+> [mainnet-services.md](mainnet-services.md).
+
 Prepared 2026-10-05 (state below as of that date). **Update 2026-10-24:** ARL is deployed on Base
 Mainnet (token `0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4`) and the four Uniswap v3 pools hold 5,000,000 ARL; see
 [mainnet-plan.md](mainnet-plan.md).

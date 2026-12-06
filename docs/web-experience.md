@@ -1,5 +1,9 @@
 # Web Experience Specification V1
 
+> **Historical record.** This page shows the state on 2026-09-27. ARL has been live on Base Mainnet
+> since 2026-10-24; the current state is in the [README](../README.md) and in
+> [mainnet-services.md](mainnet-services.md).
+
 Status: **approved by the CTO on 2026-09-27.** This document defines what the ARL website shows,
 where every value comes from, and what the site must never do. It is a product specification, not
 an implementation. [`website.md`](website.md) describes how the current site is built; this

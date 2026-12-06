@@ -1,5 +1,9 @@
 # X profile (@arlprotocol)
 
+> **Historical record.** This page shows the state on 2026-10-09. ARL has been live on Base Mainnet
+> since 2026-10-24; the current state is in the [README](../../README.md) and in
+> [mainnet-services.md](../../docs/mainnet-services.md).
+
 Status: DRAFT. Not published. Apply by hand in X → Edit profile on https://x.com/arlprotocol.
 
 | Field        | Value                                                         |
