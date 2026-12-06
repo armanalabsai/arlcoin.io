@@ -39,6 +39,26 @@ export function assertAllowedChain(chainId: number, nowMs: number = Date.now()):
   if (chainId !== LOCAL_CHAIN_ID) throw new NetworkUnsupported(chainId);
 }
 
+/**
+ * Celo and BNB Smart Chain run the same jobs escrow and verified evaluator, paid in USDC
+ * (contracts/script/DeployChainJobs.s.sol). Only the Deploy screen targets them, to sign that
+ * deployment; the rest of the app stays on Base.
+ */
+export const CELO_CHAIN_ID = 42_220;
+export const BSC_CHAIN_ID = 56;
+
+/** Public endpoints of the chains the Deploy screen may sign for besides Base. */
+export const DEPLOY_CHAIN_RPCS: Readonly<Record<number, string>> = {
+  [CELO_CHAIN_ID]: "https://forno.celo.org",
+  [BSC_CHAIN_ID]: "https://bsc-dataseed.bnbchain.org",
+};
+
+/** Throws unless the Deploy screen may sign a run file for `chainId` at `nowMs`. */
+export function assertDeployChain(chainId: number, nowMs: number = Date.now()): void {
+  if (chainId === CELO_CHAIN_ID || chainId === BSC_CHAIN_ID) return;
+  assertAllowedChain(chainId, nowMs);
+}
+
 /** The local Anvil chain, served at `rpcUrl`. */
 export function localChain(rpcUrl: string = DEFAULT_LOCAL_RPC) {
   const url = new URL(rpcUrl);
