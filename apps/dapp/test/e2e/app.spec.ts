@@ -52,7 +52,7 @@ test("asks for a wallet before showing anything", async ({ page }) => {
   await expect(page.getByText("Local test chain only.")).toBeVisible();
 });
 
-test("phone width: no sideways scroll, bottom navigation", async ({ page }) => {
+test("phone width: no sideways scroll, round menu button", async ({ page }) => {
   // 360 px (a common Android width) leaves a margin for font differences between machines.
   await page.setViewportSize({ width: 360, height: 800 });
   for (const path of ["/", "/staking", "/vesting", "/payments", "/network", "/jobs", "/private"]) {
@@ -62,7 +62,13 @@ test("phone width: no sideways scroll, bottom navigation", async ({ page }) => {
     );
     expect(overflow, path).toBeLessThanOrEqual(0);
   }
-  await expect(page.getByRole("navigation", { name: "Main (mobile)" })).toBeVisible();
+  // The round button opens every screen as cards; picking one goes there and closes the menu.
+  await page.getByRole("button", { name: "Menu" }).click();
+  const menu = page.getByRole("navigation", { name: "Main" });
+  await expect(menu).toBeVisible();
+  await menu.getByRole("link", { name: /Staking/ }).click();
+  await expect(page).toHaveURL(/\/staking/);
+  await expect(menu).toBeHidden();
   await page.screenshot({ path: "test-results/phone-vesting.png", fullPage: true });
 });
 
@@ -474,4 +480,17 @@ test("trade stays closed in a build without the Base Mainnet token", async ({ pa
   await page.goto("/trade");
   await expect(page.getByTestId("trade-closed")).toContainText("Trading is not open in this build");
   await expect(page.getByTestId("trade-submit")).toHaveCount(0);
+});
+
+test("home: cards for every screen and live numbers from the chain", async ({ page }) => {
+  await connect(page);
+  const cards = page.getByRole("main");
+  for (const name of ["Jobs", "Verified", "Wallet", "Staking", "Trade", "Network", "Scan"])
+    await expect(cards.getByRole("link", { name: new RegExp(`^${name}`) })).toBeVisible();
+  await expect(cards.getByRole("link", { name: /^Wallet/ })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(page.getByTestId("live-jobs")).toBeVisible();
+  await expect(page.getByTestId("live-escrow")).toBeVisible();
 });

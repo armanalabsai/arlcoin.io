@@ -312,3 +312,280 @@ h3 {
     animation: none;
   }
 }
+
+/*
+ * MENU CARDS (components/arl/NavCards.tsx)
+ *
+ * Every screen is a glass card with a round icon. Work screens glow champagne gold, money screens
+ * dollar green; the glow is a thin light on the top edge and a faint halo, kept soft so text
+ * keeps its contrast.
+ */
+.nav-card {
+  --tone: #d9b77a;
+  --tone-soft: rgb(217 183 122 / 0.1);
+  --tone-ring: rgb(217 183 122 / 0.32);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  gap: 14px;
+  border: 1px solid rgb(255 255 255 / 0.13);
+  border-radius: 22px;
+  padding: 16px;
+  background: linear-gradient(
+    160deg,
+    rgb(255 255 255 / 0.1),
+    rgb(255 255 255 / 0.03) 55%,
+    rgb(255 255 255 / 0.05)
+  );
+  -webkit-backdrop-filter: blur(26px) saturate(175%);
+  backdrop-filter: blur(26px) saturate(175%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.22),
+    inset 0 -1px 0 rgb(255 255 255 / 0.04),
+    0 22px 44px -26px rgb(0 0 0 / 0.8),
+    0 0 28px -18px var(--tone);
+  transition:
+    border-color 200ms ease,
+    transform 200ms ease;
+}
+
+.nav-card[data-tone="money"] {
+  --tone: #85bb65;
+  --tone-soft: rgb(133 187 101 / 0.11);
+  --tone-ring: rgb(133 187 101 / 0.32);
+}
+
+/* Specular sheen, and the thin neon line along the top edge. */
+.nav-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(120% 60% at 0% 0%, rgb(255 255 255 / 0.13), transparent 55%);
+  pointer-events: none;
+}
+.nav-card::after {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 24px;
+  right: 24px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--tone), transparent);
+  opacity: 0.6;
+  box-shadow: 0 0 8px 0 var(--tone-ring);
+  pointer-events: none;
+}
+
+.nav-card:hover {
+  border-color: var(--tone-ring);
+}
+.nav-card:focus-visible {
+  outline: 2px solid var(--tone);
+  outline-offset: 2px;
+}
+.nav-card:active {
+  transform: scale(0.985);
+}
+
+.nav-card[aria-current="page"] {
+  border-color: var(--tone-ring);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.26),
+    0 22px 44px -26px rgb(0 0 0 / 0.8),
+    0 0 32px -14px var(--tone);
+}
+
+.nav-card-main {
+  min-height: 132px;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.nav-card-small {
+  min-height: 116px;
+  flex-direction: column;
+  padding: 14px;
+  border-radius: 20px;
+}
+
+/* One column on a phone: icon beside the text keeps each card short. */
+@media (max-width: 639px) {
+  .nav-card-main {
+    min-height: 0;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+  }
+}
+@media (min-width: 640px) {
+  .nav-card-main:last-child {
+    grid-column: span 2;
+  }
+}
+@media (min-width: 1024px) {
+  .nav-card-main {
+    grid-column: span 2;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+  }
+  .nav-card-main:nth-child(-n + 2) {
+    grid-column: span 3;
+  }
+  .nav-card-main:last-child {
+    grid-column: span 2;
+  }
+}
+
+/* The round icon: a glass bead with the card's tone. */
+.nav-orb {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--tone-ring);
+  border-radius: 9999px;
+  background: radial-gradient(90% 90% at 30% 25%, rgb(255 255 255 / 0.24), var(--tone-soft) 62%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.32),
+    0 0 0 3px var(--tone-soft),
+    0 0 12px -4px var(--tone-ring);
+}
+.nav-card-main .nav-orb {
+  width: 56px;
+  height: 56px;
+}
+.nav-card-small .nav-orb {
+  width: 42px;
+  height: 42px;
+}
+.nav-icon {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: var(--tone);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.nav-live {
+  color: var(--tone);
+  font-variant-numeric: tabular-nums;
+}
+.nav-here {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  color: var(--tone);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* The round menu button in the header. */
+.menu-orb {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgb(217 183 122 / 0.32);
+  border-radius: 9999px;
+  background: radial-gradient(
+    90% 90% at 30% 25%,
+    rgb(255 255 255 / 0.2),
+    rgb(217 183 122 / 0.08) 62%
+  );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    0 0 12px -5px rgb(217 183 122 / 0.6);
+  cursor: pointer;
+}
+.menu-orb svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: #efd9ab;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.menu-orb:focus-visible {
+  outline: 2px solid #d9b77a;
+  outline-offset: 2px;
+}
+
+/* The menu opens over the page: the page dims and blurs behind the cards. */
+.menu-panel {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  padding-top: 64px;
+  overflow-y: auto;
+  background: rgb(3 8 23 / 0.62);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  outline: none;
+}
+
+/* Live numbers from the chain: one thin glass strip. */
+.live-strip {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  border: 1px solid rgb(133 187 101 / 0.22);
+  border-radius: 18px;
+  background: linear-gradient(160deg, rgb(133 187 101 / 0.08), rgb(255 255 255 / 0.03));
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(22px) saturate(170%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.18),
+    0 0 26px -18px #85bb65;
+}
+.live-dot {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: #85bb65;
+  box-shadow: 0 0 6px 1px rgb(133 187 101 / 0.6);
+  animation: live-pulse 2.4s ease-in-out infinite;
+}
+@keyframes live-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.text-dollar {
+  color: #85bb65;
+  text-shadow: 0 0 14px rgb(133 187 101 / 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-dot {
+    animation: none;
+  }
+  .nav-card:active {
+    transform: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .nav-card,
+  .live-strip,
+  .menu-panel {
+    background: #0c1634;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (prefers-contrast: more) {
+  .nav-card {
+    border-color: rgb(255 255 255 / 0.5);
+    background: #081028;
+  }
+}
