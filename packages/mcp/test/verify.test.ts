@@ -226,6 +226,24 @@ describe("verification tools", () => {
     assert.equal(done.agentId, "42");
     assert.equal(done.assistant, "claude");
     assert.match(String(done.meaning), /every test passed/);
+
+    // An agent on another platform is named by its account there.
+    const onAcp = await t.run("arl_request_verification", {
+      repository: REPO,
+      commit: COMMIT,
+      subject: { platform: "virtuals-acp", account: "0x00000000000000000000000000000000000000AA" },
+    });
+    assert.deepEqual((await store.getRequest(onAcp.requestId as Hex))?.subject, {
+      platform: "virtuals-acp",
+      account: "0x00000000000000000000000000000000000000aa",
+    });
+    assert.deepEqual(
+      (await t.run("arl_get_verification", { requestId: onAcp.requestId })).subject,
+      {
+        platform: "virtuals-acp",
+        account: "0x00000000000000000000000000000000000000aa",
+      },
+    );
   });
 
   it("reports a failed re-run as rejected and never counts a signer without stake", async () => {
@@ -280,6 +298,7 @@ describe("verification tools", () => {
     await bad({ repository: REPO, commit: COMMIT, directory: "../etc" }, /relative path/);
     await bad({ repository: REPO, commit: COMMIT, token: "ETH" }, /token/);
     await bad({ repository: REPO, commit: COMMIT, agentId: "x" }, /agentId/);
+    await bad({ repository: REPO, commit: COMMIT, subject: { platform: "acp" } }, /subject/);
     await bad({ repository: REPO, commit: COMMIT, assistant: "<b>gpt</b>" }, /assistant/);
     await assert.rejects(t.run("arl_get_verification", { requestId: "0x12" }), /64 hex/);
     await assert.rejects(t.run("arl_get_verification", { requestId: ID }), /no such request/);

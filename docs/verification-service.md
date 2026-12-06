@@ -154,6 +154,15 @@ requests that named the agent, with each validator's signed vote. The record is 
 `arl-reputation/1` score, which counts on-chain outcomes only: anyone can open a request, so what it
 says about an agent is shown as a claim with its signatures, never folded into the score.
 
+An agent with no ERC-8004 id is named by its account on the platform it works on: add
+`"subject": { "platform": "virtuals-acp", "account": "0x…" }` instead. The platform is a short
+lowercase slug (`virtuals-acp`, `fetch`, ...) and the account is up to 128 letters, digits, `.`,
+`:`, `-` or `_`; an 0x address is kept lowercase.
+`GET https://arlcoin.io/api/v1/subjects/{platform}/{account}/attested` lists its record in the same
+shape, `GET .../badge.svg` shows it as a badge, and
+[arlcoin.io/agent](https://arlcoin.io/agent?platform=virtuals-acp&account=0x0000000000000000000000000000000000000000)
+shows it as a page.
+
 ## What is live and what comes next
 
 Live in this repository: the format and rule (`packages/protocol/src/attestation.ts`), the

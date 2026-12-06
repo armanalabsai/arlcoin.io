@@ -311,6 +311,7 @@ export function verificationTools(opts: VerifyOptions): Tool[] {
       deliverable: built.deliverable,
       token,
       ...(args.agentId !== undefined ? { agentId: args.agentId } : {}),
+      ...(args.subject !== undefined ? { subject: args.subject } : {}),
       ...(args.assistant !== undefined ? { assistant: args.assistant } : {}),
       ...(args.paymentTx !== undefined ? { paymentTx: args.paymentTx } : {}),
     };
@@ -369,6 +370,23 @@ export function verificationTools(opts: VerifyOptions): Tool[] {
           agentId: {
             type: "string",
             description: "ERC-8004 id of the agent that did the work, to add it to its record",
+          },
+          subject: {
+            type: "object",
+            description:
+              'The agent that did the work, by its account on the platform it works on, when it has no ERC-8004 id: { "platform": "virtuals-acp", "account": "0x…" }. Adds the check to its record on arlcoin.io/agent',
+            properties: {
+              platform: {
+                type: "string",
+                description: 'Short lowercase slug, like "virtuals-acp" or "fetch"',
+              },
+              account: {
+                type: "string",
+                description: "The agent's account there (up to 128 characters)",
+              },
+            },
+            required: ["platform", "account"],
+            additionalProperties: false,
           },
           assistant: {
             type: "string",
@@ -498,6 +516,7 @@ export function verificationTools(opts: VerifyOptions): Tool[] {
           createdAt: r.createdAt,
           expiresAt: r.expiresAt,
           ...(typeof r.agentId === "string" ? { agentId: r.agentId } : {}),
+          ...(typeof r.subject === "object" && r.subject !== null ? { subject: r.subject } : {}),
           ...(typeof r.assistant === "string" ? { assistant: r.assistant } : {}),
           proof,
         };
@@ -540,6 +559,23 @@ export function verificationTools(opts: VerifyOptions): Tool[] {
           agentId: {
             type: "string",
             description: "ERC-8004 id of the agent that did the work, to add it to its record",
+          },
+          subject: {
+            type: "object",
+            description:
+              'The agent that did the work, by its account on the platform it works on, when it has no ERC-8004 id: { "platform": "virtuals-acp", "account": "0x…" }. Adds the check to its record on arlcoin.io/agent',
+            properties: {
+              platform: {
+                type: "string",
+                description: 'Short lowercase slug, like "virtuals-acp" or "fetch"',
+              },
+              account: {
+                type: "string",
+                description: "The agent's account there (up to 128 characters)",
+              },
+            },
+            required: ["platform", "account"],
+            additionalProperties: false,
           },
           assistant: {
             type: "string",
