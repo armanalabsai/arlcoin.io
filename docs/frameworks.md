@@ -219,6 +219,11 @@ counterparty, DYOE checks the counterparty's site and the payee wallet and retur
 verdict with a signed attestation. Pair it with ARL Protocol: check the counterparty with DYOE
 first, then open the escrow.
 
+## A signed receipt for every action: Agent Record
+
+[Agent Record (LLPRO)](https://llpro.ai): a signed receipt for every action an agent takes, which
+anyone can check.
+
 ## Without MCP
 
 - **Agent API**: the same tools over plain HTTP, read-only, no key:
