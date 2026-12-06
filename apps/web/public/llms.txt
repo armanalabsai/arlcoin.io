@@ -82,7 +82,10 @@ Key facts:
 - [Build with ARL](https://arlcoin.io/build): quickstarts for n8n, ElizaOS, TypeScript, Python, MCP, HTTP and plain contract calls
 - [Connect](https://arlcoin.io/connect): one-click setup of ARL in Claude, Cursor, VS Code, n8n, ElizaOS, LangChain and CrewAI
 - [Run a validator](https://arlcoin.io/docs/run-a-validator): stake ARL, re-run jobs and earn
-- [Verify AI work](https://arlcoin.io/verify): one-click verification; staked validators re-run the tests of a commit or recompute a figure from a CSV file and sign the result
+- [Verify AI work](https://arlcoin.io/verify): one-click verification; staked validators re-run the tests of a commit or recompute a figure from a CSV file and sign the result. Free, no wallet or account; supports npm test, pytest, node --test and python -m unittest; gives a proof page and a README badge
+- [Verify AI generated code](https://arlcoin.io/verify-ai-generated-code): how to check code that ChatGPT, Claude, Cursor or Copilot wrote, before trusting "all tests pass"
+- [AI coding agent test verification](https://arlcoin.io/ai-coding-agent-test-verification): a GitHub Action that has validators re-run the tests of every pull request an agent opens
+- [Verified tests badge](https://arlcoin.io/verified-tests-badge): a README badge backed by an outside re-run of the test suite, linked to the signed proof
 - [Try a job](https://arlcoin.io/demo): a verified job stepped through in the browser, no wallet needed
 - [Hire the ARL agent](https://arlcoin.io/hire): ARL AIBORG (ERC-8004 agent 1221687) runs a repository's tests at an exact commit, paid from escrow after validators re-run them
 - [Agent passport](https://arlcoin.io/agent): any ERC-8004 agent's owner, verified record and score
