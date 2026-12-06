@@ -33,6 +33,15 @@ export interface Limits {
   cpus: number;
 }
 
+/**
+ * Dependency installs a runner knows. The spec only names one: the command itself is the
+ * runner's (docker.ts), because it is the one step that runs with network access.
+ */
+export const INSTALL_KINDS = ["npm", "pip"] as const;
+export type InstallKind = (typeof INSTALL_KINDS)[number];
+/** Where the "pip" install puts the packages, relative to the workdir. */
+export const PIP_TARGET = ".arl-deps";
+
 export interface ReexecSpec {
   version: typeof SPEC_VERSION;
   /** Image reference pinned by digest: `name@sha256:<64 hex>`. */
@@ -42,6 +51,12 @@ export interface ReexecSpec {
   command: string[];
   /** Working directory relative to /work. */
   workdir: string;
+  /**
+   * If set, the runner installs the pinned dependencies in `workdir` before the command, in the
+   * same image, with network access and without running any code of the job. The command itself
+   * still runs without network.
+   */
+  install?: InstallKind;
   /** The complete environment of the job (plus HOME=/tmp, set by every runner). */
   env: Record<string, string>;
   /** Files the job writes under /out; their hashes form the result. */
@@ -80,6 +95,7 @@ const SPEC_KEYS = new Set([
   "inputs",
   "command",
   "workdir",
+  "install",
   "env",
   "outputs",
   "limits",
@@ -236,6 +252,12 @@ export function parseSpec(raw: unknown): ReexecSpec {
     limits,
     verifier_digest: verifier,
   };
+  if (raw.install !== undefined) {
+    if (!(INSTALL_KINDS as readonly unknown[]).includes(raw.install)) {
+      throw new SpecError(`install must be one of ${INSTALL_KINDS.join(", ")}`);
+    }
+    spec.install = raw.install as InstallKind;
+  }
   if (raw.expected_exit_code !== undefined) {
     spec.expected_exit_code = int(raw.expected_exit_code, [0, 255], "expected_exit_code");
   }

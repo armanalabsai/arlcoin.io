@@ -7,13 +7,13 @@ import type { Hex } from "viem";
 
 import { NODE_IMAGE, VERIFIER_DIGEST, type TestRunInput } from "./make.ts";
 import { RESULT_VERSION, resultHash } from "./result.ts";
-import { parseSpec, specHash, type ReexecSpec } from "./spec.ts";
+import { PIP_TARGET, parseSpec, specHash, type InstallKind, type ReexecSpec } from "./spec.ts";
 
 /** The official Python 3.12 image (slim), pinned by digest. */
 export const PYTHON_IMAGE =
   "docker.io/library/python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016";
 
-export const CLAIM_RUNTIMES = ["node", "python"] as const;
+export const CLAIM_RUNTIMES = ["node", "python", "npm", "pytest"] as const;
 export type ClaimRuntime = (typeof CLAIM_RUNTIMES)[number];
 
 /** The file a passing run writes, and its content. */
@@ -24,12 +24,26 @@ export const PASS_SHA256 = "214f11481fab37ae216ef1393dec8a1070ebfaa9ca71e8d33d57
 
 const WRITE_PASS = `echo tests-pass > /out/${PASS_OUTPUT}`;
 
+interface ClaimPreset {
+  image: string;
+  command: string[];
+  /** Dependencies the validators install first (with network; the tests still run without). */
+  install?: InstallKind;
+  env?: Record<string, string>;
+  /** Defaults for a run that carries its dependencies. */
+  seconds?: number;
+  memoryMb?: number;
+}
+
 /**
- * What runs for each runtime. A run with no test at all does not pass: Node's summary must count
- * at least one passing test, and Python's unittest exits non-zero when it finds none. The
- * container has no network, so the tests must run from the checkout alone.
+ * What runs for each runtime. "node" and "python" run from the checkout alone, with no install:
+ * a run with no test at all does not pass (Node's summary must count at least one passing test,
+ * Python's unittest exits non-zero when it finds none). "npm" installs the locked dependencies
+ * (package-lock.json, npm registry only, no package scripts) and runs the project's own
+ * `npm test`; "pytest" installs requirements.txt (wheels from PyPI) and runs pytest, which exits
+ * non-zero when it collects no test. The tests themselves always run without network.
  */
-export const CLAIM_COMMANDS: Record<ClaimRuntime, { image: string; command: string[] }> = {
+export const CLAIM_COMMANDS: Record<ClaimRuntime, ClaimPreset> = {
   node: {
     image: NODE_IMAGE,
     command: [
@@ -42,6 +56,26 @@ export const CLAIM_COMMANDS: Record<ClaimRuntime, { image: string; command: stri
   python: {
     image: PYTHON_IMAGE,
     command: ["sh", "-c", `python -m unittest discover > /tmp/log.txt 2>&1 && ${WRITE_PASS}`],
+  },
+  npm: {
+    image: NODE_IMAGE,
+    install: "npm",
+    command: ["sh", "-c", `npm test > /tmp/log.txt 2>&1 && ${WRITE_PASS}`],
+    env: { CI: "true", NPM_CONFIG_UPDATE_NOTIFIER: "false" },
+    seconds: 600,
+    memoryMb: 1024,
+  },
+  pytest: {
+    image: PYTHON_IMAGE,
+    install: "pip",
+    command: [
+      "sh",
+      "-c",
+      `PYTHONPATH="$PWD/${PIP_TARGET}" python -m pytest -q -p no:cacheprovider > /tmp/log.txt 2>&1 && ${WRITE_PASS}`,
+    ],
+    env: { CI: "true" },
+    seconds: 600,
+    memoryMb: 1024,
   },
 };
 
@@ -64,9 +98,14 @@ export function testsPassSpec(input: TestsPassInput): ReexecSpec {
     inputs: [{ kind: "git", path: "repo", url: input.repository, commit: input.commit }],
     command: [...preset.command],
     workdir: directory === "" ? "repo" : `repo/${directory}`,
-    env: { TZ: "UTC" },
+    ...(preset.install !== undefined ? { install: preset.install } : {}),
+    env: { TZ: "UTC", ...preset.env },
     outputs: [PASS_OUTPUT],
-    limits: { seconds: input.seconds ?? 300, memory_mb: input.memoryMb ?? 512, cpus: 1 },
+    limits: {
+      seconds: input.seconds ?? preset.seconds ?? 300,
+      memory_mb: input.memoryMb ?? preset.memoryMb ?? 512,
+      cpus: 1,
+    },
     expected_exit_code: 0,
     verifier_digest: VERIFIER_DIGEST,
   });

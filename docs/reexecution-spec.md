@@ -31,6 +31,7 @@ A JSON object with exactly these fields (unknown fields are refused):
 | `inputs[]`             | `{kind: "git", path, url, commit}` (full commit id) or `{kind: "file", path, url, sha256}`; https or ipfs |
 | `command`              | argv; `command[0]` is the entrypoint. No shell is added (a job may run `sh -c` itself)                    |
 | `workdir`              | Working directory under `/work` (`"."` for `/work`)                                                       |
+| `install`              | Optional: `"npm"` or `"pip"`. The runner installs the pinned dependencies in `workdir` before the command |
 | `env`                  | The complete environment of the job; runners add only `HOME=/tmp`                                         |
 | `outputs[]`            | Files the job writes under `/out`; only these, and the exit status, form the result                       |
 | `limits`               | `{seconds: 1–3600, memory_mb: 64–65536, cpus: 1–64}`                                                      |
@@ -39,6 +40,15 @@ A JSON object with exactly these fields (unknown fields are refused):
 | `verifier_digest`      | Digest of the verifier build that checks the job                                                          |
 
 Paths are relative, without `.` or `..` segments; input paths must not overlap.
+
+**`install`** is the one step with network access, so its command is the runner's, not the job's
+(`INSTALL_COMMANDS` in [`docker.ts`](../packages/verifier/src/docker.ts)). `"npm"` runs
+`npm ci --ignore-scripts` against the public npm registry and refuses a lockfile that names any
+other source. `"pip"` installs `requirements.txt` and pytest as wheels from PyPI into `.arl-deps`
+and refuses a line that is not a plain package name with versions. It runs in the job's image
+with the job's limits and at most 300 seconds; if it fails, the run ends with exit code 126. The
+command then runs without network, as always. A runner that does not know the field refuses the
+spec.
 
 **`specHash`** = keccak256 of the UTF-8 bytes of the spec's canonical JSON: keys sorted by UTF-16
 code units, no whitespace, strings escaped as ECMAScript `JSON.stringify`, integers only (the

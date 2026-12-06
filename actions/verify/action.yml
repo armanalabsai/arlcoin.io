@@ -6,7 +6,7 @@ branding:
   color: green
 inputs:
   runtime:
-    description: '"node" (node --test) or "python" (unittest)'
+    description: '"node" (node --test), "npm" (npm ci, then npm test), "python" (unittest) or "pytest" (requirements.txt, then pytest)'
     default: node
   directory:
     description: Directory inside the repository to run the tests in (default its root)

@@ -1,0 +1,12 @@
+{
+  "name": "arl-verify-example-npm",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Smallest project the ARL \"npm\" check can verify: one dependency, one test command.",
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "ms": "2.1.3"
+  }
+}

@@ -92,9 +92,20 @@ the deliverable validators must reproduce:
   request and puts the proof link and the badge line in the job summary.
 - In a browser: <https://arlcoin.io/verify>; the page of a request is its proof.
 
-`runtime` is `node` (`node --test`, at least one test must pass) or `python`
-(`python -m unittest discover`). The container has no network, so the tests must run from the
-checkout alone. The answer is `approved` when two validators with at least 100 ARL of free stake
+`runtime` says which tests run:
+
+| `runtime` | Installed first                                   | Then runs                                   |
+| --------- | ------------------------------------------------- | ------------------------------------------- |
+| `node`    | nothing                                           | `node --test` (at least one test must pass) |
+| `npm`     | the locked packages (`package-lock.json`)         | the project's own `npm test`                |
+| `python`  | nothing                                           | `python -m unittest discover`               |
+| `pytest`  | `requirements.txt` and pytest (wheels, from PyPI) | `pytest`                                    |
+
+The tests always run in a container without network. For `npm` and `pytest` the validators first
+install the pinned dependencies, with network, in the same image: packages come from the public
+registry only (a lockfile entry or a requirements line that points anywhere else is refused), no
+package script runs and nothing is built from source. Two small projects to try it on are in
+[`examples/verify`](../examples/verify). The answer is `approved` when two validators with at least 100 ARL of free stake
 each re-ran the tests and they passed, `rejected` when their run did not pass, and `pending` until
 then. It runs on the queue above: the same requests, signatures and fee terms
 (`packages/verifier/src/claim.ts`, `packages/mcp/src/verify.ts`).
