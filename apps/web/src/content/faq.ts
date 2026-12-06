@@ -58,6 +58,11 @@ export const FAQ: readonly FaqEntry[] = [
       "Stake ARL on the verified evaluator, run the validator kit in Docker and it re-runs jobs and signs verdicts for you. The guide is at arlcoin.io/docs/run-a-validator. The first five independent validators with at least 1,000 ARL staked earn 250 ARL a month for three months from December 2026.",
   },
   {
+    question: "What is the Community Staking Bonus?",
+    answer:
+      "The first 100 community members who stake at least 1,000 ARL for 90 days and verify one piece of AI-written work at arlcoin.io/verify each receive 1,000 ARL. The bonus is paid in one batch after day 90. One wallet per person; team wallets are excluded.",
+  },
+  {
     question: "What does ARL charge?",
     answer:
       "The escrows and the verified evaluator charge no protocol fee today: the full amount goes from client to provider, and slashed bonds are burned, not collected.",

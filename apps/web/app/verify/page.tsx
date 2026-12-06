@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { breadcrumbJsonLd } from "@/content/seo.ts";
-import { OG_IMAGE } from "@/content/site.ts";
+import { OG_IMAGE, SITE } from "@/content/site.ts";
 import { JsonLd } from "@/site/JsonLd.tsx";
 import { FactList, PageShell } from "@/site/PageShell.tsx";
 import { VerificationProof } from "@/site/VerificationProof.tsx";
@@ -17,6 +17,52 @@ export const metadata: Metadata = {
   openGraph: { title, description, url: "/verify", images: [OG_IMAGE] },
 };
 
+/** The check as a free web application, and how to use it, for search engines. */
+const applicationJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  name: "ARL Verify",
+  url: `${SITE.url}/verify/`,
+  description,
+  applicationCategory: "DeveloperApplication",
+  operatingSystem: "Any",
+  browserRequirements: "Requires JavaScript",
+  isAccessibleForFree: true,
+  offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+  publisher: { "@id": `${SITE.url}/#organization` },
+} as const;
+
+const howToJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  name: "How to verify AI-written code",
+  description:
+    "Have the tests of a public repository re-run at an exact commit by staked validators, and get a signed, public proof.",
+  totalTime: "PT2M",
+  step: [
+    {
+      "@type": "HowToStep",
+      name: "Push the code",
+      text: "Push the code to a public repository and copy the full commit id.",
+    },
+    {
+      "@type": "HowToStep",
+      name: "Open the check",
+      text: "Paste the repository address and the commit id at arlcoin.io/verify and pick how the project runs its tests: npm test, pytest, node --test or python -m unittest.",
+    },
+    {
+      "@type": "HowToStep",
+      name: "Wait for the validators",
+      text: "Validators with ARL at stake clone the commit, run the tests in an isolated container and sign what they got, usually within about a minute.",
+    },
+    {
+      "@type": "HowToStep",
+      name: "Share the proof",
+      text: "Share the proof page, or add the badge line it shows to the README.",
+    },
+  ],
+} as const;
+
 export default function VerifyPage() {
   return (
     <PageShell
@@ -26,6 +72,8 @@ export default function VerifyPage() {
       wide
     >
       <JsonLd data={breadcrumbJsonLd([["Verify", "/verify"]])} />
+      <JsonLd data={applicationJsonLd} />
+      <JsonLd data={howToJsonLd} />
 
       <VerificationProof />
 
