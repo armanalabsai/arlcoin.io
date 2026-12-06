@@ -500,10 +500,10 @@ describe("Base Mainnet plan for the anonymous signals", () => {
   });
 });
 
-// Celo and BNB Chain (contracts/script/DeployChainJobs.s.sol): the same escrow and evaluator code
-// as on Base, paid and bonded in the chain's USDC, behind the same 2-of-3 arbiter Safe, created
-// at the same address. Built from the current code, from the deployer's first three nonces.
-describe("Celo and BNB Chain plans for the verified jobs", () => {
+// Celo, BNB Chain, Arbitrum, Optimism and Polygon (contracts/script/DeployChainJobs.s.sol): the same
+// escrow and evaluator code as on Base, paid and bonded in the chain's USDC, behind the same 2-of-3
+// arbiter Safe, created at the same address. Built from the current code, from the deployer's first three nonces.
+describe("Other-chain plans for the verified jobs", () => {
   const chains = [
     {
       name: "42220-verified-jobs-usdc",
@@ -518,6 +518,27 @@ describe("Celo and BNB Chain plans for the verified jobs", () => {
       rpc: "https://bsc-dataseed.bnbchain.org",
       token: "0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d",
       minBond: 20n * 10n ** 18n,
+    },
+    {
+      name: "42161-verified-jobs-usdc",
+      chainId: 42_161,
+      rpc: "https://arb1.arbitrum.io/rpc",
+      token: "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+      minBond: 20_000_000n,
+    },
+    {
+      name: "10-verified-jobs-usdc",
+      chainId: 10,
+      rpc: "https://mainnet.optimism.io",
+      token: "0x0b2C639c533813f4Aa9D7837cAf62653d097Ff85",
+      minBond: 20_000_000n,
+    },
+    {
+      name: "137-verified-jobs-usdc",
+      chainId: 137,
+      rpc: "https://polygon-bor-rpc.publicnode.com",
+      token: "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+      minBond: 20_000_000n,
     },
   ];
   const arbiter = "0x8FF6c3aD0991Ac848BFf5d0acD78BBc5e190466f";

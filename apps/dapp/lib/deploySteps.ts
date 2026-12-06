@@ -593,6 +593,9 @@ const CHAIN_NAMES: Readonly<Record<number, string>> = {
   [LOCAL_CHAIN_ID]: "the local chain",
   42_220: "Celo",
   56: "BNB Smart Chain",
+  42_161: "Arbitrum One",
+  10: "OP Mainnet",
+  137: "Polygon",
 };
 
 /** Checks the connected wallet against a step just before it is sent. */
