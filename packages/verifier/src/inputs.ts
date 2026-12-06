@@ -321,7 +321,16 @@ export const networkFetcher: Fetcher = {
     await git(dir, ["fetch", "-q", "--depth", "1", url, commit], GIT_TIMEOUT_MS, watch);
     await git(
       dir,
-      ["-c", "advice.detachedHead=false", "checkout", "-q", "FETCH_HEAD"],
+      // No line-ending conversion: the files must be the commit's bytes on every host.
+      [
+        "-c",
+        "advice.detachedHead=false",
+        "-c",
+        "core.autocrlf=false",
+        "checkout",
+        "-q",
+        "FETCH_HEAD",
+      ],
       GIT_TIMEOUT_MS,
       watch,
     );
