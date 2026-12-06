@@ -1,0 +1,6 @@
+Invoice 2026-118
+Consulting, 7 hours at 85.00 = 595.00
+Hosting, 3 months at 19.50 = 58.50
+Subtotal = 653.50
+Tax 20% = 130.70
+Total = 784.20
