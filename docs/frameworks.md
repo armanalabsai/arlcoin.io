@@ -219,6 +219,13 @@ counterparty, DYOE checks the counterparty's site and the payee wallet and retur
 verdict with a signed attestation. Pair it with ARL Protocol: check the counterparty with DYOE
 first, then open the escrow.
 
+## Pay-per-call company data: x402Pilot
+
+[x402Pilot (x402 Data API)](https://apix402data.com): data APIs for agents, paid per call over
+x402, including SEC EDGAR company enrichment. In an ARL job, a saved x402Pilot response is a pinned
+input that validators re-run offline; see
+[examples/partners/x402pilot-company](../examples/partners/x402pilot-company/).
+
 ## A signed receipt for every action: Agent Record
 
 [Agent Record (LLPRO)](https://llpro.ai): a signed receipt for every action an agent takes, which
