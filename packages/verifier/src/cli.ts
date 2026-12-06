@@ -69,9 +69,17 @@
 import { readFile, rename, writeFile } from "node:fs/promises";
 import process from "node:process";
 
-import { createPublicClient, createWalletClient, formatUnits, http, isAddress, isHex } from "viem";
+import {
+  createPublicClient,
+  createWalletClient,
+  formatUnits,
+  http,
+  isAddress,
+  isHex,
+  type Chain,
+} from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { base, baseSepolia } from "viem/chains";
+import { arbitrum, base, baseSepolia, bsc, celo, optimism, polygon } from "viem/chains";
 
 import { ATTESTATION_VERSION, VERDICT_TYPES, verdictDomain } from "@arl/protocol";
 
@@ -106,8 +114,10 @@ import {
 } from "./start.ts";
 import { DEFAULT_ACCEPT_POLICY, step, type AcceptPolicy, type WatchState } from "./watch.ts";
 
-/** viem chain for signing: Base Mainnet as is, otherwise Base Sepolia's settings with the id. */
-const chainFor = (id: number) => (id === base.id ? base : { ...baseSepolia, id });
+/** viem chain for signing: a known mainnet as is, otherwise Base Sepolia's settings with the id. */
+const SIGNING_CHAINS: readonly Chain[] = [base, celo, bsc, arbitrum, optimism, polygon];
+const chainFor = (id: number): Chain =>
+  SIGNING_CHAINS.find((c) => c.id === id) ?? { ...baseSepolia, id };
 
 function print(value: unknown): void {
   process.stdout.write(`${JSON.stringify(value, null, 2)}\n`);
