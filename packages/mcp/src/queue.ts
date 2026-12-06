@@ -8,11 +8,17 @@
 //   GET  /api/v1/requests/{requestId}           the request and every signature posted for it
 //   POST /api/v1/requests/{requestId}/signatures body: one signed verdict
 //   GET  /api/v1/agents/{agentId}/attested       the requests that named this agent, with their votes
+//   GET  /api/v1/subjects/{platform}/{account}/attested
+//                                               the same, for an agent named by its account on
+//                                               another platform (no ERC-8004 id needed)
 //
 // A request may name the agent that did the work (`agentId`, its ERC-8004 id). The agent's
 // attested record lists those requests and the signed votes on each. It is kept apart from the
 // arl-reputation/1 score, which counts on-chain outcomes only: a request is opened by anyone, so
 // what it says about an agent is shown as a claim with its signatures, never folded into the score.
+// An agent that has no ERC-8004 id is named by `subject`: the platform it works on and its account
+// there (a Virtuals ACP wallet, a Fetch.ai agent address, ...). It is the requester's word, shown
+// the same way, as a claim with its signatures.
 //
 // A signature is stored only when it is well formed, signed by the address it names, for the
 // request's id and deliverable, on Base Mainnet and for the evaluator of the request's token.
@@ -36,7 +42,7 @@ import {
 import { toJson } from "./server.ts";
 
 export const QUEUE_PATH =
-  /^\/api\/v1\/(?:requests(?:\/(0x[0-9a-fA-F]{64})(\/signatures)?)?|agents\/([0-9]{1,78})\/attested)$/;
+  /^\/api\/v1\/(?:requests(?:\/(0x[0-9a-fA-F]{64})(\/signatures)?)?|agents\/([0-9]{1,78})\/attested|subjects\/([a-z0-9][a-z0-9-]{0,31})\/([A-Za-z0-9._:-]{1,128})\/attested)$/;
 
 /** How long a request stays open. */
 export const REQUEST_TTL_SECONDS = 7 * 24 * 3600;
@@ -94,10 +100,33 @@ export interface QueuedRequest {
   token: QueueToken;
   /** The ERC-8004 id of the agent that did the work, when the platform names it (decimal). */
   agentId?: string;
+  /** The agent's account on another platform, when the platform names it that way. */
+  subject?: Subject;
   /** What the requester says wrote the work ("chatgpt", "claude", ...): its own word, unchecked. */
   assistant?: string;
   createdAt: number;
   expiresAt: number;
+}
+
+/** An agent named by its account on a platform, when it has no ERC-8004 id. */
+export interface Subject {
+  /** The platform, as a short lowercase slug: "virtuals-acp", "fetch", "base", ... */
+  platform: string;
+  /** The agent's account there; an 0x address is kept lowercase. */
+  account: string;
+}
+
+export const SUBJECT_PLATFORM = /^[a-z0-9][a-z0-9-]{0,31}$/;
+export const SUBJECT_ACCOUNT = /^[A-Za-z0-9._:-]{1,128}$/;
+
+/** The subject in its stored form, or undefined when it is not one. */
+export function normalizeSubject(platform: unknown, account: unknown): Subject | undefined {
+  if (typeof platform !== "string" || typeof account !== "string") return undefined;
+  const p = platform.trim().toLowerCase();
+  let a = account.trim();
+  if (!SUBJECT_PLATFORM.test(p) || !SUBJECT_ACCOUNT.test(a)) return undefined;
+  if (/^0x[0-9a-fA-F]{40}$/.test(a)) a = a.toLowerCase();
+  return { platform: p, account: a };
 }
 
 /** A requester's label for what wrote the work: short, lowercase, no markup. */
@@ -124,6 +153,11 @@ export interface QueueStore {
   /** Requests that named this agent, newest first, with their signatures. */
   listByAgent(
     agentId: string,
+    limit: number,
+  ): Promise<(QueuedRequest & { sigs: StoredSignature[] })[]>;
+  /** Requests that named this subject, newest first, with their signatures. */
+  listBySubject(
+    subject: Subject,
     limit: number,
   ): Promise<(QueuedRequest & { sigs: StoredSignature[] })[]>;
 }
@@ -173,6 +207,7 @@ const view = (r: QueuedRequest) => ({
   deliverable: r.deliverable,
   token: r.token,
   ...(r.agentId !== undefined ? { agentId: r.agentId } : {}),
+  ...(r.subject !== undefined ? { subject: r.subject } : {}),
   ...(r.assistant !== undefined ? { assistant: r.assistant } : {}),
   evaluator: BASE_MAINNET_TASK_DEPLOYMENTS[r.token].evaluator,
   chainId: 8453,
@@ -221,7 +256,20 @@ export async function handleQueue(
   try {
     if (agentId !== undefined) {
       if (request.method !== "GET") return reply(405, { error: "use GET" });
-      return reply(200, await attested(store, agentId.replace(/^0+(?=\d)/, "")));
+      const id = agentId.replace(/^0+(?=\d)/, "");
+      return reply(200, {
+        agentId: id,
+        ...attestedRecord(await store.listByAgent(id, 50), "agent"),
+      });
+    }
+    if (m[4] !== undefined) {
+      if (request.method !== "GET") return reply(405, { error: "use GET" });
+      const subject = normalizeSubject(m[4], decodeURIComponent(m[5] ?? ""));
+      if (!subject) return reply(404, { error: "not found" });
+      return reply(200, {
+        subject,
+        ...attestedRecord(await store.listBySubject(subject, 50), "subject"),
+      });
     }
     if (!requestId) {
       if (request.method === "GET") {
@@ -266,8 +314,7 @@ function voteOf(s: StoredSignature) {
   };
 }
 
-async function attested(store: QueueStore, agentId: string) {
-  const rows = await store.listByAgent(agentId, 50);
+function attestedRecord(rows: (QueuedRequest & { sigs: StoredSignature[] })[], who: string) {
   const requests = rows.map((r) => {
     const votes = r.sigs.map(voteOf);
     return {
@@ -282,10 +329,9 @@ async function attested(store: QueueStore, agentId: string) {
     };
   });
   return {
-    agentId,
     version: "arl-attestation/1",
     requests,
-    note: "Claims a platform made about this agent, with the validators' signed votes. Not part of the arl-reputation/1 score. Check a request's signatures with POST /api/v1/verdicts/check (stake at the block read).",
+    note: `Claims a platform made about this ${who}, with the validators' signed votes. Not part of the arl-reputation/1 score. Check a request's signatures with POST /api/v1/verdicts/check (stake at the block read).`,
   };
 }
 
@@ -344,6 +390,20 @@ async function openRequest(
     throw new QueueError(400, "agentId must be the agent's ERC-8004 id as a decimal string");
   }
   const agentId = agentRaw === undefined ? undefined : String(agentRaw).replace(/^0+(?=\d)/, "");
+  const subjectRaw = b.subject;
+  let subject: Subject | undefined;
+  if (subjectRaw !== undefined) {
+    if (typeof subjectRaw === "object" && subjectRaw !== null && !Array.isArray(subjectRaw)) {
+      const sr = subjectRaw as Record<string, unknown>;
+      subject = normalizeSubject(sr.platform, sr.account);
+    }
+    if (!subject) {
+      throw new QueueError(
+        400,
+        "subject must be { platform, account }: platform a short lowercase slug, account up to 128 letters, digits, dot, colon, dash or underscore",
+      );
+    }
+  }
   const assistantRaw = b.assistant;
   const assistant =
     typeof assistantRaw === "string" ? assistantRaw.trim().toLowerCase() : undefined;
@@ -370,6 +430,7 @@ async function openRequest(
     deliverable: deliverable.toLowerCase() as Hex,
     token,
     ...(agentId !== undefined ? { agentId } : {}),
+    ...(subject !== undefined ? { subject } : {}),
     ...(assistant !== undefined ? { assistant } : {}),
     createdAt: now,
     expiresAt: now + REQUEST_TTL_SECONDS,
@@ -459,6 +520,8 @@ interface RequestRow {
   created_at: number;
   expires_at: number;
   agent_id?: string | null;
+  subject_platform?: string | null;
+  subject_account?: string | null;
   assistant?: string | null;
   signatures?: number;
 }
@@ -469,6 +532,9 @@ const fromRow = (row: RequestRow): QueuedRequest => ({
   deliverable: row.deliverable as Hex,
   token: row.token === "USDC" ? "USDC" : "ARL",
   ...(row.agent_id ? { agentId: row.agent_id } : {}),
+  ...(row.subject_platform && row.subject_account
+    ? { subject: { platform: row.subject_platform, account: row.subject_account } }
+    : {}),
   ...(row.assistant ? { assistant: row.assistant } : {}),
   createdAt: row.created_at,
   expiresAt: row.expires_at,
@@ -487,7 +553,7 @@ export function d1Store(db: D1Like): QueueStore {
     async insertRequest(r, paymentTx) {
       const res = await db
         .prepare(
-          "INSERT OR IGNORE INTO requests (request_id, spec, deliverable, token, created_at, expires_at, payment_tx, agent_id, assistant) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+          "INSERT OR IGNORE INTO requests (request_id, spec, deliverable, token, created_at, expires_at, payment_tx, agent_id, assistant, subject_platform, subject_account) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         )
         .bind(
           r.requestId,
@@ -499,6 +565,8 @@ export function d1Store(db: D1Like): QueueStore {
           paymentTx ?? null,
           r.agentId ?? null,
           r.assistant ?? null,
+          r.subject?.platform ?? null,
+          r.subject?.account ?? null,
         )
         .run();
       return res.meta.changes > 0;
@@ -573,6 +641,20 @@ export function d1Store(db: D1Like): QueueStore {
         })),
       );
     },
+    async listBySubject(subject, limit) {
+      const { results } = (await db
+        .prepare(
+          "SELECT * FROM requests WHERE subject_platform = ? AND subject_account = ? ORDER BY created_at DESC LIMIT ?",
+        )
+        .bind(subject.platform, subject.account, limit)
+        .all()) as { results: RequestRow[] };
+      return Promise.all(
+        results.map(async (row) => ({
+          ...fromRow(row),
+          sigs: await this.listSignatures(row.request_id as Hex),
+        })),
+      );
+    },
   };
 }
 
@@ -614,6 +696,17 @@ export function memoryStore(): QueueStore {
       Promise.resolve(
         [...requests.values()]
           .filter((r) => r.agentId === agentId)
+          .sort((a, b) => b.createdAt - a.createdAt)
+          .slice(0, limit)
+          .map((r) => ({ ...r, sigs: [...(sigs.get(r.requestId)?.values() ?? [])] })),
+      ),
+    listBySubject: (subject, limit) =>
+      Promise.resolve(
+        [...requests.values()]
+          .filter(
+            (r) =>
+              r.subject?.platform === subject.platform && r.subject.account === subject.account,
+          )
           .sort((a, b) => b.createdAt - a.createdAt)
           .slice(0, limit)
           .map((r) => ({ ...r, sigs: [...(sigs.get(r.requestId)?.values() ?? [])] })),

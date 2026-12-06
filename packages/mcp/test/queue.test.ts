@@ -269,6 +269,85 @@ describe("verification request queue", () => {
     assert.equal(none.requests.length, 0);
   });
 
+  it("keeps the attested record of an agent named by its account on another platform", async () => {
+    const store = memoryStore();
+    const open = (body: Record<string, unknown>) =>
+      handleQueue(call("POST", "/api/v1/requests", body), store, NOW);
+    const wallet = "0xAbCdEf0123456789aBcDeF0123456789AbCdEf01";
+    assert.equal(
+      (
+        await open({
+          requestId: H(1),
+          spec: SPEC,
+          deliverable: H(3),
+          subject: { platform: "Virtuals-ACP", account: wallet },
+        })
+      ).status,
+      201,
+    );
+    assert.deepEqual((await store.getRequest(H(1)))?.subject, {
+      platform: "virtuals-acp",
+      account: wallet.toLowerCase(),
+    });
+    for (const subject of [
+      "virtuals-acp",
+      { platform: "virtuals-acp" },
+      { platform: "-x", account: "a" },
+      { platform: "fetch", account: "a b" },
+      { platform: "fetch", account: "a".repeat(129) },
+      { platform: "x".repeat(33), account: "a" },
+      [],
+      null,
+    ]) {
+      assert.equal(
+        (await open({ requestId: H(9), spec: SPEC, deliverable: H(3), subject })).status,
+        400,
+      );
+    }
+    assert.equal(
+      (
+        await open({
+          requestId: H(2),
+          spec: SPEC,
+          deliverable: H(3),
+          subject: { platform: "fetch", account: "agent1qtest" },
+        })
+      ).status,
+      201,
+    );
+    await handleQueue(
+      call("POST", `/api/v1/requests/${H(1)}/signatures`, await signed()),
+      store,
+      NOW,
+    );
+    const rec = (await (
+      await handleQueue(call("GET", `/api/v1/subjects/virtuals-acp/${wallet}/attested`), store, NOW)
+    ).json()) as {
+      subject: { platform: string; account: string };
+      requests: { requestId: string; approvals: number; rejections: number }[];
+      note: string;
+    };
+    assert.deepEqual(rec.subject, { platform: "virtuals-acp", account: wallet.toLowerCase() });
+    assert.deepEqual(
+      rec.requests.map((r) => [r.requestId, r.approvals, r.rejections]),
+      [[H(1), 1, 0]],
+    );
+    assert.match(rec.note, /about this subject/);
+    const req = (await (
+      await handleQueue(call("GET", `/api/v1/requests/${H(2)}`), store, NOW)
+    ).json()) as { subject: unknown };
+    assert.deepEqual(req.subject, { platform: "fetch", account: "agent1qtest" });
+    const none = (await (
+      await handleQueue(call("GET", "/api/v1/subjects/fetch/agent1qother/attested"), store, NOW)
+    ).json()) as { requests: unknown[] };
+    assert.equal(none.requests.length, 0);
+    assert.equal(
+      (await handleQueue(call("POST", "/api/v1/subjects/fetch/agent1qtest/attested"), store, NOW))
+        .status,
+      405,
+    );
+  });
+
   it("stores a signature only from a signer with stake, when the stake can be read", async () => {
     const store = memoryStore();
     await handleQueue(
