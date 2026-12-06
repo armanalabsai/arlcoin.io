@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { DOCS } from "../../src/content/docs.ts";
+import { ECOSYSTEM_PATHS } from "../../src/content/ecosystem.ts";
 import { allPaths } from "../../src/content/registry.ts";
 import { SITE_PAGES } from "../../src/content/site.ts";
 import { SOLUTION_PATHS } from "../../src/content/solutions.ts";
@@ -113,7 +114,12 @@ test("detail content is in the server-rendered HTML", async ({ request }) => {
 test("sitemap lists every route and robots points to it", async ({ request }) => {
   const sitemap = await (await request.get("/sitemap.xml")).text();
   expect(sitemap.match(/<loc>/g)).toHaveLength(
-    1 + allPaths().length + SITE_PAGES.length + SOLUTION_PATHS.length + DOCS.length,
+    1 +
+      allPaths().length +
+      SITE_PAGES.length +
+      SOLUTION_PATHS.length +
+      ECOSYSTEM_PATHS.length +
+      DOCS.length,
   );
   // The app asks not to be indexed, so the sitemap must not submit it.
   expect(sitemap).not.toContain("<loc>https://arlcoin.io/app/</loc>");

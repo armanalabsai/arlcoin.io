@@ -21,13 +21,14 @@ export async function generateMetadata({
 }: PageProps<"/ecosystem/[slug]">): Promise<Metadata> {
   const item = find((await params).slug);
   if (!item) return {};
-  const title = `${item.name} and ARL Protocol`;
+  const title = `${item.name} integration with ARL Protocol`;
+  const description = `${item.name} and ARL Protocol. ${item.kind}. What it does, the standards, what works today and docs.`;
   const url = ecosystemPath(item.slug);
   return {
     title,
-    description: item.what,
+    description,
     alternates: { canonical: url },
-    openGraph: { title, description: item.what, url, images: [OG_IMAGE] },
+    openGraph: { title, description, url, images: [OG_IMAGE] },
   };
 }
 
