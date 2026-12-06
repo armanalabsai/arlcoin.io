@@ -311,6 +311,7 @@ export function verificationTools(opts: VerifyOptions): Tool[] {
       deliverable: built.deliverable,
       token,
       ...(args.agentId !== undefined ? { agentId: args.agentId } : {}),
+      ...(args.assistant !== undefined ? { assistant: args.assistant } : {}),
       ...(args.paymentTx !== undefined ? { paymentTx: args.paymentTx } : {}),
     };
     const res = await queue(
@@ -368,6 +369,11 @@ export function verificationTools(opts: VerifyOptions): Tool[] {
           agentId: {
             type: "string",
             description: "ERC-8004 id of the agent that did the work, to add it to its record",
+          },
+          assistant: {
+            type: "string",
+            description:
+              'What wrote the work, as the requester states it: "chatgpt", "claude", "cursor", "copilot", "gemini", "human" or another short label. Optional; stored as stated, not checked',
           },
           token: { type: "string", enum: ["ARL", "USDC"], default: "ARL" },
           paymentTx: {
@@ -492,6 +498,7 @@ export function verificationTools(opts: VerifyOptions): Tool[] {
           createdAt: r.createdAt,
           expiresAt: r.expiresAt,
           ...(typeof r.agentId === "string" ? { agentId: r.agentId } : {}),
+          ...(typeof r.assistant === "string" ? { assistant: r.assistant } : {}),
           proof,
         };
       },
@@ -533,6 +540,11 @@ export function verificationTools(opts: VerifyOptions): Tool[] {
           agentId: {
             type: "string",
             description: "ERC-8004 id of the agent that did the work, to add it to its record",
+          },
+          assistant: {
+            type: "string",
+            description:
+              'What wrote the work, as the requester states it: "chatgpt", "claude", "cursor", "copilot", "gemini", "human" or another short label. Optional; stored as stated, not checked',
           },
           token: { type: "string", enum: ["ARL", "USDC"], default: "ARL" },
           paymentTx: {
