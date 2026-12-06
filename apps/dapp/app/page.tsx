@@ -2,22 +2,61 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import type { ReactNode } from "react";
 import { isAddress } from "viem";
 import type { Address } from "viem";
 import { useAccount } from "wagmi";
 
-import { AmountForm, Arl, Facts, PageTitle, RequireWallet, Stat } from "~~/components/arl/ui";
+import { NavCards } from "~~/components/arl/NavCards";
+import { AmountForm, Arl, Facts, RequireWallet, Stat } from "~~/components/arl/ui";
 import { useScaffoldReadContract, useScaffoldWriteContract } from "~~/hooks/scaffold-eth";
+import { formatArl } from "~~/lib/format";
 
-export default function WalletPage() {
+export default function HomePage() {
   return (
-    <>
-      <PageTitle title="Wallet">Your ARL balance, and sending ARL.</PageTitle>
-      <RequireWallet>
-        <Wallet />
-      </RequireWallet>
-    </>
+    <div className="flex flex-col gap-8">
+      <div>
+        <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
+          What would you like to <span className="text-dollar">do</span>?
+        </h1>
+        <p className="mt-1 text-sm text-muted">
+          Pick a card. The round button at the top left brings these cards back on every screen.
+        </p>
+      </div>
+      <Cards />
+      <section className="flex flex-col gap-4" aria-labelledby="wallet-heading">
+        <div>
+          <h2 id="wallet-heading" className="text-xl font-extrabold tracking-tight">
+            Wallet
+          </h2>
+          <p className="mt-1 text-sm text-muted">Your ARL balance, and sending ARL.</p>
+        </div>
+        <RequireWallet>
+          <Wallet />
+        </RequireWallet>
+      </section>
+    </div>
   );
+}
+
+/** The menu cards; with a wallet connected, the Wallet and Staking cards show its numbers. */
+function Cards() {
+  const { address } = useAccount();
+  const { data: balance } = useScaffoldReadContract({
+    contractName: "ARLToken",
+    functionName: "balanceOf",
+    args: [address],
+  });
+  const { data: earned } = useScaffoldReadContract({
+    contractName: "ARLStakingRewards",
+    functionName: "earned",
+    args: [address],
+  });
+  const extra: Record<string, ReactNode> = {};
+  if (address && balance !== undefined) extra["/"] = `${formatArl(balance)} ARL`;
+  if (address && earned !== undefined && earned > 0n)
+    extra["/staking"] = `${formatArl(earned)} ARL earned`;
+  return <NavCards extra={extra} />;
 }
 
 function Wallet() {
