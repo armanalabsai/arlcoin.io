@@ -113,6 +113,10 @@ then. It runs on the queue above: the same requests, signatures and fee terms
 Only what can be re-run is checked: that these tests pass on this code. Whether the tests cover
 what matters stays the reader's judgement.
 
+A request may also say what wrote the work: add `"assistant"` (a short label such as `"chatgpt"`,
+`"claude"`, `"cursor"` or `"human"`). It is the requester's own word, stored as stated and never
+checked, and it changes nothing about the run or the verdict.
+
 ## Figures, not only code
 
 The same queue checks a figure someone reports from a spreadsheet or a data export: "column

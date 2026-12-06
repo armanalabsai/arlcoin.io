@@ -235,6 +235,18 @@ describe("verification request queue", () => {
       (await open({ requestId: H(6), spec: SPEC, deliverable: H(3), agentId: "x1" })).status,
       400,
     );
+    // The requester's own label for what wrote the work: kept as stated, refused when it is not one.
+    assert.equal(
+      (await open({ requestId: H(7), spec: SPEC, deliverable: H(3), assistant: "ChatGPT" })).status,
+      201,
+    );
+    assert.equal((await store.getRequest(H(7)))?.assistant, "chatgpt");
+    for (const assistant of ["", "x".repeat(41), "<script>", 7]) {
+      assert.equal(
+        (await open({ requestId: H(8), spec: SPEC, deliverable: H(3), assistant })).status,
+        400,
+      );
+    }
     await handleQueue(
       call("POST", `/api/v1/requests/${H(1)}/signatures`, await signed()),
       store,
