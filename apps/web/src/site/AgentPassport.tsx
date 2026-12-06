@@ -36,10 +36,27 @@ interface AttestedRequest {
   rejections: number;
 }
 
+/** An agent named by its account on another platform, as `GET /api/v1/subjects/...` answers it. */
+interface Subject {
+  platform: string;
+  account: string;
+}
+
+/** Where an agent can be looked up: its ERC-8004 number, or its account on another platform. */
+export const PLATFORMS = [
+  { slug: "erc8004", label: "ERC-8004 agent number (Base)", placeholder: "1" },
+  { slug: "virtuals-acp", label: "Virtuals ACP agent wallet", placeholder: "0x…" },
+  { slug: "fetch", label: "Fetch.ai agent address", placeholder: "agent1q…" },
+] as const;
+
+const NUMBER = /^\d{1,20}$/;
+const ACCOUNT = /^[A-Za-z0-9._:-]{1,128}$/;
+
 type State =
   | { kind: "idle" }
   | { kind: "loading"; id: string }
   | { kind: "ready"; passport: Passport; attested: AttestedRequest[] }
+  | { kind: "subject"; subject: Subject; attested: AttestedRequest[] }
   | { kind: "error"; id: string };
 
 const link = "text-accent underline underline-offset-4 [overflow-wrap:anywhere]";
@@ -60,10 +77,62 @@ function Stat({ label, value }: { label: string; value: React.ReactNode }) {
   );
 }
 
-/** The passport of the agent named in `?id=`, read from the Agent API in the browser. */
+/** The checks listed for an agent: one line per request, with the validators' votes. */
+function AttestedList({ attested }: { attested: AttestedRequest[] }) {
+  return (
+    <ul className="flex flex-col gap-2 text-[14px]">
+      {attested.map((r) => (
+        <li
+          key={r.requestId}
+          className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-[12px] border border-line px-4 py-2"
+        >
+          <span className="font-semibold">
+            {r.approvals + r.rejections === 0
+              ? "Waiting for votes"
+              : `${String(r.approvals)} approve · ${String(r.rejections)} reject`}
+          </span>
+          <span className="text-fg-muted">
+            {new Date(r.createdAt * 1000).toISOString().slice(0, 10)}
+          </span>
+          <a href={`/api/v1/requests/${r.requestId}`} className={link}>
+            signatures
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const platformLabel = (slug: string) =>
+  ({ "virtuals-acp": "Virtuals ACP", fetch: "Fetch.ai" })[slug] ?? slug;
+
+/**
+ * The passport of the agent named in `?id=` (its ERC-8004 number), or the checked record of an
+ * agent named by `?platform=&account=` on another platform, read from the Agent API in the browser.
+ */
 export function AgentPassport() {
   const [state, setState] = useState<State>({ kind: "idle" });
+  const [platform, setPlatform] = useState<string>("erc8004");
   const input = useRef<HTMLInputElement>(null);
+
+  function loadSubject(subject: Subject) {
+    const path = `/api/v1/subjects/${subject.platform}/${encodeURIComponent(subject.account)}/attested`;
+    void Promise.resolve()
+      .then(() => {
+        setState({ kind: "loading", id: subject.account });
+        return fetch(path).then((r) =>
+          r.ok
+            ? (r.json() as Promise<{ subject: Subject; requests?: AttestedRequest[] }>)
+            : Promise.reject(new Error("failed")),
+        );
+      })
+      .then((record) => {
+        setState({ kind: "subject", subject: record.subject, attested: record.requests ?? [] });
+      })
+      .catch(() => {
+        setState({ kind: "error", id: subject.account });
+      });
+  }
 
   function load(id: string) {
     void Promise.resolve()
@@ -91,20 +160,45 @@ export function AgentPassport() {
   }
 
   useEffect(() => {
-    const id = new URLSearchParams(window.location.search).get("id") ?? "";
-    if (/^\d{1,20}$/.test(id)) {
+    const q = new URLSearchParams(window.location.search);
+    const id = q.get("id") ?? "";
+    const slug = q.get("platform") ?? "";
+    const account = q.get("account") ?? "";
+    if (NUMBER.test(id)) {
       if (input.current) input.current.value = id;
       load(id);
+    } else if (
+      PLATFORMS.some((x) => x.slug === slug && slug !== "erc8004") &&
+      ACCOUNT.test(account)
+    ) {
+      void Promise.resolve().then(() => {
+        setPlatform(slug);
+        if (input.current) input.current.value = account;
+        loadSubject({ platform: slug, account });
+      });
     }
   }, []);
 
   function open(event: React.FormEvent) {
     event.preventDefault();
-    const id = (input.current?.value ?? "").trim();
-    if (!/^\d{1,20}$/.test(id)) return;
-    window.history.replaceState(null, "", `?id=${id}`);
-    load(id);
+    const value = (input.current?.value ?? "").trim();
+    if (platform === "erc8004") {
+      if (!NUMBER.test(value)) return;
+      window.history.replaceState(null, "", `?id=${value}`);
+      load(value);
+      return;
+    }
+    if (!ACCOUNT.test(value)) return;
+    window.history.replaceState(
+      null,
+      "",
+      `?platform=${platform}&account=${encodeURIComponent(value)}`,
+    );
+    loadSubject({ platform, account: value });
   }
+
+  const chosen = PLATFORMS.find((x) => x.slug === platform) ?? PLATFORMS[0];
+  const s = state.kind === "subject" ? state : undefined;
 
   const p = state.kind === "ready" ? state.passport : undefined;
   const attested = state.kind === "ready" ? state.attested : [];
@@ -113,14 +207,32 @@ export function AgentPassport() {
   return (
     <div className="flex flex-col gap-6">
       <form onSubmit={open} className="glass flex flex-wrap items-end gap-3 rounded-[22px] p-5">
+        <label className="flex min-w-[180px] flex-col gap-2 text-[14px] text-fg-muted">
+          Where the agent works
+          <select
+            name="platform"
+            value={platform}
+            onChange={(e) => {
+              setPlatform(e.target.value);
+            }}
+            data-testid="agent-platform"
+            className="glass-pill h-11 rounded-full px-4 text-[15px] text-fg"
+          >
+            {PLATFORMS.map((x) => (
+              <option key={x.slug} value={x.slug}>
+                {x.label}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="flex min-w-[180px] flex-1 flex-col gap-2 text-[14px] text-fg-muted">
-          Agent number (ERC-8004 identity on Base)
+          {platform === "erc8004" ? "Agent number (ERC-8004 identity on Base)" : chosen.label}
           <input
             ref={input}
             name="id"
-            inputMode="numeric"
-            pattern="\d{1,20}"
-            placeholder="1"
+            inputMode={platform === "erc8004" ? "numeric" : "text"}
+            pattern={platform === "erc8004" ? "\\d{1,20}" : "[A-Za-z0-9._:\\-]{1,128}"}
+            placeholder={chosen.placeholder}
             data-testid="agent-id"
             className="h-11 rounded-[12px] border border-line bg-transparent px-3 font-mono text-[16px] text-fg"
           />
@@ -136,12 +248,13 @@ export function AgentPassport() {
       {state.kind === "idle" && (
         <p className="text-[15px] leading-[1.6] text-fg-muted">
           Enter an agent number to see its passport. Every agent registered in the ERC-8004 identity
-          registry on Base has one, whether or not it has worked through ARL yet.
+          registry on Base has one, whether or not it has worked through ARL yet. An agent on
+          another platform, such as Virtuals ACP or Fetch.ai, is found by its account there.
         </p>
       )}
       {state.kind === "loading" && (
         <p role="status" className="text-[15px] text-fg-muted">
-          Reading agent {state.id} from Base…
+          Reading agent {state.id}…
         </p>
       )}
       {state.kind === "error" && (
@@ -240,26 +353,7 @@ export function AgentPassport() {
                 request with the validators&apos; signed votes. These are shown apart from the score
                 above, which counts jobs paid through ARL only.
               </p>
-              <ul className="flex flex-col gap-2 text-[14px]">
-                {attested.map((r) => (
-                  <li
-                    key={r.requestId}
-                    className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-[12px] border border-line px-4 py-2"
-                  >
-                    <span className="font-semibold">
-                      {r.approvals + r.rejections === 0
-                        ? "Waiting for votes"
-                        : `${String(r.approvals)} approve · ${String(r.rejections)} reject`}
-                    </span>
-                    <span className="text-fg-muted">
-                      {new Date(r.createdAt * 1000).toISOString().slice(0, 10)}
-                    </span>
-                    <a href={`/api/v1/requests/${r.requestId}`} className={link}>
-                      signatures
-                    </a>
-                  </li>
-                ))}
-              </ul>
+              <AttestedList attested={attested} />
             </section>
           )}
 
@@ -280,6 +374,56 @@ export function AgentPassport() {
             <p>
               Read from Base at block {p.block}.{" "}
               <a href={`/api/v1/agents/${p.agentId}`} className={link}>
+                The same record as JSON
+              </a>
+            </p>
+          </footer>
+        </article>
+      )}
+
+      {s && (
+        <article
+          className="glass flex flex-col gap-6 rounded-[22px] p-6"
+          data-testid="subject-card"
+        >
+          <header className="flex flex-col gap-2">
+            <p className="font-mono text-[12px] tracking-[0.08em] text-[#7ee0a6] uppercase">
+              Agent on {platformLabel(s.subject.platform)}
+            </p>
+            <h2 className="font-mono text-[22px] leading-[1.25] font-bold [overflow-wrap:anywhere]">
+              {s.subject.account}
+            </h2>
+          </header>
+          <section className="flex flex-col gap-3" aria-labelledby="subject-heading">
+            <h3 id="subject-heading" className="text-[15px] font-extrabold">
+              Checked by ARL validators
+            </h3>
+            <p className="text-[14px] leading-[1.6] text-fg-muted">
+              {s.attested.length === 0
+                ? "No check has named this agent yet. When a platform sends this agent's work to ARL for a check, it appears here with the validators' signed votes."
+                : "Work this agent did, sent to ARL validators for a check by the platform it worked on. Each line is one request with the validators' signed votes; anyone can check the signatures."}
+            </p>
+            {s.attested.length > 0 && <AttestedList attested={s.attested} />}
+          </section>
+          <footer className="flex flex-col gap-3 border-t border-line pt-4 text-[13px] text-fg-muted">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={`/api/v1/subjects/${s.subject.platform}/${encodeURIComponent(s.subject.account)}/badge.svg`}
+              alt={`ARL checked badge of ${s.subject.account}`}
+              height={20}
+              className="h-5 w-auto self-start"
+            />
+            <p>
+              Show this badge anywhere:{" "}
+              <code className="font-mono text-[12px] [overflow-wrap:anywhere]">
+                {`[![ARL](https://arlcoin.io/api/v1/subjects/${s.subject.platform}/${s.subject.account}/badge.svg)](https://arlcoin.io/agent?platform=${s.subject.platform}&account=${s.subject.account})`}
+              </code>
+            </p>
+            <p>
+              <a
+                href={`/api/v1/subjects/${s.subject.platform}/${encodeURIComponent(s.subject.account)}/attested`}
+                className={link}
+              >
                 The same record as JSON
               </a>
             </p>

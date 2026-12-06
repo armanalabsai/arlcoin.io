@@ -11,6 +11,8 @@
 //   GET  /api/v1/subjects/{platform}/{account}/attested
 //                                               the same, for an agent named by its account on
 //                                               another platform (no ERC-8004 id needed)
+//   GET  /api/v1/subjects/{platform}/{account}/badge.svg
+//                                               that record as an SVG badge for a page or README
 //
 // A request may name the agent that did the work (`agentId`, its ERC-8004 id). The agent's
 // attested record lists those requests and the signed votes on each. It is kept apart from the
@@ -39,10 +41,11 @@ import {
   checkSignature,
   parseSignedVerdict,
 } from "../../protocol/src/index.ts";
+import { badgeSvg } from "./http.ts";
 import { toJson } from "./server.ts";
 
 export const QUEUE_PATH =
-  /^\/api\/v1\/(?:requests(?:\/(0x[0-9a-fA-F]{64})(\/signatures)?)?|agents\/([0-9]{1,78})\/attested|subjects\/([a-z0-9][a-z0-9-]{0,31})\/([A-Za-z0-9._:-]{1,128})\/attested)$/;
+  /^\/api\/v1\/(?:requests(?:\/(0x[0-9a-fA-F]{64})(\/signatures)?)?|agents\/([0-9]{1,78})\/attested|subjects\/([a-z0-9][a-z0-9-]{0,31})\/([A-Za-z0-9._:-]{1,128})\/(attested|badge\.svg))$/;
 
 /** How long a request stays open. */
 export const REQUEST_TTL_SECONDS = 7 * 24 * 3600;
@@ -264,8 +267,9 @@ export async function handleQueue(
     }
     if (m[4] !== undefined) {
       if (request.method !== "GET") return reply(405, { error: "use GET" });
-      const subject = normalizeSubject(m[4], decodeURIComponent(m[5] ?? ""));
+      const subject = normalizeSubject(m[4], m[5]);
       if (!subject) return reply(404, { error: "not found" });
+      if (m[6] === "badge.svg") return subjectBadge(await store.listBySubject(subject, 50));
       return reply(200, {
         subject,
         ...attestedRecord(await store.listBySubject(subject, 50), "subject"),
@@ -302,6 +306,29 @@ export async function handleQueue(
     }
     throw e;
   }
+}
+
+/** What a subject's badge says: requests the validators voted on, and how many they approved. */
+export function subjectBadgeText(requests: { approvals: number; rejections: number }[]): string {
+  const voted = requests.filter((r) => r.approvals + r.rejections > 0);
+  if (voted.length === 0) return "no checks yet";
+  const approved = voted.filter((r) => r.approvals > r.rejections).length;
+  return `${String(voted.length)} ${voted.length === 1 ? "check" : "checks"}, ${String(approved)} approved`;
+}
+
+function subjectBadge(rows: (QueuedRequest & { sigs: StoredSignature[] })[]): Response {
+  const { requests } = attestedRecord(rows, "subject");
+  const text = subjectBadgeText(requests);
+  const color = requests.some((r) => r.approvals + r.rejections > 0) ? "#15803d" : "#6b7280";
+  return new Response(badgeSvg(text, color, "ARL checked"), {
+    status: 200,
+    headers: {
+      "content-type": "image/svg+xml; charset=utf-8",
+      "access-control-allow-origin": "*",
+      "x-content-type-options": "nosniff",
+      "cache-control": "public, max-age=300",
+    },
+  });
 }
 
 /** One vote as the attested record shows it: who signed, which way, when. */

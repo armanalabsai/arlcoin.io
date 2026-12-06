@@ -15,6 +15,7 @@ import {
   REQUEST_TTL_SECONDS,
   handleQueue,
   memoryStore,
+  subjectBadgeText,
 } from "../src/queue.ts";
 
 const H = (n: number): `0x${string}` => `0x${n.toString(16).padStart(64, "0")}`;
@@ -345,6 +346,33 @@ describe("verification request queue", () => {
       (await handleQueue(call("POST", "/api/v1/subjects/fetch/agent1qtest/attested"), store, NOW))
         .status,
       405,
+    );
+    const badge = await handleQueue(
+      call("GET", `/api/v1/subjects/virtuals-acp/${wallet}/badge.svg`),
+      store,
+      NOW,
+    );
+    assert.equal(badge.status, 200);
+    assert.match(badge.headers.get("content-type") ?? "", /image\/svg\+xml/);
+    assert.match(await badge.text(), /ARL checked: 1 check, 1 approved/);
+    assert.match(
+      await (
+        await handleQueue(call("GET", "/api/v1/subjects/fetch/agent1qtest/badge.svg"), store, NOW)
+      ).text(),
+      /no checks yet/,
+    );
+  });
+
+  it("words a subject's badge from the votes only", () => {
+    assert.equal(subjectBadgeText([]), "no checks yet");
+    assert.equal(subjectBadgeText([{ approvals: 0, rejections: 0 }]), "no checks yet");
+    assert.equal(
+      subjectBadgeText([
+        { approvals: 2, rejections: 0 },
+        { approvals: 1, rejections: 2 },
+        { approvals: 0, rejections: 0 },
+      ]),
+      "2 checks, 1 approved",
     );
   });
 
