@@ -4,3 +4,16 @@
 /core/team/* /core/ 301
 /whitelist /contact 301
 /whitelist/ /contact 301
+# Pages that moved; old addresses lead to the page that replaced them.
+/core/security/audit /core/security/review-status/ 301
+/core/security/audit/ /core/security/review-status/ 301
+/docs/deployment /docs/mainnet-services/ 301
+/docs/deployment/ /docs/mainnet-services/ 301
+/docs/independent-audit-plan /docs/security-review/ 301
+/docs/independent-audit-plan/ /docs/security-review/ 301
+/core/roadmap/services /core/roadmap/first-services/ 301
+/core/roadmap/services/ /core/roadmap/first-services/ 301
+/core/roadmap/testnet /core/roadmap/mainnet/ 301
+/core/roadmap/testnet/ /core/roadmap/mainnet/ 301
+/core/roadmap/ecosystem /core/roadmap/ 301
+/core/roadmap/ecosystem/ /core/roadmap/ 301
