@@ -35,8 +35,8 @@ export interface Solution {
   readonly status: readonly string[];
   readonly faq: readonly { readonly question: string; readonly answer: string }[];
   readonly links: readonly SolutionLink[];
-  /** The ARL app page the main button opens. */
-  readonly appPath: `/app/${string}`;
+  /** The page the main button opens: an ARL app page, or the one-click check. */
+  readonly appPath: `/app/${string}` | "/verify/";
   readonly appLabel: string;
 }
 
@@ -63,6 +63,12 @@ const DOC = {
   },
   quickstart: { label: "SDK quickstart", href: repo("docs/quickstart.md") },
 } as const satisfies Record<string, SolutionLink>;
+
+const ACTION_LINK: SolutionLink = {
+  label: "ARL Verify GitHub Action",
+  href: "https://github.com/armanalabsai/arlcoin.io/tree/main/actions/verify",
+  external: true,
+};
 
 export const SOLUTIONS: readonly Solution[] = [
   {
@@ -640,6 +646,216 @@ export const SOLUTIONS: readonly Solution[] = [
     ],
     appPath: "/app/verified/",
     appLabel: "See verified jobs",
+  },
+  {
+    slug: "verify-ai-generated-code",
+    short: "Verify AI code",
+    keyword: "verify AI generated code",
+    title: "Verify AI Generated Code: Tests Re-Run and Signed · ARL",
+    description:
+      "Verify AI generated code in one step: paste the repository and commit, staked validators re-run the tests and sign the result. Free, no account.",
+    eyebrow: "For anyone who ships code an AI wrote",
+    heading: "Verify AI generated code before you trust it",
+    lead: 'The assistant says "done, all tests pass". Check it instead of believing it: name a public repository and a commit, and validators with their own stake at risk re-run the tests in an isolated container and sign what they got. You get a public proof page you can hand to a client, a maintainer or a buyer.',
+    sections: [
+      {
+        heading: 'Why "the tests pass" needs a second run',
+        body: "ChatGPT, Claude, Cursor and Copilot write code quickly, and they also report success for runs that failed, were skipped or never happened. Reading the diff does not tell you whether the suite passes on a clean machine. A run by someone else, on exactly that commit, does.",
+      },
+      {
+        heading: "What is checked",
+        items: [
+          "The repository is cloned at the full commit id you give, so the result is about that code and no other.",
+          "Projects with dependencies are supported: npm installs the locked packages and runs npm test, pytest installs requirements.txt and runs pytest.",
+          "Projects without dependencies run node --test or python -m unittest straight from the checkout.",
+          "The tests run in a container without network, with fixed memory and time limits.",
+        ],
+      },
+      {
+        heading: "What you get",
+        items: [
+          "A proof page with the repository, the commit, the command and each validator's signature.",
+          "A badge for the README that shows the outcome and the short commit id.",
+          "The same check from an AI assistant over MCP, from the HTTP API, or on every pull request with a GitHub Action.",
+        ],
+      },
+    ],
+    steps: [
+      "Push the code to a public repository and copy the full commit id.",
+      "Open arlcoin.io/verify, paste the repository and the commit, and pick how the project runs its tests.",
+      "Wait about a minute while validators re-run the tests.",
+      "Share the proof page, or add the badge to the README.",
+    ],
+    status: [
+      "One-click verification is live at arlcoin.io/verify and needs no wallet, account or key.",
+      "A check is approved when at least 2 validators with 100 ARL of free stake each got a passing run.",
+      "Only what can be re-run is checked: that these tests pass on this code, not whether the tests cover what matters.",
+    ],
+    faq: [
+      {
+        question: "Does it cost anything?",
+        answer:
+          "No. Opening a check and reading its result are free and need no account. ARL is the stake the validators put at risk.",
+      },
+      {
+        question: "Does it work for private repositories?",
+        answer:
+          "Not yet. The validators clone the repository themselves, so it has to be public over https.",
+      },
+      {
+        question: "Which projects can be checked?",
+        answer:
+          "Node.js projects with npm test or node --test, and Python projects with pytest or unittest. Dependencies are installed from the public npm registry or PyPI; a project that needs a build step or a private package is not covered.",
+      },
+      {
+        question: "Can my AI assistant open the check itself?",
+        answer:
+          "Yes. Add arlcoin.io/mcp as a remote MCP server and the assistant can request a verification and read the result.",
+      },
+    ],
+    links: [
+      { label: "Verification service", href: repo("docs/verification-service.md") },
+      { label: "Connect an AI assistant", href: "/connect" },
+      ACTION_LINK,
+      { label: "Every step of a real check", href: "/proof" },
+    ],
+    appPath: "/verify/",
+    appLabel: "Verify a commit",
+  },
+  {
+    slug: "ai-coding-agent-test-verification",
+    short: "Coding agent checks",
+    keyword: "AI coding agent test verification",
+    title: "AI Coding Agent Test Verification on Every PR · ARL",
+    description:
+      "Test verification for AI coding agent work: a GitHub Action has staked validators re-run each pull request's tests and sign the result. Free.",
+    eyebrow: "For teams that merge agent-written pull requests",
+    heading: "AI coding agent test verification for every pull request",
+    lead: "A coding agent opens a pull request and reports a green run. Before you merge, have the claim checked from outside: a ten-line workflow asks validators on the ARL network to re-run the tests of that exact commit and sign the outcome. The pull request gets a proof link and a badge.",
+    sections: [
+      {
+        heading: "Why your own CI is not the whole answer",
+        body: "CI runs inside the repository the agent can edit. A workflow can be changed, a failing test skipped, a step made to pass. An outside re-run on the bare commit, with a fixed command and no access to your secrets, is evidence the agent did not write itself.",
+      },
+      {
+        heading: "How it fits a pull request",
+        items: [
+          "The action sends the repository address and the head commit; it needs no key, no secret and no checkout.",
+          "Validators clone the commit, install the locked dependencies when the project has them, and run the tests without network.",
+          "The job summary shows the proof page and a badge line; the step can fail the check when the tests do not pass.",
+        ],
+      },
+      {
+        heading: "Where the same check is available",
+        items: [
+          "As MCP tools, so Claude, ChatGPT or Cursor can ask for the check before they tell you the work is done.",
+          "As one HTTP call: POST /api/v1/verifications with the repository and the commit.",
+          "In a browser at arlcoin.io/verify.",
+        ],
+      },
+    ],
+    steps: [
+      "Add the ARL Verify action to a workflow that runs on pull_request.",
+      "Set runtime to npm, pytest, node or python, the way the project runs its tests.",
+      "Open a pull request and read the proof link in the job summary.",
+      "Merge when the check is approved.",
+    ],
+    status: [
+      "The action and the API are live and free; the repository must be public.",
+      "The ARL repository runs the action on its own pull requests.",
+      "A check is approved when at least 2 validators with 100 ARL of free stake each got a passing run.",
+    ],
+    faq: [
+      {
+        question: "Does the action see my secrets?",
+        answer:
+          "No. It only sends the public repository address and the commit id. The tests run on the validators' machines, in a container without network.",
+      },
+      {
+        question: "How long does a check take?",
+        answer:
+          "Usually about a minute for a small project; the action waits up to ten minutes by default.",
+      },
+      {
+        question: "What if the tests need the network or a database?",
+        answer:
+          "Then this check does not fit yet. Tests run without network, so they must work from the installed dependencies and the checkout alone.",
+      },
+    ],
+    links: [
+      ACTION_LINK,
+      { label: "Verification service", href: repo("docs/verification-service.md") },
+      { label: "Connect an AI assistant", href: "/connect" },
+      { label: "Agent API", href: repo("docs/agent-api.md") },
+    ],
+    appPath: "/verify/",
+    appLabel: "Verify a commit",
+  },
+  {
+    slug: "verified-tests-badge",
+    short: "Verified tests badge",
+    keyword: "verified tests badge",
+    title: "Verified Tests Badge for a GitHub README · ARL",
+    description:
+      "Add a verified tests badge to your README: staked validators re-run the tests of a commit and sign the result, and the badge links to the public proof.",
+    eyebrow: "For open-source maintainers",
+    heading: "A verified tests badge backed by an outside re-run",
+    lead: "A build badge says your own CI was green. This badge says someone else ran the tests: validators on the ARL network cloned the commit, ran the suite in an isolated container and signed the result. One click on the badge opens the proof.",
+    sections: [
+      {
+        heading: "What the badge shows",
+        items: [
+          "The outcome of the re-run and the short id of the commit it is about.",
+          "A link to the proof page: repository, commit, command and each validator's signature.",
+          "Nothing it cannot back: a failed or undecided check is shown as such.",
+        ],
+      },
+      {
+        heading: "Why users care",
+        body: "People install open-source code on their own machines, and more of it is written with AI tools every month. A signed outside run of the test suite is a small, checkable reason to trust a release, and it costs the maintainer one line in the README.",
+      },
+      {
+        heading: "Keeping it current",
+        items: [
+          "A badge is tied to one commit, so it never claims more than was run.",
+          "The ARL Verify GitHub Action repeats the check on every pull request or push and prints the new badge line.",
+        ],
+      },
+    ],
+    steps: [
+      "Run a check for your latest commit at arlcoin.io/verify.",
+      "Copy the badge line from the proof page.",
+      "Paste it next to the other badges in the README.",
+      "Optionally add the GitHub Action so each pull request gets its own check.",
+    ],
+    status: [
+      "Badges are served from arlcoin.io/api/v1/verifications/{id}/badge.svg.",
+      "Checks are free and need no account; the repository must be public.",
+      "Supported today: npm test, pytest, node --test and python -m unittest.",
+    ],
+    faq: [
+      {
+        question: "Is the badge an audit?",
+        answer:
+          "No. It says that the tests of one commit passed when validators re-ran them. Whether the tests cover what matters stays the reader's judgement.",
+      },
+      {
+        question: "Can someone fake the badge?",
+        answer:
+          "The image can be copied, the proof cannot: the page it links to shows the signatures, and anyone can check them against the validators' stake on Base Mainnet.",
+      },
+      {
+        question: "What does it cost?",
+        answer: "Nothing. The check, the proof page and the badge are free.",
+      },
+    ],
+    links: [
+      { label: "Verification service", href: repo("docs/verification-service.md") },
+      ACTION_LINK,
+      { label: "Every step of a real check", href: "/proof" },
+    ],
+    appPath: "/verify/",
+    appLabel: "Verify a commit",
   },
 ];
 
