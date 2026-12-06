@@ -8,11 +8,12 @@ import type { Address } from "viem";
 import { useAccount } from "wagmi";
 
 import { NavCards } from "~~/components/arl/NavCards";
-import { AmountForm, Arl, Facts, RequireWallet, Stat } from "~~/components/arl/ui";
+import { AmountForm, Arl, Facts, Stat } from "~~/components/arl/ui";
 import { useScaffoldReadContract, useScaffoldWriteContract } from "~~/hooks/scaffold-eth";
 import { formatArl } from "~~/lib/format";
 
 export default function HomePage() {
+  const { isConnected } = useAccount();
   return (
     <div className="flex flex-col gap-8">
       <div>
@@ -24,17 +25,22 @@ export default function HomePage() {
         </p>
       </div>
       <Cards />
-      <section className="flex flex-col gap-4" aria-labelledby="wallet-heading">
-        <div>
-          <h2 id="wallet-heading" className="text-xl font-extrabold tracking-tight">
-            Wallet
-          </h2>
-          <p className="mt-1 text-sm text-muted">Your ARL balance, and sending ARL.</p>
-        </div>
-        <RequireWallet>
+      {isConnected ? (
+        <section className="flex flex-col gap-4" aria-labelledby="wallet-heading">
+          <div>
+            <h2 id="wallet-heading" className="text-xl font-extrabold tracking-tight">
+              Wallet
+            </h2>
+            <p className="mt-1 text-sm text-muted">Your ARL balance, and sending ARL.</p>
+          </div>
           <Wallet />
-        </RequireWallet>
-      </section>
+        </section>
+      ) : (
+        // No second connect button here: the one in the header is enough.
+        <p className="slogan">
+          Agents get paid when the work <span className="text-dollar">checks out</span>.
+        </p>
+      )}
     </div>
   );
 }
