@@ -13,7 +13,7 @@ import {
   type Address,
   type EIP1193Provider,
 } from "viem";
-import { base } from "viem/chains";
+import { base, bsc, celo } from "viem/chains";
 
 import { Facts, PageTitle, Stat } from "~~/components/arl/ui";
 import {
@@ -26,7 +26,7 @@ import {
   type DeployRun,
   type DeployStep,
 } from "~~/lib/deploySteps";
-import { BASE_MAINNET_CHAIN_ID, localChain } from "~~/lib/network";
+import { BASE_MAINNET_CHAIN_ID, BSC_CHAIN_ID, CELO_CHAIN_ID, localChain } from "~~/lib/network";
 
 type Status =
   { kind: "waiting" } | { kind: "sent"; hash: string } | { kind: "failed"; error: string };
@@ -34,7 +34,13 @@ type Status =
 const noSubscription = () => () => undefined;
 
 const chainFor = (id: number) =>
-  id === BASE_MAINNET_CHAIN_ID ? base : localChain(process.env.NEXT_PUBLIC_ARL_RPC_URL);
+  id === BASE_MAINNET_CHAIN_ID
+    ? base
+    : id === CELO_CHAIN_ID
+      ? celo
+      : id === BSC_CHAIN_ID
+        ? bsc
+        : localChain(process.env.NEXT_PUBLIC_ARL_RPC_URL);
 
 export default function DeployPage() {
   const [run, setRun] = useState<DeployRun>();

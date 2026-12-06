@@ -499,3 +499,64 @@ describe("Base Mainnet plan for the anonymous signals", () => {
     );
   });
 });
+
+// Celo and BNB Chain (contracts/script/DeployChainJobs.s.sol): the same escrow and evaluator code
+// as on Base, paid and bonded in the chain's USDC, behind the same 2-of-3 arbiter Safe, created
+// at the same address. Built from the current code, from the deployer's first three nonces.
+describe("Celo and BNB Chain plans for the verified jobs", () => {
+  const chains = [
+    {
+      name: "42220-verified-jobs-usdc",
+      chainId: 42_220,
+      rpc: "https://forno.celo.org",
+      token: "0xcebA9300f2b948710d2653dD7B07f33A8B32118C",
+      minBond: 20_000_000n,
+    },
+    {
+      name: "56-verified-jobs-usdc",
+      chainId: 56,
+      rpc: "https://bsc-dataseed.bnbchain.org",
+      token: "0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d",
+      minBond: 20n * 10n ** 18n,
+    },
+  ];
+  const arbiter = "0x8FF6c3aD0991Ac848BFf5d0acD78BBc5e190466f";
+  const arbiters = [
+    "0x6dcBD851E982C4f2196D85005A7A9a104C4C9DAd",
+    "0x5598E36b61b8F513e163D289E3092DF0F9f990a4",
+    "0x9065d7e4E5e63e91174A275Aae1a693082Edd0a1",
+  ];
+  for (const c of chains) {
+    it(`${c.name}: arbiter Safe, escrow and evaluator in USDC`, () => {
+      const run = parseRun(plan(c.name));
+      assert.equal(run.chainId, c.chainId);
+      assert.equal(run.from, "0xe033104AE32fc7e13263B7AED577Ab20d6E47eAA");
+      assert.deepEqual(
+        run.steps.map((s) => (s.kind === "create" ? s.contract : s.kind)),
+        ["safe", "ARLJobs", "ARLVerifiedEvaluator"],
+      );
+      const [safe, jobs, evaluator] = run.steps;
+      if (safe?.kind !== "safe" || jobs?.kind !== "create" || evaluator?.kind !== "create") {
+        assert.fail("unexpected steps");
+      }
+      assert.equal(safe.nonce, 0);
+      assert.equal(safe.safe, arbiter);
+      assert.equal(safe.threshold, 2n);
+      assert.deepEqual(safe.owners, arbiters);
+      assert.equal(jobs.nonce, 1);
+      assert.equal(String(jobs.args[0]).toLowerCase(), c.token.toLowerCase());
+      assert.equal(evaluator.nonce, 2);
+      assert.equal(String(evaluator.args[0]), jobs.address);
+      assert.equal(String(evaluator.args[1]), arbiter);
+      assert.equal(evaluator.args[2], 86_400n);
+      assert.equal(evaluator.args[3], c.minBond);
+      assert.equal(String(evaluator.args[4]), "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432");
+      assert.equal(String(evaluator.args[5]), "0x8004BAa17C55a88189AE136b182e5fdA19dE9b63");
+      assert.equal(String(evaluator.args[6]), "0x0000000000000000000000000000000000000000");
+      const record = recordCommand(run, "x.json");
+      assert.equal(record.kind, "jobs");
+      assert.ok(record.command.includes(c.rpc));
+      assert.ok(record.command.includes(`deployments/${String(c.chainId)}-jobs.json`));
+    });
+  }
+});
