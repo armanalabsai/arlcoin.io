@@ -193,10 +193,11 @@ export function VerificationProof() {
         data-testid="verify-form"
       >
         <p className="text-[14px] leading-[1.6] text-fg-muted sm:col-span-2">
-          The repository needs tests that run straight from the checkout, with no install step and
-          no network: <code>node --test</code> for Node.js, or{" "}
-          <code>python -m unittest discover</code> for Python. A repository with no tests cannot be
-          checked.
+          Pick how the project runs its tests. With dependencies: <code>npm test</code> after the
+          locked packages are installed (needs <code>package-lock.json</code>), or{" "}
+          <code>pytest</code> after <code>requirements.txt</code> is installed. Without any install:{" "}
+          <code>node --test</code> or <code>python -m unittest discover</code>. The tests always run
+          without network, and a repository with no tests cannot be checked.
         </p>
         <label className="flex flex-col gap-2 text-[14px] text-fg-muted sm:col-span-2">
           Public repository (https)
@@ -222,8 +223,10 @@ export function VerificationProof() {
         <label className="flex flex-col gap-2 text-[14px] text-fg-muted">
           Tests
           <select name="runtime" defaultValue="node" className={field}>
-            <option value="node">Node.js (node --test)</option>
-            <option value="python">Python (unittest)</option>
+            <option value="node">Node.js, no install (node --test)</option>
+            <option value="npm">Node.js with dependencies (npm test)</option>
+            <option value="python">Python, no install (unittest)</option>
+            <option value="pytest">Python with dependencies (pytest)</option>
           </select>
         </label>
         <label className="flex flex-col gap-2 text-[14px] text-fg-muted">

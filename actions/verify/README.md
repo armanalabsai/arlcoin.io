@@ -13,18 +13,28 @@ jobs:
     steps:
       - uses: armanalabsai/arlcoin.io/actions/verify@main
         with:
-          runtime: node # or python
+          runtime: npm # or node, python, pytest
 ```
 
 No key, no secret, no checkout. The repository must be public, because the validators clone it.
 
 | Input             | Default | Meaning                                                    |
 | ----------------- | ------- | ---------------------------------------------------------- |
-| `runtime`         | `node`  | `node` runs `node --test`, `python` runs `unittest`.       |
+| `runtime`         | `node`  | Which tests run; see the table below.                      |
 | `directory`       | root    | Directory inside the repository to run the tests in.       |
 | `commit`          | head    | Full commit id; default the pull request head or the push. |
 | `timeout-minutes` | `10`    | How long to wait for the validators.                       |
 | `fail-on-reject`  | `true`  | Fail the step when the validators get no passing run.      |
+
+| `runtime` | Installed first                                   | Then runs                     |
+| --------- | ------------------------------------------------- | ----------------------------- |
+| `node`    | nothing                                           | `node --test`                 |
+| `npm`     | the locked packages (`package-lock.json`)         | `npm test`                    |
+| `python`  | nothing                                           | `python -m unittest discover` |
+| `pytest`  | `requirements.txt` and pytest (wheels, from PyPI) | `pytest`                      |
+
+The tests always run without network. An install takes packages from the public registry only and
+runs no package scripts, so a project that needs a build step or a private package is not covered.
 
 Outputs: `request-id`, `status` (`approved`, `rejected`, `pending`, `undecided`), `proof`, `badge`.
 

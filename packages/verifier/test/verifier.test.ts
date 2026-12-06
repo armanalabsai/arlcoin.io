@@ -16,7 +16,9 @@ import {
   ChainError,
   checkChain,
   decide,
+  dockerInstallArgs,
   dockerRunArgs,
+  INSTALL_COMMANDS,
   execute,
   httpUrl,
   inside,
@@ -251,6 +253,30 @@ describe("docker arguments", () => {
       "--reporter=json",
     ]);
     assert.equal(args.filter((a) => a === "--env").length, 3);
+  });
+
+  it("give the install step network access, the runner's own command and no /out", () => {
+    assert.throws(() => dockerInstallArgs(spec(), "/w", "n"), /no install/);
+    const withInstall = spec({ install: "npm" });
+    assert.notEqual(specHash(withInstall), specHash(spec()));
+    const args = dockerInstallArgs(withInstall, "/tmp/w", "arl-install-x");
+    assert.equal(args[args.indexOf("--network") + 1], "bridge");
+    for (const flag of ["--read-only", "--cap-drop", "--security-opt", "--user", "--memory"]) {
+      assert.ok(args.includes(flag), `missing ${flag}`);
+    }
+    assert.equal(args.filter((a) => a === "--mount").length, 1);
+    assert.ok(!args.some((a) => a.includes("target=/out")));
+    // The job's own command is not what runs with network.
+    assert.ok(!args.includes("--reporter=json"));
+    assert.equal(args[args.indexOf("--entrypoint") + 1], "sh");
+    const script = args.at(-1) ?? "";
+    assert.match(script, /npm ci --ignore-scripts /);
+    assert.match(script, /--registry=https:\/\/registry\.npmjs\.org\//);
+    assert.match(INSTALL_COMMANDS.pip.at(-1) ?? "", /--only-binary=:all: --target \.arl-deps /);
+    // The job itself still runs without network.
+    const run = dockerRunArgs(withInstall, "/tmp/w", "/tmp/o", "n");
+    assert.equal(run[run.indexOf("--network") + 1], "none");
+    assert.throws(() => spec({ install: "yarn" }), /install must be one of npm, pip/);
   });
 
   it("use /work as the root workdir", () => {

@@ -143,6 +143,23 @@ describe("tests-pass claim", () => {
       directory: "",
       runtime: "python",
     });
+    // With dependencies: the spec names the install, the command stays the project's own.
+    const npm = testsPassSpec({ repository: REPO, commit: COMMIT, runtime: "npm" });
+    assert.equal(npm.install, "npm");
+    assert.equal(npm.container_digest, node.container_digest);
+    assert.match(npm.command.at(-1) ?? "", /^npm test > /);
+    assert.deepEqual(npm.limits, { seconds: 600, memory_mb: 1024, cpus: 1 });
+    const pytest = testsPassSpec({ repository: REPO, commit: COMMIT, runtime: "pytest" });
+    assert.equal(pytest.install, "pip");
+    assert.match(pytest.command.at(-1) ?? "", /^PYTHONPATH="\$PWD\/\.arl-deps" python -m pytest /);
+    assert.equal(node.install, undefined);
+    assert.equal(python.install, undefined);
+    for (const [runtime, spec] of [
+      ["npm", npm],
+      ["pytest", pytest],
+    ] as const) {
+      assert.equal(claimOf(spec, passDeliverable(spec))?.runtime, runtime);
+    }
     // Another deliverable, or a spec that only looks alike, is not the claim.
     assert.equal(claimOf(node, `0x${"11".repeat(32)}`), undefined);
     const altered = parseSpec({
