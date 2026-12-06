@@ -23,6 +23,9 @@ test("the landing page leads to the developer guide and the Core", async ({ page
       name: "Your AI agent pays only when the work checks out.",
     }),
   ).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "Try a real check" })).toHaveCount(
+    1,
+  );
   const cta = page.getByRole("main").getByRole("link", { name: "Start building" }).first();
   await cta.click();
   await expect(page).toHaveURL(/\/build\/?$/);
