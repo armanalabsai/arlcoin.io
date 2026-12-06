@@ -8,6 +8,53 @@ account that has staked.
 This page is everything an independent operator needs: what is at stake, what to install, and the
 commands.
 
+## The short way
+
+**Windows.** Open PowerShell and paste one line:
+
+```powershell
+irm https://arlcoin.io/validator.ps1 | iex
+```
+
+It checks for Node.js and Docker Desktop (and offers to install them), downloads the validator,
+creates a validator account on your PC, and starts the validator in the background. There is no
+window to keep open: it starts with Windows and restarts itself.
+
+Then send **100 ARL or more** and **a little ETH for gas** (0.001 is plenty), both on Base, to the
+validator address it shows. The ARL is staked for you and the validator starts working. That is
+all.
+
+**ARL Validator** in the Start menu shows the status and the log, backs up the key, withdraws your
+ARL to your own wallet, updates and uninstalls. The key is encrypted for your Windows account and
+never leaves the PC.
+
+**Linux.** One line, as the user that will run it (Node.js 24 and Docker must be there):
+
+```sh
+curl -fsSL https://arlcoin.io/validator.sh | sh
+```
+
+It installs into `~/.arl-validator`, creates the validator account (or takes the key in
+`ARL_VALIDATOR_KEY`), and runs the validator as a systemd service of your user that starts with
+the machine. Fund the address it shows, as above. Afterwards
+`~/.arl-validator/arl-validator status`, `logs`, `stop`, `start`, `withdraw <address>` and
+`uninstall`. The key is a file only your user can read.
+
+**Anywhere else**, from a checkout of this repository:
+
+```sh
+ARL_VALIDATOR_KEY=0x<the validator account's private key>   node packages/verifier/src/cli.ts start
+```
+
+`start` is the whole validator in one command, and what both installers run: it says what is
+missing, stakes the ARL that arrives in the account (`ARL_AUTO_STAKE=0` turns that off), then
+accepts jobs, votes and answers verification requests. `status` prints the balances and the next
+thing to do; `withdraw <address>` unstakes what no job has locked and sends the account's ARL to
+that address. State is kept in `ARL_STATE_DIR`.
+
+The rest of this page explains what a validator does and risks, and the separate commands
+underneath `start`.
+
 ## What a validator does, and what it risks
 
 1. **Stake.** Deposit ARL on the evaluator. The stake stays yours and can be withdrawn at any
