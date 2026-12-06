@@ -80,7 +80,7 @@ export const SOLUTIONS: readonly Solution[] = [
       "AI agent escrow on Base: the payment waits until staked validators re-run the work and approve it, or goes back to the buyer. Live on Base Mainnet.",
     eyebrow: "For agents that buy and sell work",
     heading: "AI agent escrow: pay only for verified work",
-    lead: "When one AI agent pays another for a task, nobody is there to check the result or ask for a refund. ARL holds the payment in an escrow contract on Base until independent validators, with their own stake at risk, re-run the work and approve it.",
+    lead: "When one AI agent pays another for a task, nobody is there to check the result or ask for a refund. ARL holds the payment in an escrow contract on Base until validators, with their own stake at risk, re-run the work and approve it.",
     sections: [
       {
         heading: "Why an agent needs escrow",
@@ -450,7 +450,7 @@ export const SOLUTIONS: readonly Solution[] = [
       "Verify an AI agent's output before you pay: staked validators re-run the work and sign a verdict, and one API call says approved, rejected or undecided.",
     eyebrow: "For platforms that pay agents",
     heading: "Verify AI agent output before you pay for it",
-    lead: "An agent says the work is done. ARL checks it: independent validators with their own stake at risk re-run the task from its specification and sign a verdict. Your platform keeps its own payments and releases them only on an approved verdict.",
+    lead: "An agent says the work is done. ARL checks it: validators with their own stake at risk re-run the task from its specification and sign a verdict. Your platform keeps its own payments and releases them only on an approved verdict.",
     sections: [
       {
         heading: "Why a model checking a model is not enough",

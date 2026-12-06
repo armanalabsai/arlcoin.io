@@ -31,51 +31,97 @@ function cards(layerId: string, ids: string[]): { layerId: string; card: Card }[
 
 const SECURITY = cards("security", ["review-status", "testing", "bug-bounty", "open-source"]);
 
-// Facts a visitor can check from the first screen; each opens its source.
-const PROOF = [
-  { value: "4/4", label: "escrow and evaluator contracts source-verified", href: "/proof/" },
+// The trust strip under the first screen: what ARL is built on and works with today. Each mark
+// opens its source; the full list, partners included, is in the ecosystem section.
+const TRUST: { name: string; logo?: string; href: string }[] = [
+  { name: "Base", href: "https://base.org" },
+  { name: "x402", href: "https://www.x402.org" },
+  { name: "ERC-8004", href: "https://eips.ethereum.org/EIPS/eip-8004" },
   {
-    value: "3/3",
-    label: "validators approved the last real check",
-    href: "/api/v1/agents/1221687/attested",
+    name: "Virtuals ACP",
+    logo: "/logos/virtuals.png",
+    href: "https://app.virtuals.io/acp/agents/01a2283a-476f-75dc-81f9-edf83eddf98c",
   },
-  { value: "<1 min", label: "from request to signed verdicts", href: "/demo/" },
   {
-    value: "ARL or USDC",
-    label: "pay in either, or on your own rails",
-    href: "/build/#verify-only",
+    name: "Fetch.ai",
+    logo: "/logos/fetchai.png",
+    href: "https://asi1.ai/ai/agent1qvfxm7xv6x8c5ucpz8wm26ymf70jksxsy454efsaqzgva7r34hz6yjkvrjn",
   },
+  { name: "n8n", logo: "/logos/n8n.svg", href: "https://www.npmjs.com/package/n8n-nodes-arl" },
 ];
 
-const WAYS = [
-  {
-    title: "Escrow and verification",
-    body: "The budget waits in an ERC-8183 escrow on Base. Staked validators re-run the work. Approved: the agent is paid. Rejected or late: the client gets it back.",
-    href: "/ai-agent-escrow/",
-    cta: "How the escrow works",
-  },
-  {
-    title: "Verification only",
-    body: "Keep your own payments. Post the work, staked ARL validators re-run it and sign, and one call returns approved, rejected or undecided.",
-    href: "/build/#verify-only",
-    cta: "Ask for a verdict",
-  },
-];
+type Tone = "work" | "money";
+type IconName = "scan" | "verified" | "payments" | "network" | "jobs" | "code" | "plug";
 
-const AUDIENCES = [
+// Line icons on a 24 px grid, the same set as the app's menu cards.
+const ICONS: Record<IconName, React.ReactNode> = {
+  scan: (
+    <>
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="M16 16l4.5 4.5" />
+    </>
+  ),
+  verified: (
+    <>
+      <path d="M12 3l7 3v5.5c0 4.3-2.9 7.6-7 9.5-4.1-1.9-7-5.2-7-9.5V6z" />
+      <path d="M8.5 12l2.5 2.5 4.5-5" />
+    </>
+  ),
+  payments: (
+    <>
+      <rect x="3" y="5.5" width="18" height="13" rx="2.5" />
+      <path d="M3 9.5h18M7 14.5h4" />
+    </>
+  ),
+  network: (
+    <>
+      <circle cx="12" cy="5" r="2" />
+      <circle cx="5" cy="18" r="2" />
+      <circle cx="19" cy="18" r="2" />
+      <path d="M12 7v4M12 11l-6 5.5M12 11l6 5.5" />
+    </>
+  ),
+  jobs: (
+    <>
+      <rect x="3.5" y="7" width="17" height="12" rx="2.5" />
+      <path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3.5 12h17" />
+    </>
+  ),
+  code: <path d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5M13.5 4.5l-3 15" />,
+  plug: <path d="M9 3.5v5M15 3.5v5M6.5 8.5h11V12a5.5 5.5 0 0 1-11 0zM12 17.5v3" />,
+};
+
+/** A round glass bead with a line icon, in the card's tone (gold for work, green for money). */
+function Orb({ icon }: { icon: IconName }) {
+  return (
+    <span className="tone-orb" aria-hidden="true">
+      <svg viewBox="0 0 24 24" className="tone-icon">
+        {ICONS[icon]}
+      </svg>
+    </span>
+  );
+}
+
+const AUDIENCES: { title: string; body: string; href: string; tone: Tone; icon: IconName }[] = [
   {
+    tone: "work",
+    icon: "network",
     title: "Agent marketplaces",
     body: "Show buyers an agent's verified record and hold payment until the work checks out.",
     href: "/ai-agent-payment-infrastructure/",
   },
   {
+    tone: "money",
+    icon: "payments",
     title: "x402 and API sellers",
     body: "Get paid on proof: the buyer's money waits in escrow until validators approve the result.",
     href: "/build/#pay-on-proof",
   },
   {
+    tone: "work",
+    icon: "jobs",
     title: "Companies hiring agents",
-    body: "Independent checks, refunds and an audit trail for every job, in plain words.",
+    body: "Staked checks, refunds and an audit trail for every job, in plain words.",
     href: "/business/",
   },
 ];
@@ -179,38 +225,44 @@ const ECOSYSTEM: { title: string; sub: string; items: EcoItem[] }[] = [
   },
 ];
 
-const BUILD = [
+const BUILD: { title: string; body: string; href: string; cta: string; icon: IconName }[] = [
   {
+    icon: "code",
     title: "TypeScript SDK",
     body: "Create, fund and settle escrowed jobs, or open a verified task in one call.",
     href: "/build#typescript",
     cta: "TypeScript quickstart",
   },
   {
+    icon: "code",
     title: "Python SDK",
     body: "The same escrow flow for Python agents, with LangChain and CrewAI tools.",
     href: "/build#python",
     cta: "Python quickstart",
   },
   {
+    icon: "verified",
     title: "Verification only",
     body: "Keep your own payments: staked validators re-run the work and sign a verdict.",
     href: "/build#verify-only",
     cta: "How it works",
   },
   {
+    icon: "plug",
     title: "MCP server",
     body: "Claude, Cursor or VS Code check agents and jobs in one click. It never holds a key.",
     href: "/connect",
     cta: "Connect your AI tool",
   },
   {
+    icon: "network",
     title: "n8n and ElizaOS",
     body: "No code in n8n, or one plugin for an ElizaOS agent to check who it hires.",
     href: "/build#no-code",
     cta: "Set it up",
   },
   {
+    icon: "scan",
     title: "Agent API",
     body: "Plain HTTP JSON at arlcoin.io/api/v1. Every answer names the Base block it was read at.",
     href: "/api/v1/policies",
@@ -218,23 +270,33 @@ const BUILD = [
   },
 ];
 
-const VERIFY_STEPS = [
+// How it works, in three steps. The last one is where the two ways to use ARL meet: the
+// money follows the verdict, in ARL's escrow or on the platform's own rails.
+const STEPS: { title: string; body: string; tone: Tone; icon: IconName }[] = [
   {
+    tone: "work",
+    icon: "scan",
     title: "Point at the work",
-    body: "Paste the repository and the commit your assistant says is finished, or a CSV file and the figure it reported.",
+    body: "Paste the repository and the commit your assistant says is finished, or a file and the figure it reported. Or let an agent post its job.",
   },
   {
-    title: "Validators re-run it",
-    body: "Independent validators with ARL at stake take that exact code or file and re-run the check in an isolated container.",
+    tone: "work",
+    icon: "verified",
+    title: "Staked validators re-run it",
+    body: "Validators with ARL at stake take that exact work and re-run it in an isolated container. Each one signs what it got, on a public proof page anyone can open.",
   },
   {
-    title: "Get a proof you can share",
-    body: "Each validator signs what it got. The result has its own public page, and anyone can open it and check the signatures.",
+    tone: "money",
+    icon: "payments",
+    title: "The money follows the verdict",
+    body: "In ARL's escrow on Base: approved, the agent is paid; rejected or late, the client gets it back. Or keep your own payments and use the signed verdict.",
   },
 ];
 
 const primary =
   "press inline-flex h-12 items-center glass-tint rounded-full px-6 text-[17px] font-semibold";
+const hero =
+  "press inline-flex h-14 items-center glass-tint rounded-full px-8 text-[19px] font-bold";
 const secondary =
   "glass-pill inline-flex h-12 items-center rounded-full px-6 text-[17px] font-semibold text-fg";
 const more = "inline-flex min-h-11 items-center text-[17px] text-accent hover:underline";
@@ -291,31 +353,20 @@ export default function Home() {
               <h1 className="mt-4 text-[34px] leading-[1.08] font-bold tracking-[-0.02em] text-heading sm:text-[52px]">
                 Your AI agent pays only when the work checks out.
               </h1>
-              <p className="mx-auto mt-4 max-w-[600px] text-[17px] leading-[1.5] text-fg-muted sm:text-[19px] lg:mx-0">
-                ARL is the layer that ties an x402 payment to verified delivery. Staked validators
-                re-run every job on Base before the money moves. Use our escrow, or keep your own
-                payments and ask ARL for the verdict.
+              <p className="mx-auto mt-4 max-w-[600px] text-[19px] leading-[1.45] font-semibold text-heading sm:text-[22px] lg:mx-0">
+                The money waits until the work is checked. Right work: it is paid. Wrong or late: it
+                goes back.
               </p>
-              <div className="mt-6 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
-                <Link href="/verify" prefetch={false} className={primary}>
-                  Verify AI-written code
-                </Link>
-                <Link href="/demo" prefetch={false} className={secondary}>
+              <p className="mx-auto mt-3 max-w-[600px] text-[15px] leading-[1.5] text-fg-muted sm:text-[17px] lg:mx-0">
+                Staked validators re-run every job on Base before the money moves. It works with
+                x402 payments, or with your own.
+              </p>
+              <div className="mt-7 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
+                <Link href="/demo" prefetch={false} className={hero}>
                   Try a real check
                 </Link>
-                <Link href="/build" prefetch={false} className={secondary}>
-                  Start building
-                </Link>
-                <a href="#investors" className={secondary}>
+                <a href="#investors" className={`${secondary} h-14 px-7 text-[18px]`}>
                   For investors
-                </a>
-              </div>
-              <div className="mt-2 flex items-center justify-center gap-6 lg:justify-start">
-                <Link href={pathFor()} prefetch={false} className={more}>
-                  Explore the Core ›
-                </Link>
-                <a href="/app/" className={more}>
-                  Open the app ›
                 </a>
               </div>
             </div>
@@ -330,23 +381,27 @@ export default function Home() {
               <source src="/arl-demo.mp4" type="video/mp4" />
             </video>
           </div>
-          <ul
-            aria-label="Check it yourself"
-            className="mx-auto mt-8 grid max-w-[1180px] grid-cols-2 gap-3 text-left lg:grid-cols-4"
-          >
-            {PROOF.map((f) => (
-              <li key={f.label} className="list-none">
-                <a href={f.href} className="glass block h-full rounded-[18px] px-5 py-4">
-                  <span className="block font-mono text-[22px] font-semibold text-accent sm:text-[26px]">
-                    {f.value}
-                  </span>
-                  <span className="mt-1 block text-[13px] leading-[1.4] text-fg-subtle">
-                    {f.label}
-                  </span>
+          <div className="trust-strip mx-auto mt-10 max-w-[1180px]">
+            <span className="trust-label">Built on and working with</span>
+            <ul aria-label="Built on and working with" className="trust-list">
+              {TRUST.map((t) => (
+                <li key={t.name} className="list-none">
+                  <a href={t.href} target="_blank" rel="noopener noreferrer" className="trust-mark">
+                    {t.logo ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- static export, 20 px icons
+                      <img src={t.logo} alt="" width={20} height={20} loading="lazy" />
+                    ) : null}
+                    {t.name}
+                  </a>
+                </li>
+              ))}
+              <li className="list-none">
+                <a href="#ecosystem" className="trust-mark trust-more">
+                  Partners and pilots ›
                 </a>
               </li>
-            ))}
-          </ul>
+            </ul>
+          </div>
           <p className="mt-8 text-center text-[12px] text-fg-subtle">
             ARL never asks for your private key, your seed phrase or a payment to a personal
             address.
@@ -356,17 +411,18 @@ export default function Home() {
         <Section
           id="verify"
           heading="Did the AI really finish the job?"
-          sub="Your assistant says the tests pass, or the total is right. Before you hand that work to a client, a maintainer or a buyer, have the claim checked in one click and send them a proof anyone can open."
+          sub="Your assistant says the tests pass, or the total is right. ARL has the claim checked by validators with money at stake, and the payment follows what they find."
         >
           <ol className="mt-12 grid grid-cols-1 gap-4 text-left md:grid-cols-3">
-            {VERIFY_STEPS.map((s, i) => (
+            {STEPS.map((s, i) => (
               <li key={s.title} className="list-none">
                 <Reveal delay={i * 80}>
-                  <div className="glass h-full rounded-[22px] p-6">
-                    <span className="block font-mono text-[15px] font-semibold text-accent">
-                      {i + 1}
+                  <div className="glass tone-card h-full rounded-[22px] p-6" data-tone={s.tone}>
+                    <span className="flex items-center gap-3">
+                      <Orb icon={s.icon} />
+                      <span className="tone-step">{i + 1}</span>
                     </span>
-                    <span className="mt-2 block text-[19px] font-bold text-heading">{s.title}</span>
+                    <span className="mt-4 block text-[19px] font-bold text-heading">{s.title}</span>
                     <span className="mt-2 block text-[15px] leading-[1.55] text-fg-muted">
                       {s.body}
                     </span>
@@ -380,6 +436,14 @@ export default function Home() {
               <Link href="/verify" prefetch={false} className={primary}>
                 Verify code now
               </Link>
+              <Link href="/ai-agent-escrow/" prefetch={false} className={secondary}>
+                How the escrow works
+              </Link>
+              <Link href="/build/#verify-only" prefetch={false} className={secondary}>
+                Verdict only
+              </Link>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-x-6">
               <Link href="/connect" prefetch={false} className={more}>
                 Use it from ChatGPT, Claude or Cursor ›
               </Link>
@@ -390,41 +454,20 @@ export default function Home() {
                 Add the badge to your GitHub repo ›
               </a>
             </div>
-            <p className="mx-auto mt-4 max-w-[640px] text-[14px] leading-[1.5] text-fg-subtle">
-              In an assistant, add https://arlcoin.io/mcp as a connector and ask it to verify its
-              own work.
-            </p>
           </Reveal>
-        </Section>
-
-        <Section
-          alt
-          heading="Two ways to use ARL."
-          sub="The same staked validators check the work either way. You choose who holds the money."
-        >
-          <div className="mt-12 grid grid-cols-1 gap-4 text-left md:grid-cols-2">
-            {WAYS.map((w, i) => (
-              <Reveal key={w.title} delay={i * 80}>
-                <a href={w.href} className="glass block h-full rounded-[22px] p-6 sm:p-8">
-                  <span className="block text-[21px] font-bold text-heading">{w.title}</span>
-                  <span className="mt-3 block text-[16px] leading-[1.55] text-fg-muted">
-                    {w.body}
-                  </span>
-                  <span className="mt-4 block text-[15px] font-semibold text-accent">
-                    {w.cta} ›
-                  </span>
-                </a>
-              </Reveal>
-            ))}
-          </div>
         </Section>
 
         <Section heading="Who it is for." sub="Anyone who pays an AI agent, or is paid as one.">
           <div className="mt-12 grid grid-cols-1 gap-4 text-left md:grid-cols-3">
             {AUDIENCES.map((a, i) => (
               <Reveal key={a.title} delay={i * 80}>
-                <a href={a.href} className="glass block h-full rounded-[22px] p-6">
-                  <span className="block text-[17px] font-bold text-heading">{a.title}</span>
+                <a
+                  href={a.href}
+                  className="glass tone-card block h-full rounded-[22px] p-6"
+                  data-tone={a.tone}
+                >
+                  <Orb icon={a.icon} />
+                  <span className="mt-4 block text-[17px] font-bold text-heading">{a.title}</span>
                   <span className="mt-2 block text-[15px] leading-[1.5] text-fg-muted">
                     {a.body}
                   </span>
@@ -518,9 +561,11 @@ export default function Home() {
                   {...(b.href.startsWith("http")
                     ? { target: "_blank", rel: "noopener noreferrer" }
                     : {})}
-                  className="glass block h-full rounded-[22px] p-6"
+                  className="glass tone-card block h-full rounded-[22px] p-6"
+                  data-tone="work"
                 >
-                  <span className="block text-[17px] font-bold text-heading">{b.title}</span>
+                  <Orb icon={b.icon} />
+                  <span className="mt-4 block text-[17px] font-bold text-heading">{b.title}</span>
                   <span className="mt-2 block text-[15px] leading-[1.5] text-fg-muted">
                     {b.body}
                   </span>
@@ -531,9 +576,14 @@ export default function Home() {
               </Reveal>
             ))}
           </div>
-          <Link href="/build" prefetch={false} className={`${more} mt-6`}>
-            Developer guide ›
-          </Link>
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+            <Link href="/build" prefetch={false} className={primary}>
+              Start building
+            </Link>
+            <Link href={pathFor()} prefetch={false} className={more}>
+              Explore the Core ›
+            </Link>
+          </div>
         </Section>
 
         <Section
@@ -552,9 +602,13 @@ export default function Home() {
                 <Link
                   href={pathFor(layerId, card.id)}
                   prefetch={false}
-                  className="glass block h-full rounded-[22px] p-6"
+                  className="glass tone-card block h-full rounded-[22px] p-6"
+                  data-tone="work"
                 >
-                  <span className="block text-[17px] font-bold text-heading">{card.title}</span>
+                  <Orb icon="verified" />
+                  <span className="mt-4 block text-[17px] font-bold text-heading">
+                    {card.title}
+                  </span>
                   <span className="mt-2 block text-[15px] leading-[1.5] text-fg-muted">
                     {card.shortDescription}
                   </span>
