@@ -21,3 +21,4 @@ security/2026-10-17/static/
 security/2026-10-17/dynamic/
 security/2026-10-17/symbolic/
 security/2026-10-17/report.pdf
+apps/web/public/google*.html
