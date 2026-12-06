@@ -530,53 +530,18 @@ h3 {
   outline: none;
 }
 
-/* Live numbers from the chain: one thin glass strip. */
-.live-strip {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  border: 1px solid rgb(133 187 101 / 0.22);
-  border-radius: 18px;
-  background: linear-gradient(160deg, rgb(133 187 101 / 0.08), rgb(255 255 255 / 0.03));
-  -webkit-backdrop-filter: blur(22px) saturate(170%);
-  backdrop-filter: blur(22px) saturate(170%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.18),
-    0 0 26px -18px #85bb65;
-}
-.live-dot {
-  position: absolute;
-  top: 12px;
-  right: 14px;
-  width: 7px;
-  height: 7px;
-  border-radius: 9999px;
-  background: #85bb65;
-  box-shadow: 0 0 6px 1px rgb(133 187 101 / 0.6);
-  animation: live-pulse 2.4s ease-in-out infinite;
-}
-@keyframes live-pulse {
-  50% {
-    opacity: 0.35;
-  }
-}
-
 .text-dollar {
   color: #85bb65;
   text-shadow: 0 0 14px rgb(133 187 101 / 0.35);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .live-dot {
-    animation: none;
-  }
   .nav-card:active {
     transform: none;
   }
 }
 @media (prefers-reduced-transparency: reduce) {
   .nav-card,
-  .live-strip,
   .menu-panel {
     background: #0c1634;
     -webkit-backdrop-filter: none;

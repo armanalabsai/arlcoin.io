@@ -1,6 +1,5 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -11,7 +10,6 @@ import { useAccount } from "wagmi";
 import { NavCards } from "~~/components/arl/NavCards";
 import { AmountForm, Arl, Facts, RequireWallet, Stat } from "~~/components/arl/ui";
 import { useScaffoldReadContract, useScaffoldWriteContract } from "~~/hooks/scaffold-eth";
-import { ARL, IS_MAINNET, REFRESH_MS } from "~~/lib/contracts";
 import { formatArl } from "~~/lib/format";
 
 export default function HomePage() {
@@ -25,7 +23,6 @@ export default function HomePage() {
           Pick a card. The round button at the top left brings these cards back on every screen.
         </p>
       </div>
-      <LiveNumbers />
       <Cards />
       <section className="flex flex-col gap-4" aria-labelledby="wallet-heading">
         <div>
@@ -39,55 +36,6 @@ export default function HomePage() {
         </RequireWallet>
       </section>
     </div>
-  );
-}
-
-/** Read from the chain (and, on Base Mainnet, from the validators' presence notes). */
-function LiveNumbers() {
-  const { data: jobs } = useScaffoldReadContract({
-    contractName: "ARLJobs",
-    functionName: "jobCounter",
-  });
-  const { data: escrowed } = useScaffoldReadContract({
-    contractName: "ARLToken",
-    functionName: "balanceOf",
-    args: [ARL.ARLJobs.address],
-  });
-  const { data: online } = useQuery({
-    queryKey: ["validators-online"],
-    enabled: IS_MAINNET,
-    refetchInterval: REFRESH_MS * 4,
-    queryFn: async () => {
-      const res = await fetch("https://arlcoin.io/api/v1/validators/online", { cache: "no-store" });
-      if (!res.ok) throw new Error(String(res.status));
-      const body = (await res.json()) as { validators?: unknown[] };
-      return body.validators?.length ?? 0;
-    },
-  });
-  const tiles: { label: string; value: ReactNode; testId: string }[] = [];
-  if (jobs !== undefined)
-    tiles.push({ label: "Jobs on the escrow", value: jobs.toString(), testId: "live-jobs" });
-  if (escrowed !== undefined)
-    tiles.push({
-      label: "ARL held in escrow",
-      value: formatArl(escrowed, 0),
-      testId: "live-escrow",
-    });
-  if (online !== undefined && online > 0)
-    tiles.push({ label: "Validators online", value: String(online), testId: "live-validators" });
-  if (tiles.length === 0) return null;
-  return (
-    <dl className="live-strip" aria-label="Live from the chain">
-      {tiles.map((t) => (
-        <div key={t.label} className="flex flex-col gap-0.5 px-4 py-3">
-          <dt className="text-xs text-muted">{t.label}</dt>
-          <dd className="stat-value-arl text-lg font-extrabold text-white" data-testid={t.testId}>
-            {t.value}
-          </dd>
-        </div>
-      ))}
-      <div className="live-dot" aria-hidden="true" />
-    </dl>
   );
 }
 

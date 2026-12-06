@@ -482,7 +482,7 @@ test("trade stays closed in a build without the Base Mainnet token", async ({ pa
   await expect(page.getByTestId("trade-submit")).toHaveCount(0);
 });
 
-test("home: cards for every screen and live numbers from the chain", async ({ page }) => {
+test("home: cards for every screen", async ({ page }) => {
   await connect(page);
   const cards = page.getByRole("main");
   for (const name of ["Jobs", "Verified", "Wallet", "Staking", "Trade", "Network", "Scan"])
@@ -491,6 +491,4 @@ test("home: cards for every screen and live numbers from the chain", async ({ pa
     "aria-current",
     "page",
   );
-  await expect(page.getByTestId("live-jobs")).toBeVisible();
-  await expect(page.getByTestId("live-escrow")).toBeVisible();
 });
