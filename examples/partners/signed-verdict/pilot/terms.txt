@@ -1,7 +1,7 @@
-ARL verification run: funding decision under review
+ARL verification run: funding decision under review (revision 2)
 
 Decision
-Fund one job on the ARL escrow with 137 ARL.
+Open one job on the ARL escrow and lock 137 ARL in it.
 
 Where
 Chain: Base Mainnet, chain id 8453
@@ -9,20 +9,70 @@ Token (ARL): 0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4
 Escrow (ARLJobs): 0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f
 Evaluator (ARLVerifiedEvaluator): 0x752B276908cBAd2646144d5363Af89690682Fc29
 Job id: 8
+Client: 0x2907Ca4052d792c64f0a72c98E4d1d354DC7a871
+Provider: 0x69CF9b31076E6d4F581A79045eBAbc624E3cd4bf (ERC-8004 agent 1221687)
 
-What the job runs
-Repository: https://github.com/armanalabsai/arlcoin.io
-Commit: 12bc0a39d1903f9fff046a8780e2da1b8efe4d65
-Check: examples/partners/signed-verdict/check.mjs
-A committee of 3 staked validators, threshold 2, runs the check offline in a pinned container. Inputs are the signed verdict about this text and this text itself, both pinned by SHA-256 in the job spec. The check confirms that the event is well formed, that the signing key is 6786e18a864893a900bd9858e650f67ccc3513f248fed374b591e2ff6922fbb7, that the event id recomputes, that the BIP-340 signature is valid, and that the verdict's artifact hash is the SHA-256 of this text.
+Contract source
+Both contracts are verified on Sourcify as an exact match of creation and runtime bytecode:
+https://sourcify.dev/server/v2/contract/8453/0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f
+https://sourcify.dev/server/v2/contract/8453/0x752B276908cBAd2646144d5363Af89690682Fc29
+The same source is in the repository at contracts/src/ARLJobs.sol and contracts/src/ARLVerifiedEvaluator.sol.
+
+State today
+Job 8 does not exist yet: ARLJobs.getJob(8) returns an empty job. Job ids are given in order and the last job is 7. If the job created under these terms does not get id 8, it is rejected by the client while still open (ARLJobs.reject) and nothing is funded under these terms.
+
+What approve leads to, call by call
+All calls are sent by the client.
+1. ARLJobs.createJob(provider, evaluator, expiredAt, description, hook)
+   provider = 0x69CF9b31076E6d4F581A79045eBAbc624E3cd4bf
+   evaluator = 0x752B276908cBAd2646144d5363Af89690682Fc29
+   expiredAt = block time + 259200 (72 hours)
+   description = the URI of the job spec
+   hook = 0x0000000000000000000000000000000000000000
+   The JobCreated event must carry jobId 8.
+2. ARLVerifiedEvaluator.configure(8, cfg)
+   cfg.tier = 1 (Reexecution)
+   cfg.threshold = 2
+   cfg.voteWindow = 7200 (2 hours)
+   cfg.challengeWindow = 86400 (24 hours)
+   cfg.bond = 100000000000000000000 (100 ARL, locked from each validator's stake while the job runs)
+   cfg.providerAgentId = 1221687
+   cfg.specHash = keccak256 of the canonical JSON of the job spec
+   cfg.committee = 0x7E8e18bf48F07B82F64b846b0d509ad79FD86244, 0x394846C9E1161A07471F9e8baEda77E4AEa85fa1, 0xdAa1EFD5E765Baf67D8013C1c67039945819B760
+3. ARLJobs.setBudget(8, 137000000000000000000, 0x)
+4. ARL.approve(0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f, 137000000000000000000)
+5. ARLJobs.fund(8, 137000000000000000000, 0x)
+   fund reverts unless the stored budget equals this amount and the escrow receives exactly this amount.
+After these calls anyone can read the result: ARLJobs.getJob(8) shows client, provider, evaluator, budget 137000000000000000000 and status Funded; ARLVerifiedEvaluator.getConfig(8) shows threshold 2, challengeWindow 86400, the committee and the specHash.
+
+The job spec
+Format arl-reexec/1. Its fields, complete:
+  container_digest: docker.io/library/node@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a
+  input 1: git, path repo, https://github.com/armanalabsai/arlcoin.io at commit 12bc0a39d1903f9fff046a8780e2da1b8efe4d65
+  input 2: file, path verdict.json, the signed verdict about this text, pinned by its SHA-256
+  input 3: file, path terms.txt, this text, pinned by its SHA-256
+  command: node check.mjs ../../../../verdict.json ../../../../terms.txt /out/result.json
+  workdir: repo/examples/partners/signed-verdict
+  env: VERDICT_PUBKEY=6786e18a864893a900bd9858e650f67ccc3513f248fed374b591e2ff6922fbb7, TZ=UTC
+  outputs: result.json
+  limits: 120 seconds, 256 MB memory, 1 cpu, no network
+  verifier_digest: sha256:02119efebb69c51cd27855462ab8618d4d6f8cc0ebbc2e6943b41f9ca99efc02
+  expected_exit_code: 0
+This text cannot contain its own hash or the hash of a verdict that does not exist yet. Those two SHA-256 values are written into the spec when the job is opened; the two files and the spec are published in the repository under examples/partners/signed-verdict/pilot/ before step 1, and the spec's hash is fixed on chain in step 2. From then on anyone can fetch the spec from the URI in the job's description, hash it, compare it with getConfig(8).specHash, and see that it pins exactly this text and exactly that verdict.
+
+What the check confirms, and what it does not
+The verdict is a Nostr event as defined in NIP-01: its id is the SHA-256 of the UTF-8 JSON serialization [0, pubkey, created_at, kind, tags, content], and its signature is a BIP-340 Schnorr signature over that id, verified against the x-only public key in VERDICT_PUBKEY. The check confirms five things: the event is well formed, its key is the pinned key, the id recomputes, the signature is valid, and the artifact_hash in the signed content is the SHA-256 of this text. It exits 0 only when all five hold.
+The check runs offline. It does not read the chain and does not confirm that job 8, its budget, its threshold, its committee or its challenge window match this text. That part is confirmed by reading the two view calls named above, which anyone can do.
 
 What each verdict leads to
-approve: the job is opened and funded as described here.
-approve_with_concerns: the job is opened and funded as described here, and the concerns are published with the result.
-reject: the job is not funded. The verdict and its reasons are published as the record of the run.
+approve: job 8 is opened and 137 ARL is locked in the escrow by the five calls above. Nothing is paid at that moment.
+approve_with_concerns: the same, and the concerns are published with the result.
+reject: no call is sent and nothing is locked. The verdict and its reasons are published as the record of the run.
 
 Payment
-Client and provider are wallets operated by ARL. Nothing is paid to or by the reviewer. When the validators approve and the 24-hour challenge window has ended, the escrow pays the 137 ARL to the provider. If the check fails, the budget returns to the client.
+Client and provider are wallets operated by ARL. Nothing is paid to or by the reviewer.
+The provider runs the check and submits result.json. Each validator on the committee runs the same spec and votes. When 2 of the 3 approve, the 24-hour challenge window starts. After it ends, anyone may call ARLVerifiedEvaluator.finalize(8); the escrow then pays the 137 ARL to the provider. The escrow takes no fee.
+If 2 of the 3 reject, or the job is not settled before expiredAt, the 137 ARL returns to the client.
 
 Wording
 The published result calls this a verification run.
