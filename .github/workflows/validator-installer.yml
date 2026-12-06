@@ -1,7 +1,7 @@
 name: Validator installer
 
-# Runs the one-line validator installers end to end on clean machines: Windows (validator.ps1)
-# and Linux (validator.sh). The repository at this commit stands in for the download.
+# Runs the one-line validator installers end to end on clean machines: Windows (validator.ps1),
+# Linux and macOS (validator.sh). The repository at this commit stands in for the download.
 
 on:
   pull_request:
@@ -173,3 +173,57 @@ jobs:
           ! systemctl --user is-active arl-validator
           test -f "$HOME/.arl-validator/key"
           test ! -d "$HOME/.arl-validator/app"
+
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    env:
+      ARL_RPC: https://base-rpc.publicnode.com
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Without Docker, it says what to install and changes nothing
+        run: |
+          sh apps/web/public/validator.sh | tee hint.log || true
+          grep -q "Docker Desktop" hint.log
+          test ! -e "$HOME/.arl-validator"
+
+      - name: Install as a background service, safe mode
+        run: |
+          # A stand-in for Docker Desktop, which cannot run on this machine.
+          mkdir -p "$RUNNER_TEMP/shim"
+          printf '#!/bin/sh\necho 27.0.0\n' > "$RUNNER_TEMP/shim/docker"
+          chmod +x "$RUNNER_TEMP/shim/docker"
+          export PATH="$RUNNER_TEMP/shim:$PATH"
+          git archive --format=tar.gz --prefix=arlcoin.io-main/ -o "$RUNNER_TEMP/code.tar.gz" HEAD packages/verifier packages/protocol
+          ARL_VALIDATOR_TARBALL="$RUNNER_TEMP/code.tar.gz" sh apps/web/public/validator.sh | tee install.log
+          grep -q "starts when you sign in" install.log
+          test "$(stat -f %Lp "$HOME/.arl-validator/key")" = 600
+          test "$(cat "$HOME/.arl-validator/mode")" = queue
+
+      - name: It runs, reports what it waits for, and restarts when killed
+        run: |
+          sleep 30
+          launchctl print "gui/$(id -u)/io.arlcoin.validator" | grep -E "state = running"
+          "$HOME/.arl-validator/arl-validator" logs | tee service.log
+          grep -Eq "for gas|not ready" service.log
+          before="$(launchctl print "gui/$(id -u)/io.arlcoin.validator" | awk '/^[[:space:]]*pid = /{print $3}')"
+          kill -9 "$before"
+          sleep 50
+          after="$(launchctl print "gui/$(id -u)/io.arlcoin.validator" | awk '/^[[:space:]]*pid = /{print $3}')"
+          test -n "$after" && test "$after" != "$before"
+          PATH="$RUNNER_TEMP/shim:$PATH" "$HOME/.arl-validator/arl-validator" status
+
+      - name: Uninstall stops it and keeps the key
+        run: |
+          echo YES | "$HOME/.arl-validator/arl-validator" uninstall
+          ! launchctl print "gui/$(id -u)/io.arlcoin.validator"
+          test -f "$HOME/.arl-validator/key"
+          test ! -d "$HOME/.arl-validator/app"
+          test ! -f "$HOME/Library/LaunchAgents/io.arlcoin.validator.plist"

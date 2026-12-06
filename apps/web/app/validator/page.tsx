@@ -38,7 +38,7 @@ export default function ValidatorPage() {
         items={[
           "It runs by itself: it starts with the computer, restarts itself and needs no window.",
           "Your key stays on your computer. Nobody else, including ARL, can move your stake.",
-          "Your stake stays yours. Withdraw it to your own wallet whenever no job has it locked: one menu choice on Windows, one command on Linux.",
+          "Your stake stays yours. Withdraw it to your own wallet whenever no job has it locked: one menu choice on Windows, one command on a Mac or Linux.",
           <>
             The first five validators outside the ARL team receive 250 ARL a month for three months,
             with 1,000 ARL staked. The conditions are in the{" "}
@@ -53,7 +53,7 @@ export default function ValidatorPage() {
       <FactList
         title="What you need"
         items={[
-          "A computer with Windows or Linux. Docker and Node.js are needed; on Windows the installer offers to install them.",
+          "A computer with Windows, macOS or Linux. Docker and Node.js are needed; on Windows the installer offers to install them.",
           "100 ARL or more for the stake, and a little ETH on Base for gas. A vote costs cents.",
         ]}
       />

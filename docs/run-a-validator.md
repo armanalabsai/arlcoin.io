@@ -28,7 +28,7 @@ all.
 ARL to your own wallet, updates and uninstalls. The key is encrypted for your Windows account and
 never leaves the PC.
 
-**Linux.** One line, as the user that will run it (Node.js 24 and Docker must be there):
+**Linux and macOS.** One line, as the user that will run it (Node.js 24 and Docker must be there):
 
 ```sh
 curl -fsSL https://arlcoin.io/validator.sh | sh
