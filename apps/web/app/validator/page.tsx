@@ -53,15 +53,16 @@ export default function ValidatorPage() {
       <FactList
         title="What you need"
         items={[
-          "A computer that stays on, with Windows or Linux. Docker and Node.js are needed; on Windows the installer offers to install them.",
+          "A computer with Windows or Linux. Docker and Node.js are needed; on Windows the installer offers to install them.",
           "100 ARL or more for the stake, and a little ETH on Base for gas. A vote costs cents.",
         ]}
       />
 
       <FactList
-        title="The one rule"
+        title="Two ways to run, you choose at setup"
         items={[
-          "Keep the computer on while your validator has a job. A validator that accepts a job and does not vote in time loses the bond of that job (100 ARL or more). One that votes what it computed, on time, loses nothing.",
+          "Safe, best for a home computer: your validator checks verification requests only. Nothing is locked, so nothing can be lost when the computer is off.",
+          "Full: it also sits on job committees. While it runs it tells the network it is online, and committees are named from the validators running now. Keep the computer on while a job runs: a validator that accepts a job and does not vote in time loses the bond of that job (100 ARL or more).",
         ]}
       />
 

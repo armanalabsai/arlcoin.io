@@ -82,7 +82,8 @@ export function ValidatorSetup() {
         <p className={text}>{chosen.open} Paste the line and press Enter.</p>
         <p className={text}>
           It installs the validator, creates its account on your computer and starts it in the
-          background. At the end it shows your validator address.
+          background. It asks one question, Safe or Full (both are explained below), and at the end
+          it shows your validator address.
         </p>
       </section>
 

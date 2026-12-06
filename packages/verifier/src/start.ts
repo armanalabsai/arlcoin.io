@@ -54,6 +54,11 @@ export interface StartConfig {
   stateDir: string;
   /** Stake the stake token that sits in the validator account (ARL_AUTO_STAKE, on by default). */
   autoStake: boolean;
+  /**
+   * ARL_MODE=queue: answer verification requests only. No job is accepted, so no bond is ever
+   * locked and nothing can be lost by being switched off.
+   */
+  queueOnly: boolean;
 }
 
 export function startConfig(env: NodeJS.ProcessEnv): StartConfig {
@@ -65,6 +70,7 @@ export function startConfig(env: NodeJS.ProcessEnv): StartConfig {
     queueApi: env.ARL_QUEUE_API?.trim() || START_DEFAULTS.queueApi,
     stateDir: env.ARL_STATE_DIR?.trim() || ".",
     autoStake: env.ARL_AUTO_STAKE !== "0",
+    queueOnly: env.ARL_MODE?.trim() === "queue",
   };
 }
 
@@ -248,6 +254,46 @@ export async function withdrawAll(
   return { unstaked, sent, transaction };
 }
 
+/** EIP-712 form of the "online" note (packages/mcp/src/presence.ts reads the same). */
+export const PRESENCE_TYPES = {
+  Online: [
+    { name: "evaluator", type: "address" },
+    { name: "at", type: "uint256" },
+  ],
+} as const;
+export const PRESENCE_DOMAIN = {
+  name: "ARL validator presence",
+  version: "1",
+  chainId: 8453,
+} as const;
+const PRESENCE_INTERVAL_MS = 5 * 60_000;
+
+/** The signed note that tells clients this validator is running now. */
+export async function presenceNote(key: Hex, evaluator: Address, at: number) {
+  const signature = await privateKeyToAccount(key).signTypedData({
+    domain: PRESENCE_DOMAIN,
+    types: PRESENCE_TYPES,
+    primaryType: "Online",
+    message: { evaluator, at: BigInt(at) },
+  });
+  return { evaluator, at, signature };
+}
+
+/** Posts the note; a failure is only a missed note, the validator keeps working. */
+async function sayOnline(config: StartConfig, key: Hex): Promise<void> {
+  try {
+    const note = await presenceNote(key, config.evaluator, Math.floor(Date.now() / 1000));
+    await fetch(`${config.queueApi.replace(/\/$/, "")}/validators/online`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(note),
+      signal: AbortSignal.timeout(20_000),
+    });
+  } catch {
+    // Offline for a moment, or the endpoint is not there: nothing depends on it.
+  }
+}
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
@@ -290,14 +336,26 @@ export async function runValidator(
   const childEnv = { ...env, ARL_VALIDATOR_KEY: key };
   const run = (args: string[]) =>
     spawn(process.execPath, [cli, ...args], { stdio: "inherit", env: childEnv });
-  log("working: accepting the jobs that name this validator and answering the queue");
-  const watch = run([
-    "watch",
-    config.rpc,
-    config.evaluator,
-    env.ARL_FROM_BLOCK?.trim() || "-20000",
-    join(config.stateDir, "watch-state.json"),
-  ]);
+  // Clients name committees from the validators that said so lately. A queue-only validator
+  // takes no seat, so it does not announce itself.
+  const beat = config.queueOnly
+    ? null
+    : setInterval(() => void sayOnline(config, key), PRESENCE_INTERVAL_MS);
+  if (beat) void sayOnline(config, key);
+  log(
+    config.queueOnly
+      ? "working: answering the verification queue only (ARL_MODE=queue); no job is accepted"
+      : "working: accepting the jobs that name this validator and answering the queue",
+  );
+  const watch = config.queueOnly
+    ? null
+    : run([
+        "watch",
+        config.rpc,
+        config.evaluator,
+        env.ARL_FROM_BLOCK?.trim() || "-20000",
+        join(config.stateDir, "watch-state.json"),
+      ]);
   const queue = run([
     "serve-queue",
     config.queueApi,
@@ -305,11 +363,12 @@ export async function runValidator(
     join(config.stateDir, "queue-state.json"),
   ]);
   return new Promise((resolve) => {
-    const stop = (other: typeof watch) => (code: number | null) => {
-      other.kill();
+    const stop = (other: typeof queue | null) => (code: number | null) => {
+      if (beat) clearInterval(beat);
+      other?.kill();
       resolve(code ?? 1);
     };
-    watch.on("exit", stop(queue));
+    watch?.on("exit", stop(queue));
     queue.on("exit", stop(watch));
   });
 }

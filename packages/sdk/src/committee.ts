@@ -26,6 +26,11 @@ export interface CommitteeDrawOptions {
   /** A block mined after the job was created; its hash seeds the draw. Default: the latest. */
   blockNumber?: bigint;
   token?: "ARL" | "USDC";
+  /**
+   * Draw only among these validators, for example the ones running now (`getOnlineValidators`).
+   * The provider repeats the draw with the same list, so publish it with the job.
+   */
+  only?: readonly Address[];
 }
 
 export interface CommitteeDraw {
@@ -43,8 +48,10 @@ async function inputsOf(c: ReadClient, o: CommitteeDrawOptions) {
     o.blockNumber === undefined ? {} : { blockNumber: o.blockNumber },
   );
   const { validators } = await getValidators(c);
+  const only = o.only ? new Set(o.only.map((a) => a.toLowerCase())) : null;
   const candidates: DrawCandidate[] = validators
     .filter((v) => v.token === token && v.stake !== undefined)
+    .filter((v) => only === null || only.has(v.validator.toLowerCase()))
     .map((v) => ({
       validator: v.validator,
       freeStake: BigInt(v.stake ?? "0") - BigInt(v.locked ?? "0"),

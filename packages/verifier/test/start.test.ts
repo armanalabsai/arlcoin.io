@@ -24,7 +24,13 @@ const ready: ValidatorStatus = {
 
 describe("startConfig", () => {
   it("defaults to Base Mainnet and stakes what arrives", () => {
-    assert.deepEqual(startConfig({}), { ...START_DEFAULTS, stateDir: ".", autoStake: true });
+    assert.deepEqual(startConfig({}), {
+      ...START_DEFAULTS,
+      stateDir: ".",
+      autoStake: true,
+      queueOnly: false,
+    });
+    assert.equal(startConfig({ ARL_MODE: "queue" }).queueOnly, true);
   });
 
   it("reads the overrides and refuses a bad evaluator", () => {

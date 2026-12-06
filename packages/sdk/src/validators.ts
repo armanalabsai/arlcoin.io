@@ -49,6 +49,29 @@ export interface Validators {
   validators: ValidatorRecord[];
 }
 
+export interface OnlineValidator {
+  validator: Address;
+  evaluator: Address;
+  token?: "ARL" | "USDC";
+  /** Unix seconds of its last signed "online" note. */
+  lastSeen: number;
+}
+
+/**
+ * The validators that are running now: those whose signed "online" note reached the ARL API in
+ * the last quarter of an hour (GET /api/v1/validators/online). Pass their addresses as `only` to
+ * `drawVerifiedCommittee` so that a validator that is switched off is not named.
+ */
+export async function getOnlineValidators(
+  token: "ARL" | "USDC" = "ARL",
+  api = "https://arlcoin.io/api/v1",
+): Promise<OnlineValidator[]> {
+  const res = await fetch(`${api.replace(/\/$/, "")}/validators/online`);
+  if (!res.ok) throw new Error(`validators/online answered ${String(res.status)}`);
+  const body = (await res.json()) as { validators?: OnlineValidator[] };
+  return (body.validators ?? []).filter((v) => v.token === token);
+}
+
 /** Reads every validator that ever staked on a verified evaluator, most active first. */
 export async function getValidators(c: ReadClient, opts: HistoryOptions = {}): Promise<Validators> {
   const client = publicClientOf(c);
