@@ -1,0 +1,71 @@
+{
+  "id": "cs_e37980ad5ae3da99",
+  "service": "Countersign",
+  "version": "1.0.0",
+  "time": "2026-12-06T07:48:05+00:00",
+  "time_epoch": 1796543285,
+  "verdict": "pass",
+  "counts": {
+    "pass": 5,
+    "fail": 0,
+    "unchecked": 0
+  },
+  "kind": "calculation",
+  "output_sha256": "b9666a01005e6c6a6231efd7476e46c395089cac98df21c75cb1d5431fbb259e",
+  "producer": {
+    "agent_id": "arl-protocol-pilot",
+    "model": ""
+  },
+  "checks": [
+    {
+      "id": 1,
+      "type": "arithmetic",
+      "status": "pass",
+      "detail": "7 * 85.00 = 595.00 is right",
+      "reason": "recomputed_ok"
+    },
+    {
+      "id": 2,
+      "type": "arithmetic",
+      "status": "pass",
+      "detail": "3 * 19.50 = 58.50 is right",
+      "reason": "recomputed_ok"
+    },
+    {
+      "id": 3,
+      "type": "arithmetic",
+      "status": "pass",
+      "detail": "Subtotal 653.50 matches the lines above (595 + 58.5)",
+      "reason": "recomputed_ok"
+    },
+    {
+      "id": 4,
+      "type": "arithmetic",
+      "status": "pass",
+      "detail": "Total 784.20 matches the lines above (595 + 58.5 + 130.7)",
+      "reason": "recomputed_ok"
+    },
+    {
+      "id": 5,
+      "type": "percentage",
+      "status": "pass",
+      "detail": "20% of 653.5 is 130.7, as the tax line states",
+      "reason": "tax_matches_rate"
+    }
+  ],
+  "details_private": false,
+  "declared_context": null,
+  "detail_hash": null,
+  "producer_verified": false,
+  "method": "Countersign re-computed every checkable item itself: arithmetic re-done in exact decimals, quotes and values looked up in the cited source, links opened, code parsed (never run); no AI model was used.",
+  "decided_by": "code",
+  "model_in_verdict": false,
+  "reviewer": null,
+  "scope": "A pass means every item Countersign could check was right and none was left unchecked. It does not mean the whole work is true or good. 'inconclusive' means nothing failed but something could not be checked.",
+  "independence": "Countersign did not produce this work. Checker: countersign-checks/1.0.0. The pass or fail was decided by code (exact arithmetic, source lookups, link and parse checks); no AI model decides it. Any model review is advisory only, runs only on a model from a different vendor than the producer's (as the producer declares it), and is named in this stamp. It refuses work whose declared producer is Countersign itself.",
+  "seq": 424,
+  "prev_hash": "c3b2ad803d099246670ffc780fe81285202edd9e1ba914bb6c4e8c419074ac91",
+  "key_id": "cs-7d286a97ec3c",
+  "entry_hash": "2cb6025e3860802c2a2b071e28f92efd74782d3e5777f7143491692e09741e2b",
+  "signature": "O/TG2mBte+RvtNOYPCn3juxhpE206p/D6XLlNrqixS+MzLR9IWZNHdD0UmJztOpUW0kmODq4gk7xa/EhLJWbDw=="
+}
