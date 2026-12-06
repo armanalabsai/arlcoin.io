@@ -14,7 +14,7 @@ import {ARLDeployPlan} from "./ARLDeployPlan.sol";
 import {CreateSafes, ISafe, ISafeProxyFactory} from "./CreateSafes.s.sol";
 
 /// @title Jobs escrow and verified evaluator on Celo and BNB Chain
-/// @notice Celo (42220), BNB Smart Chain (56) and the local chain (31337) only. Deploys the same
+/// @notice Celo (42220) and BNB Smart Chain (56) only. Deploys the same
 /// `ARLJobs` (ERC-8183 escrow) and `ARLVerifiedEvaluator` code that runs on Base Mainnet, paid in
 /// the chain's USDC with validator bonds in the same USDC (ARL itself stays on Base). The arbiter
 /// is the same 2-of-3 Safe v1.5.0 as on Base, at the same address: when it has no code yet on
@@ -32,7 +32,6 @@ import {CreateSafes, ISafe, ISafeProxyFactory} from "./CreateSafes.s.sol";
 contract DeployChainJobs is Script {
     uint256 public constant CELO = 42_220;
     uint256 public constant BSC = 56;
-    uint256 internal constant LOCAL = 31_337;
 
     /// @notice Circle's native USDC on Celo (6 decimals).
     address public constant CELO_USDC = 0xcebA9300f2b948710d2653dD7B07f33A8B32118C;
@@ -98,8 +97,10 @@ contract DeployChainJobs is Script {
         if (IDENTITY_REGISTRY.code.length == 0) revert NoCode("identity", IDENTITY_REGISTRY);
         if (REPUTATION_REGISTRY.code.length == 0) revert NoCode("reputation", REPUTATION_REGISTRY);
         bool createArbiter = ARBITER.code.length == 0;
-        CreateSafes.SafeContracts memory c;
-        if (createArbiter) c = new CreateSafes().safeContracts(false);
+        // Read before the broadcast: the helper contract only exists in the simulation.
+        CreateSafes.SafeContracts memory c = createArbiter
+            ? new CreateSafes().safeContracts(false)
+            : CreateSafes.SafeContracts(address(0), address(0), address(0));
 
         vm.startBroadcast();
         if (createArbiter) {
