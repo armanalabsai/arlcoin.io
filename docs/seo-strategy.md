@@ -1,5 +1,9 @@
 # ARL Protocol SEO strategy (zero budget)
 
+> **Historical record.** This page shows the state on 2026-10-16. ARL has been live on Base Mainnet
+> since 2026-10-24; the current state is in the [README](../README.md) and in
+> [mainnet-services.md](mainnet-services.md).
+
 Owner: project lead. Date: 2026-10-16. Scope: arlcoin.io, X @arlprotocol, Telegram
 t.me/arlprotocol_community, Farcaster, Mirror.xyz, GitHub armanalabsai/arlcoin.io.
 

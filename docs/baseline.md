@@ -1,5 +1,9 @@
 # Baseline, 14 November 2026
 
+> **Historical record.** This page shows the state on 2026-11-14. ARL has been live on Base Mainnet
+> since 2026-10-24; the current state is in the [README](../README.md) and in
+> [mainnet-services.md](mainnet-services.md).
+
 A read-only snapshot of what ARL Protocol has, what is proven, and where it runs (Phase 0 of the
 [master architecture and roadmap](architecture/MASTER-ARCHITECTURE-ROADMAP.md)). Status words:
 **LIVE** (deployed and checked on chain or online), **BUILDING** (code and tests exist, not deployed

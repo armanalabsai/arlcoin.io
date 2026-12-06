@@ -1,5 +1,9 @@
 # Telegram group: pinned messages
 
+> **Historical record.** This page shows the state on 2026-10-31. ARL has been live on Base Mainnet
+> since 2026-10-24; the current state is in the [README](../../README.md) and in
+> [mainnet-services.md](../../docs/mainnet-services.md).
+
 Status: posted and pinned in the chat group https://t.me/arlprotocol_chat on 2026-10-31. The
 announcement channel is https://t.me/arlprotocol_community.
 

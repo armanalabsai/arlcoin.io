@@ -1,5 +1,9 @@
 # ARL Protocol: Master Architecture and Development Roadmap
 
+> **Historical record.** This page shows the state on 2026-11-14. ARL has been live on Base Mainnet
+> since 2026-10-24; the current state is in the [README](../../README.md) and in
+> [mainnet-services.md](../mainnet-services.md).
+
 Status: **proposal for review**, 14 November 2026. This document plans work; it implements
 nothing. It was written after reading the repository at `main` (`b63a7b0`). Every status below
 cites the evidence it rests on. Where the evidence is not in the repository, the item is marked

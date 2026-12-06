@@ -39,8 +39,8 @@ On Base Mainnet the app shows Wallet, Vesting, Trade, Claim, Staking, Jobs, Veri
   `apps/web/public/jobs/first-verified-job/` (served at arlcoin.io/jobs/first-verified-job/).
 
 Payments and Network run on the local chain only. In the Base Mainnet build they show
-"Not live on Base Mainnet yet": the per-use x402 payments facilitator and the provider marketplace
-are not on Base Mainnet yet. Private runs on Base Mainnet (below).
+"Not live on Base Mainnet yet": the per-use x402 payments and the provider marketplace are
+IN DEVELOPMENT ([payments.md](payments.md)). Private runs on Base Mainnet (below).
 
 Design: Apple-style "liquid glass" in the website's night blue and amber. A fixed layer of soft
 light sits behind the content; panels, tiles, the top bar and menus are translucent glass over it
@@ -144,7 +144,7 @@ the ERC-8004 IdentityRegistry, the open "Trustless Agents" registry, which is de
 `0x8004A169…a432` on Base Mainnet and other mainnets. The Network screen is open on Base Mainnet
 since 2026-11-22: one signature registers an agent, and "Hire with a verified job" opens the
 Verified screen with the provider, its agent number and one unit's price filled in. On the local
-chain "Pay with ARL" opens the Payments screen instead, which is not on Base Mainnet yet.
+chain "Pay with ARL" opens the Payments screen instead ([payments.md](payments.md)).
 Each service is an ERC-8004 agent owned by the provider's wallet. Its registration file
 (registration-v1, stored on-chain as a base64 JSON data URI) adds an `arl` section:
 

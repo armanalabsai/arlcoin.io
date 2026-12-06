@@ -1,9 +1,10 @@
 # ARL Payments (x402 `upto`)
 
-Status: **IN DEVELOPMENT; not live on Base Mainnet yet.** Integration code and tests only. No
-facilitator runs. The ARL token is on Base Mainnet (`0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4`),
-but the per-use payments facilitator is not, and the payments code does not open Base Mainnet
-(8453) yet. The app's Payments screen runs on the local chain only.
+Status: **IN DEVELOPMENT.** Built and tested on the local chain and on a Base Sepolia fork:
+integration code and tests. The ARL token is on Base Mainnet
+(`0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4`); the payments code opens the local chain only, so it
+cannot be pointed at Base Mainnet (8453) by mistake, and the app's Payments screen runs on the
+local chain.
 
 ARL payments let an AI or compute service charge per use in ARL. They use the `upto` scheme of
 the x402 protocol: the payer signs a **ceiling**, the service meters actual usage, and the
