@@ -55,6 +55,7 @@ export default function ValidatorPage() {
         items={[
           "A computer with Windows, macOS or Linux. Docker and Node.js are needed; on Windows the installer offers to install them.",
           "100 ARL or more for the stake, and a little ETH on Base for gas. A vote costs cents.",
+          "Hardware: 2 CPU cores, 4 GB RAM (8 GB is comfortable) and about 10 GB of free disk. No GPU is needed.",
         ]}
       />
 
