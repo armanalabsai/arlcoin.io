@@ -93,7 +93,7 @@ export function SiteMenu({ current }: { current?: "contact" | "faq" | "about" | 
         <nav
           id={id}
           aria-label="Menu"
-          className="material-bar absolute top-full right-0 mt-2 max-h-[80vh] w-72 overflow-y-auto rounded-[22px] border border-line p-3 shadow-2xl"
+          className="absolute top-full right-0 mt-2 max-h-[calc(100dvh-5rem)] w-72 overflow-y-auto overscroll-contain rounded-[22px] border border-line bg-surface-1 p-3 shadow-2xl ring-1 ring-black/40"
         >
           {GROUPS.map((g) => (
             <div key={g.title} className="flex flex-col pb-2">
@@ -108,7 +108,7 @@ export function SiteMenu({ current }: { current?: "contact" | "faq" | "about" | 
                       prefetch={false}
                       onClick={() => setOpen(false)}
                       aria-current={here(href) ? "page" : undefined}
-                      className="flex min-h-11 flex-col justify-center rounded-xl px-3 py-1.5 transition-colors hover:bg-white/5"
+                      className="flex min-h-11 flex-col justify-center rounded-xl px-3 py-1.5 transition-colors hover:bg-surface-3"
                     >
                       <span className="text-[14px] font-semibold text-fg">{label}</span>
                       <span className="text-[12px] text-fg-subtle">{hint}</span>
