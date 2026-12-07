@@ -21,7 +21,7 @@ export function SiteHeader({ current }: { current?: "contact" | "faq" | "about" 
         </div>
         <nav aria-label="Layers" className="hidden lg:block">
           <ul className="flex items-center gap-7 text-[13px] text-fg-muted">
-            {/* Token has its own button beside Open app, so the menu shows the product layers. */}
+            {/* Token sits in the header menu beside Open app, so this list shows the product layers. */}
             {LAYERS.filter((l) => l.id !== "token").map((l) => (
               <li key={l.id}>
                 <Link

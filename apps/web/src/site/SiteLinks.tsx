@@ -1,10 +1,10 @@
-import Link from "next/link";
-
 import { withBase } from "@/core/basePath.ts";
+
+import { SiteMenu } from "./SiteMenu.tsx";
 
 // Header actions shared by the Core and the standalone pages. Each link is at least 44px tall
 // for touch; the visible pill inside it can be smaller. FAQ and Contact live in the footer only.
-// Open app and the one Token button always show.
+// Open app and the menu (with Token as its last item) always show.
 const tap = "inline-flex min-h-11 items-center";
 
 export function SiteLinks({ current }: { current?: "contact" | "faq" | "about" | "buy" }) {
@@ -17,16 +17,7 @@ export function SiteLinks({ current }: { current?: "contact" | "faq" | "about" |
           <span className="hidden min-[400px]:inline">Open app</span>
         </span>
       </a>
-      <Link
-        href="/buy"
-        prefetch={false}
-        aria-current={current === "buy" ? "page" : undefined}
-        className={`${tap} group`}
-      >
-        <span className="glass-tint inline-flex h-8 items-center rounded-full px-4 text-[13px] font-semibold whitespace-nowrap">
-          Token
-        </span>
-      </Link>
+      <SiteMenu current={current} />
     </div>
   );
 }

@@ -35,13 +35,16 @@ test("the landing page leads to the developer guide and the Core", async ({ page
   await expect(page.getByTestId("arl-core")).toBeVisible();
 });
 
-test("the landing page leads with the product: one token button, and every card opens the site", async ({
+test("the landing page leads with the product: the token in the menu, and every card opens the site", async ({
   page,
 }) => {
   await page.goto("/");
   const main = page.getByRole("main");
   await expect(main).not.toContainText("21,000,000");
-  await expect(page.getByRole("banner").getByRole("link", { name: "Token" })).toHaveCount(1);
+  const banner = page.getByRole("banner");
+  await expect(banner.getByRole("link", { name: "Token" })).toHaveCount(0);
+  await banner.getByRole("button", { name: "Menu" }).click();
+  await expect(banner.getByRole("link", { name: "Token" })).toHaveCount(1);
   await expect(page.getByRole("main").locator("video")).toHaveCount(1);
   // The developer cards open the feature on this site, not a code or package page.
   const build = page.locator("section", {
@@ -204,7 +207,8 @@ test("navigation between pages stays in the same document, through header links 
     (window as unknown as { sameDocument?: boolean }).sameDocument = true;
   });
 
-  // The Token button shows in the header at every width.
+  // The menu shows in the header at every width, with Token as its last item.
+  await page.locator("header").getByRole("button", { name: "Menu" }).click();
   await page.locator('header a[href="/buy"]').click();
   await expect(page).toHaveURL(/\/buy\/?$/);
   // A plain anchor, as in documents, is navigated inside the app too.
