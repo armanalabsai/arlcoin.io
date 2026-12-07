@@ -4,18 +4,39 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 
-// The header menu (☰): the main pages, with Token as its last item. It closes on a choice,
-// on Escape, on a click outside, and when the page changes.
-const ITEMS: readonly (readonly [string, string])[] = [
-  ["Verify your code", "/verify"],
-  ["Trust Explorer", "/explorer"],
-  ["Run a validator", "/validator"],
-  ["Hire the agent", "/hire"],
-  ["Build", "/build"],
-  ["Docs", "/docs"],
-  ["Ecosystem", "/#ecosystem"],
-  ["Open source", "/open-source"],
-  ["Token", "/buy"],
+// The header menu: the main pages in three groups (use it, build on it, the company), and
+// the token as a highlighted button at the bottom. It closes on a choice, on Escape, on a
+// click outside, and when the page changes.
+const GROUPS: readonly {
+  readonly title: string;
+  readonly items: readonly (readonly [string, string, string])[];
+}[] = [
+  {
+    title: "Use ARL",
+    items: [
+      ["Verify your code", "/verify", "Validators re-run your tests"],
+      ["Hire the agent", "/hire", "Pay only for checked work"],
+      ["Trust Explorer", "/explorer", "Scores, jobs and validators"],
+    ],
+  },
+  {
+    title: "Build and earn",
+    items: [
+      ["Build", "/build", "Add escrow and checks to your agent"],
+      ["Run a validator", "/validator", "Stake ARL, check work, earn"],
+      ["Docs", "/docs", "Guides and API"],
+    ],
+  },
+  {
+    title: "Company",
+    items: [
+      ["Proof", "/proof", "Verified jobs on Base Mainnet"],
+      ["For companies", "/business", "ARL for your team"],
+      ["Ecosystem", "/#ecosystem", "Partners and integrations"],
+      ["Open source", "/open-source", "Popular projects, checked"],
+      ["About", "/about", "Who we are"],
+    ],
+  },
 ];
 
 export function SiteMenu({ current }: { current?: "contact" | "faq" | "about" | "buy" }) {
@@ -44,6 +65,8 @@ export function SiteMenu({ current }: { current?: "contact" | "faq" | "about" | 
     };
   }, [open]);
 
+  const here = (href: string) => pathname?.replace(/\/$/, "") === href || `/${current}` === href;
+
   return (
     <div ref={root} className="relative">
       <button
@@ -54,7 +77,7 @@ export function SiteMenu({ current }: { current?: "contact" | "faq" | "about" | 
         onClick={() => setOpen((o) => !o)}
         className="inline-flex min-h-11 items-center"
       >
-        <span className="glass-tint inline-flex h-8 w-11 items-center justify-center rounded-full">
+        <span className="glass-pill inline-flex h-8 items-center gap-2 rounded-full px-3.5 text-[13px] font-semibold">
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none">
             <path
               d="M2 4h12M2 8h12M2 12h12"
@@ -63,33 +86,49 @@ export function SiteMenu({ current }: { current?: "contact" | "faq" | "about" | 
               strokeLinecap="round"
             />
           </svg>
+          <span className="hidden sm:inline">Menu</span>
         </span>
       </button>
       {open && (
         <nav
           id={id}
           aria-label="Menu"
-          className="material-bar absolute top-full right-0 mt-2 w-56 rounded-[18px] border border-line p-2 shadow-xl"
+          className="material-bar absolute top-full right-0 mt-2 max-h-[80vh] w-72 overflow-y-auto rounded-[22px] border border-line p-3 shadow-2xl"
         >
-          <ul className="flex flex-col">
-            {ITEMS.map(([label, href]) => (
-              <li key={href}>
-                <Link
-                  href={href}
-                  prefetch={false}
-                  onClick={() => setOpen(false)}
-                  aria-current={
-                    pathname?.replace(/\/$/, "") === href || `/${current}` === href
-                      ? "page"
-                      : undefined
-                  }
-                  className="flex min-h-11 items-center rounded-xl px-3 text-[14px] text-fg-muted transition-colors hover:bg-white/5 hover:text-fg"
-                >
-                  {label}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          {GROUPS.map((g) => (
+            <div key={g.title} className="flex flex-col pb-2">
+              <p className="px-3 pt-2 pb-1 text-[11px] font-semibold tracking-wider text-fg-subtle uppercase">
+                {g.title}
+              </p>
+              <ul className="flex flex-col">
+                {g.items.map(([label, href, hint]) => (
+                  <li key={href}>
+                    <Link
+                      href={href}
+                      prefetch={false}
+                      onClick={() => setOpen(false)}
+                      aria-current={here(href) ? "page" : undefined}
+                      className="flex min-h-11 flex-col justify-center rounded-xl px-3 py-1.5 transition-colors hover:bg-white/5"
+                    >
+                      <span className="text-[14px] font-semibold text-fg">{label}</span>
+                      <span className="text-[12px] text-fg-subtle">{hint}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+          <Link
+            href="/buy"
+            prefetch={false}
+            onClick={() => setOpen(false)}
+            aria-current={here("/buy") ? "page" : undefined}
+            className="mt-1 flex min-h-11 items-center"
+          >
+            <span className="glass-tint flex h-11 w-full items-center justify-center rounded-full text-[14px] font-semibold">
+              Token
+            </span>
+          </Link>
         </nav>
       )}
     </div>
