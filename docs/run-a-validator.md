@@ -169,6 +169,20 @@ Every 30 seconds it reads the open requests, re-runs each new one in Docker and 
 verdict back. Your signature counts for a platform only while your free stake on the evaluator is
 at least the platform's minimum (100 ARL by default).
 
+### Observe mode (no stake, no key)
+
+To try a validator before staking, for a course, a research lab or a first look, run `observe`. It
+reads the same queue and re-runs every open request in the same pinned container, but it has no key
+and signs nothing: it only logs the verdict it would give. Nothing is posted and no ARL is needed.
+
+```sh
+node packages/verifier/src/cli.ts observe https://arlcoin.io/api/v1
+```
+
+Each line of the log reads `<request> observed, would approve: ...` or `... would reject: ...`.
+Handled requests are kept in `.arl-observe-state.json`, so each is re-run once. When you are ready to
+vote, stake and run `serve-queue` as above.
+
 What your validator accepts is yours to set, through the environment:
 
 | Variable                | Meaning                                                     | Default           |
