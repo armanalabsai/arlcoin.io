@@ -12,7 +12,7 @@ export function SiteLinks({ current }: { current?: "contact" | "faq" | "about" |
     <div className="flex items-center gap-2 sm:gap-4">
       {/* The app is a separate static export under /app, so a plain anchor loads it. */}
       <a href={withBase("/app/")} className={`${tap} group`}>
-        <span className="glass-pill inline-flex h-8 items-center rounded-full px-4 text-[13px] font-semibold whitespace-nowrap">
+        <span className="glass-pill inline-flex h-9 items-center rounded-full px-5 text-[15px] font-semibold whitespace-nowrap text-[#f4efe6]">
           <span className="min-[400px]:hidden">App</span>
           <span className="hidden min-[400px]:inline">Open app</span>
         </span>
