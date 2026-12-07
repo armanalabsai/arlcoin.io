@@ -112,6 +112,9 @@ export function FooterLinks() {
       <Link href="/agents" prefetch={false} className={link}>
         Agents
       </Link>
+      <Link href="/explorer" prefetch={false} className={link}>
+        Trust Explorer
+      </Link>
       <Link href="/hire" prefetch={false} className={link}>
         Hire the agent
       </Link>
