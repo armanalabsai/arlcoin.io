@@ -91,4 +91,41 @@ describe("queue worker", () => {
     assert.equal(posted.length, 0);
     assert.match(out.log[0] ?? "", /refused/);
   });
+  it("observe mode re-runs every request but signs and posts nothing", async () => {
+    const other = "0x00000000000000000000000000000000000000aa";
+    const { f, posted } = fakeQueue([
+      { requestId: H(1), spec, deliverable: H(3), evaluator: EVAL, chainId: 8453 },
+      { requestId: H(2), spec, deliverable: H(3), evaluator: other, chainId: 8453 },
+    ]);
+    let runs = 0;
+    const out = await queueStep({
+      api: "https://arlcoin.io/api/v1",
+      evaluators: null,
+      observe: true,
+      done: new Set(),
+      fetch: f,
+      decide: () => {
+        runs += 1;
+        return Promise.resolve({ approve: false, evidence: H(4), reason: "tests failed" });
+      },
+    });
+    assert.equal(runs, 2);
+    assert.equal(posted.length, 0);
+    assert.deepEqual(out.handled, [H(1), H(2)]);
+    assert.match(out.log[0] ?? "", /observed, would reject: tests failed/);
+  });
+
+  it("refuses to post without a key outside observe mode", async () => {
+    const { f } = fakeQueue([]);
+    await assert.rejects(
+      queueStep({
+        api: "https://arlcoin.io/api/v1",
+        evaluators: [EVAL],
+        done: new Set(),
+        fetch: f,
+        decide: () => Promise.resolve({ approve: true, evidence: H(4), reason: "ok" }),
+      }),
+      /validator key is needed/,
+    );
+  });
 });
