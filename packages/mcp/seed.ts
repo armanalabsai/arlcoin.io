@@ -9,9 +9,11 @@
 //   node packages/mcp/seed.ts <file>     (a publisher: writes the snapshot somewhere else)
 //
 // The file holds public on-chain events only. An out-of-date seed is still correct: the provider
-// reads whatever came after it.
+// reads whatever came after it. When the file to write already holds scans (a publisher's previous
+// run, or the bundled seed), they are read first, so only the blocks after them are asked for: the
+// public endpoint rate-limits a full re-scan of the history.
 
-import { writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 import { createPublicClient, custom } from "viem";
 import { base } from "viem/chains";
@@ -20,7 +22,20 @@ import { getAgentScore } from "../sdk/src/agentScore.ts";
 import { cachedLogsProvider } from "./src/cachedLogs.ts";
 
 const RPC = process.env.ARL_SEED_RPC ?? "https://base-rpc.publicnode.com";
-const store = new Map<string, string>();
+// The file to write: the first argument, or the seed bundled with the deployment.
+const out = process.argv[2] ?? new URL("./log-seed.json", import.meta.url);
+const store = new Map<string, string>(previousScans(out));
+
+/** The scans an earlier run wrote to `file`; none when it is missing or unreadable. */
+function previousScans(file: string | URL): [string, string][] {
+  if (!existsSync(file)) return [];
+  try {
+    const parsed = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
+    return Object.entries(parsed).filter((e): e is [string, string] => typeof e[1] === "string");
+  } catch {
+    return [];
+  }
+}
 const client = createPublicClient({
   chain: base,
   transport: custom(
@@ -52,8 +67,6 @@ for (let attempt = 1; ; attempt++) {
 }
 if (store.size !== 2) throw new Error(`expected 2 scans, read ${String(store.size)}`);
 
-// The file to write: the first argument, or the seed bundled with the deployment.
-const out = process.argv[2] ?? new URL("./log-seed.json", import.meta.url);
 writeFileSync(out, `${JSON.stringify(Object.fromEntries([...store].sort()), null, 2)}\n`);
 for (const [key, value] of store) {
   const v = JSON.parse(value) as { from: string; to: string; logs: unknown[] };
