@@ -77,7 +77,7 @@ export function SiteMenu({ current }: { current?: "contact" | "faq" | "about" | 
         onClick={() => setOpen((o) => !o)}
         className="inline-flex min-h-11 items-center"
       >
-        <span className="glass-pill inline-flex h-8 items-center gap-2 rounded-full px-3.5 text-[13px] font-semibold">
+        <span className="glass-pill inline-flex h-9 items-center gap-2 rounded-full px-4 text-[15px] font-semibold text-[#f4efe6]">
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none">
             <path
               d="M2 4h12M2 8h12M2 12h12"

@@ -1787,3 +1787,33 @@ html.lenis body {
     animation: none;
   }
 }
+
+/* Header layer links: pearl white at rest, gold with a soft glow on hover. */
+.nav-pearl {
+  position: relative;
+  color: #f4efe6;
+  text-shadow: 0 0 12px rgb(244 239 230 / 0.12);
+  transition:
+    color 0.2s ease,
+    text-shadow 0.2s ease;
+}
+.nav-pearl::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 9px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #e0c189, transparent);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.nav-pearl:hover,
+.nav-pearl:focus-visible {
+  color: #efd9ab;
+  text-shadow: 0 0 14px rgb(224 193 137 / 0.45);
+}
+.nav-pearl:hover::after,
+.nav-pearl:focus-visible::after {
+  opacity: 1;
+}
