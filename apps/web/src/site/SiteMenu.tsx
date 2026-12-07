@@ -108,7 +108,7 @@ export function SiteMenu({ current }: { current?: "contact" | "faq" | "about" | 
                       prefetch={false}
                       onClick={() => setOpen(false)}
                       aria-current={here(href) ? "page" : undefined}
-                      className="flex min-h-11 flex-col justify-center rounded-xl px-3 py-1.5 transition-colors hover:bg-surface-3"
+                      className="menu-item flex min-h-11 flex-col justify-center rounded-xl px-3 py-1.5"
                     >
                       <span className="text-[14px] font-semibold text-fg">{label}</span>
                       <span className="text-[12px] text-fg-subtle">{hint}</span>
