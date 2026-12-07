@@ -101,6 +101,10 @@ That record is what a buyer reads before naming a committee.
 - On Base Mainnet, in that account: at least 100 ARL for one job at a time (300 ARL lets you sit
   on three jobs at once), and a little ETH for gas. A vote costs cents.
 - A Base RPC endpoint. A public one works; your own is more reliable.
+- Hardware: 2 CPU cores or more, 4 GB RAM (8 GB is comfortable) and about 10 GB of free disk
+  for Docker and the Node.js and Python images. No GPU is needed. A check from
+  [/verify](https://arlcoin.io/verify) runs in its own container with 1 CPU and at most 1 GB of
+  memory.
 
 ## Try it locally first
 
