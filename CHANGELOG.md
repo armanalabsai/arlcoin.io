@@ -338,7 +338,7 @@ documents that back it. What is deployed on Base Mainnet is recorded in
 
 - Launch prepared for the TGE, 2026-10-23 00:00 UTC: the mainnet fork rehearsal passes with the
   real signers; the contract run is published for the deploy screen; the pool batches are built
-  from Chainlink prices by [`launch-day-pools.sh`](scripts/launch-day-pools.sh)
+  from Chainlink prices by `launch-day-pools.sh` (retired after the launch)
   ([mainnet-runbook.md](docs/mainnet-runbook.md)).
 - Pools at TGE: 5,000,000 ARL (2,000,000 Liquidity, 3,000,000 Public Launch) from 0.20 USD; the
   launchpad reserve is 1,500,000 ARL (owner decision).

@@ -46,7 +46,6 @@ Dependencies: OpenZeppelin Contracts v5.6.1 (unmodified), forge-std, solidity-da
 | Reproducible build                   | `npm run check:bytecode` (repo root)                                                                                      | build reproduces `deploy/bytecode.json` (6 contracts) |
 | TypeScript packages                  | `npm run typecheck && npm run lint && npm test` (repo root)                                                               | pass; 208 tests                                       |
 | Local deployment rehearsal           | `npm run rehearse:local` (repo root, Git Bash)                                                                            | deployed, verified, 59 negative cases rejected        |
-| Base Sepolia fork rehearsal          | `npm run rehearse:base-sepolia-fork` (repo root)                                                                          | pass; nothing sent                                    |
 | Base Sepolia deployment              | `VerifyARL`, `bytecode-cli.ts verify`, `supply-cli.ts` against `https://sepolia.base.org`                                 | pass; supply 21,000,000; circulating at TGE 2,100,000 |
 
 ### Deep campaign finding (test harness, not contract)

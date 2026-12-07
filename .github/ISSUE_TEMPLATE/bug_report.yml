@@ -13,7 +13,7 @@ body:
       options:
         - contracts
         - zk (circuit, verifier, ARLAnonymousSignal)
-        - packages (tokenomics, deploy, payments, provider, monetary, zk)
+        - packages (tokenomics, deploy, payments, provider, zk)
         - apps/dapp
         - apps/web
         - CI / tooling
