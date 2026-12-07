@@ -14,7 +14,7 @@ import { SiteLinks } from "./SiteLinks.tsx";
 export function SiteHeader({ current }: { current?: "contact" | "faq" | "about" }) {
   return (
     <header className="material-bar sticky top-0 z-30 border-b border-line">
-      <div className="mx-auto flex h-14 max-w-[1100px] items-center justify-between gap-6 px-4 sm:px-6">
+      <div className="mx-auto flex h-14 max-w-[1320px] items-center justify-between gap-6 px-4 sm:px-6">
         <div className="flex shrink-0 items-center gap-2.5">
           <HomeLink />
           <LiveStatus />
@@ -62,7 +62,7 @@ export function SiteHeader({ current }: { current?: "contact" | "faq" | "about" 
 export function SiteFooter() {
   return (
     <footer className="border-t border-line px-4 py-8 sm:px-6">
-      <div className="mx-auto flex max-w-[1100px] flex-col gap-2 text-[12px] leading-[1.6] text-fg-subtle">
+      <div className="mx-auto flex max-w-[1320px] flex-col gap-2 text-[12px] leading-[1.6] text-fg-subtle">
         <UseCaseLinks />
         <FooterLinks />
       </div>

@@ -320,7 +320,7 @@ function Section({
       id={id}
       className={`border-t border-line px-4 py-16 sm:px-6 sm:py-24 ${alt ? "bg-[rgb(8_18_41/0.55)]" : ""}`}
     >
-      <div className="mx-auto max-w-[1040px] text-center">
+      <div className="mx-auto max-w-[1200px] text-center">
         <Reveal>
           <h2 className="text-[36px] leading-[1.1] font-bold sm:text-[56px]">{heading}</h2>
           {sub ? (
@@ -343,7 +343,7 @@ export default function Home() {
 
       <main id="content" className="page-in flex-1">
         <section className="landing-hero px-4 pt-8 pb-10 sm:px-6 sm:pt-12">
-          <div className="mx-auto grid max-w-[1180px] items-center gap-8 lg:grid-cols-[1fr_1.05fr] lg:gap-12">
+          <div className="mx-auto grid max-w-[1320px] items-center gap-8 lg:grid-cols-[1fr_1.05fr] lg:gap-12">
             <div className="text-center lg:text-left">
               <Link href="/status/" className="inline-flex min-h-11 items-center">
                 <span className="glass-pill inline-flex h-8 items-center gap-2 rounded-full px-3.5 text-[14px] font-semibold text-live">
@@ -382,7 +382,7 @@ export default function Home() {
               <source src="/arl-demo.mp4" type="video/mp4" />
             </video>
           </div>
-          <div className="trust-strip mx-auto mt-10 max-w-[1180px]">
+          <div className="trust-strip mx-auto mt-10 max-w-[1320px]">
             <span className="trust-label">Built on and working with</span>
             <ul aria-label="Built on and working with" className="trust-list">
               {TRUST.map((t) => (
@@ -629,7 +629,7 @@ export default function Home() {
           id="investors"
           className="border-t border-line bg-[rgb(8_18_41/0.55)] px-4 py-16 sm:px-6 sm:py-24"
         >
-          <div className="mx-auto max-w-[1040px] text-center">
+          <div className="mx-auto max-w-[1200px] text-center">
             <Reveal>
               <h2 className="text-[36px] leading-[1.1] font-bold sm:text-[56px]">
                 For investors and partners.
