@@ -70,6 +70,7 @@ export const SITE_PAGES = [
   "/agents",
   "/explorer",
   "/open-source",
+  "/education",
   "/hire",
   "/validator",
   "/status",

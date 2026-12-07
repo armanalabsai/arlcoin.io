@@ -34,6 +34,7 @@ const GROUPS: readonly {
       ["For companies", "/business", "ARL for your team"],
       ["Ecosystem", "/#ecosystem", "Partners and integrations"],
       ["Open source", "/open-source", "Popular projects, checked"],
+      ["Education", "/education", "Free for universities"],
       ["About", "/about", "Who we are"],
     ],
   },
