@@ -25,6 +25,9 @@ const RPC = process.env.ARL_SEED_RPC ?? "https://base-rpc.publicnode.com";
 // The file to write: the first argument, or the seed bundled with the deployment.
 const out = process.argv[2] ?? new URL("./log-seed.json", import.meta.url);
 const store = new Map<string, string>(previousScans(out));
+// The scans this run reads. A scan the earlier file holds for a filter that is no longer read
+// (an evaluator that was replaced) is left out of the file this run writes.
+const used = new Set<string>();
 
 /** The scans an earlier run wrote to `file`; none when it is missing or unreadable. */
 function previousScans(file: string | URL): [string, string][] {
@@ -42,8 +45,12 @@ const client = createPublicClient({
     cachedLogsProvider({
       url: RPC,
       cache: {
-        match: (k) => Promise.resolve(store.get(k)),
+        match: (k) => {
+          used.add(k);
+          return Promise.resolve(store.get(k));
+        },
         put: (k, v) => {
+          used.add(k);
           store.set(k, v);
           return Promise.resolve();
         },
@@ -65,6 +72,7 @@ for (let attempt = 1; ; attempt++) {
     await new Promise((r) => setTimeout(r, 35_000));
   }
 }
+for (const key of [...store.keys()]) if (!used.has(key)) store.delete(key);
 if (store.size !== 2) throw new Error(`expected 2 scans, read ${String(store.size)}`);
 
 writeFileSync(out, `${JSON.stringify(Object.fromEntries([...store].sort()), null, 2)}\n`);
