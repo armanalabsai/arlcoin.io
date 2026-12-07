@@ -1,6 +1,6 @@
 // Writes the two TGE pool inputs for packages/deploy/src/pool-cli.ts, with the approved amounts
-// (owner decisions 2026-10-06, 2026-10-10 and 2026-10-17). Used by the mainnet fork rehearsal and
-// by scripts/launch-day-pools.sh, so both build exactly the same batches.
+// (owner decisions 2026-10-06, 2026-10-10 and 2026-10-17). Used by the mainnet fork rehearsal; it
+// built the launch-day batches too (2026-10-24), so the rehearsal checks exactly what was signed.
 //
 //   Liquidity Safe:     2,000,000 ARL (USDC 800,000, USDT 400,000, WETH 600,000, cbBTC 200,000)
 //   Public Launch Safe: 3,000,000 ARL (USDC 750,000, USDT 900,000, WETH 675,000, cbBTC 675,000);

@@ -33,7 +33,6 @@ ARLCOIN/
 ├── packages/
 │   ├── tokenomics/        Allocation table, validation, share math
 │   ├── deploy/            Deployment plan builder, manifest, circulating supply, claim lists
-│   ├── monetary/          ARL Core monetary standard: reference implementation and test vectors
 │   ├── payments/          ARL usage-based payments over x402 upto (Permit2), not on Base Mainnet yet
 │   ├── provider/          Reference compute provider: runs paid jobs, settles seconds used
 │   └── verifier/          Reference validator: re-executes arl-reexec/1 jobs, votes on the evaluator

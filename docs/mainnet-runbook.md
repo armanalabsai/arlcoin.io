@@ -72,7 +72,7 @@ stamped `base-mainnet`.
    - Pool size (owner decisions 2026-10-06 and 2026-10-17): 2,000,000 ARL in total, the whole
      Liquidity allocation, split USDC 800,000, USDT 400,000, WETH 600,000, cbBTC 200,000 (as in
      the fork-tested fixture).
-   - **Prepared:** `bash scripts/launch-day-pools.sh` reads the ETH and BTC prices from Chainlink
+   - **Prepared (done at launch, 2026-10-24; the one-off script was retired afterwards):** a script read the ETH and BTC prices from Chainlink
      on Base and writes both batches (this step and step 7) to `apps/dapp/public/plans/`; they are
      published at `https://arlcoin.io/app/plans/8453-pool-liquidity.json` and
      `8453-pool-public-launch.json`. Run it again shortly before signing so the prices are current.
