@@ -8,7 +8,7 @@ import { FactList, PageShell } from "@/site/PageShell.tsx";
 
 const title = "ARL for universities: a free academic program · ARL Protocol";
 const description =
-  "A free program for computer science departments, labs and student clubs: verified code assignments, a real-world teaching case and a validator for research.";
+  "A free program for computer science departments, labs and student clubs: verified code assignments, a real teaching case and a validator for research.";
 
 export const metadata: Metadata = {
   title,
