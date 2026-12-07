@@ -1,0 +1,1 @@
+A researcher asked for the system requirements before setting up a validator. The validator page and `docs/run-a-validator.md` now list them: 2 CPU cores, 4 GB RAM (8 GB comfortable), about 10 GB of free disk, no GPU. The docs add that a check from /verify runs with 1 CPU and at most 1 GB of memory (the preset limits in `packages/verifier/src/claim.ts`).

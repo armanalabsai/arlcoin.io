@@ -15,6 +15,7 @@
 // payments. The platform counts signatures from staked validators (decideVerdict in @arl/protocol).
 //
 //   ARL_VALIDATOR_KEY=0x… node src/cli.ts serve-queue <api> <evaluator[,evaluator]> [state.json]
+//   node src/cli.ts observe <api> [state.json]   (no key, no stake: re-run and log, never vote)
 //
 // `serve-queue` is the unattended side of `attest`: every 30 seconds it reads the open requests of
 // the verification queue at <api> (https://arlcoin.io/api/v1), re-runs each new one whose
@@ -221,24 +222,36 @@ async function main(argv: readonly string[]): Promise<void> {
       });
       return;
     }
+    case "observe":
     case "serve-queue": {
-      const [api, evaluatorList, statePath = ".arl-queue-state.json"] = args;
+      // observe: the same loop with no key and no stake. Every open request is re-run in the
+      // pinned container and the result is logged; nothing is signed or posted.
+      const observe = command === "observe";
+      const api = args[0];
+      const evaluatorList = observe ? "" : args[1];
+      const statePathArg = observe ? args[1] : args[2];
+      const statePath =
+        statePathArg ?? (observe ? ".arl-observe-state.json" : ".arl-queue-state.json");
       const evaluators = (evaluatorList ?? "").split(",").filter((e) => e !== "");
       if (
         api === undefined ||
         !/^https:\/\/|^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(api) ||
-        evaluators.length === 0 ||
-        !evaluators.every((e) => isAddress(e))
+        (!observe && (evaluators.length === 0 || !evaluators.every((e) => isAddress(e))))
       ) {
-        fail("usage: serve-queue <api https url> <evaluator[,evaluator]> [state.json]");
+        fail(
+          observe
+            ? "usage: observe <api https url> [state.json]"
+            : "usage: serve-queue <api https url> <evaluator[,evaluator]> [state.json]",
+        );
       }
-      let key: `0x${string}`;
-      try {
-        key = validatorKey(process.env.ARL_VALIDATOR_KEY);
-      } catch (error) {
-        fail((error as Error).message);
+      let account: ReturnType<typeof privateKeyToAccount> | undefined;
+      if (!observe) {
+        try {
+          account = privateKeyToAccount(validatorKey(process.env.ARL_VALIDATOR_KEY));
+        } catch (error) {
+          fail((error as Error).message);
+        }
       }
-      const account = privateKeyToAccount(key);
       const done = new Set<string>();
       try {
         for (const id of JSON.parse(await readFile(statePath, "utf8")) as string[])
@@ -252,7 +265,8 @@ async function main(argv: readonly string[]): Promise<void> {
           const { handled, log } = await queueStep({
             api: base,
             account,
-            evaluators,
+            evaluators: observe ? null : (evaluators as `0x${string}`[]),
+            observe,
             done,
             decide: (spec, hash, deliverable) => decide(spec, hash, deliverable, opts),
           });
@@ -615,7 +629,7 @@ async function main(argv: readonly string[]): Promise<void> {
     }
     default:
       fail(
-        "commands: start, status, withdraw, make-spec, hash, run, check, vote, watch, serve-queue, provide, bundle, verify-bundle",
+        "commands: start, status, withdraw, make-spec, hash, run, check, vote, watch, serve-queue, observe, provide, bundle, verify-bundle",
       );
   }
 }

@@ -33,7 +33,7 @@ export default function EducationPage() {
         items={[
           "Verified assignments: a student hands in a public repository and a commit. Independent validators re-run the tests in an isolated container and sign the result, and the teacher opens one link to see whether the tests pass at that exact commit.",
           "A teaching case: open contracts on Base, a public verification queue and the Trust Explorer show escrow, staking and verification end to end, with real transactions to read.",
-          "A validator for a lab: a research group can run an ARL validator on an ordinary computer and study how independent re-execution and voting work from the inside.",
+          "A validator for a lab: a research group can run an ARL validator on an ordinary computer and study how independent re-execution and voting work from the inside. It starts in observe mode, with no stake and no key: it re-runs real requests and logs the verdict it would give. A lab that runs it regularly can ask us about a stake loan to vote.",
           "Help from the team, in writing, at team@arlcoin.io: setup, course material and questions.",
         ]}
       />

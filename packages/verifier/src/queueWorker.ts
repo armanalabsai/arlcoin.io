@@ -1,6 +1,8 @@
 // The validator's side of the verification request queue (arl-attestation/1, packages/mcp/src/
 // queue.ts): read the open requests, re-run each new one's spec, sign the verdict and post it back.
 // A request is tried once per validator (kept in `done`), so a failing spec is not re-run forever.
+// In observe mode (no stake, no key) the spec is re-run the same way, but nothing is signed or
+// posted: the result is only logged, so a lab or a newcomer can watch real requests risk-free.
 
 import type { Address, Hex, LocalAccount } from "viem";
 
@@ -64,9 +66,12 @@ export async function signVerdict(
 /** One pass over the queue at `api` (e.g. https://arlcoin.io/api/v1). */
 export async function queueStep(opts: {
   api: string;
-  account: LocalAccount;
-  /** Only requests for these evaluators are taken (the ones this validator stakes on). */
-  evaluators: readonly Address[];
+  /** Signs the verdicts; not needed in observe mode. */
+  account?: LocalAccount | undefined;
+  /** Only requests for these evaluators are taken (the ones this validator stakes on); null takes all. */
+  evaluators: readonly Address[] | null;
+  /** Re-run and log only: sign nothing, post nothing. */
+  observe?: boolean;
   done: ReadonlySet<string>;
   decide: Decide;
   fetch?: typeof fetch;
@@ -77,12 +82,15 @@ export async function queueStep(opts: {
   const res = await f(`${opts.api}/requests`, { headers: { accept: "application/json" } });
   if (!res.ok) throw new Error(`the queue answered ${String(res.status)}`);
   const { requests } = (await res.json()) as { requests: OpenRequest[] };
-  const mine = new Set(opts.evaluators.map((e) => e.toLowerCase()));
+  if (opts.observe !== true && opts.account === undefined)
+    throw new Error("a validator key is needed outside observe mode");
+  const mine =
+    opts.evaluators === null ? null : new Set(opts.evaluators.map((e) => e.toLowerCase()));
   const handled: Hex[] = [];
   const log: string[] = [];
   for (const r of requests) {
     if (opts.done.has(r.requestId.toLowerCase())) continue;
-    if (r.chainId !== 8453 || !mine.has(r.evaluator.toLowerCase())) continue;
+    if (r.chainId !== 8453 || (mine !== null && !mine.has(r.evaluator.toLowerCase()))) continue;
     let spec: ReexecSpec;
     try {
       spec = parseSpec(r.spec);
@@ -93,6 +101,13 @@ export async function queueStep(opts: {
     }
     const hash = specHash(spec);
     const decision = await opts.decide(spec, hash, r.deliverable);
+    if (opts.observe === true || opts.account === undefined) {
+      handled.push(r.requestId);
+      log.push(
+        `${r.requestId} observed, would ${decision.approve ? "approve" : "reject"}: ${decision.reason}`,
+      );
+      continue;
+    }
     const signed = await signVerdict(opts.account, 8453, r.evaluator, {
       requestId: r.requestId,
       specHash: hash,
