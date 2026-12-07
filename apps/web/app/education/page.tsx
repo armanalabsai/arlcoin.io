@@ -39,6 +39,23 @@ export default function EducationPage() {
       />
 
       <FactList
+        title="For teachers: four steps"
+        items={[
+          <>
+            Sign in at{" "}
+            <Link href="/education/teacher" className={link}>
+              the teacher page
+            </Link>{" "}
+            with your university email address. You get a one-time sign-in link; there is no
+            password.
+          </>,
+          "Create a course and press Open for joining for the length of the class. A QR code and a six-character code appear; show them on the projector. The code changes every 30 seconds and stops working when the class ends, so only people in the room can join.",
+          "Students scan the code, pick the nickname you give them and hand in their repository and commit. No account, no email, no personal data.",
+          "Your panel shows each student's hand-ins and whether the tests passed, with a link to the signed result. Only you see your course.",
+        ]}
+      />
+
+      <FactList
         title="What we ask, and what we do not"
         items={[
           "There is no fee and nothing to sign. A department can stop at any time.",

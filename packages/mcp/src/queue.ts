@@ -332,7 +332,7 @@ function subjectBadge(rows: (QueuedRequest & { sigs: StoredSignature[] })[]): Re
 }
 
 /** One vote as the attested record shows it: who signed, which way, when. */
-function voteOf(s: StoredSignature) {
+export function voteOf(s: StoredSignature) {
   const v = s.verdict as { verdict?: { approve?: unknown; issuedAt?: unknown } };
   return {
     signer: s.signer,

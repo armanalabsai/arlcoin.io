@@ -9,6 +9,11 @@ import { cachedLogsProvider, freshestSnapshot } from "../../../packages/mcp/src/
 import { handleHttp } from "../../../packages/mcp/src/http.ts";
 import { logIndex } from "../../../packages/mcp/src/logIndex.ts";
 import { QUEUE_PATH, d1Store, handleQueue } from "../../../packages/mcp/src/queue.ts";
+import {
+  CLASSROOM_PATH,
+  d1ClassroomStore,
+  handleClassroom,
+} from "../../../packages/mcp/src/classroom.ts";
 import { envQueue, stakeReader } from "../../../packages/mcp/src/queueEnv.ts";
 import {
   PRESENCE_PATH,
@@ -172,6 +177,21 @@ export function onRequest({ request, env }) {
     }
     return handlePresence(request, d1PresenceStore(env.VERIFICATION_DB), {
       readStake: stakeReader(chain),
+    });
+  }
+  // ARL for universities: class codes (packages/mcp/src/classroom.ts), in the same database.
+  // EDU_ADMIN_TOKEN lets the team issue a sign-in link until an email service is set up.
+  if (CLASSROOM_PATH.test(new URL(request.url).pathname)) {
+    if (!env.VERIFICATION_DB) {
+      return new Response(JSON.stringify({ error: "the classroom is not configured" }), {
+        status: 503,
+        headers: { "content-type": "application/json; charset=utf-8" },
+      });
+    }
+    return handleClassroom(request, d1ClassroomStore(env.VERIFICATION_DB), {
+      origin: "https://arlcoin.io",
+      queue: d1Store(env.VERIFICATION_DB),
+      ...(env.EDU_ADMIN_TOKEN ? { adminToken: env.EDU_ADMIN_TOKEN } : {}),
     });
   }
   if (QUEUE_PATH.test(new URL(request.url).pathname)) {
