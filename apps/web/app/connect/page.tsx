@@ -108,6 +108,19 @@ export default function ConnectPage() {
         </Link>
         .
       </p>
+      <p className="text-[15px] text-fg-muted">
+        The server is listed in the official MCP Registry as{" "}
+        <code>io.github.armanalabsai/arl-protocol</code> and on{" "}
+        <a
+          href="https://glama.ai/mcp/connectors/io.arlcoin/arl-protocol"
+          target="_blank"
+          rel="noopener noreferrer"
+          className={link}
+        >
+          Glama
+        </a>
+        , where its tools and endpoint health are scored independently.
+      </p>
       <section aria-label="Works where your agents work">
         <AgentNetwork />
       </section>
