@@ -84,7 +84,7 @@ import { arbitrum, base, baseSepolia, bsc, celo, optimism, polygon } from "viem/
 
 import { ATTESTATION_VERSION, VERDICT_TYPES, verdictDomain } from "@arl/protocol";
 
-import { castVote, MemberState, readJob } from "./chain.ts";
+import { builderSuffix, castVote, MemberState, readJob } from "./chain.ts";
 import { DockerRunner } from "./docker.ts";
 import {
   DEFAULT_PROVIDE_POLICY,
@@ -311,7 +311,12 @@ async function main(argv: readonly string[]): Promise<void> {
       const client = createPublicClient({ transport: http(rpc) });
       const chainId = await client.getChainId();
       const chain = chainFor(chainId);
-      const wallet = createWalletClient({ account, chain, transport: http(rpc) });
+      const wallet = createWalletClient({
+        account,
+        chain,
+        transport: http(rpc),
+        dataSuffix: builderSuffix(chain.id),
+      });
       const jobId = BigInt(jobIdText);
       const job = await readJob(client, evaluator, jobId, account.address);
       if (job.memberState !== MemberState.Accepted) fail("this validator has not accepted the job");
@@ -381,7 +386,12 @@ async function main(argv: readonly string[]): Promise<void> {
       const account = privateKeyToAccount(key);
       const client = createPublicClient({ transport: http(rpc) });
       const chain = chainFor(await client.getChainId());
-      const wallet = createWalletClient({ account, chain, transport: http(rpc) });
+      const wallet = createWalletClient({
+        account,
+        chain,
+        transport: http(rpc),
+        dataSuffix: builderSuffix(chain.id),
+      });
       // A negative fromBlock counts back from the head ("-86400": the last two days on Base).
       const head = await client.getBlockNumber({ cacheTime: 0 });
       const from = fromText.startsWith("-") ? head + BigInt(fromText) : BigInt(fromText);
@@ -603,7 +613,12 @@ async function main(argv: readonly string[]): Promise<void> {
       const account = privateKeyToAccount(key);
       const client = createPublicClient({ transport: http(rpc) });
       const chain = chainFor(await client.getChainId());
-      const wallet = createWalletClient({ account, chain, transport: http(rpc) });
+      const wallet = createWalletClient({
+        account,
+        chain,
+        transport: http(rpc),
+        dataSuffix: builderSuffix(chain.id),
+      });
       const head = await client.getBlockNumber({ cacheTime: 0 });
       const from = fromText.startsWith("-") ? head + BigInt(fromText) : BigInt(fromText);
       let state: ProvideState = { fromBlock: from < 0n ? 0n : from, jobs: [] };
