@@ -225,10 +225,11 @@ The contract pays validators nothing, so for the first independent operators the
 - The stake stays yours; the reward is on top of it.
 - Paid on the 20th of each month from the Grants & Bug Bounty Safe, for the three months
   starting December 2026. The programme is then reviewed.
+- **150 ARL per month** to each of the next 25 independent validators (places 6 to 30), on the
+  same conditions, for three months from the first month the validator qualifies.
 
-To take one of the five places, stake, start `watch`, and send the validator address to
-team@arlcoin.io or post it in the developer chat. Places go in the order the stake appears on
-chain.
+To take a place, stake, start `watch`, and send the validator address to team@arlcoin.io or post
+it in the developer chat. Places go in the order the stake appears on chain.
 
 ## Check a job yourself
 
