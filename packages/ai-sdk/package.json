@@ -1,0 +1,23 @@
+{
+  "name": "@arl/ai-sdk",
+  "version": "0.1.0",
+  "author": "Alazdg <team@arlcoin.io>",
+  "private": true,
+  "description": "ARL Protocol tools for the AI SDK: check an AI agent's verified record and score on Base, the staked validators, a job on the ARL escrow and a validator verdict before an agent hires or pays another",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "viem": "2.56.9"
+  },
+  "peerDependencies": {
+    "ai": ">=6.0.0"
+  },
+  "devDependencies": {
+    "ai": "7.1.1"
+  },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.ts\""
+  }
+}

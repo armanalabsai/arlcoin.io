@@ -1,6 +1,6 @@
 name: Publish npm package
 
-# Builds one of the npm packages (arl-protocol-sdk, arl-protocol-mcp or arl-agentkit) and publishes it with a
+# Builds one of the npm packages (arl-protocol-sdk, arl-protocol-mcp, arl-agentkit or arl-ai-sdk) and publishes it with a
 # provenance statement. Started by hand only (Actions tab, "Run workflow"). It uses npm Trusted
 # Publishing: npm accepts the upload because this workflow, in this repository, asks for it
 # through GitHub's OIDC token, so no npm token is stored anywhere. Each npm package must list this
@@ -19,6 +19,7 @@ on:
           - sdk
           - mcp
           - agentkit
+          - ai-sdk
 
 permissions:
   contents: read
