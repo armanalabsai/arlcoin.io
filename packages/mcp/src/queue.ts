@@ -568,6 +568,49 @@ const fromRow = (row: RequestRow): QueuedRequest => ({
 });
 
 /** The queue on the D1 database `arl-verification` (schema in db/verification/). */
+/** The last open-requests list, kept between requests in one worker. */
+export interface OpenListCache {
+  at: number;
+  limit: number;
+  value?: (QueuedRequest & { signatures: number })[] | undefined;
+}
+
+export const openListCache = (): OpenListCache => ({ at: 0, limit: 0 });
+
+/**
+ * The same store, but the open-requests list (which validators poll every few seconds) is read
+ * from the database at most once per `ttl` seconds; a new request or signature clears it.
+ */
+export function withOpenListCache(
+  store: QueueStore,
+  cache: OpenListCache,
+  ttl: number,
+): QueueStore {
+  const clear = () => {
+    cache.value = undefined;
+  };
+  return {
+    ...store,
+    async listOpen(now, limit) {
+      if (cache.value && cache.limit === limit && now >= cache.at && now - cache.at < ttl) {
+        return cache.value.filter((r) => r.expiresAt > now);
+      }
+      const value = await store.listOpen(now, limit);
+      Object.assign(cache, { at: now, limit, value });
+      return value;
+    },
+    async insertRequest(r, paymentTx) {
+      const ok = await store.insertRequest(r, paymentTx);
+      if (ok) clear();
+      return ok;
+    },
+    async putSignature(requestId, s) {
+      await store.putSignature(requestId, s);
+      clear();
+    },
+  };
+}
+
 export function d1Store(db: D1Like): QueueStore {
   return {
     async countOpen(now) {
