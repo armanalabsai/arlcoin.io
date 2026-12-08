@@ -249,5 +249,8 @@ node packages/verifier/src/cli.ts verify-bundle <rpc> evidence.json <fromBlock>
 - The job spec format and the reference verifier: [reexecution-spec.md](reexecution-spec.md)
 - Contracts and addresses: [mainnet-services.md](mainnet-services.md)
 - The provider's side, unattended: [run-a-provider.md](run-a-provider.md)
+- Attribution: on Base Mainnet the validator appends ARL's Base Builder Code (ERC-8021) to the
+  calldata of the transactions it sends, so Base counts them as ARL activity. It changes nothing
+  in what the contracts do. `ARL_BUILDER_ATTRIBUTION=off` leaves it out.
 - Questions: team@arlcoin.io or the developer chat at
   [t.me/arlprotocol_community](https://t.me/arlprotocol_community)

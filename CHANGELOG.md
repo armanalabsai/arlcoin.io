@@ -6,6 +6,7 @@ documents that back it. What is deployed on Base Mainnet is recorded in
 
 ## 2026-12-08
 
+- Validators and providers running the reference verifier now attribute their Base Mainnet transactions to ARL's Base Builder Code (ERC-8021), the same code the app uses, so Base counts protocol activity as ARL's ([chain.ts](packages/verifier/src/chain.ts), [docs/run-a-validator.md](docs/run-a-validator.md#reference)).
 - MCP server 0.2.5: run with `npx`, the tools that read job history (audit, score, outcomes, validators, trust graph, receipts) no longer fail on public RPCs that refuse wide log ranges; the same call is answered by `arlcoin.io/mcp` instead. Semantic Kernel and Mastra join the framework guide ([hostedHistory.ts](packages/mcp/src/hostedHistory.ts), [docs/frameworks.md](docs/frameworks.md)).
 - Validator reward widened: after the first five independent validators (250 ARL a month), the next 25 earn 150 ARL a month for three months, with at least 1,000 ARL staked and a vote in time on every job that names them ([docs/run-a-validator.md](docs/run-a-validator.md#reward-for-the-first-independent-validators)).
 - Google ADK, Amazon Strands Agents, LlamaIndex and Pydantic AI: each connects to the hosted MCP server at `arlcoin.io/mcp` with no install and no key; tested end to end and documented with Microsoft Agent Framework on the connect page ([docs/frameworks.md](docs/frameworks.md), [arlcoin.io/connect](https://arlcoin.io/connect)).
