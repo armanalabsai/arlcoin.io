@@ -44,7 +44,7 @@ const T = {
     docPlaceholder: "Paste the text of the invoice, contract, statement or report, or load a file.",
     loadFile: "Load a text or CSV file",
     publicNote:
-      "The document text and the code are shown on the public proof page. Remove names, ID numbers, IBANs and anything private first.",
+      "The document text and the code are shown on the public proof page. Remove names, ID numbers, bank details and anything private first.",
     find: { calc: "Find the calculations", source: "Find the figures", code: "Find the code" },
     none: {
       calc: "No calculation found. Add one by hand below.",
@@ -97,7 +97,7 @@ const T = {
     docPlaceholder: "Fatura, sözleşme, ekstre ya da raporun metnini yapıştır veya dosya yükle.",
     loadFile: "Metin veya CSV dosyası yükle",
     publicNote:
-      "Belge metni ve kod herkese açık kanıt sayfasında görünür. Önce ad, TC kimlik no, IBAN gibi özel bilgileri sil.",
+      "Belge metni ve kod herkese açık kanıt sayfasında görünür. Önce ad, kimlik numarası, banka hesabı gibi özel bilgileri sil.",
     find: { calc: "Hesapları bul", source: "Rakamları bul", code: "Kodu bul" },
     none: {
       calc: "Hesap bulunamadı. Aşağıdan elle ekleyebilirsin.",

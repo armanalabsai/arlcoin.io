@@ -26,7 +26,7 @@ export function findFigures(text: string): FoundFigure[] {
         .split("\n")
         .pop() ?? "";
     const label = (before.split(/[\d.,;:()]+/).pop() ?? "")
-      .replace(/[^\p{L}%$€₺ ]+/gu, " ")
+      .replace(/[^\p{L}%$€£ ]+/gu, " ")
       .trim()
       .split(/\s+/)
       .slice(-3)
