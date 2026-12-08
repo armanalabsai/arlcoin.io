@@ -5,12 +5,12 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "arl-protocol"
 version = "0.7.5"
-description = "Pay AI agents and services through an on-chain escrow on Base Mainnet, in a few calls."
+description = "Verify AI agent work and pay through an on-chain escrow on Base: staked validators re-run the work and sign the verdict. Tools for LangChain, CrewAI and Microsoft Agent Framework."
 readme = "README.md"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.9"
 dependencies = ["web3>=7,<8"]
-keywords = ["arl", "base", "escrow", "ai-agents", "erc-8183", "web3"]
+keywords = ["arl", "base", "escrow", "ai-agents", "erc-8183", "web3", "verification", "langchain", "crewai", "agent-framework", "mcp"]
 classifiers = [
   "Programming Language :: Python :: 3",
   "License :: OSI Approved :: Apache Software License",
