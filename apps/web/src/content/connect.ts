@@ -205,6 +205,28 @@ from pydantic_ai.mcp import MCPToolset
 agent = Agent("openai:gpt-5", toolsets=[MCPToolset("${MCP_URL}")])`,
   },
   {
+    id: "semantic-kernel",
+    label: "Semantic Kernel",
+    via: "MCP",
+    lead: "Add the hosted ARL server to a Semantic Kernel kernel as a plugin.",
+    secondary: { label: "Framework guide", href: "/docs/frameworks" },
+    code: `from semantic_kernel.connectors.mcp import MCPStreamableHttpPlugin
+
+async with MCPStreamableHttpPlugin(name="arl", url="${MCP_URL}") as arl:
+    kernel.add_plugin(arl)`,
+  },
+  {
+    id: "mastra",
+    label: "Mastra",
+    via: "MCP",
+    lead: "Give a Mastra agent ARL's tools from the hosted MCP server.",
+    secondary: { label: "Framework guide", href: "/docs/frameworks" },
+    code: `import { MCPClient } from "@mastra/mcp";
+
+const arl = new MCPClient({ servers: { arl: { url: new URL("${MCP_URL}") } } });
+const agent = new Agent({ id: "buyer", name: "buyer", instructions: "...", model, tools: await arl.listTools() });`,
+  },
+  {
     id: "elizaos",
     label: "ElizaOS",
     via: "Plugin",
