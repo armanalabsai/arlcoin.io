@@ -1,0 +1,167 @@
+// A claim about quoted figures: "these figures appear in this document", such as the amounts,
+// dates' numbers, rates or totals an AI assistant says it read from an invoice, a contract or a
+// report. The document text travels inside the spec itself, so validators need no input file and
+// no network: they read every number in the text the same way a person writes it (1.234,56 and
+// 1,234.56 are the same number) and check that each stated figure is among them. Like a calc-match
+// claim (calc.ts), a run in which every figure is found writes one fixed line, so the expected
+// result is known in advance.
+
+import type { Hex } from "viem";
+
+import { PYTHON_IMAGE } from "./claim.ts";
+import { VERIFIER_DIGEST } from "./make.ts";
+import { PLAIN_NUMBER } from "./numbers.ts";
+import { RESULT_VERSION, resultHash } from "./result.ts";
+import { SpecError, parseSpec, specHash, type ReexecSpec } from "./spec.ts";
+
+/** One stated figure, with the words it stood next to (shown to people, never checked). */
+export interface SourceFigure {
+  label: string;
+  equals: string;
+}
+
+export const MAX_SOURCE_FIGURES = 16;
+/** Longest document text, in UTF-8 bytes: the whole request must stay under the queue's 32 KiB. */
+export const MAX_SOURCE_LENGTH = 16_000;
+export const MAX_LABEL_LENGTH = 80;
+
+export const SOURCE_OUTPUT = "result.txt";
+export const SOURCE_TEXT = "source-match\n";
+/** SHA-256 of SOURCE_TEXT (checked against node:crypto in the tests). */
+export const SOURCE_SHA256 = "10a684071b321ee6ae404427764e4da6347369de0efe9feb4db7f4ccc75dedd3";
+
+/**
+ * The check itself (Python standard library only). Every run of digits, dots, commas and
+ * apostrophes in the text is read as one number: with both a dot and a comma, the last one is the
+ * decimal point; with one kind used once and not followed by exactly three digits, it is the
+ * decimal point; otherwise it groups thousands. A stated figure holds when a number in the text has
+ * the same value (40.8 and 40,80 are equal). A figure not found ends the run without the result
+ * file.
+ */
+export const SOURCE_SCRIPT = [
+  "import json, re, sys",
+  "from decimal import Decimal, InvalidOperation",
+  "text = sys.argv[1]",
+  "figures = json.loads(sys.argv[2])",
+  "def plain(s):",
+  '    s = s.replace("\'", "")',
+  "    neg = s.startswith('-')",
+  "    s = s.lstrip('-')",
+  "    dot = s.rfind('.')",
+  "    comma = s.rfind(',')",
+  "    if dot >= 0 and comma >= 0:",
+  "        dec = '.' if dot > comma else ','",
+  "        grp = ',' if dec == '.' else '.'",
+  "        s = s.replace(grp, '')",
+  "        s = s.replace(dec, '.')",
+  "    elif dot >= 0 or comma >= 0:",
+  "        sep = '.' if dot >= 0 else ','",
+  "        parts = s.split(sep)",
+  "        if len(parts) > 2 or len(parts[-1]) == 3:",
+  "            s = ''.join(parts)",
+  "        else:",
+  "            s = '.'.join(parts)",
+  "    try:",
+  "        v = Decimal(('-' if neg else '') + s)",
+  "    except InvalidOperation:",
+  "        return None",
+  "    return v if v.is_finite() else None",
+  "found = set()",
+  'for m in re.finditer(r"-?\\d[\\d.,\']*\\d|-?\\d", text):',
+  "    for token in (m.group(0), m.group(0).lstrip('-')):",
+  "        v = plain(token)",
+  "        if v is not None:",
+  "            found.add(v.normalize())",
+  "for f in figures:",
+  "    want = Decimal(f['equals']).normalize()",
+  "    if want not in found:",
+  "        sys.exit(f['equals'] + ' is not in the document')",
+  `with open("/out/${SOURCE_OUTPUT}", "w", newline="") as f:`,
+  '    f.write("source-match\\n")',
+  "",
+].join("\n");
+
+/** The document text in the one form the spec carries: line ends as \n, no outer blank space. */
+export function normalizeSource(text: string): string {
+  const out = typeof text === "string" ? text.replace(/\r\n?/g, "\n").trim() : "";
+  if (out === "" || new TextEncoder().encode(out).length > MAX_SOURCE_LENGTH) {
+    throw new SpecError(
+      `source must be the document text, 1 to ${String(MAX_SOURCE_LENGTH)} bytes`,
+    );
+  }
+  return out;
+}
+
+/** The figures in the one form the spec carries: known keys only, in a fixed order. */
+export function normalizeFigures(figures: readonly SourceFigure[]): SourceFigure[] {
+  if (figures.length === 0 || figures.length > MAX_SOURCE_FIGURES) {
+    throw new SpecError(`give 1 to ${String(MAX_SOURCE_FIGURES)} figures`);
+  }
+  return figures.map((f, i) => {
+    const label = typeof f.label === "string" ? f.label.trim() : "";
+    if (label.length > MAX_LABEL_LENGTH) {
+      throw new SpecError(
+        `figures[${String(i)}].label must be at most ${String(MAX_LABEL_LENGTH)} characters`,
+      );
+    }
+    if (typeof f.equals !== "string" || !PLAIN_NUMBER.test(f.equals)) {
+      throw new SpecError(
+        `figures[${String(i)}].equals must be a plain number written as text, like "1250.50"`,
+      );
+    }
+    return { label, equals: f.equals };
+  });
+}
+
+/** The spec of the claim "these figures appear in this document". */
+export function sourceMatchSpec(source: string, figures: readonly SourceFigure[]): ReexecSpec {
+  return parseSpec({
+    version: "arl-reexec/1",
+    container_digest: PYTHON_IMAGE,
+    inputs: [],
+    command: [
+      "python",
+      "-c",
+      SOURCE_SCRIPT,
+      normalizeSource(source),
+      JSON.stringify(normalizeFigures(figures)),
+    ],
+    workdir: ".",
+    env: { TZ: "UTC" },
+    outputs: [SOURCE_OUTPUT],
+    limits: { seconds: 60, memory_mb: 256, cpus: 1 },
+    expected_exit_code: 0,
+    verifier_digest: VERIFIER_DIGEST,
+  });
+}
+
+/** The result hash of a run in which every figure was found. */
+export function sourceDeliverable(spec: ReexecSpec): Hex {
+  return resultHash({
+    version: RESULT_VERSION,
+    spec_hash: specHash(spec),
+    exit_code: 0,
+    timed_out: false,
+    outputs: [{ path: SOURCE_OUTPUT, sha256: SOURCE_SHA256 }],
+  });
+}
+
+/** Reads a spec back as a source-match claim, when it is exactly what `sourceMatchSpec` builds. */
+export function sourceOf(
+  spec: ReexecSpec,
+): { source: string; figures: SourceFigure[] } | undefined {
+  if (spec.inputs.length !== 0 || spec.command.length !== 5 || spec.command[2] !== SOURCE_SCRIPT) {
+    return undefined;
+  }
+  try {
+    const source = normalizeSource(spec.command[3] ?? "");
+    const figures = JSON.parse(spec.command[4] ?? "") as SourceFigure[];
+    if (!Array.isArray(figures)) return undefined;
+    const normal = normalizeFigures(figures);
+    return specHash(sourceMatchSpec(source, normal)) === specHash(spec)
+      ? { source, figures: normal }
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}

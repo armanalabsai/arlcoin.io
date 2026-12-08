@@ -124,6 +124,24 @@
       "name": "arl_request_numbers_check",
       "description": "Have figures checked instead of believed: \"column X of this CSV file sums to Y\" (also count, mean, min, max). Use it for a total, an average or a row count that an AI assistant (or anyone) reports from a spreadsheet or a data export. Name the file by an https URL and its SHA-256; staked validators fetch that exact file, recompute each figure in an isolated container without network and sign the result. A computed value is rounded half up to the number of decimals the stated figure is written with. Returns the requestId and a proof page; read the outcome with arl_get_verification. Nothing is signed or paid by this tool Send a data part { \"skill\": \"arl_request_numbers_check\", \"arguments\": { ... } }.",
       "tags": ["arl", "base", "escrow", "verification"]
+    },
+    {
+      "id": "arl_request_calc_check",
+      "name": "arl_request_calc_check",
+      "description": "Have calculations checked instead of believed: \"this calculation gives this result\", such as a monthly payment, a percentage, a total or a unit conversion that an AI assistant (or anyone) worked out. Each calculation is written with digits, a decimal point, + - * / ** and parentheses (for 12% of 340 write 340*12/100). Staked validators recompute every one exactly, with decimal arithmetic, in an isolated container without network and sign the result. A computed value is rounded half up to the number of decimals the stated result is written with. Returns the requestId and a proof page; read the outcome with arl_get_verification. Nothing is signed or paid by this tool Send a data part { \"skill\": \"arl_request_calc_check\", \"arguments\": { ... } }.",
+      "tags": ["arl", "base", "escrow", "verification"]
+    },
+    {
+      "id": "arl_request_source_check",
+      "name": "arl_request_source_check",
+      "description": "Have quoted figures checked against their source instead of believed: \"these amounts, rates or totals appear in this document\". Use it when an AI assistant (or anyone) reports numbers it read from an invoice, a contract, a statement or a report. Send the document text and the figures as plain numbers; staked validators read every number in the text the way people write them (1.234,56 and 1,234.56 are the same) in an isolated container without network and sign whether each figure is there. The document text becomes part of the public proof. Returns the requestId and a proof page; read the outcome with arl_get_verification. Nothing is signed or paid by this tool Send a data part { \"skill\": \"arl_request_source_check\", \"arguments\": { ... } }.",
+      "tags": ["arl", "base", "escrow", "verification"]
+    },
+    {
+      "id": "arl_request_code_check",
+      "name": "arl_request_code_check",
+      "description": "Have a piece of code checked instead of believed: \"this program runs\" and, when given, \"and prints this\". Use it for a script an AI assistant (or anyone) wrote and said works. Staked validators run it with Python 3.12 or Node in an isolated container without network and with a time limit, compare what it printed, and sign the result. Standard library only: nothing is installed. The code becomes part of the public proof. Returns the requestId and a proof page; read the outcome with arl_get_verification. Nothing is signed or paid by this tool Send a data part { \"skill\": \"arl_request_code_check\", \"arguments\": { ... } }.",
+      "tags": ["arl", "base", "escrow", "verification"]
     }
   ]
 }

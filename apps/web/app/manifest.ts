@@ -19,5 +19,11 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/arl-token-200.png", sizes: "200x200", type: "image/png" },
       { src: "/arl-token-512.png", sizes: "512x512", type: "image/png" },
     ],
-  };
+    // Lets "Share" in another app (ChatGPT, a browser) send the text to the phone check.
+    share_target: {
+      action: "/check/",
+      method: "GET",
+      params: { title: "title", text: "text", url: "url" },
+    },
+  } as MetadataRoute.Manifest;
 }

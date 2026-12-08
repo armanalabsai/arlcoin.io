@@ -24,12 +24,40 @@ import {
   numbersMatchSpec,
   numbersOf,
 } from "../../verifier/src/numbers.ts";
+import {
+  CALC_SHA256,
+  CALC_TEXT,
+  calcDeliverable,
+  calcMatchSpec,
+  calcOf,
+} from "../../verifier/src/calc.ts";
+import {
+  CODE_SHA256,
+  CODE_TEXT,
+  codeDeliverable,
+  codeOf,
+  codeRunsSpec,
+} from "../../verifier/src/code.ts";
+import {
+  SOURCE_SHA256,
+  SOURCE_TEXT,
+  sourceDeliverable,
+  sourceMatchSpec,
+  sourceOf,
+} from "../../verifier/src/source.ts";
 import { parseSpec, specHash } from "../../verifier/src/spec.ts";
 import { handleHttp } from "../src/http.ts";
 import { handleQueue, memoryStore, type QueueStore } from "../src/queue.ts";
 import { envQueue, feeFromEnv, type QueueEnv } from "../src/queueEnv.ts";
 import { arlTools } from "../src/tools.ts";
-import { claimOf, numbersClaimOf, type QueueCall } from "../src/verify.ts";
+import {
+  calcClaimOf,
+  claimOf,
+  codeClaimOf,
+  numbersClaimOf,
+  sourceClaimOf,
+  type QueueCall,
+} from "../src/verify.ts";
 
 type Hex = `0x${string}`;
 const EVAL = BASE_MAINNET_TASK_DEPLOYMENTS.ARL.evaluator;
@@ -175,8 +203,15 @@ describe("verification tools", () => {
     const store = memoryStore();
     const t = tools(store);
     assert.deepEqual(
-      t.all.slice(-3).map((x) => x.name),
-      ["arl_request_verification", "arl_get_verification", "arl_request_numbers_check"],
+      t.all.slice(-6).map((x) => x.name),
+      [
+        "arl_request_verification",
+        "arl_get_verification",
+        "arl_request_numbers_check",
+        "arl_request_calc_check",
+        "arl_request_source_check",
+        "arl_request_code_check",
+      ],
     );
     const opened = await t.run("arl_request_verification", {
       repository: REPO,
@@ -514,5 +549,194 @@ describe("numbers-match claim", () => {
     );
     assert.equal(post.status, 200);
     assert.equal(((await post.json()) as { status: string }).status, "open");
+  });
+});
+
+describe("calc-match claim", () => {
+  const checks = [
+    { expr: "340*12/100", equals: "40.80" },
+    { expr: "200000*(0.035/12)/(1-(1+0.035/12)**-360)", equals: "898.09" },
+  ] as const;
+
+  it("pins the matching result before anyone runs it, with no input file", () => {
+    assert.equal(createHash("sha256").update(CALC_TEXT).digest("hex"), CALC_SHA256);
+    const spec = calcMatchSpec(checks);
+    assert.deepEqual(spec.inputs, []);
+    assert.deepEqual(spec.outputs, ["result.txt"]);
+    assert.equal(spec.expected_exit_code, 0);
+    assert.deepEqual(calcOf(spec), [...checks]);
+    assert.equal(calcClaimOf(spec, calcDeliverable(spec))?.kind, "calc-match");
+    assert.equal(calcClaimOf(spec, `0x${"11".repeat(32)}`), undefined);
+    assert.equal(numbersOf(spec), undefined);
+    assert.equal(claimOf(spec, calcDeliverable(spec)), undefined);
+  });
+
+  it("refuses anything but plain arithmetic", () => {
+    for (const expr of ["__import__('os')", "2^3", "abs(-1)", "1e3", "", "1".repeat(201)]) {
+      assert.throws(() => calcMatchSpec([{ expr, equals: "1" }]), /calculation/);
+    }
+    assert.throws(() => calcMatchSpec([{ expr: "1+1", equals: "2,0" }]), /plain number/);
+    assert.throws(() => calcMatchSpec([]), /1 to 16/);
+  });
+
+  it("opens the check, reports it approved, and words the badge, also over HTTP", async () => {
+    const store = memoryStore();
+    const t = tools(store);
+    const opened = await t.run("arl_request_calc_check", { checks });
+    assert.equal(opened.status, "open");
+    const requestId = opened.requestId as Hex;
+    const about = {
+      requestId,
+      specHash: opened.specHash as Hex,
+      deliverable: opened.deliverable as Hex,
+    };
+    const pending = await t.run("arl_get_verification", { requestId });
+    assert.equal(pending.status, "pending");
+    assert.deepEqual(pending.claim, { kind: "calc-match", checks: [...checks] });
+    await vote(store, first, about, true);
+    await vote(store, second, about, true);
+    const done = await t.run("arl_get_verification", { requestId });
+    assert.equal(done.status, "approved");
+    assert.match(String(done.meaning), /every stated result held/);
+    const badge = await handleHttp(
+      new Request(`https://arlcoin.io/api/v1/verifications/${requestId}/badge.svg`),
+      t.all,
+    );
+    assert.match(await badge.text(), /calculation holds/);
+    const post = await handleHttp(
+      new Request("https://arlcoin.io/api/v1/verifications/calc", {
+        method: "POST",
+        body: JSON.stringify({ checks: [{ expr: "2+2", equals: "4" }] }),
+      }),
+      t.all,
+    );
+    assert.equal(post.status, 200);
+    await assert.rejects(t.run("arl_request_calc_check", { checks: "2+2" }), /checks/);
+  });
+});
+
+describe("source-match claim", () => {
+  const source = "Ara toplam: 1.234,56 TL\r\nKDV %20: 246,91 TL\nGenel toplam: 1.481,47 TL";
+  const figures = [
+    { label: "Genel toplam", equals: "1481.47" },
+    { label: "KDV", equals: "246.91" },
+  ];
+
+  it("carries the document in the spec and pins the matching result", () => {
+    assert.equal(createHash("sha256").update(SOURCE_TEXT).digest("hex"), SOURCE_SHA256);
+    const spec = sourceMatchSpec(source, figures);
+    assert.deepEqual(spec.inputs, []);
+    assert.equal(spec.command[3], source.replace(/\r\n/g, "\n"));
+    assert.deepEqual(sourceOf(spec)?.figures, figures);
+    assert.equal(sourceClaimOf(spec, sourceDeliverable(spec))?.kind, "source-match");
+    assert.equal(sourceClaimOf(spec, `0x${"11".repeat(32)}`), undefined);
+    assert.equal(calcOf(spec), undefined);
+    assert.equal(codeOf(spec), undefined);
+  });
+
+  it("refuses an empty or oversized document and figures that are not plain numbers", () => {
+    assert.throws(() => sourceMatchSpec(" ", figures), /document text/);
+    assert.throws(() => sourceMatchSpec("ş".repeat(9000), figures), /bytes/);
+    assert.throws(() => sourceMatchSpec(source, [{ label: "", equals: "1.481,47" }]), /plain/);
+    assert.throws(() => sourceMatchSpec(source, []), /1 to 16/);
+  });
+
+  it("opens the check and words the badge, also over HTTP", async () => {
+    const store = memoryStore();
+    const t = tools(store);
+    const opened = await t.run("arl_request_source_check", { source, figures });
+    const requestId = opened.requestId as Hex;
+    const about = {
+      requestId,
+      specHash: opened.specHash as Hex,
+      deliverable: opened.deliverable as Hex,
+    };
+    const pending = await t.run("arl_get_verification", { requestId });
+    assert.equal((pending.claim as { kind: string }).kind, "source-match");
+    await vote(store, first, about, true);
+    await vote(store, second, about, true);
+    const done = await t.run("arl_get_verification", { requestId });
+    assert.match(String(done.meaning), /every stated figure is in it/);
+    const badge = await handleHttp(
+      new Request(`https://arlcoin.io/api/v1/verifications/${requestId}/badge.svg`),
+      t.all,
+    );
+    assert.match(await badge.text(), /figures in source/);
+    const post = await handleHttp(
+      new Request("https://arlcoin.io/api/v1/verifications/source", {
+        method: "POST",
+        body: JSON.stringify({ source: "Total 12", figures: [{ equals: "12" }] }),
+      }),
+      t.all,
+    );
+    assert.equal(post.status, 200);
+  });
+});
+
+describe("code-runs claim", () => {
+  it("pins the result for both languages and reads each back", () => {
+    assert.equal(createHash("sha256").update(CODE_TEXT).digest("hex"), CODE_SHA256);
+    const py = codeRunsSpec({ language: "python", code: "print(2)\r\n", output: "2" });
+    const js = codeRunsSpec({ language: "node", code: "console.log(2)", output: "" });
+    assert.notEqual(py.container_digest, js.container_digest);
+    assert.deepEqual(codeOf(py), { language: "python", code: "print(2)\n", output: "2" });
+    assert.deepEqual(codeOf(js), { language: "node", code: "console.log(2)", output: "" });
+    assert.equal(codeClaimOf(js, codeDeliverable(js))?.kind, "code-runs");
+    assert.equal(sourceOf(js), undefined);
+    assert.throws(
+      () => codeRunsSpec({ language: "ruby" as "node", code: "1", output: "" }),
+      /language/,
+    );
+    assert.throws(() => codeRunsSpec({ language: "node", code: "  ", output: "" }), /code/);
+  });
+
+  it("checks one line of the output and reads the line back", () => {
+    const one = codeRunsSpec({ language: "python", code: "print(1)", output: "1", line: 1 });
+    assert.equal(one.command[5], "1");
+    assert.deepEqual(codeOf(one), { language: "python", code: "print(1)", output: "1", line: 1 });
+    assert.notEqual(
+      codeDeliverable(one),
+      codeDeliverable(codeRunsSpec({ language: "python", code: "print(1)", output: "1" })),
+    );
+    for (const bad of [0, 1.5, 201]) {
+      assert.throws(
+        () => codeRunsSpec({ language: "node", code: "1", output: "1", line: bad }),
+        /line/,
+      );
+    }
+    assert.throws(
+      () => codeRunsSpec({ language: "node", code: "1", output: "1\n2", line: 1 }),
+      /one line/,
+    );
+  });
+
+  it("opens the check and words the badge, also over HTTP", async () => {
+    const store = memoryStore();
+    const t = tools(store);
+    const opened = await t.run("arl_request_code_check", { code: "print(6*7)", output: "42" });
+    const requestId = opened.requestId as Hex;
+    const about = {
+      requestId,
+      specHash: opened.specHash as Hex,
+      deliverable: opened.deliverable as Hex,
+    };
+    await vote(store, first, about, false);
+    await vote(store, second, about, false);
+    const done = await t.run("arl_get_verification", { requestId });
+    assert.equal(done.status, "rejected");
+    assert.equal((done.claim as { language: string }).language, "python");
+    const badge = await handleHttp(
+      new Request(`https://arlcoin.io/api/v1/verifications/${requestId}/badge.svg`),
+      t.all,
+    );
+    assert.match(await badge.text(), /code fails/);
+    const post = await handleHttp(
+      new Request("https://arlcoin.io/api/v1/verifications/code", {
+        method: "POST",
+        body: JSON.stringify({ language: "node", code: "console.log(1)" }),
+      }),
+      t.all,
+    );
+    assert.equal(post.status, 200);
   });
 });
