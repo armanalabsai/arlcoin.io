@@ -146,6 +146,11 @@ export function checkBadge(v: { status?: unknown; claim?: { kind?: unknown; comm
       ? { text: "figures match", color: "#15803d", settled: true }
       : { text: "figures differ", color: "#b91c1c", settled: true };
   }
+  if (v.claim?.kind === "calc-match" && (v.status === "approved" || v.status === "rejected")) {
+    return v.status === "approved"
+      ? { text: "calculation holds", color: "#15803d", settled: true }
+      : { text: "calculation wrong", color: "#b91c1c", settled: true };
+  }
   const commit = v.claim?.commit;
   const at =
     typeof commit === "string" && /^[0-9a-f]{40}$/.test(commit) ? ` @ ${commit.slice(0, 7)}` : "";
@@ -273,6 +278,11 @@ const ROUTES: { method: "GET" | "POST"; path: RegExp; tool: string }[] = [
     method: "POST",
     path: /^\/api\/v1\/verifications\/numbers$/,
     tool: "arl_request_numbers_check",
+  },
+  {
+    method: "POST",
+    path: /^\/api\/v1\/verifications\/calc$/,
+    tool: "arl_request_calc_check",
   },
   {
     method: "GET",

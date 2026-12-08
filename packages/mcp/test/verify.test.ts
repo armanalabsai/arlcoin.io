@@ -24,12 +24,19 @@ import {
   numbersMatchSpec,
   numbersOf,
 } from "../../verifier/src/numbers.ts";
+import {
+  CALC_SHA256,
+  CALC_TEXT,
+  calcDeliverable,
+  calcMatchSpec,
+  calcOf,
+} from "../../verifier/src/calc.ts";
 import { parseSpec, specHash } from "../../verifier/src/spec.ts";
 import { handleHttp } from "../src/http.ts";
 import { handleQueue, memoryStore, type QueueStore } from "../src/queue.ts";
 import { envQueue, feeFromEnv, type QueueEnv } from "../src/queueEnv.ts";
 import { arlTools } from "../src/tools.ts";
-import { claimOf, numbersClaimOf, type QueueCall } from "../src/verify.ts";
+import { calcClaimOf, claimOf, numbersClaimOf, type QueueCall } from "../src/verify.ts";
 
 type Hex = `0x${string}`;
 const EVAL = BASE_MAINNET_TASK_DEPLOYMENTS.ARL.evaluator;
@@ -175,8 +182,13 @@ describe("verification tools", () => {
     const store = memoryStore();
     const t = tools(store);
     assert.deepEqual(
-      t.all.slice(-3).map((x) => x.name),
-      ["arl_request_verification", "arl_get_verification", "arl_request_numbers_check"],
+      t.all.slice(-4).map((x) => x.name),
+      [
+        "arl_request_verification",
+        "arl_get_verification",
+        "arl_request_numbers_check",
+        "arl_request_calc_check",
+      ],
     );
     const opened = await t.run("arl_request_verification", {
       repository: REPO,
@@ -514,5 +526,68 @@ describe("numbers-match claim", () => {
     );
     assert.equal(post.status, 200);
     assert.equal(((await post.json()) as { status: string }).status, "open");
+  });
+});
+
+describe("calc-match claim", () => {
+  const checks = [
+    { expr: "340*12/100", equals: "40.80" },
+    { expr: "200000*(0.035/12)/(1-(1+0.035/12)**-360)", equals: "898.09" },
+  ] as const;
+
+  it("pins the matching result before anyone runs it, with no input file", () => {
+    assert.equal(createHash("sha256").update(CALC_TEXT).digest("hex"), CALC_SHA256);
+    const spec = calcMatchSpec(checks);
+    assert.deepEqual(spec.inputs, []);
+    assert.deepEqual(spec.outputs, ["result.txt"]);
+    assert.equal(spec.expected_exit_code, 0);
+    assert.deepEqual(calcOf(spec), [...checks]);
+    assert.equal(calcClaimOf(spec, calcDeliverable(spec))?.kind, "calc-match");
+    assert.equal(calcClaimOf(spec, `0x${"11".repeat(32)}`), undefined);
+    assert.equal(numbersOf(spec), undefined);
+    assert.equal(claimOf(spec, calcDeliverable(spec)), undefined);
+  });
+
+  it("refuses anything but plain arithmetic", () => {
+    for (const expr of ["__import__('os')", "2^3", "abs(-1)", "1e3", "", "1".repeat(201)]) {
+      assert.throws(() => calcMatchSpec([{ expr, equals: "1" }]), /calculation/);
+    }
+    assert.throws(() => calcMatchSpec([{ expr: "1+1", equals: "2,0" }]), /plain number/);
+    assert.throws(() => calcMatchSpec([]), /1 to 16/);
+  });
+
+  it("opens the check, reports it approved, and words the badge, also over HTTP", async () => {
+    const store = memoryStore();
+    const t = tools(store);
+    const opened = await t.run("arl_request_calc_check", { checks });
+    assert.equal(opened.status, "open");
+    const requestId = opened.requestId as Hex;
+    const about = {
+      requestId,
+      specHash: opened.specHash as Hex,
+      deliverable: opened.deliverable as Hex,
+    };
+    const pending = await t.run("arl_get_verification", { requestId });
+    assert.equal(pending.status, "pending");
+    assert.deepEqual(pending.claim, { kind: "calc-match", checks: [...checks] });
+    await vote(store, first, about, true);
+    await vote(store, second, about, true);
+    const done = await t.run("arl_get_verification", { requestId });
+    assert.equal(done.status, "approved");
+    assert.match(String(done.meaning), /every stated result held/);
+    const badge = await handleHttp(
+      new Request(`https://arlcoin.io/api/v1/verifications/${requestId}/badge.svg`),
+      t.all,
+    );
+    assert.match(await badge.text(), /calculation holds/);
+    const post = await handleHttp(
+      new Request("https://arlcoin.io/api/v1/verifications/calc", {
+        method: "POST",
+        body: JSON.stringify({ checks: [{ expr: "2+2", equals: "4" }] }),
+      }),
+      t.all,
+    );
+    assert.equal(post.status, 200);
+    await assert.rejects(t.run("arl_request_calc_check", { checks: "2+2" }), /checks/);
   });
 });

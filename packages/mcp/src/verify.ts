@@ -28,6 +28,13 @@ import {
   numbersOf,
   type NumberCheck,
 } from "../../verifier/src/numbers.ts";
+import {
+  MAX_CALC_CHECKS,
+  calcDeliverable,
+  calcMatchSpec,
+  calcOf,
+  type CalcCheck,
+} from "../../verifier/src/calc.ts";
 import { SpecError, parseSpec, specHash, type ReexecSpec } from "../../verifier/src/spec.ts";
 import type { Tool } from "./server.ts";
 
@@ -260,6 +267,62 @@ export function numbersClaimOf(
   if (matchDeliverable(spec).toLowerCase() !== deliverable.toLowerCase()) return undefined;
   return { kind: "numbers-match", file: read.file, sha256: read.sha256, checks: [...read.checks] };
 }
+
+export interface CalcMatchClaim {
+  kind: "calc-match";
+  checks: CalcCheck[];
+}
+
+/** The spec and expected result of a calc-match claim, from the tool's arguments. */
+export function calcFromArgs(args: Record<string, unknown>): {
+  spec: ReexecSpec;
+  specHash: Hex;
+  deliverable: Hex;
+  claim: CalcMatchClaim;
+} {
+  if (!Array.isArray(args.checks)) {
+    throw new VerifyInputError(
+      `checks must be a list of 1 to ${String(MAX_CALC_CHECKS)} calculations: { expr, equals }`,
+    );
+  }
+  const checks = args.checks.map((c): CalcCheck => {
+    const o = isRecord(c) ? c : {};
+    return { expr: o.expr as string, equals: o.equals as string };
+  });
+  let spec: ReexecSpec;
+  try {
+    spec = calcMatchSpec(checks);
+  } catch (e) {
+    if (e instanceof SpecError) throw new VerifyInputError(e.message);
+    throw e;
+  }
+  const read = calcOf(spec);
+  if (!read) throw new VerifyInputError("the calculations could not be read back from the spec");
+  return {
+    spec,
+    specHash: specHash(spec),
+    deliverable: calcDeliverable(spec),
+    claim: { kind: "calc-match", checks: read },
+  };
+}
+
+/** Reads a queued request back as a calc-match claim, as `claimOf` does for tests. */
+export function calcClaimOf(spec: ReexecSpec, deliverable: string): CalcMatchClaim | undefined {
+  const read = calcOf(spec);
+  if (!read) return undefined;
+  if (calcDeliverable(spec).toLowerCase() !== deliverable.toLowerCase()) return undefined;
+  return { kind: "calc-match", checks: read };
+}
+
+const CALC_MEANING = {
+  approved:
+    "Staked validators each recomputed every calculation exactly (decimal arithmetic) in an isolated container without network, and every stated result held.",
+  rejected:
+    "Staked validators recomputed the calculations exactly in an isolated container without network and did not get the stated results: the claim does not hold as stated.",
+  pending:
+    "Waiting for validators to recompute the calculations. Ask again shortly; a request stays open for 7 days.",
+  undecided: "The request closed before enough staked validators agreed.",
+} as const;
 
 const NUMBERS_MEANING = {
   approved:
@@ -494,15 +557,18 @@ export function verificationTools(opts: VerifyOptions): Tool[] {
           decision.outcome === "undecided" ? (open ? "pending" : "undecided") : decision.outcome;
         const claim = claimOf(spec, deliverable);
         const numbers = claim ? undefined : numbersClaimOf(spec, deliverable);
+        const calc = claim || numbers ? undefined : calcClaimOf(spec, deliverable);
         return {
           requestId,
           status,
-          claim: claim ?? numbers ?? { kind: "custom" },
+          claim: claim ?? numbers ?? calc ?? { kind: "custom" },
           meaning: claim
             ? MEANING[status]
             : numbers
               ? NUMBERS_MEANING[status]
-              : "A custom request: the outcome says whether the validators' re-run produced the stated deliverable.",
+              : calc
+                ? CALC_MEANING[status]
+                : "A custom request: the outcome says whether the validators' re-run produced the stated deliverable.",
           approvals: decision.approvals,
           rejections: decision.rejections,
           ignored: decision.ignored.length,
@@ -593,6 +659,52 @@ export function verificationTools(opts: VerifyOptions): Tool[] {
       },
       async run(args) {
         return await open(numbersFromArgs(args), args);
+      },
+    },
+    {
+      name: "arl_request_calc_check",
+      description:
+        'Have calculations checked instead of believed: "this calculation gives this result", such as a monthly payment, a percentage, a total or a unit conversion that an AI assistant (or anyone) worked out. Each calculation is written with digits, a decimal point, + - * / ** and parentheses (for 12% of 340 write 340*12/100). Staked validators recompute every one exactly, with decimal arithmetic, in an isolated container without network and sign the result. A computed value is rounded half up to the number of decimals the stated result is written with. Returns the requestId and a proof page; read the outcome with arl_get_verification. Nothing is signed or paid by this tool',
+      inputSchema: {
+        type: "object",
+        properties: {
+          checks: {
+            type: "array",
+            minItems: 1,
+            maxItems: MAX_CALC_CHECKS,
+            items: {
+              type: "object",
+              properties: {
+                expr: {
+                  type: "string",
+                  description: 'The calculation, like "200000*(0.035/12)/(1-(1+0.035/12)**-360)"',
+                },
+                equals: {
+                  type: "string",
+                  description:
+                    'The stated result as text, like "898.09" (plain digits, no separators)',
+                },
+              },
+              required: ["expr", "equals"],
+              additionalProperties: false,
+            },
+          },
+          assistant: {
+            type: "string",
+            description:
+              'What wrote the work, as the requester states it: "chatgpt", "claude", "cursor", "copilot", "gemini", "human" or another short label. Optional; stored as stated, not checked',
+          },
+          token: { type: "string", enum: ["ARL", "USDC"], default: "ARL" },
+          paymentTx: {
+            type: "string",
+            description: "Hash of the fee payment on Base, when the queue asked for one",
+          },
+        },
+        required: ["checks"],
+        additionalProperties: false,
+      },
+      async run(args) {
+        return await open(calcFromArgs(args), args);
       },
     },
   ];

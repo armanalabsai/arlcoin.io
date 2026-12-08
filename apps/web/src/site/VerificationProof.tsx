@@ -14,6 +14,7 @@ interface Verification {
         sha256: string;
         checks: { column: string; is: string; equals: string }[];
       }
+    | { kind: "calc-match"; checks: { expr: string; equals: string }[] }
     | { kind: "custom" };
   meaning: string;
   approvals: string[];
@@ -48,6 +49,12 @@ const HEADLINE = {
 const FIGURES_HEADLINE = {
   approved: "Verified: the figures match",
   rejected: "Not verified: the figures do not match",
+  pending: "Being checked",
+  undecided: "Closed without a decision",
+} as const;
+const CALC_HEADLINE = {
+  approved: "Verified: the calculation holds",
+  rejected: "Not verified: the calculation is wrong",
   pending: "Being checked",
   undecided: "Closed without a decision",
 } as const;
@@ -369,7 +376,9 @@ export function VerificationProof() {
                 ? HEADLINE[v.status]
                 : v.claim.kind === "numbers-match"
                   ? FIGURES_HEADLINE[v.status]
-                  : `Request ${v.status}`}
+                  : v.claim.kind === "calc-match"
+                    ? CALC_HEADLINE[v.status]
+                    : `Request ${v.status}`}
             </h2>
             <p className="text-[15px] leading-[1.6] text-fg-muted">{v.meaning}</p>
           </header>
@@ -421,6 +430,21 @@ export function VerificationProof() {
                 {v.claim.checks.map((c) => (
                   <dd key={`${c.is} ${c.column}`} className="font-mono [overflow-wrap:anywhere]">
                     {c.is} of {c.column} = {c.equals}
+                  </dd>
+                ))}
+              </div>
+            </dl>
+          )}
+
+          {v.claim.kind === "calc-match" && (
+            <dl className="flex flex-col gap-3 text-[14px]" data-testid="calc-claim">
+              <div className="flex flex-col gap-1">
+                <dt className="font-mono text-[11px] tracking-[0.08em] text-fg-muted uppercase">
+                  Stated calculations
+                </dt>
+                {v.claim.checks.map((c) => (
+                  <dd key={c.expr} className="font-mono [overflow-wrap:anywhere]">
+                    {c.expr} = {c.equals}
                   </dd>
                 ))}
               </div>

@@ -124,6 +124,12 @@
       "name": "arl_request_numbers_check",
       "description": "Have figures checked instead of believed: \"column X of this CSV file sums to Y\" (also count, mean, min, max). Use it for a total, an average or a row count that an AI assistant (or anyone) reports from a spreadsheet or a data export. Name the file by an https URL and its SHA-256; staked validators fetch that exact file, recompute each figure in an isolated container without network and sign the result. A computed value is rounded half up to the number of decimals the stated figure is written with. Returns the requestId and a proof page; read the outcome with arl_get_verification. Nothing is signed or paid by this tool Send a data part { \"skill\": \"arl_request_numbers_check\", \"arguments\": { ... } }.",
       "tags": ["arl", "base", "escrow", "verification"]
+    },
+    {
+      "id": "arl_request_calc_check",
+      "name": "arl_request_calc_check",
+      "description": "Have calculations checked instead of believed: \"this calculation gives this result\", such as a monthly payment, a percentage, a total or a unit conversion that an AI assistant (or anyone) worked out. Each calculation is written with digits, a decimal point, + - * / ** and parentheses (for 12% of 340 write 340*12/100). Staked validators recompute every one exactly, with decimal arithmetic, in an isolated container without network and sign the result. A computed value is rounded half up to the number of decimals the stated result is written with. Returns the requestId and a proof page; read the outcome with arl_get_verification. Nothing is signed or paid by this tool Send a data part { \"skill\": \"arl_request_calc_check\", \"arguments\": { ... } }.",
+      "tags": ["arl", "base", "escrow", "verification"]
     }
   ]
 }
