@@ -20,6 +20,11 @@ export interface CodeClaim {
   code: string;
   /** What the program prints; empty means only "it runs and exits with 0". */
   output: string;
+  /**
+   * When set, `output` is one line and only that line of what the program printed (counted from
+   * 1, after the clean-up) is compared, so a check can say which line is wrong.
+   */
+  line?: number;
 }
 
 /** Longest code and output, in UTF-8 bytes: the whole request must stay under the queue's 32 KiB. */
@@ -27,6 +32,8 @@ export const MAX_CODE_LENGTH = 16_000;
 export const MAX_OUTPUT_LENGTH = 4_000;
 /** Seconds the program itself may run, inside the job's own limit. */
 export const CODE_SECONDS = 30;
+/** Highest output line a check can point at. */
+export const MAX_CODE_LINE = 200;
 
 export const CODE_OUTPUT = "result.txt";
 export const CODE_TEXT = "code-runs\n";
@@ -41,7 +48,7 @@ export const CODE_SHA256 = "8f926d185bbb3ed9ff4efaf0025d98c51334f97afd0c2f2aa550
  */
 export const PYTHON_WRAPPER = [
   "import subprocess, sys",
-  "code, want = sys.argv[1], sys.argv[2]",
+  "code, want, line = sys.argv[1], sys.argv[2], sys.argv[3]",
   'with open("/tmp/main.py", "w", encoding="utf-8") as f:',
   "    f.write(code)",
   "def clean(s):",
@@ -53,7 +60,13 @@ export const PYTHON_WRAPPER = [
   "sys.stderr.write(p.stderr[-2000:])",
   "if p.returncode != 0:",
   '    sys.exit("the program exited with " + str(p.returncode))',
-  'if want != "" and clean(p.stdout) != clean(want):',
+  "got = clean(p.stdout)",
+  'if line != "":',
+  '    rows = got.split("\\n")',
+  "    n = int(line)",
+  "    if n > len(rows) or rows[n - 1].strip() != want.strip():",
+  '        sys.exit("line " + line + " of the output is something else")',
+  'elif want != "" and got != clean(want):',
   '    sys.exit("the program printed something else")',
   `with open("/out/${CODE_OUTPUT}", "w", newline="") as f:`,
   '    f.write("code-runs\\n")',
@@ -63,14 +76,16 @@ export const PYTHON_WRAPPER = [
 export const NODE_WRAPPER = [
   'const { spawnSync } = require("node:child_process");',
   'const fs = require("node:fs");',
-  "const [code, want] = process.argv.slice(1);",
+  "const [code, want, line] = process.argv.slice(1);",
   'fs.writeFileSync("/tmp/main.js", code);',
   'const clean = (s) => s.replace(/\\r\\n/g, "\\n").split("\\n").map((l) => l.trimEnd()).join("\\n").replace(/\\n+$/, "");',
   `const p = spawnSync(process.execPath, ["/tmp/main.js"], { cwd: "/tmp", input: "", encoding: "utf8", timeout: ${String(CODE_SECONDS * 1000)}, maxBuffer: 1 << 24 });`,
   'process.stderr.write(String(p.stderr ?? "").slice(-2000));',
   'if (p.error || p.signal) { console.error("the program did not finish in time"); process.exit(1); }',
   'if (p.status !== 0) { console.error("the program exited with " + String(p.status)); process.exit(1); }',
-  'if (want !== "" && clean(p.stdout) !== clean(want)) { console.error("the program printed something else"); process.exit(1); }',
+  "const got = clean(String(p.stdout));",
+  'if (line !== "") { const rows = got.split("\\n"); const n = Number(line); if (n > rows.length || rows[n - 1].trim() !== want.trim()) { console.error("line " + line + " of the output is something else"); process.exit(1); } }',
+  'else if (want !== "" && got !== clean(want)) { console.error("the program printed something else"); process.exit(1); }',
   `fs.writeFileSync("/out/${CODE_OUTPUT}", "code-runs\\n");`,
   "",
 ].join("\n");
@@ -88,16 +103,25 @@ export function normalizeCode(claim: CodeClaim): CodeClaim {
   if (new TextEncoder().encode(output).length > MAX_OUTPUT_LENGTH) {
     throw new SpecError(`output must be at most ${String(MAX_OUTPUT_LENGTH)} bytes`);
   }
-  return { language: claim.language, code, output };
+  if (claim.line === undefined) return { language: claim.language, code, output };
+  if (!Number.isInteger(claim.line) || claim.line < 1 || claim.line > MAX_CODE_LINE) {
+    throw new SpecError(`line must be a whole number from 1 to ${String(MAX_CODE_LINE)}`);
+  }
+  if (output.trim() === "" || output.includes("\n")) {
+    throw new SpecError("a line check needs exactly one line of output");
+  }
+  return { language: claim.language, code, output, line: claim.line };
 }
+
+const lineArg = (c: CodeClaim) => (c.line === undefined ? "" : String(c.line));
 
 /** The spec of the claim "this code runs (and prints this)". */
 export function codeRunsSpec(claim: CodeClaim): ReexecSpec {
   const c = normalizeCode(claim);
   const command =
     c.language === "python"
-      ? ["python", "-c", PYTHON_WRAPPER, c.code, c.output]
-      : ["node", "-e", NODE_WRAPPER, c.code, c.output];
+      ? ["python", "-c", PYTHON_WRAPPER, c.code, c.output, lineArg(c)]
+      : ["node", "-e", NODE_WRAPPER, c.code, c.output, lineArg(c)];
   return parseSpec({
     version: "arl-reexec/1",
     container_digest: c.language === "python" ? PYTHON_IMAGE : NODE_IMAGE,
@@ -125,7 +149,7 @@ export function codeDeliverable(spec: ReexecSpec): Hex {
 
 /** Reads a spec back as a code-runs claim, when it is exactly what `codeRunsSpec` builds. */
 export function codeOf(spec: ReexecSpec): CodeClaim | undefined {
-  if (spec.inputs.length !== 0 || spec.command.length !== 5) return undefined;
+  if (spec.inputs.length !== 0 || spec.command.length !== 6) return undefined;
   const language: CodeLanguage | undefined =
     spec.command[2] === PYTHON_WRAPPER
       ? "python"
@@ -138,6 +162,7 @@ export function codeOf(spec: ReexecSpec): CodeClaim | undefined {
       language,
       code: spec.command[3] ?? "",
       output: spec.command[4] ?? "",
+      ...(spec.command[5] ? { line: Number(spec.command[5]) } : {}),
     });
     return specHash(codeRunsSpec(claim)) === specHash(spec) ? claim : undefined;
   } catch {

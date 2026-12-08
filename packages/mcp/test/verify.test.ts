@@ -690,6 +690,26 @@ describe("code-runs claim", () => {
     assert.throws(() => codeRunsSpec({ language: "node", code: "  ", output: "" }), /code/);
   });
 
+  it("checks one line of the output and reads the line back", () => {
+    const one = codeRunsSpec({ language: "python", code: "print(1)", output: "1", line: 1 });
+    assert.equal(one.command[5], "1");
+    assert.deepEqual(codeOf(one), { language: "python", code: "print(1)", output: "1", line: 1 });
+    assert.notEqual(
+      codeDeliverable(one),
+      codeDeliverable(codeRunsSpec({ language: "python", code: "print(1)", output: "1" })),
+    );
+    for (const bad of [0, 1.5, 201]) {
+      assert.throws(
+        () => codeRunsSpec({ language: "node", code: "1", output: "1", line: bad }),
+        /line/,
+      );
+    }
+    assert.throws(
+      () => codeRunsSpec({ language: "node", code: "1", output: "1\n2", line: 1 }),
+      /one line/,
+    );
+  });
+
   it("opens the check and words the badge, also over HTTP", async () => {
     const store = memoryStore();
     const t = tools(store);

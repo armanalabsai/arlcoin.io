@@ -39,6 +39,7 @@ import {
   CODE_LANGUAGES,
   MAX_CODE_LENGTH,
   MAX_OUTPUT_LENGTH,
+  MAX_CODE_LINE,
   codeDeliverable,
   codeOf,
   codeRunsSpec,
@@ -395,6 +396,7 @@ export function codeFromArgs(args: Record<string, unknown>): {
       language: (args.language ?? "python") as CodeClaim["language"],
       code: args.code as string,
       output: (args.output as string | undefined) ?? "",
+      ...(args.line === undefined ? {} : { line: args.line as number }),
     });
   } catch (e) {
     if (e instanceof SpecError) throw new VerifyInputError(e.message);
@@ -902,6 +904,13 @@ export function verificationTools(opts: VerifyOptions): Tool[] {
           output: {
             type: "string",
             description: `What it prints, as stated (up to ${String(MAX_OUTPUT_LENGTH)} bytes). Leave out to check only that it runs without error`,
+          },
+          line: {
+            type: "integer",
+            minimum: 1,
+            maximum: MAX_CODE_LINE,
+            description:
+              "Compare only this line of what it prints (counted from 1) with output, which is then one line, so a failing check says which line is wrong",
           },
           assistant: {
             type: "string",

@@ -16,7 +16,7 @@ interface Verification {
       }
     | { kind: "calc-match"; checks: { expr: string; equals: string }[] }
     | { kind: "source-match"; source: string; figures: { label: string; equals: string }[] }
-    | { kind: "code-runs"; language: string; code: string; output: string }
+    | { kind: "code-runs"; language: string; code: string; output: string; line?: number }
     | { kind: "custom" };
   meaning: string;
   approvals: string[];
@@ -509,7 +509,9 @@ export function VerificationProof() {
               </div>
               <div className="flex flex-col gap-1">
                 <dt className="font-mono text-[11px] tracking-[0.08em] text-fg-muted uppercase">
-                  Stated output
+                  {v.claim.line === undefined
+                    ? "Stated output"
+                    : `Stated output, line ${String(v.claim.line)}`}
                 </dt>
                 <dd>
                   {v.claim.output === "" ? (

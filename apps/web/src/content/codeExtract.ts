@@ -64,9 +64,46 @@ export function findCode(text: string): FoundCode | undefined {
   const program = blocks[at];
   if (!program) return undefined;
   const next = blocks[at + 1];
+  const language = guessLanguage(program.body, program.tag);
+  const output = next && OUTPUT_TAGS.has(next.tag) ? next.body : "";
   return {
-    language: guessLanguage(program.body, program.tag),
+    language,
     code: program.body,
-    output: next && OUTPUT_TAGS.has(next.tag) ? next.body : "",
+    output: output !== "" ? output : expectedFromComments(program.body, language),
   };
+}
+
+const MARKS = /✅|❌|✓|✔|✗|✘|→|⇒|➡|️|->|=>/gu;
+const EXPECTED = /(?:beklenen|olmal[ıi]|do[ğg]rusu|expected|should be|correct)\s*:?\s*(.+)$/iu;
+
+/** The value a comment states, preferring an "expected: …" part when the comment has one. */
+function commentValue(comment: string): string {
+  const expected = EXPECTED.exec(comment);
+  const part = (expected?.[1] ?? comment).replace(MARKS, " ").trim();
+  // A number or a single word stands alone; a longer text (a quoted string, a list) is kept whole.
+  const first = part.split(/\s+/)[0] ?? "";
+  return /^-?\d[\d.,]*$/.test(first) ? first : part.replace(/\s{2,}.*$/, "");
+}
+
+/**
+ * What a program says it prints when the answer gives no output block but writes the result next
+ * to each print, as in `print(f(3))  # 9`. Only when every print sits on its own top-level line
+ * with such a comment, so the order of the lines is the order of the output.
+ */
+export function expectedFromComments(code: string, language: "python" | "node"): string {
+  const call = language === "python" ? /\bprint\s*\(/ : /\bconsole\.log\s*\(/;
+  const top =
+    language === "python"
+      ? /^print\s*\(.*\)\s*#\s*(.+)$/
+      : /^console\.log\s*\(.*\)\s*;?\s*\/\/\s*(.+)$/;
+  const values: string[] = [];
+  for (const line of code.split("\n")) {
+    if (!call.test(line)) continue;
+    const m = top.exec(line.trimEnd());
+    if (!m?.[1]) return "";
+    const value = commentValue(m[1]);
+    if (value === "") return "";
+    values.push(value);
+  }
+  return values.join("\n");
 }

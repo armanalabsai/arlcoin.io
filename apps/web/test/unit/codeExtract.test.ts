@@ -1,7 +1,12 @@
 import { strict as assert } from "node:assert";
 import { describe, it } from "node:test";
 
-import { findCode, findFigures, guessLanguage } from "../../src/content/codeExtract.ts";
+import {
+  expectedFromComments,
+  findCode,
+  findFigures,
+  guessLanguage,
+} from "../../src/content/codeExtract.ts";
 
 describe("codeExtract: figures an answer quotes", () => {
   it("reads each figure once with the words before it", () => {
@@ -30,5 +35,18 @@ describe("codeExtract: code an answer contains", () => {
     assert.equal(guessLanguage("const x = 1;\nconsole.log(x)"), "node");
     assert.equal(guessLanguage("x = 1\nprint(x)"), "python");
     assert.equal(findCode("just text"), undefined);
+  });
+
+  it("reads the stated output from the comments next to each print", () => {
+    const answer =
+      "```python\ndef avg(xs):\n    return sum(xs) / len(xs)\n\nprint(avg([70, 80, 90]))   # 80.0 ✅\nprint(avg([60, 60]))   # 80.0 ❌ beklenen: 60.0\n```";
+    assert.equal(findCode(answer)?.output, "80.0\n60.0");
+    assert.equal(
+      expectedFromComments("console.log(2) // → 2\nconsole.log('a') // a", "node"),
+      "2\na",
+    );
+    // A print without a comment, or inside a loop, leaves the order unknown: nothing is guessed.
+    assert.equal(expectedFromComments("print(1)  # 1\nprint(2)", "python"), "");
+    assert.equal(expectedFromComments("for i in range(2):\n    print(i)  # 0", "python"), "");
   });
 });

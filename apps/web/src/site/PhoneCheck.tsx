@@ -57,10 +57,17 @@ const T = {
     figure: "Figure",
     language: "Language",
     code: "Code",
-    output: "Expected output: what the code should print",
+    output: "Expected output: what the code should print (each line is checked)",
     outputHint:
       'Leave it empty and only "does it run without an error" is checked, not whether the result is right.',
-    runsOnly: "Runs without an error (the result was not checked: write the expected output)",
+    runsOnly:
+      "Not checked: the code ran without an error, but there was no result to compare. Write the expected output.",
+    right: "Right: the code printed every stated line",
+    wrongAt: (n: number, v: string) =>
+      `Wrong: line ${String(n)} should be ${v}, the code printed something else`,
+    wrongRun: "Wrong: the code failed, did not finish or printed something else",
+    progress: (d: number, n: number) => `Checking: ${String(d)} of ${String(n)} lines done`,
+    lineLabel: (n: number) => `Line ${String(n)}`,
     add: { calc: "Add a calculation", source: "Add a figure", code: "" },
     remove: "Remove",
     check: "Check",
@@ -113,10 +120,18 @@ const T = {
     figure: "Rakam",
     language: "Dil",
     code: "Kod",
-    output: "Beklenen çıktı: kod ne yazdırmalı",
+    output: "Beklenen çıktı: kod ne yazdırmalı (her satır ayrı kontrol edilir)",
     outputHint:
       'Boş bırakırsan yalnızca "hatasız çalışıyor mu" kontrol edilir, sonucun doğru olup olmadığı kontrol edilmez.',
-    runsOnly: "Hatasız çalışıyor (sonuç kontrol edilmedi: beklenen çıktıyı yaz)",
+    runsOnly:
+      "Kontrol edilemedi: kod hatasız çalıştı ama karşılaştırılacak sonuç yoktu. Beklenen çıktıyı yaz.",
+    right: "Doğru: kod söylenen her satırı yazdırdı",
+    wrongAt: (n: number, v: string) =>
+      `Yanlış: ${String(n)}. satırda ${v} bekleniyordu, kod başka bir şey yazdırdı`,
+    wrongRun: "Yanlış: kod hata verdi, bitmedi ya da başka bir şey yazdırdı",
+    progress: (d: number, n: number) =>
+      `Kontrol ediliyor: ${String(n)} satırdan ${String(d)} tanesi bitti`,
+    lineLabel: (n: number) => `${String(n)}. satır`,
     add: { calc: "Hesap ekle", source: "Rakam ekle", code: "" },
     remove: "Kaldır",
     check: "Kontrol et",
@@ -161,6 +176,32 @@ const tiny = "font-mono text-[11px] tracking-[0.08em] text-fg-muted uppercase";
 
 const bytes = (s: string) => new TextEncoder().encode(s).length;
 
+interface Wanted {
+  /** The output line to compare, counted from 1; none compares the whole output. */
+  line?: number;
+  value: string;
+}
+/** Line checks one code check opens at most; a longer output is compared as a whole. */
+const MAX_LINE_CHECKS = 16;
+
+/** The expected output as one check per non-empty line, so a wrong line can be named. */
+export function expectedLines(output: string): Wanted[] {
+  const lines = output
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .map((l) => l.trimEnd());
+  while (lines.length > 0 && lines[lines.length - 1] === "") lines.pop();
+  const wanted = lines.flatMap((v, i) =>
+    v.trim() === "" ? [] : [{ line: i + 1, value: v.trim() }],
+  );
+  if (wanted.length === 0) return [{ value: "" }];
+  if (wanted.length > MAX_LINE_CHECKS || lines.length > 200) return [{ value: lines.join("\n") }];
+  return wanted;
+}
+
+const codeBody = (w: Wanted | undefined) =>
+  w?.line === undefined ? { output: w?.value ?? "" } : { output: w.value, line: w.line };
+
 export function PhoneCheck() {
   const [lang, setLang] = useState<"en" | "tr">("en");
   const [mode, setMode] = useState<Mode>("calc");
@@ -170,7 +211,7 @@ export function PhoneCheck() {
   const [language, setLanguage] = useState<"python" | "node">("python");
   const [code, setCode] = useState("");
   const [output, setOutput] = useState("");
-  const [codeRow, setCodeRow] = useState<Row | undefined>(undefined);
+  const [codeRows, setCodeRows] = useState<Row[]>([]);
   const [searched, setSearched] = useState(false);
   const [busy, setBusy] = useState(false);
   const next = useRef(1);
@@ -195,7 +236,7 @@ export function PhoneCheck() {
         setCode(found.code);
         setOutput(found.output);
       }
-      setCodeRow(undefined);
+      setCodeRows([]);
     }
     setSearched(true);
   }
@@ -220,7 +261,7 @@ export function PhoneCheck() {
   function switchMode(m: Mode) {
     setMode(m);
     setRows([]);
-    setCodeRow(undefined);
+    setCodeRows([]);
     setSearched(false);
   }
 
@@ -275,10 +316,20 @@ export function PhoneCheck() {
       void Notification.requestPermission();
     }
     if (mode === "code") {
-      const row: Row = { key: next.current++, source: "", expr: "", equals: "" };
-      setCodeRow(row);
-      await run("code", { language, code, output }, (patch) =>
-        setCodeRow((r) => (r ? { ...r, ...patch } : r)),
+      const wanted = expectedLines(output);
+      const list: Row[] = wanted.map((w) => ({
+        key: next.current++,
+        source: "",
+        expr: String(w.line ?? ""),
+        equals: w.value,
+      }));
+      setCodeRows(list);
+      await Promise.all(
+        list.map((row, i) =>
+          run("code", { language, code, ...codeBody(wanted[i]) }, (patch) =>
+            setCodeRows((rs) => rs.map((x) => (x.key === row.key ? { ...x, ...patch } : x))),
+          ),
+        ),
       );
     } else {
       const ready = rows.filter(rowOk);
@@ -304,7 +355,31 @@ export function PhoneCheck() {
     }
   }
 
-  const all = mode === "code" ? (codeRow ? [codeRow] : []) : rows;
+  const all = mode === "code" ? codeRows : rows;
+
+  const codeVerdict = ((): { text: string; tone: Status } => {
+    const open = codeRows.filter(
+      (r) => !r.status || r.status === "sending" || r.status === "pending",
+    );
+    if (open.length > 0) {
+      return { text: t.progress(codeRows.length - open.length, codeRows.length), tone: "pending" };
+    }
+    if (codeRows.some((r) => r.status === "error")) return { text: t.error, tone: "error" };
+    if (codeRows.some((r) => r.status === "undecided"))
+      return { text: t.undecided, tone: "undecided" };
+    const lined = codeRows.filter((r) => r.expr !== "");
+    const bad = codeRows.filter((r) => r.status === "rejected");
+    if (bad.length === 0) {
+      return codeRows.every((r) => r.equals === "")
+        ? { text: t.runsOnly, tone: "undecided" }
+        : { text: `✓ ${t.right}`, tone: "approved" };
+    }
+    const first = bad.find((r) => r.expr !== "");
+    if (first && (bad.length < lined.length || lined.length === 1)) {
+      return { text: `✗ ${t.wrongAt(Number(first.expr), first.equals)}`, tone: "rejected" };
+    }
+    return { text: `✗ ${t.wrongRun}`, tone: "rejected" };
+  })();
   const finished = all.filter((r) => r.requestId && r.status && r.status !== "pending");
 
   async function share() {
@@ -542,7 +617,7 @@ export function PhoneCheck() {
               onChange={(e) => {
                 setCode(e.target.value);
                 if (code === "") setLanguage(guessLanguage(e.target.value));
-                setCodeRow(undefined);
+                setCodeRows([]);
               }}
               rows={8}
               spellCheck={false}
@@ -555,7 +630,7 @@ export function PhoneCheck() {
               value={output}
               onChange={(e) => {
                 setOutput(e.target.value);
-                setCodeRow(undefined);
+                setCodeRows([]);
               }}
               rows={3}
               spellCheck={false}
@@ -566,21 +641,41 @@ export function PhoneCheck() {
             )}
           </label>
           {bytes(code) > MAX_BYTES && <p className="text-[13px] text-[#ff8a8a]">{t.tooBig}</p>}
-          {codeRow && (
-            <div className="flex items-center justify-between gap-3">
-              <p
-                className={`text-[15px] font-semibold ${codeRow.status ? TONE[codeRow.status] : ""}`}
-                role="status"
-              >
-                {statusText(codeRow)}
+          {codeRows.length > 0 && (
+            <div className="flex flex-col gap-2">
+              <p className={`text-[16px] font-semibold ${TONE[codeVerdict.tone]}`} role="status">
+                {codeVerdict.text}
               </p>
-              {codeRow.requestId && (
-                <a
-                  href={`/verify/?id=${codeRow.requestId}`}
-                  className="text-[14px] text-accent underline underline-offset-4"
-                >
-                  {t.proof}
-                </a>
+              {codeRows.map((r) =>
+                r.expr === "" ? (
+                  r.requestId && (
+                    <a
+                      key={r.key}
+                      href={`/verify/?id=${r.requestId}`}
+                      className="text-[14px] text-accent underline underline-offset-4"
+                    >
+                      {t.proof}
+                    </a>
+                  )
+                ) : (
+                  <div
+                    key={r.key}
+                    className="flex items-center justify-between gap-3 rounded-[10px] border border-line px-3 py-2 font-mono text-[14px]"
+                  >
+                    <span className={r.status ? TONE[r.status] : ""}>
+                      {r.status === "approved" ? "✓" : r.status === "rejected" ? "✗" : "…"}{" "}
+                      {t.lineLabel(Number(r.expr))}: {r.equals}
+                    </span>
+                    {r.requestId && (
+                      <a
+                        href={`/verify/?id=${r.requestId}`}
+                        className="text-[13px] text-accent underline underline-offset-4"
+                      >
+                        {t.proof}
+                      </a>
+                    )}
+                  </div>
+                ),
               )}
             </div>
           )}
