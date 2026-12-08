@@ -4,6 +4,8 @@
 // same escrow and evaluator paid in USDC, docs/celo-bnb.md), Base Sepolia and the local chain;
 // any other chain is refused.
 
+import process from "node:process";
+
 import {
   parseAbi,
   parseAbiItem,
@@ -17,6 +19,14 @@ import {
 } from "viem";
 
 export const ALLOWED_CHAINS = [8_453, 42_220, 56, 42_161, 10, 137, 84_532, 31_337] as const;
+
+// ERC-8021 attribution: ARL's Base Builder Code (the same one the app uses), appended to the
+// calldata of the transactions this tool sends on Base Mainnet so that Base counts them as ARL
+// activity. Contracts ignore the trailing bytes. ARL_BUILDER_ATTRIBUTION=off leaves it out.
+export const BUILDER_SUFFIX: Hex = "0x62635f3368376c753568300b0080218021802180218021802180218021";
+
+export const builderSuffix = (chainId: number): Hex | undefined =>
+  chainId === 8_453 && process.env.ARL_BUILDER_ATTRIBUTION !== "off" ? BUILDER_SUFFIX : undefined;
 
 export class ChainError extends Error {
   override name = "ChainError";
