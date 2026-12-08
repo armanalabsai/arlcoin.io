@@ -193,7 +193,7 @@ const ECOSYSTEM: { title: string; sub: string; items: EcoItem[] }[] = [
   },
   {
     title: "Works with",
-    sub: "Agent frameworks ARL ships packages or tested guides for. Compatibility, not partnership.",
+    sub: "Agent frameworks ARL ships packages and guides for.",
     items: [
       {
         name: "AgentKit",
