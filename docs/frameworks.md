@@ -226,10 +226,10 @@ x402, including SEC EDGAR company enrichment. In an ARL job, a saved x402Pilot r
 input that validators re-run offline; see
 [examples/partners/x402pilot-company](../examples/partners/x402pilot-company/).
 
-## A signed receipt for every action: Agent Record
+## Signed stamps on finished work: Agent Record
 
-[Agent Record (LLPRO)](https://llpro.ai): a signed receipt for every action an agent takes, which
-anyone can check.
+[Agent Record (LLPRO)](https://llpro.ai): signed stamps that anyone can check on an agent's finished
+work. First pilot: [Countersign x ARL](countersign-pilot.md).
 
 ## Without MCP
 

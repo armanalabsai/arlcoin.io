@@ -188,6 +188,14 @@ export const DOCS: readonly DocEntry[] = [
       "Ask staked ARL validators to re-run a piece of work and check their signed verdicts, while your payments stay on your own rails.",
   },
   {
+    slug: "countersign-pilot",
+    source: "docs/countersign-pilot.md",
+    title: "Countersign x ARL: a signed stamp, checked before payment",
+    seoTitle: "Countersign x ARL: a signed stamp",
+    description:
+      "A first pilot with Agent Record by LLPRO: staked ARL validators checked a Countersign stamp offline before the escrow paid ARL job 7 on Base.",
+  },
+  {
     slug: "frameworks",
     source: "docs/frameworks.md",
     title: "ARL in your agent framework",
