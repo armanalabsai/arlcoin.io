@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { findCalculations, plainNumber } from "@/content/calcExtract.ts";
 import { findCode, findFigures, guessLanguage } from "@/content/codeExtract.ts";
 import { fileText } from "@/content/fileText.ts";
+import { hidePrivate } from "@/content/privacy.ts";
 
 type Mode = "calc" | "source" | "code";
 type Status = "sending" | "pending" | "approved" | "rejected" | "undecided" | "error";
@@ -48,7 +49,9 @@ const T = {
     noText: "No text found in this file. A scanned PDF is an image: copy the text instead.",
     unreadable: "This file could not be read. Try PDF, Excel (.xlsx), CSV or text.",
     publicNote:
-      "The document text and the code are shown on the public proof page. Remove names, ID numbers, bank details and anything private first.",
+      "The document text and the code are shown on the public proof page. Remove names and anything private first.",
+    hide: "Hide e-mails, phone, account, card and long ID numbers before sending",
+    hidden: (n: number) => `${String(n)} private detail(s) will be hidden on the proof page.`,
     find: { calc: "Find the calculations", source: "Find the figures", code: "Find the code" },
     none: {
       calc: "No calculation found. Add one by hand below.",
@@ -114,7 +117,9 @@ const T = {
     noText: "Bu dosyada metin bulunamadı. Taranmış PDF bir resimdir, metni kopyalayıp yapıştır.",
     unreadable: "Dosya okunamadı. PDF, Excel (.xlsx), CSV veya metin dene.",
     publicNote:
-      "Belge metni ve kod herkese açık kanıt sayfasında görünür. Önce ad, kimlik numarası, banka hesabı gibi özel bilgileri sil.",
+      "Belge metni ve kod herkese açık kanıt sayfasında görünür. Önce isimleri ve özel bilgileri sil.",
+    hide: "Göndermeden önce e-posta, telefon, hesap, kart ve uzun kimlik numaralarını gizle",
+    hidden: (n: number) => `${String(n)} özel bilgi kanıt sayfasında gizlenecek.`,
     find: { calc: "Hesapları bul", source: "Rakamları bul", code: "Kodu bul" },
     none: {
       calc: "Hesap bulunamadı. Aşağıdan elle ekleyebilirsin.",
@@ -215,6 +220,10 @@ export function PhoneCheck() {
   const [text, setText] = useState("");
   const [doc, setDoc] = useState("");
   const [fileNote, setFileNote] = useState("");
+  const [hide, setHide] = useState(true);
+  const masked = useMemo(() => hidePrivate(doc), [doc]);
+  const sentDoc = hide ? masked.text : doc;
+  const privateCount = masked.hidden;
   const [rows, setRows] = useState<Row[]>([]);
   const [language, setLanguage] = useState<"python" | "node">("python");
   const [code, setCode] = useState("");
@@ -351,7 +360,7 @@ export function PhoneCheck() {
               )
             : run(
                 "source",
-                { source: doc, figures: [{ label: r.source, equals: plainNumber(r.equals) }] },
+                { source: sentDoc, figures: [{ label: r.source, equals: plainNumber(r.equals) }] },
                 (patch) => update(r.key, patch),
               ),
         ),
@@ -517,6 +526,20 @@ export function PhoneCheck() {
 
       {(mode === "source" || mode === "code") && (
         <p className="text-[13px] leading-[1.5] text-fg-muted">{t.publicNote}</p>
+      )}
+      {mode === "source" && (
+        <label className="flex items-start gap-2 text-[14px] text-fg-muted">
+          <input
+            type="checkbox"
+            checked={hide}
+            onChange={(e) => setHide(e.target.checked)}
+            className="mt-1"
+          />
+          <span>
+            {t.hide}
+            {hide && privateCount > 0 && <span className="block">{t.hidden(privateCount)}</span>}
+          </span>
+        </label>
       )}
 
       {searched && mode !== "code" && rows.length === 0 && (
