@@ -192,7 +192,7 @@ const ECOSYSTEM: { title: string; sub: string; items: EcoItem[] }[] = [
     ],
   },
   {
-    title: "Technology Stack",
+    title: "Works with",
     sub: "Agent frameworks ARL ships packages and guides for.",
     items: [
       {
@@ -213,6 +213,17 @@ const ECOSYSTEM: { title: string; sub: string; items: EcoItem[] }[] = [
       { name: "CrewAI", logo: "/logos/crewai.svg", href: "/ecosystem/crewai/" },
       { name: "OpenAI Agents", logo: "/logos/openai.png", href: "/ecosystem/openai-agents/" },
       { name: "Claude (MCP)", logo: "/logos/claude.svg", href: "/ecosystem/claude-mcp/" },
+      {
+        name: "Microsoft Agent Framework",
+        logo: "/logos/microsoft-agent-framework.png",
+        href: "/docs/frameworks/",
+      },
+      { name: "Google ADK", logo: "/logos/google-adk.png", href: "/docs/frameworks/" },
+      { name: "Strands Agents", logo: "/logos/strands.svg", href: "/docs/frameworks/" },
+      { name: "LlamaIndex", logo: "/logos/llamaindex.png", href: "/docs/frameworks/" },
+      { name: "Pydantic AI", logo: "/logos/pydantic.svg", href: "/docs/frameworks/" },
+      { name: "Semantic Kernel", logo: "/logos/semantic-kernel.png", href: "/docs/frameworks/" },
+      { name: "Mastra", logo: "/logos/mastra.svg", href: "/docs/frameworks/" },
     ],
   },
   {
