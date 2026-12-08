@@ -7,3 +7,4 @@ export { A2A_PROTOCOL_VERSION, agentCard, handleA2a } from "./a2a.ts";
 export { handleMcpHttp } from "./streamable.ts";
 export { PROOF_PAGE, QUEUE_API, verificationTools } from "./verify.ts";
 export type { QueueCall, TestsPassClaim, VerifyOptions } from "./verify.ts";
+export { HOSTED_MCP, isLogRangeRefusal, withHostedHistory } from "./hostedHistory.ts";
