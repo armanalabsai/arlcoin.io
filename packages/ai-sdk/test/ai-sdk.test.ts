@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { generateText, isStepCount } from "ai";
+import { asSchema, generateText, isStepCount } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 
 import { ARL_TOOL_NAMES, arlGetAgent, arlTools } from "../src/index.ts";
@@ -41,6 +41,23 @@ describe("arl-ai-sdk", () => {
       assert.ok(t.description && t.description.length > 20);
     }
     assert.ok(!Object.keys(tools).some((k) => /open/i.test(k)));
+  });
+
+  it("gives the model a JSON Schema without zod", async () => {
+    const schema = await asSchema(arlTools({ publicClient: {} }).arlGetAgent.inputSchema)
+      .jsonSchema;
+    assert.deepEqual(schema, {
+      type: "object",
+      properties: {
+        agentId: {
+          type: "string",
+          pattern: "^[0-9]+$",
+          description: "The agent's ERC-8004 number on Base, decimal, for example 1221687",
+        },
+      },
+      required: ["agentId"],
+      additionalProperties: false,
+    });
   });
 
   it("reads an agent's record through the Agent API", async () => {

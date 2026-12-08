@@ -12,12 +12,10 @@
     "viem": "2.56.9"
   },
   "peerDependencies": {
-    "ai": ">=6.0.0",
-    "zod": "^3.25.0 || ^4.0.0"
+    "ai": ">=6.0.0"
   },
   "devDependencies": {
-    "ai": "7.1.1",
-    "zod": "4.6.7"
+    "ai": "7.1.1"
   },
   "scripts": {
     "test": "node --test \"test/**/*.test.ts\""

@@ -13,12 +13,11 @@
 // Every tool only reads: an agent's verified record and score on Base, the staked validators, a
 // job on the ARL escrow, a validator verdict, a task or an evidence package. None of them sends a
 // transaction or needs a key or an API key. They are the actions of arl-agentkit (and the MCP
-// server's tools), so the answers are the same everywhere ARL is used.
+// server's tools), so the answers are the same everywhere ARL is used. No zod is needed.
 
 import { tool, type Tool } from "ai";
 import { createPublicClient, http } from "viem";
 import { base } from "viem/chains";
-import { z } from "zod";
 
 import {
   arlActions,
@@ -26,6 +25,7 @@ import {
   type ArlActionOptions,
   type ArlWalletProvider,
 } from "../../agentkit/src/index.ts";
+import { jsonZod, toSchema } from "./schema.ts";
 
 export interface ArlToolsOptions extends Pick<ArlActionOptions, "deployments" | "api" | "fetch"> {
   /** Base Mainnet RPC the job and task tools read; the public Base endpoint by default. */
@@ -64,7 +64,7 @@ function readOnlyProvider(client: unknown): ArlWalletProvider {
 function asTool(action: ArlAction, provider: ArlWalletProvider): Tool {
   return tool({
     description: action.description,
-    inputSchema: action.schema as z.ZodObject,
+    inputSchema: toSchema(action.schema),
     execute: async (input: Record<string, unknown>) =>
       JSON.parse(await action.invoke(provider, input)) as unknown,
   });
@@ -77,7 +77,7 @@ export function arlTools(opts: ArlToolsOptions = {}): Record<ArlToolName, Tool> 
     createPublicClient({ chain: base, transport: http(opts.rpcUrl ?? "https://mainnet.base.org") });
   const provider = readOnlyProvider(client);
   const out: Partial<Record<ArlToolName, Tool>> = {};
-  for (const action of arlActions(z, opts)) {
+  for (const action of arlActions(jsonZod, opts)) {
     const name = (ARL_TOOL_NAMES as Record<string, ArlToolName | undefined>)[action.name];
     if (name) out[name] = asTool(action, provider);
   }

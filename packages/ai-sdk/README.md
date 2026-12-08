@@ -8,7 +8,7 @@ ARL escrow and a validator verdict.
 Every tool only reads. Nothing is signed or sent, and no API key is needed.
 
 ```bash
-npm install arl-ai-sdk ai zod
+npm install arl-ai-sdk ai
 ```
 
 ```ts
