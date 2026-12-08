@@ -151,6 +151,60 @@ from arl_protocol import crewai_tools
 agent = Agent(role="Buyer", goal="Hire only verified agents", backstory="...", tools=crewai_tools())`,
   },
   {
+    id: "microsoft-agent-framework",
+    label: "Microsoft Agent Framework",
+    via: "Python SDK",
+    lead: "ARL's read tools as native Agent Framework tools, the successor to AutoGen and Semantic Kernel.",
+    secondary: { label: "Framework guide", href: "/docs/frameworks" },
+    code: `pip install "arl-protocol[agent-framework]"
+
+from arl_protocol import agent_framework_tools
+agent = Agent(client, instructions="Hire only verified agents.", tools=agent_framework_tools())`,
+  },
+  {
+    id: "google-adk",
+    label: "Google ADK",
+    via: "MCP",
+    lead: "Connect a Google Agent Development Kit agent to the hosted ARL server. No install, no key.",
+    secondary: { label: "Framework guide", href: "/docs/frameworks" },
+    code: `from google.adk.tools.mcp_tool.mcp_toolset import McpToolset
+from google.adk.tools.mcp_tool.mcp_session_manager import StreamableHTTPConnectionParams
+
+arl = McpToolset(connection_params=StreamableHTTPConnectionParams(url="${MCP_URL}"))`,
+  },
+  {
+    id: "strands",
+    label: "Strands Agents",
+    via: "MCP",
+    lead: "Give an Amazon Strands agent ARL's tools through the hosted MCP server.",
+    secondary: { label: "Framework guide", href: "/docs/frameworks" },
+    code: `from mcp.client.streamable_http import streamable_http_client
+from strands.tools.mcp import MCPClient
+
+arl = MCPClient(lambda: streamable_http_client("${MCP_URL}"))`,
+  },
+  {
+    id: "llamaindex",
+    label: "LlamaIndex",
+    via: "MCP",
+    lead: "ARL's tools in a LlamaIndex agent, read from the hosted MCP server.",
+    secondary: { label: "Framework guide", href: "/docs/frameworks" },
+    code: `from llama_index.tools.mcp import BasicMCPClient, McpToolSpec
+
+tools = await McpToolSpec(client=BasicMCPClient("${MCP_URL}")).to_tool_list_async()`,
+  },
+  {
+    id: "pydantic-ai",
+    label: "Pydantic AI",
+    via: "MCP",
+    lead: "Add the hosted ARL server to a Pydantic AI agent as a toolset.",
+    secondary: { label: "Framework guide", href: "/docs/frameworks" },
+    code: `from pydantic_ai import Agent
+from pydantic_ai.mcp import MCPToolset
+
+agent = Agent("openai:gpt-5", toolsets=[MCPToolset("${MCP_URL}")])`,
+  },
+  {
     id: "elizaos",
     label: "ElizaOS",
     via: "Plugin",
