@@ -246,6 +246,13 @@ input that validators re-run offline; see
 [Agent Record (LLPRO)](https://llpro.ai): signed stamps that anyone can check on an agent's finished
 work. First pilot: [Countersign x ARL](countersign-pilot.md).
 
+## African FX data for agents: Ni Biashara
+
+[Ni Biashara](https://nibiashara.com) offers African FX data (official and street rates, with
+history) and related services, paid per call via x402 USDC. For larger orders such as reports or
+batches, pair it with ARL Protocol: the buyer pays into escrow, staked validators re-check the
+delivery, and the payment is released only when the check passes.
+
 ## Without MCP
 
 - **Agent API**: the same tools over plain HTTP, read-only, no key:

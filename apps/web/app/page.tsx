@@ -188,6 +188,7 @@ const ECOSYSTEM: { title: string; sub: string; items: EcoItem[] }[] = [
       },
       { name: "DYOE Way", href: "https://agents.dyoeway.org" },
       { name: "AIPayGen", href: "https://aipaygen.com" },
+      { name: "Ni Biashara", logo: "/partners/ni-biashara.png", href: "https://nibiashara.com" },
     ],
   },
   {
