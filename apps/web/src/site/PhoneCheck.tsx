@@ -57,7 +57,10 @@ const T = {
     figure: "Figure",
     language: "Language",
     code: "Code",
-    output: "Output the AI says it prints (optional)",
+    output: "Expected output: what the code should print",
+    outputHint:
+      'Leave it empty and only "does it run without an error" is checked, not whether the result is right.',
+    runsOnly: "Runs without an error (the result was not checked: write the expected output)",
     add: { calc: "Add a calculation", source: "Add a figure", code: "" },
     remove: "Remove",
     check: "Check",
@@ -110,7 +113,10 @@ const T = {
     figure: "Rakam",
     language: "Dil",
     code: "Kod",
-    output: "Yapay zekânın söylediği çıktı (isteğe bağlı)",
+    output: "Beklenen çıktı: kod ne yazdırmalı",
+    outputHint:
+      'Boş bırakırsan yalnızca "hatasız çalışıyor mu" kontrol edilir, sonucun doğru olup olmadığı kontrol edilmez.',
+    runsOnly: "Hatasız çalışıyor (sonuç kontrol edilmedi: beklenen çıktıyı yaz)",
     add: { calc: "Hesap ekle", source: "Rakam ekle", code: "" },
     remove: "Kaldır",
     check: "Kontrol et",
@@ -330,7 +336,7 @@ export function PhoneCheck() {
 
   const statusText = (r: Row) =>
     r.status === "approved"
-      ? `✓ ${t.approved[mode]}`
+      ? `✓ ${mode === "code" && output.trim() === "" ? t.runsOnly : t.approved[mode]}`
       : r.status === "rejected"
         ? `✗ ${t.rejected[mode]}`
         : r.status === "undecided"
@@ -555,6 +561,9 @@ export function PhoneCheck() {
               spellCheck={false}
               className={`${area} font-mono text-[14px]`}
             />
+            {output.trim() === "" && (
+              <span className="text-[13px] text-fg-muted">{t.outputHint}</span>
+            )}
           </label>
           {bytes(code) > MAX_BYTES && <p className="text-[13px] text-[#ff8a8a]">{t.tooBig}</p>}
           {codeRow && (
