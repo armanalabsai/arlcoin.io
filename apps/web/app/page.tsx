@@ -371,6 +371,12 @@ export default function Home() {
                   For investors
                 </a>
               </div>
+              <p className="mt-4 text-[15px] text-fg-muted sm:text-[16px]">
+                No escrow needed?{" "}
+                <Link href="/build/#verify-only" prefetch={false} className={more}>
+                  Keep your own payments and get a signed verdict, free ›
+                </Link>
+              </p>
             </div>
             <video
               controls
@@ -448,7 +454,7 @@ export default function Home() {
                 How the escrow works
               </Link>
               <Link href="/build/#verify-only" prefetch={false} className={secondary}>
-                Verdict only
+                Signed verdict, no escrow
               </Link>
             </div>
             <div className="mt-3 flex flex-wrap items-center justify-center gap-x-6">
