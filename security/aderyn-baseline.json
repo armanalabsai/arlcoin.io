@@ -6,7 +6,8 @@
     "security/2026-11-12-evaluator-v4-triage.md",
     "security/2026-11-14-evaluator-v5-triage.md",
     "security/2026-11-26-denied-provider.md",
-    "security/2026-11-26-evaluator-v8-triage.md"
+    "security/2026-11-26-evaluator-v8-triage.md",
+    "security/2026-12-08-work-certificate-triage.md"
   ],
   "results": [
     "contract-locks-ether src/ARLVestingWallet.sol:23",
@@ -39,11 +40,18 @@
     "reentrancy-state-change src/ARLVerifiedEvaluator.sol:576",
     "reentrancy-state-change src/ARLVerifiedEvaluator.sol:611",
     "reentrancy-state-change src/ARLVerifiedEvaluator.sol:640",
+    "reentrancy-state-change src/ARLWorkCertificate.sol:74",
     "require-revert-in-loop src/ARLAnonymousSignal.sol:230",
     "require-revert-in-loop src/ARLVerifiedEvaluator.sol:328",
+    "state-variable-could-be-immutable src/ARLWorkCertificate.sol:40",
+    "state-variable-could-be-immutable src/ARLWorkCertificate.sol:42",
     "unchecked-return src/ARLTimelock.sol:44",
     "unchecked-return src/ARLVerifiedEvaluator.sol:530",
     "unchecked-return src/ARLVerifiedEvaluator.sol:610",
-    "unsafe-erc20-operation src/ARLJobs.sol:317"
+    "unchecked-return src/ARLWorkCertificate.sol:100",
+    "unchecked-return src/ARLWorkCertificate.sol:94",
+    "unsafe-casting src/ARLWorkCertificate.sol:82",
+    "unsafe-erc20-operation src/ARLJobs.sol:317",
+    "unsafe-oz-erc721-mint src/ARLWorkCertificate.sol:88"
   ]
 }
