@@ -15,6 +15,8 @@ interface Verification {
         checks: { column: string; is: string; equals: string }[];
       }
     | { kind: "calc-match"; checks: { expr: string; equals: string }[] }
+    | { kind: "source-match"; source: string; figures: { label: string; equals: string }[] }
+    | { kind: "code-runs"; language: string; code: string; output: string }
     | { kind: "custom" };
   meaning: string;
   approvals: string[];
@@ -55,6 +57,18 @@ const FIGURES_HEADLINE = {
 const CALC_HEADLINE = {
   approved: "Verified: the calculation holds",
   rejected: "Not verified: the calculation is wrong",
+  pending: "Being checked",
+  undecided: "Closed without a decision",
+} as const;
+const SOURCE_HEADLINE = {
+  approved: "Verified: the figures are in the document",
+  rejected: "Not verified: a figure is not in the document",
+  pending: "Being checked",
+  undecided: "Closed without a decision",
+} as const;
+const CODE_HEADLINE = {
+  approved: "Verified: the code runs as stated",
+  rejected: "Not verified: the code does not run as stated",
   pending: "Being checked",
   undecided: "Closed without a decision",
 } as const;
@@ -378,7 +392,11 @@ export function VerificationProof() {
                   ? FIGURES_HEADLINE[v.status]
                   : v.claim.kind === "calc-match"
                     ? CALC_HEADLINE[v.status]
-                    : `Request ${v.status}`}
+                    : v.claim.kind === "source-match"
+                      ? SOURCE_HEADLINE[v.status]
+                      : v.claim.kind === "code-runs"
+                        ? CODE_HEADLINE[v.status]
+                        : `Request ${v.status}`}
             </h2>
             <p className="text-[15px] leading-[1.6] text-fg-muted">{v.meaning}</p>
           </header>
@@ -447,6 +465,63 @@ export function VerificationProof() {
                     {c.expr} = {c.equals}
                   </dd>
                 ))}
+              </div>
+            </dl>
+          )}
+
+          {v.claim.kind === "source-match" && (
+            <dl className="flex flex-col gap-3 text-[14px]" data-testid="source-claim">
+              <div className="flex flex-col gap-1">
+                <dt className="font-mono text-[11px] tracking-[0.08em] text-fg-muted uppercase">
+                  Stated figures
+                </dt>
+                {v.claim.figures.map((f) => (
+                  <dd key={`${f.label} ${f.equals}`} className="font-mono [overflow-wrap:anywhere]">
+                    {f.label !== "" ? `${f.label}: ` : ""}
+                    {f.equals}
+                  </dd>
+                ))}
+              </div>
+              <div className="flex flex-col gap-1">
+                <dt className="font-mono text-[11px] tracking-[0.08em] text-fg-muted uppercase">
+                  Document text
+                </dt>
+                <dd>
+                  <pre className="max-h-[320px] overflow-auto rounded-[12px] border border-line p-3 font-mono text-[12px] whitespace-pre-wrap">
+                    {v.claim.source}
+                  </pre>
+                </dd>
+              </div>
+            </dl>
+          )}
+
+          {v.claim.kind === "code-runs" && (
+            <dl className="flex flex-col gap-3 text-[14px]" data-testid="code-claim">
+              <div className="flex flex-col gap-1">
+                <dt className="font-mono text-[11px] tracking-[0.08em] text-fg-muted uppercase">
+                  Code · {v.claim.language === "node" ? "Node.js" : "Python 3.12"}
+                </dt>
+                <dd>
+                  <pre className="max-h-[320px] overflow-auto rounded-[12px] border border-line p-3 font-mono text-[12px]">
+                    {v.claim.code}
+                  </pre>
+                </dd>
+              </div>
+              <div className="flex flex-col gap-1">
+                <dt className="font-mono text-[11px] tracking-[0.08em] text-fg-muted uppercase">
+                  Stated output
+                </dt>
+                <dd>
+                  {v.claim.output === "" ? (
+                    <span className="text-fg-muted">
+                      None stated: only that it runs without error
+                    </span>
+                  ) : (
+                    <pre className="max-h-[200px] overflow-auto rounded-[12px] border border-line p-3 font-mono text-[12px]">
+                      {v.claim.output}
+                    </pre>
+                  )}
+                </dd>
               </div>
             </dl>
           )}

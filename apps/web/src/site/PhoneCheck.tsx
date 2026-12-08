@@ -2,93 +2,197 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { findCalculations, plainNumber, type FoundCalc } from "@/content/calcExtract.ts";
+import { findCalculations, plainNumber } from "@/content/calcExtract.ts";
+import { findCode, findFigures, guessLanguage } from "@/content/codeExtract.ts";
 
-/** One calculation on the page: what was found or typed, and what the validators said. */
-interface Row extends FoundCalc {
+type Mode = "calc" | "source" | "code";
+type Status = "sending" | "pending" | "approved" | "rejected" | "undecided" | "error";
+
+/** One thing to check: a calculation, a figure, or the program; and what the validators said. */
+interface Row {
   key: number;
+  /** The words the row was read from, or the figure's label. */
+  source: string;
+  expr: string;
+  equals: string;
   requestId?: string;
-  status?: "sending" | "pending" | "approved" | "rejected" | "undecided" | "error";
+  status?: Status;
   error?: string;
 }
 
 const EXPR_OK = /^[0-9.+\-*/() ]+$/;
 const POLL_MS = 5000;
 const POLL_LIMIT = 60;
+/** Bytes of document or code one request may carry (packages/verifier source.ts, code.ts). */
+const MAX_BYTES = 16_000;
 
 const T = {
   en: {
+    tabs: { calc: "Calculation", source: "Document", code: "Code" },
+    intro: {
+      calc: "Is the math right? Totals, percentages, payments, conversions.",
+      source: "Did the AI quote your document right? Amounts, rates, dates, totals.",
+      code: "Does the code the AI wrote really run, and print what it says?",
+    },
     paste: "The AI's answer",
-    placeholder:
-      "Paste or share an answer from ChatGPT, Claude or Gemini. Example: 12% of 340 is 40.80",
-    find: "Find the calculations",
-    none: "No calculation found. Add one by hand below.",
+    placeholder: {
+      calc: "Paste or share an answer from ChatGPT, Claude or Gemini. Example: 12% of 340 is 40.80",
+      source: "Paste the AI's answer that quotes figures from your document.",
+      code: "Paste the AI's answer with the code (and the output it says it prints).",
+    },
+    doc: "Your document's text",
+    docPlaceholder: "Paste the text of the invoice, contract, statement or report, or load a file.",
+    loadFile: "Load a text or CSV file",
+    publicNote:
+      "The document text and the code are shown on the public proof page. Remove names, ID numbers, IBANs and anything private first.",
+    find: { calc: "Find the calculations", source: "Find the figures", code: "Find the code" },
+    none: {
+      calc: "No calculation found. Add one by hand below.",
+      source: "No figure found. Add one by hand below.",
+      code: "No code block found. Paste the code below.",
+    },
     calc: "Calculation",
     result: "AI's result",
-    add: "Add a calculation",
+    label: "What it is",
+    figure: "Figure",
+    language: "Language",
+    code: "Code",
+    output: "Output the AI says it prints (optional)",
+    add: { calc: "Add a calculation", source: "Add a figure", code: "" },
     remove: "Remove",
-    check: "Check them",
+    check: "Check",
     checking: "Checking",
-    approved: "Holds",
-    rejected: "Wrong",
+    approved: { calc: "Holds", source: "In the document", code: "Runs as stated" },
+    rejected: { calc: "Wrong", source: "Not in the document", code: "Does not run as stated" },
     undecided: "No decision",
     error: "Not sent",
     proof: "Proof",
     share: "Share the result",
-    shared: "Checked with ARL: staked validators recomputed every calculation.",
+    shared: "Checked with ARL: staked validators re-did the work and signed the result.",
     scope:
-      "This version checks calculations: totals, percentages, payments, conversions. Opinions and facts are not checked here.",
-    bad: "Use digits and + - * / ** ( ) only, and a plain number as the result.",
+      "Checks what can be recomputed or re-run: calculations, figures against your document, and code (Python or Node, standard library, no internet). Opinions are not checked.",
+    bad: {
+      calc: "Use digits and + - * / ** ( ) only, and a plain number as the result.",
+      source: "Write the figure as a plain number.",
+      code: "Add the code.",
+    },
+    tooBig: "Too long for one check: shorten it.",
+    noDoc: "Add your document's text first.",
     done: "ARL: your check is ready",
   },
   tr: {
+    tabs: { calc: "Hesap", source: "Belge", code: "Kod" },
+    intro: {
+      calc: "Hesap doğru mu? Toplam, yüzde, taksit, birim çevirme.",
+      source: "Yapay zekâ belgendeki rakamları doğru mu aktardı? Tutar, oran, tarih, toplam.",
+      code: "Yapay zekânın yazdığı kod gerçekten çalışıyor mu, söylediğini mi yazdırıyor?",
+    },
     paste: "Yapay zekânın cevabı",
-    placeholder:
-      "ChatGPT, Claude ya da Gemini cevabını yapıştır veya paylaş. Örnek: 340'ın %12'si 40,80",
-    find: "Hesapları bul",
-    none: "Hesap bulunamadı. Aşağıdan elle ekleyebilirsin.",
+    placeholder: {
+      calc: "ChatGPT, Claude ya da Gemini cevabını yapıştır veya paylaş. Örnek: 340'ın %12'si 40,80",
+      source: "Belgenden rakam aktaran yapay zekâ cevabını yapıştır.",
+      code: "Kodu (ve yazdıracağını söylediği çıktıyı) içeren cevabı yapıştır.",
+    },
+    doc: "Belgenin metni",
+    docPlaceholder: "Fatura, sözleşme, ekstre ya da raporun metnini yapıştır veya dosya yükle.",
+    loadFile: "Metin veya CSV dosyası yükle",
+    publicNote:
+      "Belge metni ve kod herkese açık kanıt sayfasında görünür. Önce ad, TC kimlik no, IBAN gibi özel bilgileri sil.",
+    find: { calc: "Hesapları bul", source: "Rakamları bul", code: "Kodu bul" },
+    none: {
+      calc: "Hesap bulunamadı. Aşağıdan elle ekleyebilirsin.",
+      source: "Rakam bulunamadı. Aşağıdan elle ekleyebilirsin.",
+      code: "Kod bloğu bulunamadı. Kodu aşağıya yapıştır.",
+    },
     calc: "Hesap",
     result: "Yapay zekânın sonucu",
-    add: "Hesap ekle",
+    label: "Ne olduğu",
+    figure: "Rakam",
+    language: "Dil",
+    code: "Kod",
+    output: "Yapay zekânın söylediği çıktı (isteğe bağlı)",
+    add: { calc: "Hesap ekle", source: "Rakam ekle", code: "" },
     remove: "Kaldır",
     check: "Kontrol et",
     checking: "Kontrol ediliyor",
-    approved: "Tuttu",
-    rejected: "Tutmadı",
+    approved: { calc: "Tuttu", source: "Belgede var", code: "Söylendiği gibi çalışıyor" },
+    rejected: { calc: "Tutmadı", source: "Belgede yok", code: "Söylendiği gibi çalışmıyor" },
     undecided: "Karar çıkmadı",
     error: "Gönderilemedi",
     proof: "Kanıt",
     share: "Sonucu paylaş",
-    shared: "ARL ile kontrol edildi: stake yatırmış doğrulayıcılar her hesabı yeniden yaptı.",
+    shared:
+      "ARL ile kontrol edildi: stake yatırmış doğrulayıcılar işi yeniden yaptı ve sonucu imzaladı.",
     scope:
-      "Bu sürüm hesapları kontrol eder: toplam, yüzde, taksit, birim çevirme. Görüş ve bilgi doğruluğu burada kontrol edilmez.",
-    bad: "Yalnız rakam ve + - * / ** ( ) kullan, sonucu düz sayı olarak yaz.",
+      "Yeniden hesaplanabilen ya da çalıştırılabilen şeyleri kontrol eder: hesaplar, belgeye göre rakamlar ve kod (Python veya Node, standart kütüphane, internetsiz). Görüşler kontrol edilmez.",
+    bad: {
+      calc: "Yalnız rakam ve + - * / ** ( ) kullan, sonucu düz sayı olarak yaz.",
+      source: "Rakamı düz sayı olarak yaz.",
+      code: "Kodu ekle.",
+    },
+    tooBig: "Tek kontrol için çok uzun: kısalt.",
+    noDoc: "Önce belgenin metnini ekle.",
     done: "ARL: kontrolün hazır",
   },
 } as const;
 
-const TONE = {
+const TONE: Record<Status, string> = {
   sending: "text-fg-muted",
   pending: "text-fg-muted",
   approved: "text-[#7ee0a6]",
   rejected: "text-[#ff8a8a]",
   undecided: "text-fg-muted",
   error: "text-[#ff8a8a]",
-} as const;
+};
 
 const field =
   "h-11 w-full rounded-[12px] border border-line bg-transparent px-3 font-mono text-[16px] text-fg";
+const area =
+  "rounded-[12px] border border-line bg-transparent p-3 text-[16px] leading-[1.5] text-fg";
 const button =
   "glass-pill inline-flex h-12 items-center justify-center rounded-full px-6 text-[16px] font-semibold text-fg disabled:opacity-60";
+const tiny = "font-mono text-[11px] tracking-[0.08em] text-fg-muted uppercase";
+
+const bytes = (s: string) => new TextEncoder().encode(s).length;
 
 export function PhoneCheck() {
   const [lang, setLang] = useState<"en" | "tr">("en");
+  const [mode, setMode] = useState<Mode>("calc");
   const [text, setText] = useState("");
+  const [doc, setDoc] = useState("");
   const [rows, setRows] = useState<Row[]>([]);
+  const [language, setLanguage] = useState<"python" | "node">("python");
+  const [code, setCode] = useState("");
+  const [output, setOutput] = useState("");
+  const [codeRow, setCodeRow] = useState<Row | undefined>(undefined);
   const [searched, setSearched] = useState(false);
   const [busy, setBusy] = useState(false);
   const next = useRef(1);
   const t = T[lang];
+
+  function read(m: Mode, from: string) {
+    if (m === "calc") {
+      setRows(findCalculations(from).map((f) => ({ ...f, key: next.current++ })));
+    } else if (m === "source") {
+      setRows(
+        findFigures(from).map((f) => ({
+          key: next.current++,
+          source: f.label,
+          expr: "",
+          equals: f.equals,
+        })),
+      );
+    } else {
+      const found = findCode(from);
+      if (found) {
+        setLanguage(found.language);
+        setCode(found.code);
+        setOutput(found.output);
+      }
+      setCodeRow(undefined);
+    }
+    setSearched(true);
+  }
 
   useEffect(() => {
     // Read after the first paint, so the static page and the browser render the same first.
@@ -98,32 +202,32 @@ export function PhoneCheck() {
       const q = new URLSearchParams(location.search);
       const shared = [q.get("title"), q.get("text"), q.get("url")].filter(Boolean).join("\n");
       if (shared !== "") {
+        const m: Mode = shared.includes("```") ? "code" : "calc";
+        setMode(m);
         setText(shared);
-        setRows(findCalculations(shared).map((f) => ({ ...f, key: next.current++ })));
-        setSearched(true);
+        read(m, shared);
       }
     }, 0);
     return () => clearTimeout(id);
   }, []);
 
+  function switchMode(m: Mode) {
+    setMode(m);
+    setRows([]);
+    setCodeRow(undefined);
+    setSearched(false);
+  }
+
   const update = (key: number, patch: Partial<Row>) =>
     setRows((list) => list.map((r) => (r.key === key ? { ...r, ...patch } : r)));
 
-  function find() {
-    setRows(findCalculations(text).map((f) => ({ ...f, key: next.current++ })));
-    setSearched(true);
-  }
-
-  async function poll(key: number, id: string) {
+  async function poll(id: string): Promise<Status> {
     for (let i = 0; i < POLL_LIMIT; i++) {
       await new Promise((r) => setTimeout(r, POLL_MS));
       try {
         const res = await fetch(`/api/v1/verifications/${id}`);
-        const v = (await res.json()) as { status?: Row["status"] };
-        if (v.status && v.status !== "pending") {
-          update(key, { status: v.status });
-          return v.status;
-        }
+        const v = (await res.json()) as { status?: Status };
+        if (v.status && v.status !== "pending") return v.status;
       } catch {
         // Try again on the next round.
       }
@@ -131,48 +235,82 @@ export function PhoneCheck() {
     return "pending";
   }
 
+  /** Opens one request and follows it, reporting each step through `report`. */
+  async function run(path: string, body: unknown, report: (patch: Partial<Row>) => void) {
+    report({ status: "sending", error: undefined });
+    try {
+      const res = await fetch(`/api/v1/verifications/${path}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const out = (await res.json()) as { requestId?: string; error?: string };
+      if (!res.ok || !out.requestId) {
+        report({ status: "error", error: out.error ?? String(res.status) });
+        return;
+      }
+      report({ status: "pending", requestId: out.requestId });
+      report({ status: await poll(out.requestId) });
+    } catch {
+      report({ status: "error" });
+    }
+  }
+
+  const docOk = doc.trim() !== "" && bytes(doc) <= MAX_BYTES;
+  const rowOk = (r: Row) =>
+    mode === "calc"
+      ? EXPR_OK.test(r.expr.trim()) && plainNumber(r.equals) !== undefined
+      : plainNumber(r.equals) !== undefined;
+  const codeOk = code.trim() !== "" && bytes(code) <= MAX_BYTES && bytes(output) <= 4000;
+
   async function check() {
-    const ready = rows.filter((r) => EXPR_OK.test(r.expr.trim()) && plainNumber(r.equals));
-    if (ready.length === 0) return;
     setBusy(true);
     if ("Notification" in window && Notification.permission === "default") {
       void Notification.requestPermission();
     }
-    const runs = ready.map(async (r) => {
-      update(r.key, { status: "sending", error: undefined });
-      try {
-        const res = await fetch("/api/v1/verifications/calc", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            checks: [{ expr: r.expr.trim(), equals: plainNumber(r.equals) }],
-          }),
-        });
-        const out = (await res.json()) as { requestId?: string; error?: string };
-        if (!res.ok || !out.requestId) {
-          update(r.key, { status: "error", error: out.error ?? String(res.status) });
-          return;
-        }
-        update(r.key, { status: "pending", requestId: out.requestId });
-        await poll(r.key, out.requestId);
-      } catch {
-        update(r.key, { status: "error" });
-      }
-    });
-    await Promise.all(runs);
+    if (mode === "code") {
+      const row: Row = { key: next.current++, source: "", expr: "", equals: "" };
+      setCodeRow(row);
+      await run("code", { language, code, output }, (patch) =>
+        setCodeRow((r) => (r ? { ...r, ...patch } : r)),
+      );
+    } else {
+      const ready = rows.filter(rowOk);
+      await Promise.all(
+        ready.map((r) =>
+          mode === "calc"
+            ? run(
+                "calc",
+                { checks: [{ expr: r.expr.trim(), equals: plainNumber(r.equals) }] },
+                (patch) => update(r.key, patch),
+              )
+            : run(
+                "source",
+                { source: doc, figures: [{ label: r.source, equals: plainNumber(r.equals) }] },
+                (patch) => update(r.key, patch),
+              ),
+        ),
+      );
+    }
     setBusy(false);
     if ("Notification" in window && Notification.permission === "granted" && document.hidden) {
       new Notification(t.done);
     }
   }
 
-  const finished = rows.filter((r) => r.requestId && r.status && r.status !== "pending");
+  const all = mode === "code" ? (codeRow ? [codeRow] : []) : rows;
+  const finished = all.filter((r) => r.requestId && r.status && r.status !== "pending");
 
   async function share() {
-    const lines = finished.map(
-      (r) =>
-        `${r.status === "approved" ? "✓" : "✗"} ${r.expr} = ${r.equals} · https://arlcoin.io/verify/?id=${r.requestId ?? ""}`,
-    );
+    const lines = finished.map((r) => {
+      const what =
+        mode === "calc"
+          ? `${r.expr} = ${r.equals}`
+          : mode === "source"
+            ? `${r.source} ${r.equals}`.trim()
+            : t.tabs.code;
+      return `${r.status === "approved" ? "✓" : "✗"} ${what} · https://arlcoin.io/verify/?id=${r.requestId ?? ""}`;
+    });
     const body = `${t.shared}\n${lines.join("\n")}`;
     if (navigator.share) {
       try {
@@ -185,110 +323,183 @@ export function PhoneCheck() {
     window.open(`https://wa.me/?text=${encodeURIComponent(body)}`, "_blank", "noopener");
   }
 
+  function loadFile(file: File | undefined) {
+    if (!file) return;
+    void file.text().then((s) => setDoc(s));
+  }
+
+  const statusText = (r: Row) =>
+    r.status === "approved"
+      ? `✓ ${t.approved[mode]}`
+      : r.status === "rejected"
+        ? `✗ ${t.rejected[mode]}`
+        : r.status === "undecided"
+          ? t.undecided
+          : r.status === "error"
+            ? t.error
+            : r.status
+              ? `${t.checking}…`
+              : "";
+
+  const canCheck =
+    !busy && (mode === "code" ? codeOk : rows.some(rowOk) && (mode === "calc" || docOk));
+
   return (
     <section className="flex flex-col gap-5" data-testid="phone-check">
-      <div className="flex justify-end gap-2 text-[13px]">
-        {(["tr", "en"] as const).map((l) => (
-          <button
-            key={l}
-            type="button"
-            onClick={() => setLang(l)}
-            className={l === lang ? "font-semibold text-fg" : "text-fg-muted"}
-          >
-            {l.toUpperCase()}
-          </button>
-        ))}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex gap-2" role="tablist">
+          {(["calc", "source", "code"] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              role="tab"
+              aria-selected={m === mode}
+              onClick={() => switchMode(m)}
+              className={`h-9 rounded-full px-4 text-[14px] ${m === mode ? "glass-pill font-semibold text-fg" : "text-fg-muted"}`}
+            >
+              {t.tabs[m]}
+            </button>
+          ))}
+        </div>
+        <div className="flex gap-2 text-[13px]">
+          {(["tr", "en"] as const).map((l) => (
+            <button
+              key={l}
+              type="button"
+              onClick={() => setLang(l)}
+              className={l === lang ? "font-semibold text-fg" : "text-fg-muted"}
+            >
+              {l.toUpperCase()}
+            </button>
+          ))}
+        </div>
       </div>
+
+      <p className="text-[15px] text-fg-muted">{t.intro[mode]}</p>
+
+      {mode === "source" && (
+        <label className="glass flex flex-col gap-3 rounded-[22px] p-5">
+          <span className="text-[15px] font-semibold">{t.doc}</span>
+          <textarea
+            value={doc}
+            onChange={(e) => setDoc(e.target.value)}
+            placeholder={t.docPlaceholder}
+            rows={6}
+            className={area}
+            data-testid="doc-text"
+          />
+          <input
+            type="file"
+            accept=".txt,.csv,.md,.tsv,.json,text/plain,text/csv"
+            aria-label={t.loadFile}
+            onChange={(e) => loadFile(e.target.files?.[0])}
+            className="text-[14px] text-fg-muted"
+          />
+          {bytes(doc) > MAX_BYTES && <p className="text-[13px] text-[#ff8a8a]">{t.tooBig}</p>}
+        </label>
+      )}
 
       <label className="glass flex flex-col gap-3 rounded-[22px] p-5">
         <span className="text-[15px] font-semibold">{t.paste}</span>
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder={t.placeholder}
+          placeholder={t.placeholder[mode]}
           rows={6}
-          className="rounded-[12px] border border-line bg-transparent p-3 text-[16px] leading-[1.5] text-fg"
+          className={area}
         />
-        <button type="button" onClick={find} className={button} disabled={text.trim() === ""}>
-          {t.find}
+        <button
+          type="button"
+          onClick={() => read(mode, text)}
+          className={button}
+          disabled={text.trim() === ""}
+        >
+          {t.find[mode]}
         </button>
       </label>
 
-      {searched && rows.length === 0 && <p className="text-[15px] text-fg-muted">{t.none}</p>}
+      {(mode === "source" || mode === "code") && (
+        <p className="text-[13px] leading-[1.5] text-fg-muted">{t.publicNote}</p>
+      )}
 
-      {rows.map((r) => (
-        <div
-          key={r.key}
-          className="glass flex flex-col gap-3 rounded-[22px] p-5"
-          data-testid="calc-row"
-        >
-          {r.source !== "" && <p className="text-[14px] text-fg-muted">“{r.source}”</p>}
-          <label className="flex flex-col gap-1">
-            <span className="font-mono text-[11px] tracking-[0.08em] text-fg-muted uppercase">
-              {t.calc}
-            </span>
-            <input
-              value={r.expr}
-              inputMode="decimal"
-              onChange={(e) => update(r.key, { expr: e.target.value, status: undefined })}
-              className={field}
-            />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="font-mono text-[11px] tracking-[0.08em] text-fg-muted uppercase">
-              {t.result}
-            </span>
-            <input
-              value={r.equals}
-              inputMode="decimal"
-              onChange={(e) => update(r.key, { equals: e.target.value, status: undefined })}
-              className={field}
-            />
-          </label>
-          {(!EXPR_OK.test(r.expr.trim()) || !plainNumber(r.equals)) && (
-            <p className="text-[13px] text-[#ff8a8a]">{t.bad}</p>
-          )}
-          <div className="flex items-center justify-between gap-3">
-            <p
-              className={`text-[15px] font-semibold ${r.status ? TONE[r.status] : ""}`}
-              role="status"
-            >
-              {r.status === "approved"
-                ? `✓ ${t.approved}`
-                : r.status === "rejected"
-                  ? `✗ ${t.rejected}`
-                  : r.status === "undecided"
-                    ? t.undecided
-                    : r.status === "error"
-                      ? t.error
-                      : r.status
-                        ? `${t.checking}…`
-                        : ""}
-            </p>
-            <div className="flex gap-4 text-[14px]">
-              {r.requestId && (
-                <a
-                  href={`/verify/?id=${r.requestId}`}
-                  className="text-accent underline underline-offset-4"
-                >
-                  {t.proof}
-                </a>
-              )}
-              {!r.status && (
-                <button
-                  type="button"
-                  className="text-fg-muted"
-                  onClick={() => setRows((list) => list.filter((x) => x.key !== r.key))}
-                >
-                  {t.remove}
-                </button>
-              )}
+      {searched && mode !== "code" && rows.length === 0 && (
+        <p className="text-[15px] text-fg-muted">{t.none[mode]}</p>
+      )}
+      {searched && mode === "code" && code === "" && (
+        <p className="text-[15px] text-fg-muted">{t.none.code}</p>
+      )}
+
+      {mode !== "code" &&
+        rows.map((r) => (
+          <div
+            key={r.key}
+            className="glass flex flex-col gap-3 rounded-[22px] p-5"
+            data-testid="calc-row"
+          >
+            {mode === "calc" && r.source !== "" && (
+              <p className="text-[14px] text-fg-muted">“{r.source}”</p>
+            )}
+            {mode === "calc" ? (
+              <label className="flex flex-col gap-1">
+                <span className={tiny}>{t.calc}</span>
+                <input
+                  value={r.expr}
+                  inputMode="decimal"
+                  onChange={(e) => update(r.key, { expr: e.target.value, status: undefined })}
+                  className={field}
+                />
+              </label>
+            ) : (
+              <label className="flex flex-col gap-1">
+                <span className={tiny}>{t.label}</span>
+                <input
+                  value={r.source}
+                  onChange={(e) => update(r.key, { source: e.target.value, status: undefined })}
+                  className={field}
+                />
+              </label>
+            )}
+            <label className="flex flex-col gap-1">
+              <span className={tiny}>{mode === "calc" ? t.result : t.figure}</span>
+              <input
+                value={r.equals}
+                inputMode="decimal"
+                onChange={(e) => update(r.key, { equals: e.target.value, status: undefined })}
+                className={field}
+              />
+            </label>
+            {!rowOk(r) && <p className="text-[13px] text-[#ff8a8a]">{t.bad[mode]}</p>}
+            <div className="flex items-center justify-between gap-3">
+              <p
+                className={`text-[15px] font-semibold ${r.status ? TONE[r.status] : ""}`}
+                role="status"
+              >
+                {statusText(r)}
+              </p>
+              <div className="flex gap-4 text-[14px]">
+                {r.requestId && (
+                  <a
+                    href={`/verify/?id=${r.requestId}`}
+                    className="text-accent underline underline-offset-4"
+                  >
+                    {t.proof}
+                  </a>
+                )}
+                {!r.status && (
+                  <button
+                    type="button"
+                    className="text-fg-muted"
+                    onClick={() => setRows((list) => list.filter((x) => x.key !== r.key))}
+                  >
+                    {t.remove}
+                  </button>
+                )}
+              </div>
             </div>
           </div>
-        </div>
-      ))}
+        ))}
 
-      {searched && (
+      {mode !== "code" && searched && (
         <div className="flex flex-wrap gap-3">
           <button
             type="button"
@@ -300,13 +511,79 @@ export function PhoneCheck() {
               ])
             }
           >
-            {t.add}
+            {t.add[mode]}
           </button>
         </div>
       )}
 
-      {rows.length > 0 && (
-        <button type="button" onClick={() => void check()} className={button} disabled={busy}>
+      {mode === "code" && searched && (
+        <div className="glass flex flex-col gap-3 rounded-[22px] p-5" data-testid="code-row">
+          <label className="flex flex-col gap-1">
+            <span className={tiny}>{t.language}</span>
+            <select
+              value={language}
+              onChange={(e) => setLanguage(e.target.value as "python" | "node")}
+              className={field}
+            >
+              <option value="python">Python 3.12</option>
+              <option value="node">Node.js (JavaScript)</option>
+            </select>
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className={tiny}>{t.code}</span>
+            <textarea
+              value={code}
+              onChange={(e) => {
+                setCode(e.target.value);
+                if (code === "") setLanguage(guessLanguage(e.target.value));
+                setCodeRow(undefined);
+              }}
+              rows={8}
+              spellCheck={false}
+              className={`${area} font-mono text-[14px]`}
+            />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className={tiny}>{t.output}</span>
+            <textarea
+              value={output}
+              onChange={(e) => {
+                setOutput(e.target.value);
+                setCodeRow(undefined);
+              }}
+              rows={3}
+              spellCheck={false}
+              className={`${area} font-mono text-[14px]`}
+            />
+          </label>
+          {bytes(code) > MAX_BYTES && <p className="text-[13px] text-[#ff8a8a]">{t.tooBig}</p>}
+          {codeRow && (
+            <div className="flex items-center justify-between gap-3">
+              <p
+                className={`text-[15px] font-semibold ${codeRow.status ? TONE[codeRow.status] : ""}`}
+                role="status"
+              >
+                {statusText(codeRow)}
+              </p>
+              {codeRow.requestId && (
+                <a
+                  href={`/verify/?id=${codeRow.requestId}`}
+                  className="text-[14px] text-accent underline underline-offset-4"
+                >
+                  {t.proof}
+                </a>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {mode === "source" && rows.length > 0 && !docOk && (
+        <p className="text-[13px] text-[#ff8a8a]">{t.noDoc}</p>
+      )}
+
+      {(mode === "code" ? searched : rows.length > 0) && (
+        <button type="button" onClick={() => void check()} className={button} disabled={!canCheck}>
           {busy ? `${t.checking}…` : t.check}
         </button>
       )}

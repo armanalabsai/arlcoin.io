@@ -35,6 +35,23 @@ import {
   calcOf,
   type CalcCheck,
 } from "../../verifier/src/calc.ts";
+import {
+  CODE_LANGUAGES,
+  MAX_CODE_LENGTH,
+  MAX_OUTPUT_LENGTH,
+  codeDeliverable,
+  codeOf,
+  codeRunsSpec,
+  type CodeClaim,
+} from "../../verifier/src/code.ts";
+import {
+  MAX_SOURCE_FIGURES,
+  MAX_SOURCE_LENGTH,
+  sourceDeliverable,
+  sourceMatchSpec,
+  sourceOf,
+  type SourceFigure,
+} from "../../verifier/src/source.ts";
 import { SpecError, parseSpec, specHash, type ReexecSpec } from "../../verifier/src/spec.ts";
 import type { Tool } from "./server.ts";
 
@@ -314,6 +331,113 @@ export function calcClaimOf(spec: ReexecSpec, deliverable: string): CalcMatchCla
   return { kind: "calc-match", checks: read };
 }
 
+export interface SourceMatchClaim {
+  kind: "source-match";
+  source: string;
+  figures: SourceFigure[];
+}
+
+/** The spec and expected result of a source-match claim, from the tool's arguments. */
+export function sourceFromArgs(args: Record<string, unknown>): {
+  spec: ReexecSpec;
+  specHash: Hex;
+  deliverable: Hex;
+  claim: SourceMatchClaim;
+} {
+  if (!Array.isArray(args.figures)) {
+    throw new VerifyInputError(
+      `figures must be a list of 1 to ${String(MAX_SOURCE_FIGURES)} figures: { label, equals }`,
+    );
+  }
+  const figures = args.figures.map((f): SourceFigure => {
+    const o = isRecord(f) ? f : {};
+    return { label: (o.label as string | undefined) ?? "", equals: o.equals as string };
+  });
+  let spec: ReexecSpec;
+  try {
+    spec = sourceMatchSpec(args.source as string, figures);
+  } catch (e) {
+    if (e instanceof SpecError) throw new VerifyInputError(e.message);
+    throw e;
+  }
+  const read = sourceOf(spec);
+  if (!read) throw new VerifyInputError("the figures could not be read back from the spec");
+  return {
+    spec,
+    specHash: specHash(spec),
+    deliverable: sourceDeliverable(spec),
+    claim: { kind: "source-match", ...read },
+  };
+}
+
+/** Reads a queued request back as a source-match claim. */
+export function sourceClaimOf(spec: ReexecSpec, deliverable: string): SourceMatchClaim | undefined {
+  const read = sourceOf(spec);
+  if (!read) return undefined;
+  if (sourceDeliverable(spec).toLowerCase() !== deliverable.toLowerCase()) return undefined;
+  return { kind: "source-match", ...read };
+}
+
+export interface CodeRunsClaim extends CodeClaim {
+  kind: "code-runs";
+}
+
+/** The spec and expected result of a code-runs claim, from the tool's arguments. */
+export function codeFromArgs(args: Record<string, unknown>): {
+  spec: ReexecSpec;
+  specHash: Hex;
+  deliverable: Hex;
+  claim: CodeRunsClaim;
+} {
+  let spec: ReexecSpec;
+  try {
+    spec = codeRunsSpec({
+      language: (args.language ?? "python") as CodeClaim["language"],
+      code: args.code as string,
+      output: (args.output as string | undefined) ?? "",
+    });
+  } catch (e) {
+    if (e instanceof SpecError) throw new VerifyInputError(e.message);
+    throw e;
+  }
+  const read = codeOf(spec);
+  if (!read) throw new VerifyInputError("the code could not be read back from the spec");
+  return {
+    spec,
+    specHash: specHash(spec),
+    deliverable: codeDeliverable(spec),
+    claim: { kind: "code-runs", ...read },
+  };
+}
+
+/** Reads a queued request back as a code-runs claim. */
+export function codeClaimOf(spec: ReexecSpec, deliverable: string): CodeRunsClaim | undefined {
+  const read = codeOf(spec);
+  if (!read) return undefined;
+  if (codeDeliverable(spec).toLowerCase() !== deliverable.toLowerCase()) return undefined;
+  return { kind: "code-runs", ...read };
+}
+
+const SOURCE_MEANING = {
+  approved:
+    "Staked validators each read every number in the document text in an isolated container without network, and every stated figure is in it.",
+  rejected:
+    "Staked validators read the document text in an isolated container without network and did not find every stated figure in it: the claim does not hold as stated.",
+  pending:
+    "Waiting for validators to read the document. Ask again shortly; a request stays open for 7 days.",
+  undecided: "The request closed before enough staked validators agreed.",
+} as const;
+
+const CODE_MEANING = {
+  approved:
+    "Staked validators each ran the code in its pinned image in an isolated container without network: it finished without error and printed what was stated.",
+  rejected:
+    "Staked validators ran the code in an isolated container without network and it failed, did not finish in time or printed something else: the claim does not hold as stated.",
+  pending:
+    "Waiting for validators to run the code. Ask again shortly; a request stays open for 7 days.",
+  undecided: "The request closed before enough staked validators agreed.",
+} as const;
+
 const CALC_MEANING = {
   approved:
     "Staked validators each recomputed every calculation exactly (decimal arithmetic) in an isolated container without network, and every stated result held.",
@@ -558,17 +682,24 @@ export function verificationTools(opts: VerifyOptions): Tool[] {
         const claim = claimOf(spec, deliverable);
         const numbers = claim ? undefined : numbersClaimOf(spec, deliverable);
         const calc = claim || numbers ? undefined : calcClaimOf(spec, deliverable);
+        const source = claim || numbers || calc ? undefined : sourceClaimOf(spec, deliverable);
+        const code =
+          claim || numbers || calc || source ? undefined : codeClaimOf(spec, deliverable);
         return {
           requestId,
           status,
-          claim: claim ?? numbers ?? calc ?? { kind: "custom" },
+          claim: claim ?? numbers ?? calc ?? source ?? code ?? { kind: "custom" },
           meaning: claim
             ? MEANING[status]
             : numbers
               ? NUMBERS_MEANING[status]
               : calc
                 ? CALC_MEANING[status]
-                : "A custom request: the outcome says whether the validators' re-run produced the stated deliverable.",
+                : source
+                  ? SOURCE_MEANING[status]
+                  : code
+                    ? CODE_MEANING[status]
+                    : "A custom request: the outcome says whether the validators' re-run produced the stated deliverable.",
           approvals: decision.approvals,
           rejections: decision.rejections,
           ignored: decision.ignored.length,
@@ -705,6 +836,89 @@ export function verificationTools(opts: VerifyOptions): Tool[] {
       },
       async run(args) {
         return await open(calcFromArgs(args), args);
+      },
+    },
+    {
+      name: "arl_request_source_check",
+      description:
+        'Have quoted figures checked against their source instead of believed: "these amounts, rates or totals appear in this document". Use it when an AI assistant (or anyone) reports numbers it read from an invoice, a contract, a statement or a report. Send the document text and the figures as plain numbers; staked validators read every number in the text the way people write them (1.234,56 and 1,234.56 are the same) in an isolated container without network and sign whether each figure is there. The document text becomes part of the public proof. Returns the requestId and a proof page; read the outcome with arl_get_verification. Nothing is signed or paid by this tool',
+      inputSchema: {
+        type: "object",
+        properties: {
+          source: {
+            type: "string",
+            description: `The document text, up to ${String(MAX_SOURCE_LENGTH)} bytes of UTF-8. It is published with the proof`,
+          },
+          figures: {
+            type: "array",
+            minItems: 1,
+            maxItems: MAX_SOURCE_FIGURES,
+            items: {
+              type: "object",
+              properties: {
+                label: {
+                  type: "string",
+                  description: 'What the figure is, like "Total due" (shown, not checked)',
+                },
+                equals: {
+                  type: "string",
+                  description: 'The figure as text, like "1250.50" (plain digits, no separators)',
+                },
+              },
+              required: ["equals"],
+              additionalProperties: false,
+            },
+          },
+          assistant: {
+            type: "string",
+            description:
+              'What wrote the work, as the requester states it: "chatgpt", "claude", "cursor", "copilot", "gemini", "human" or another short label. Optional; stored as stated, not checked',
+          },
+          token: { type: "string", enum: ["ARL", "USDC"], default: "ARL" },
+          paymentTx: {
+            type: "string",
+            description: "Hash of the fee payment on Base, when the queue asked for one",
+          },
+        },
+        required: ["source", "figures"],
+        additionalProperties: false,
+      },
+      async run(args) {
+        return await open(sourceFromArgs(args), args);
+      },
+    },
+    {
+      name: "arl_request_code_check",
+      description:
+        'Have a piece of code checked instead of believed: "this program runs" and, when given, "and prints this". Use it for a script an AI assistant (or anyone) wrote and said works. Staked validators run it with Python 3.12 or Node in an isolated container without network and with a time limit, compare what it printed, and sign the result. Standard library only: nothing is installed. The code becomes part of the public proof. Returns the requestId and a proof page; read the outcome with arl_get_verification. Nothing is signed or paid by this tool',
+      inputSchema: {
+        type: "object",
+        properties: {
+          language: { type: "string", enum: [...CODE_LANGUAGES], default: "python" },
+          code: {
+            type: "string",
+            description: `The program, up to ${String(MAX_CODE_LENGTH)} bytes of UTF-8. It is published with the proof`,
+          },
+          output: {
+            type: "string",
+            description: `What it prints, as stated (up to ${String(MAX_OUTPUT_LENGTH)} bytes). Leave out to check only that it runs without error`,
+          },
+          assistant: {
+            type: "string",
+            description:
+              'What wrote the work, as the requester states it: "chatgpt", "claude", "cursor", "copilot", "gemini", "human" or another short label. Optional; stored as stated, not checked',
+          },
+          token: { type: "string", enum: ["ARL", "USDC"], default: "ARL" },
+          paymentTx: {
+            type: "string",
+            description: "Hash of the fee payment on Base, when the queue asked for one",
+          },
+        },
+        required: ["code"],
+        additionalProperties: false,
+      },
+      async run(args) {
+        return await open(codeFromArgs(args), args);
       },
     },
   ];
