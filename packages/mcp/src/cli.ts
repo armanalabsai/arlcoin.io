@@ -3,8 +3,10 @@
 //
 //   { "mcpServers": { "arl": { "command": "npx", "args": ["-y", "arl-protocol-mcp"] } } }
 //
-// ARL_RPC_URL picks the Base RPC (default: public endpoints, the first answer wins). The server
-// reads the chain and prepares unsigned transactions; it never holds a key or sends anything.
+// ARL_RPC_URL picks the Base RPC (default: public endpoints, the first answer wins). With the
+// default endpoints, a history read they refuse is asked of the hosted server at arlcoin.io/mcp
+// (src/hostedHistory.ts). The server reads the chain and prepares unsigned transactions; it never
+// holds a key or sends anything.
 
 import process from "node:process";
 import { createInterface } from "node:readline";
@@ -12,6 +14,7 @@ import { createInterface } from "node:readline";
 import { createPublicClient, fallback, http } from "viem";
 import { base } from "viem/chains";
 
+import { withHostedHistory } from "./hostedHistory.ts";
 import { handleLine } from "./server.ts";
 import { arlTools, type ChainReader } from "./tools.ts";
 
@@ -26,7 +29,8 @@ const chain = createPublicClient({
   chain: base,
   transport: fallback(urls.map((u) => http(u, { timeout: 10_000 }))),
 }) as unknown as ChainReader;
-const tools = arlTools({ chain });
+const local = arlTools({ chain });
+const tools = process.env.ARL_RPC_URL ? local : withHostedHistory(local);
 
 // stdout carries protocol messages only; anything else goes to stderr.
 const lines = createInterface({ input: process.stdin, terminal: false });
