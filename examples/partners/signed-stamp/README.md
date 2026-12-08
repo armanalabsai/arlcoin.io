@@ -44,6 +44,13 @@ stamp about other work, another signer or a failed stamp into a rejected job.
 A validator confirms that the pinned key signed a passing stamp about this work. It does not call
 the checker and does not repeat its checks.
 
+## First pilot
+
+ARL job 7 on Base Mainnet carried a Countersign stamp from LLPRO's countersign_stamp tool; the spec,
+stamp and text are in [pilot/](pilot/). LLPRO publishes its Countersign key at
+https://countersign.llpro.ai/.well-known/countersign-key.json. Write-up:
+[Countersign x ARL](../../../docs/countersign-pilot.md).
+
 ## Try it
 
 ```sh
