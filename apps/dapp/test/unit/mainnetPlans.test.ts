@@ -602,6 +602,6 @@ describe("Base Mainnet plan for the work certificate", () => {
     const record = recordCommand(run, "x.json");
     assert.equal(record.kind, "certificate");
     assert.ok(record.command.includes(cert.address));
-    assert.ok(record.command.includes("https://mainnet.base.org"));
+    assert.ok(record.command.includes("--rpc-url https://mainnet.base.org "));
   });
 });
