@@ -41,7 +41,7 @@ export default function ValidatorPage() {
           "Your stake stays yours. Withdraw it to your own wallet whenever no job has it locked: one menu choice on Windows, one command on a Mac or Linux.",
           <>
             The first five validators outside the ARL team receive 250 ARL a month for three months,
-            with 1,000 ARL staked. The conditions are in the{" "}
+            the next 25 receive 150 ARL a month, with 1,000 ARL staked. The conditions are in the{" "}
             <Link href={docPath("run-a-validator")} prefetch={false} className={link}>
               full guide
             </Link>
