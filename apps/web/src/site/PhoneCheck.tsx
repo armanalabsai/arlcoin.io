@@ -345,7 +345,7 @@ export function PhoneCheck() {
     !busy && (mode === "code" ? codeOk : rows.some(rowOk) && (mode === "calc" || docOk));
 
   return (
-    <section className="flex flex-col gap-5" data-testid="phone-check">
+    <section className="flex flex-col gap-5" data-testid="phone-check" lang={lang}>
       <div className="flex items-center justify-between gap-2">
         <div className="flex gap-2" role="tablist">
           {(["calc", "source", "code"] as const).map((m) => (
