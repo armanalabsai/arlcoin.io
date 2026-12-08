@@ -323,7 +323,8 @@ const character = { name: "Buyer", plugins: [arlPlugin] };`}</Code>
           </a>
           {" · "}
           <Link href="/docs/frameworks" prefetch={false} className={link}>
-            Use it from LangChain, CrewAI, the OpenAI Agents SDK or the Vercel AI SDK
+            Use it from LangChain, CrewAI, Microsoft Agent Framework, Google ADK, LlamaIndex and
+            more
           </Link>
         </p>
         <p className="mt-3">

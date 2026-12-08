@@ -10,7 +10,8 @@ transaction**: what it prepares is unsigned, for the user's own wallet to sign.
 npx -y arl-protocol-mcp   # stdio MCP server, Base Mainnet, public RPCs by default
 ```
 
-Set `ARL_RPC_URL` in the server's environment to use your own Base RPC. Framework APIs change
+The same 21 tools are also served over streamable HTTP at `https://arlcoin.io/mcp`, for frameworks
+that connect to a URL instead of starting a process. Set `ARL_RPC_URL` in the server's environment to use your own Base RPC. Framework APIs change
 between releases: the snippets below follow each project's current documentation, so check them
 against the version you install.
 
@@ -138,6 +139,64 @@ Or, in Python alone, the three read-only tools as `FunctionTool` objects:
 from arl_protocol import agent_framework_tools
 
 agent = Agent(client, instructions="Hire only agents with a verified record.", tools=agent_framework_tools())
+```
+
+## Google Agent Development Kit (Python)
+
+The hosted server, no install beyond ADK:
+
+```python
+from google.adk.agents import Agent
+from google.adk.tools.mcp_tool.mcp_toolset import McpToolset
+from google.adk.tools.mcp_tool.mcp_session_manager import StreamableHTTPConnectionParams
+
+arl = McpToolset(connection_params=StreamableHTTPConnectionParams(url="https://arlcoin.io/mcp"))
+
+agent = Agent(
+    model="gemini-2.5-flash",
+    name="buyer",
+    instruction="Have the work checked by ARL's staked validators before you pay for it.",
+    tools=[arl],
+)
+```
+
+## Amazon Strands Agents (Python)
+
+```python
+from mcp.client.streamable_http import streamable_http_client
+from strands import Agent
+from strands.tools.mcp import MCPClient
+
+arl = MCPClient(lambda: streamable_http_client("https://arlcoin.io/mcp"))
+
+with arl:
+    agent = Agent(tools=arl.list_tools_sync())  # Amazon Bedrock by default
+    agent("Have ARL's validators check that the tests pass at this commit, then report the verdict.")
+```
+
+## LlamaIndex (Python)
+
+```python
+from llama_index.core.agent.workflow import FunctionAgent
+from llama_index.tools.mcp import BasicMCPClient, McpToolSpec
+
+tools = await McpToolSpec(client=BasicMCPClient("https://arlcoin.io/mcp")).to_tool_list_async()
+agent = FunctionAgent(tools=tools, llm=llm)  # llm: any LlamaIndex LLM
+print(await agent.run("List the validators that check work on ARL and their stake."))
+```
+
+## Pydantic AI (Python)
+
+```python
+from pydantic_ai import Agent
+from pydantic_ai.mcp import MCPToolset
+
+arl = MCPToolset("https://arlcoin.io/mcp")
+agent = Agent("openai:gpt-5", toolsets=[arl])
+
+async with agent:
+    result = await agent.run("What is the ARL score of agent 1221687, and what is it based on?")
+    print(result.output)
 ```
 
 ## Fetch.ai uAgents, Agentverse and ASI:One (Python)

@@ -6,6 +6,7 @@ documents that back it. What is deployed on Base Mainnet is recorded in
 
 ## 2026-12-08
 
+- Google ADK, Amazon Strands Agents, LlamaIndex and Pydantic AI: each connects to the hosted MCP server at `arlcoin.io/mcp` with no install and no key; tested end to end and documented with Microsoft Agent Framework on the connect page ([docs/frameworks.md](docs/frameworks.md), [arlcoin.io/connect](https://arlcoin.io/connect)).
 - Microsoft Agent Framework (the successor to AutoGen and Semantic Kernel): the ARL tools as `FunctionTool` objects, `agent_framework_tools()` in the Python package 0.7.5, `pip install "arl-protocol[agent-framework]"`; the MCP server works through `MCPStdioTool` as well ([agent_tools.py](packages/python-sdk/src/arl_protocol/agent_tools.py), [docs/frameworks.md](docs/frameworks.md)).
 - NFT collection audit: validators check offline that sampled tokens' metadata and images are the IPFS content their tokenURIs name, every block hashed against its CID, and that supply and royalty match what was declared ([examples/nft-collection-audit](examples/nft-collection-audit)).
 
