@@ -222,6 +222,22 @@ export const DEPLOY_ARTIFACTS = {
       },
     ],
   },
+  ARLWorkCertificate: {
+    creationHash: "0x517dfdbf7c616abd3231222b7a7c15d5ed27bb80c4dee4fc263f356481602687",
+    creationSize: 9118,
+    constructorInputs: [
+      {
+        name: "escrows",
+        type: "address[]",
+        internalType: "contract ARLJobs[]",
+      },
+      {
+        name: "evaluators",
+        type: "address[]",
+        internalType: "address[]",
+      },
+    ],
+  },
 } as const;
 
 /**

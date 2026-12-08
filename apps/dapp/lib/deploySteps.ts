@@ -490,6 +490,11 @@ export function describeStep(step: DeployStep): { title: string; detail: string 
         title: "Create the staking rewards contract",
         detail: `Creates staking for the token ${short(String(a[0]))}, with rewards in ${short(String(a[1]))} over periods of ${String(Number(a[3]) / 86_400)} days. Only ${short(String(a[2]))} can fund a reward period; nothing is funded or minted now, and it has no owner.`,
       };
+    case "ARLWorkCertificate":
+      return {
+        title: "Create the work certificate",
+        detail: `Creates the soulbound certificate of verified jobs for the escrows ${(a[0] as string[]).map(short).join(", ")}, each bound to its verified evaluator ${(a[1] as string[]).map(short).join(", ")}. Anyone can mint the certificate of an approved job; it always goes to the job's provider and can never be transferred. It has no owner and holds no tokens.`,
+      };
   }
 }
 
@@ -515,7 +520,7 @@ export function recordCommand(
   run: DeployRun,
   runFile: string,
 ): {
-  kind: "safes" | "arl" | "jobs" | "services" | "arbiter" | "signal";
+  kind: "safes" | "arl" | "jobs" | "services" | "arbiter" | "signal" | "certificate";
   command: string;
 } {
   const rpc =
@@ -568,6 +573,18 @@ export function recordCommand(
     return {
       kind: "signal",
       command: `node packages/deploy/src/signal-record-cli.ts ${runFile} ${rpc} contracts/deploy/deployments/${String(run.chainId)}-signal.json`,
+    };
+  }
+  // The work certificate (DeployWorkCertificate) has no record file: two reads check its escrows.
+  const isCertificate = (s: DeployStep) =>
+    s.kind === "create" && s.contract === "ARLWorkCertificate";
+  if (run.steps.some(isCertificate)) {
+    if (run.steps.length !== 1) fail("the run mixes the work certificate with other steps");
+    const cert = run.steps[0]?.kind === "create" ? run.steps[0].address : "<certificate>";
+    const url = rpc.split(" ")[0] ?? rpc;
+    return {
+      kind: "certificate",
+      command: `cast call ${cert} "escrowAt(uint256)(address,address)" 0 --rpc-url ${url} && cast call ${cert} "escrowAt(uint256)(address,address)" 1 --rpc-url ${url}`,
     };
   }
   // A single Safe is the evaluator's arbiter (CreateArbiterSafe), not the twelve allocation Safes.

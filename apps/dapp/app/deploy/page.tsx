@@ -348,6 +348,8 @@ function Signer({ run, source }: { run: DeployRun; source: string }) {
                 arbiter: "Check that the owners are the three arbiters and the threshold is 2.",
                 signal:
                   "The record lists the verifier, its libraries and the anonymous signals contract, checked with a real proof.",
+                certificate:
+                  "Check that it lists the escrow paid in ARL and the escrow paid in USDC, each with its verified evaluator.",
               }[recordCommand(run, source).kind]
             }
           </p>

@@ -34,6 +34,7 @@ const NAMES = [
   "ComputePayment",
   "ARLStakingRewards",
   "ARLAnonymousSignal",
+  "ARLWorkCertificate",
 ] as const;
 
 const ZK_SOURCE = "ARLSemaphoreVerifier.sol";
