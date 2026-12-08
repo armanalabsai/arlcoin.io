@@ -77,6 +77,7 @@ Deploy screen (`arlcoin.io/app/deploy/?plan=…`):
 |    66 | `8453-verified-jobs-arl-v4`               | `ARLVerifiedEvaluator` v9 for it (configure after funding)       | `0x752B276908cBAd2646144d5363Af89690682Fc29` | Deployed 2026-11-27        |
 |    67 | `8453-verified-jobs-usdc-v5`              | `ARLJobs` v5 code, paid in USDC (escrow refused as recipient)    | `0xcF00D2Df276D179234A75582eCaa9185342A61B8` | Deployed 2026-11-27        |
 |    68 | `8453-verified-jobs-usdc-v5`              | `ARLVerifiedEvaluator` v9 for it, bonds in ARL                   | `0x5341Eb853d864B4E9968C855CCcB778a7B1EB0B3` | Deployed 2026-11-27        |
+|    75 | `8453-work-certificate`                   | `ARLWorkCertificate` for both escrows of nonces 65 and 67        | `0x96A06c45A2c1F653CE7038c76438281ADCB7dc74` | Deployed 2026-12-08        |
 
 `8453-verified-jobs-usdc` and `8453-verified-jobs-arl` are invalid, do not use: they hold pre-audit
 bytecode (before the audit fixes of 2026-10-28) and the deploy screen refuses them. Their `-v2`
@@ -200,6 +201,18 @@ for each escrow. Signed on 2026-11-27 at nonces 65 to 68 (evaluator blocks 63,06
 `jobs-record-cli.ts` passed every check for each on Base Mainnet, and the pilot validators moved their
 stake to the ARL evaluator v9 the same day. Sign the ARL plan first, then the USDC plan. Validators move their stake to the
 new evaluators after the deployment; the escrows of nonces 33 and 61 stay on the event watch list.
+
+### Work certificate
+
+`8453-work-certificate` (nonce 75) creates `ARLWorkCertificate`, the soulbound certificate (ERC-721 with
+ERC-5192) of a job that the verified evaluator approved. It has no owner and no admin. It lists two
+pairs: index 0 the ARL escrow `0xa45f…735f` with its evaluator `0x752B…Fc29`, index 1 the USDC escrow
+`0xcF00…61B8` with its evaluator `0x5341…B0B3`. Anyone may call `mint(escrow, jobId)` for an approved
+job; the certificate goes to the job's provider and can never be transferred.
+
+Signed on 2026-12-08 at nonce 75, block 67,633,583, transaction
+`0x49f4e521d989358a25eab389a3f401a8ed2611334fda71e2f7165e9d2cddc2d5`. Checked on Base Mainnet the same
+day: `escrowCount()` is 2 and `escrowAt(0)` and `escrowAt(1)` return the two pairs above.
 
 ### Evaluator v4
 
