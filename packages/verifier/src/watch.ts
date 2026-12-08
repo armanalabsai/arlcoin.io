@@ -28,6 +28,7 @@ import {
   type JobView,
 } from "./chain.ts";
 import { canonicalHash } from "./canonical.ts";
+import { certificateDue, mintCertificate, type CertificateTarget } from "./certificate.ts";
 import type { Fetcher } from "./inputs.ts";
 import {
   decideResearch,
@@ -142,6 +143,8 @@ export interface WatchDeps {
   failureVoteMargin?: bigint;
   /** The jobs this validator accepts (default DEFAULT_ACCEPT_POLICY). */
   acceptPolicy?: AcceptPolicy;
+  /** The work certificate this validator mints for its settled jobs (ARL_CERTIFICATE). */
+  certificate?: CertificateTarget;
 }
 
 /**
@@ -378,6 +381,23 @@ export async function step(deps: WatchDeps, state: WatchState): Promise<WatchSta
           job.phase === Phase.Disputed;
         if (!decided) {
           log({ jobId: id, event: "settled", phase: job.phase });
+          if (deps.certificate && (await certificateDue(deps.client, deps.certificate, jobId))) {
+            const tx = await mintCertificate(
+              deps.wallet,
+              deps.client,
+              deps.certificate,
+              jobId,
+            ).catch((e: unknown) => {
+              // Not lost: the next mintMissingCertificates run tries it again.
+              log({
+                jobId: id,
+                event: "certificate-pending",
+                reason: e instanceof Error ? e.message : String(e),
+              });
+              return null;
+            });
+            if (tx) log({ jobId: id, event: "certificate", tx });
+          }
           continue;
         }
         // Decided but not paid out yet: keep watching, and make the settlement call once it is

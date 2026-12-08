@@ -245,7 +245,7 @@ export async function readJob(
   };
 }
 
-type Wallet = WalletClient<Transport, Chain, Account>;
+export type Wallet = WalletClient<Transport, Chain, Account>;
 
 export async function acceptJob(
   wallet: Wallet,
