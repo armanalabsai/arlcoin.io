@@ -11,8 +11,9 @@ nothing new on-chain, the same queue and the same validators.
 ## Why it is reproducible
 
 Image models are usually run on GPUs, where parallel float sums change from run to run. This
-renderer runs on CPU with one thread and PyTorch's deterministic kernels, so the same inputs give
-the same PNG bytes. Tested on 2026-12-08: the reference picture below came out byte-identical in
+renderer runs on CPU with one thread, PyTorch's deterministic kernels and the generic (not
+AVX2 or AVX-512) code paths of PyTorch and MKL, so the same inputs give the same PNG bytes on
+different CPU models. Tested on 2026-12-08: the reference picture below came out byte-identical in
 repeated runs with no network and with different CPU limits. The
 [image workflow](../../.github/workflows/artproof-image.yml) renders it again on a GitHub runner
 (different hardware) and publishes the image only if the hash still matches.
@@ -29,14 +30,14 @@ repeated runs with no network and with different CPU limits. The
 
 BK-SDM-Small is a compressed Stable Diffusion model under the CreativeML Open RAIL-M license,
 which allows commercial use and carries its use restrictions with it. A 512 x 512 picture with
-25 steps takes about 5 minutes on one CPU core.
+25 steps takes about 16 minutes on one CPU core.
 
 ## Reference picture
 
 ```
 prompt   a lighthouse on a cliff at sunrise, oil painting
 seed     42 (25 steps, guidance 7.5, 512 x 512)
-sha256   3b696ad56188c76d7c3b6a9ae4a6d2f95d447f3f722d1f6e4088343085f21d2a
+sha256   71444f587fe56d726a5fa951eef301329e892564153b9b655873636872348355
 ```
 
 ## Check a picture
