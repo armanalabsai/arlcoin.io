@@ -50,7 +50,7 @@ jobs:
       - name: Python package (arl_protocol)
         working-directory: packages/python-sdk
         run: |
-          pip install ".[langchain]" pytest
+          pip install ".[langchain,agent-framework]" pytest
           python -m pytest -q tests
 
   contracts:

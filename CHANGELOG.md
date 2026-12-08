@@ -4,6 +4,11 @@ Notable changes to ARL Protocol, newest first. Dates are UTC. Every entry links 
 documents that back it. What is deployed on Base Mainnet is recorded in
 [docs/mainnet-services.md](docs/mainnet-services.md) and `contracts/deploy/`.
 
+## 2026-12-08
+
+- Microsoft Agent Framework (the successor to AutoGen and Semantic Kernel): the ARL tools as `FunctionTool` objects, `agent_framework_tools()` in the Python package 0.7.5, `pip install "arl-protocol[agent-framework]"`; the MCP server works through `MCPStdioTool` as well ([agent_tools.py](packages/python-sdk/src/arl_protocol/agent_tools.py), [docs/frameworks.md](docs/frameworks.md)).
+- NFT collection audit: validators check offline that sampled tokens' metadata and images are the IPFS content their tokenURIs name, every block hashed against its CID, and that supply and royalty match what was declared ([examples/nft-collection-audit](examples/nft-collection-audit)).
+
 ## 2026-12-05
 
 - Verify figures, not only code: `arl_request_numbers_check` and `POST /api/v1/verifications/numbers` have staked validators recompute a total, an average, a row count or the smallest and largest value of a CSV column from a file pinned by its SHA-256 ([numbers.ts](packages/verifier/src/numbers.ts), [docs/verification-service.md](docs/verification-service.md)).
