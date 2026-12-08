@@ -62,6 +62,7 @@ services).
 | Jobs escrow, paid in USDC        | [`0xcF00D2Df276D179234A75582eCaa9185342A61B8`](https://basescan.org/address/0xcF00D2Df276D179234A75582eCaa9185342A61B8) | 2026-11-27 |
 | Verified evaluator v9, ARL       | [`0x752B276908cBAd2646144d5363Af89690682Fc29`](https://basescan.org/address/0x752B276908cBAd2646144d5363Af89690682Fc29) | 2026-11-27 |
 | Verified evaluator v9, USDC      | [`0x5341Eb853d864B4E9968C855CCcB778a7B1EB0B3`](https://basescan.org/address/0x5341Eb853d864B4E9968C855CCcB778a7B1EB0B3) | 2026-11-27 |
+| Work certificate (soulbound)     | [`0x96A06c45A2c1F653CE7038c76438281ADCB7dc74`](https://basescan.org/address/0x96A06c45A2c1F653CE7038c76438281ADCB7dc74) | 2026-12-08 |
 | Compute payment                  | [`0x1bFE932896fdd32175836a7364dcaf53d49EE464`](https://basescan.org/address/0x1bFE932896fdd32175836a7364dcaf53d49EE464) | 2026-11-12 |
 | Staking rewards (180-day period) | [`0x15e257009BE9B1875fbfa69D291320aaFE3fa102`](https://basescan.org/address/0x15e257009BE9B1875fbfa69D291320aaFE3fa102) | 2026-11-12 |
 | Anonymous signals (ZK polls)     | [`0x87C05cB26FFB56181ca561Dd9c11DD5D9d2ea2d4`](https://basescan.org/address/0x87C05cB26FFB56181ca561Dd9c11DD5D9d2ea2d4) | 2026-11-22 |
