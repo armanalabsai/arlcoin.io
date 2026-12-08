@@ -1,0 +1,75 @@
+name: NFT collection audit image
+
+# Builds examples/nft-collection-audit, runs its self-check, checks a made-up collection in the
+# container with no network (a sound bundle must pass, a changed byte must be refused), and
+# publishes the image to ghcr.io/armanalabsai/arl-nftaudit from main only.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - examples/nft-collection-audit/**
+      - .github/workflows/nftaudit-image.yml
+  push:
+    branches: [main]
+    paths:
+      - examples/nft-collection-audit/**
+      - .github/workflows/nftaudit-image.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nftaudit-image
+  cancel-in-progress: false
+
+# Actions are pinned to full commit SHAs; the tag is noted for review.
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: Self-check
+        working-directory: examples/nft-collection-audit
+        run: python test_audit.py
+      - name: Build
+        run: docker build --provenance=false --sbom=false -t arl-nftaudit:ci examples/nft-collection-audit
+      - name: Check a made-up collection in the container, without network
+        working-directory: examples/nft-collection-audit
+        run: |
+          mkdir -p "$RUNNER_TEMP/work" "$RUNNER_TEMP/out" && chmod 777 "$RUNNER_TEMP/out"
+          python -c "import sys, test_audit; test_audit.make(sys.argv[1])" "$RUNNER_TEMP/work"
+          check() {
+            docker run --rm --network none --read-only --cpus 1 --memory 1g \
+              -v "$RUNNER_TEMP/work:/work:ro" -v "$RUNNER_TEMP/out:/out" arl-nftaudit:ci
+          }
+          check
+          cat "$RUNNER_TEMP/out/verdict.json"
+          # A changed byte in the bundle must be refused.
+          python -c "import sys; p=sys.argv[1]; d=bytearray(open(p,'rb').read()); d[-3]^=1; open(p,'wb').write(d)" "$RUNNER_TEMP/work/bundle.car"
+          set +e; check; code=$?; set -e
+          [ "$code" = 2 ] || { echo "tampered bundle gave exit $code, want 2"; exit 1; }
+      - name: Publish
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+          docker tag arl-nftaudit:ci ghcr.io/armanalabsai/arl-nftaudit:latest
+          ok=0
+          for i in 1 2 3; do
+            if docker push ghcr.io/armanalabsai/arl-nftaudit:latest; then ok=1; break; fi
+            sleep 30
+          done
+          [ "$ok" = 1 ]
+          digest=$(docker inspect --format '{{index .RepoDigests 0}}' ghcr.io/armanalabsai/arl-nftaudit:latest)
+          echo "Published \`$digest\`" >> "$GITHUB_STEP_SUMMARY"
