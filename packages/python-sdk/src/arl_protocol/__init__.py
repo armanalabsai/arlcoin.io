@@ -11,7 +11,7 @@
 Amounts are plain token units ("10" is 10 ARL, or 10 USDC with token="USDC").
 """
 
-from .agent_tools import ArlTool, arl_tools, crewai_tools, langchain_tools
+from .agent_tools import ArlTool, agent_framework_tools, arl_tools, crewai_tools, langchain_tools
 from .client import ESCROWS, EVALUATORS, STATUS, Arl, ArlError, Outcomes, outcomes_of
 from .compute_stream import (
     COMPUTE_PAYMENT,
@@ -54,6 +54,7 @@ __all__ = [
     "ServeOnStream",
     "StreamState",
     "Verdict",
+    "agent_framework_tools",
     "agent_passport",
     "agent_score",
     "arl_tools",
@@ -68,4 +69,4 @@ __all__ = [
     "trust_graph",
     "validators",
 ]
-__version__ = "0.7.4"
+__version__ = "0.7.5"
