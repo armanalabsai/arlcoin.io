@@ -16,6 +16,9 @@ Every claim below links to the code, the tests and the document that back it.
 
 [![ARL Protocol MCP server](https://mcprush.com/badge/arl-protocol-mcp/card.svg)](https://mcprush.com/to/arl-protocol-mcp?ref=badge)
 
+[![ARL Protocol MCP server on Glama](https://glama.ai/mcp/servers/armanalabsai/arlcoin.io/badges/score.svg)](https://glama.ai/mcp/servers/armanalabsai/arlcoin.io)
+On [Glama](https://glama.ai/mcp/servers/armanalabsai/arlcoin.io) you can browse the server's tools, check its quality score and try it online with the [MCP Inspector](https://glama.ai/mcp/inspector) before installing.
+
 [![ARL check](https://arlcoin.io/api/v1/verifications/0xb5d6bbc2f0e9dfe3252a3bbe6b49e499e9fde1d50f620bfcb21a9237c56ae36e/badge.svg)](https://arlcoin.io/verify/?id=0xb5d6bbc2f0e9dfe3252a3bbe6b49e499e9fde1d50f620bfcb21a9237c56ae36e)
 Tests re-run by independent staked validators. Add the same check to your repository with the [ARL Verify action](actions/verify/README.md).
 
