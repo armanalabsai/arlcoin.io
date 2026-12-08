@@ -14,6 +14,7 @@ export const STATUS_CONTRACTS = [
   { name: "Job escrow (USDC)", address: "0xcF00D2Df276D179234A75582eCaa9185342A61B8" },
   { name: "Verified evaluator (ARL)", address: "0x752B276908cBAd2646144d5363Af89690682Fc29" },
   { name: "Verified evaluator (USDC)", address: "0x5341Eb853d864B4E9968C855CCcB778a7B1EB0B3" },
+  { name: "Work certificate", address: "0x96A06c45A2c1F653CE7038c76438281ADCB7dc74" },
   { name: "Compute payment", address: "0x1bFE932896fdd32175836a7364dcaf53d49EE464" },
   { name: "Anonymous signals", address: "0x87C05cB26FFB56181ca561Dd9c11DD5D9d2ea2d4" },
 ] as const;
