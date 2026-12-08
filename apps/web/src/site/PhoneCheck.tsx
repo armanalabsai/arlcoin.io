@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { findCalculations, plainNumber } from "@/content/calcExtract.ts";
 import { findCode, findFigures, guessLanguage } from "@/content/codeExtract.ts";
+import { fileText } from "@/content/fileText.ts";
 
 type Mode = "calc" | "source" | "code";
 type Status = "sending" | "pending" | "approved" | "rejected" | "undecided" | "error";
@@ -42,7 +43,10 @@ const T = {
     },
     doc: "Your document's text",
     docPlaceholder: "Paste the text of the invoice, contract, statement or report, or load a file.",
-    loadFile: "Load a text or CSV file",
+    loadFile: "Load a file: PDF, Excel, CSV or text",
+    reading: "Reading the file on this device…",
+    noText: "No text found in this file. A scanned PDF is an image: copy the text instead.",
+    unreadable: "This file could not be read. Try PDF, Excel (.xlsx), CSV or text.",
     publicNote:
       "The document text and the code are shown on the public proof page. Remove names, ID numbers, bank details and anything private first.",
     find: { calc: "Find the calculations", source: "Find the figures", code: "Find the code" },
@@ -105,7 +109,10 @@ const T = {
     },
     doc: "Belgenin metni",
     docPlaceholder: "Fatura, sözleşme, ekstre ya da raporun metnini yapıştır veya dosya yükle.",
-    loadFile: "Metin veya CSV dosyası yükle",
+    loadFile: "Dosya yükle: PDF, Excel, CSV veya metin",
+    reading: "Dosya bu cihazda okunuyor…",
+    noText: "Bu dosyada metin bulunamadı. Taranmış PDF bir resimdir, metni kopyalayıp yapıştır.",
+    unreadable: "Dosya okunamadı. PDF, Excel (.xlsx), CSV veya metin dene.",
     publicNote:
       "Belge metni ve kod herkese açık kanıt sayfasında görünür. Önce ad, kimlik numarası, banka hesabı gibi özel bilgileri sil.",
     find: { calc: "Hesapları bul", source: "Rakamları bul", code: "Kodu bul" },
@@ -207,6 +214,7 @@ export function PhoneCheck() {
   const [mode, setMode] = useState<Mode>("calc");
   const [text, setText] = useState("");
   const [doc, setDoc] = useState("");
+  const [fileNote, setFileNote] = useState("");
   const [rows, setRows] = useState<Row[]>([]);
   const [language, setLanguage] = useState<"python" | "node">("python");
   const [code, setCode] = useState("");
@@ -406,7 +414,14 @@ export function PhoneCheck() {
 
   function loadFile(file: File | undefined) {
     if (!file) return;
-    void file.text().then((s) => setDoc(s));
+    setFileNote(t.reading);
+    fileText(file).then(
+      (s) => {
+        setDoc(s);
+        setFileNote(s.trim() === "" ? t.noText : "");
+      },
+      () => setFileNote(t.unreadable),
+    );
   }
 
   const statusText = (r: Row) =>
@@ -471,11 +486,12 @@ export function PhoneCheck() {
           />
           <input
             type="file"
-            accept=".txt,.csv,.md,.tsv,.json,text/plain,text/csv"
+            accept=".pdf,.xlsx,.txt,.csv,.md,.tsv,.json,application/pdf,text/plain,text/csv"
             aria-label={t.loadFile}
             onChange={(e) => loadFile(e.target.files?.[0])}
             className="text-[14px] text-fg-muted"
           />
+          {fileNote !== "" && <p className="text-[13px] text-fg-muted">{fileNote}</p>}
           {bytes(doc) > MAX_BYTES && <p className="text-[13px] text-[#ff8a8a]">{t.tooBig}</p>}
         </label>
       )}
