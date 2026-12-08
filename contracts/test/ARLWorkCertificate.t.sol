@@ -139,6 +139,25 @@ contract ARLWorkCertificateTest is ARLTestBase {
         new ARLWorkCertificate(new ARLJobs[](0), evaluators);
     }
 
+    function test_escrowList() public {
+        assertEq(cert.escrowCount(), 1);
+        (ARLJobs escrow, address judge) = cert.escrowAt(0);
+        assertEq(address(escrow), address(jobs));
+        assertEq(judge, evaluator);
+        vm.expectRevert(ARLWorkCertificate.UnknownEscrow.selector);
+        cert.escrowAt(1);
+    }
+
+    function test_unknownTokenReverts() public {
+        uint256 tokenId = cert.tokenIdOf(0, 99);
+        vm.expectRevert();
+        cert.certificate(tokenId);
+        vm.expectRevert();
+        cert.locked(tokenId);
+        vm.expectRevert();
+        cert.tokenURI(tokenId);
+    }
+
     function _prefix(string memory s, uint256 n) internal pure returns (string memory) {
         bytes memory out = new bytes(n);
         for (uint256 i = 0; i < n; i++) {
