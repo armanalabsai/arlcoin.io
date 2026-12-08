@@ -97,76 +97,6 @@ const T = {
     noDoc: "Add your document's text first.",
     done: "ARL: your check is ready",
   },
-  tr: {
-    tabs: { calc: "Hesap", source: "Belge", code: "Kod" },
-    intro: {
-      calc: "Hesap doğru mu? Toplam, yüzde, taksit, birim çevirme.",
-      source: "Yapay zekâ belgendeki rakamları doğru mu aktardı? Tutar, oran, tarih, toplam.",
-      code: "Yapay zekânın yazdığı kod gerçekten çalışıyor mu, söylediğini mi yazdırıyor?",
-    },
-    paste: "Yapay zekânın cevabı",
-    placeholder: {
-      calc: "ChatGPT, Claude ya da Gemini cevabını yapıştır veya paylaş. Örnek: 340'ın %12'si 40,80",
-      source: "Belgenden rakam aktaran yapay zekâ cevabını yapıştır.",
-      code: "Kodu (ve yazdıracağını söylediği çıktıyı) içeren cevabı yapıştır.",
-    },
-    doc: "Belgenin metni",
-    docPlaceholder: "Fatura, sözleşme, ekstre ya da raporun metnini yapıştır veya dosya yükle.",
-    loadFile: "Dosya yükle: PDF, Excel, CSV veya metin",
-    reading: "Dosya bu cihazda okunuyor…",
-    noText: "Bu dosyada metin bulunamadı. Taranmış PDF bir resimdir, metni kopyalayıp yapıştır.",
-    unreadable: "Dosya okunamadı. PDF, Excel (.xlsx), CSV veya metin dene.",
-    publicNote:
-      "Belge metni ve kod herkese açık kanıt sayfasında görünür. Önce isimleri ve özel bilgileri sil.",
-    hide: "Göndermeden önce e-posta, telefon, hesap, kart ve uzun kimlik numaralarını gizle",
-    hidden: (n: number) => `${String(n)} özel bilgi kanıt sayfasında gizlenecek.`,
-    find: { calc: "Hesapları bul", source: "Rakamları bul", code: "Kodu bul" },
-    none: {
-      calc: "Hesap bulunamadı. Aşağıdan elle ekleyebilirsin.",
-      source: "Rakam bulunamadı. Aşağıdan elle ekleyebilirsin.",
-      code: "Kod bloğu bulunamadı. Kodu aşağıya yapıştır.",
-    },
-    calc: "Hesap",
-    result: "Yapay zekânın sonucu",
-    label: "Ne olduğu",
-    figure: "Rakam",
-    language: "Dil",
-    code: "Kod",
-    output: "Beklenen çıktı: kod ne yazdırmalı (her satır ayrı kontrol edilir)",
-    outputHint:
-      'Boş bırakırsan yalnızca "hatasız çalışıyor mu" kontrol edilir, sonucun doğru olup olmadığı kontrol edilmez.',
-    runsOnly:
-      "Kontrol edilemedi: kod hatasız çalıştı ama karşılaştırılacak sonuç yoktu. Beklenen çıktıyı yaz.",
-    right: "Doğru: kod söylenen her satırı yazdırdı",
-    wrongAt: (n: number, v: string) =>
-      `Yanlış: ${String(n)}. satırda ${v} bekleniyordu, kod başka bir şey yazdırdı`,
-    wrongRun: "Yanlış: kod hata verdi, bitmedi ya da başka bir şey yazdırdı",
-    progress: (d: number, n: number) =>
-      `Kontrol ediliyor: ${String(n)} satırdan ${String(d)} tanesi bitti`,
-    lineLabel: (n: number) => `${String(n)}. satır`,
-    add: { calc: "Hesap ekle", source: "Rakam ekle", code: "" },
-    remove: "Kaldır",
-    check: "Kontrol et",
-    checking: "Kontrol ediliyor",
-    approved: { calc: "Tuttu", source: "Belgede var", code: "Söylendiği gibi çalışıyor" },
-    rejected: { calc: "Tutmadı", source: "Belgede yok", code: "Söylendiği gibi çalışmıyor" },
-    undecided: "Karar çıkmadı",
-    error: "Gönderilemedi",
-    proof: "Kanıt",
-    share: "Sonucu paylaş",
-    shared:
-      "ARL ile kontrol edildi: stake yatırmış doğrulayıcılar işi yeniden yaptı ve sonucu imzaladı.",
-    scope:
-      "Yeniden hesaplanabilen ya da çalıştırılabilen şeyleri kontrol eder: hesaplar, belgeye göre rakamlar ve kod (Python veya Node, standart kütüphane, internetsiz). Görüşler kontrol edilmez.",
-    bad: {
-      calc: "Yalnız rakam ve + - * / ** ( ) kullan, sonucu düz sayı olarak yaz.",
-      source: "Rakamı düz sayı olarak yaz.",
-      code: "Kodu ekle.",
-    },
-    tooBig: "Tek kontrol için çok uzun: kısalt.",
-    noDoc: "Önce belgenin metnini ekle.",
-    done: "ARL: kontrolün hazır",
-  },
 } as const;
 
 const TONE: Record<Status, string> = {
@@ -215,7 +145,6 @@ const codeBody = (w: Wanted | undefined) =>
   w?.line === undefined ? { output: w?.value ?? "" } : { output: w.value, line: w.line };
 
 export function PhoneCheck() {
-  const [lang, setLang] = useState<"en" | "tr">("en");
   const [mode, setMode] = useState<Mode>("calc");
   const [text, setText] = useState("");
   const [doc, setDoc] = useState("");
@@ -232,7 +161,7 @@ export function PhoneCheck() {
   const [searched, setSearched] = useState(false);
   const [busy, setBusy] = useState(false);
   const next = useRef(1);
-  const t = T[lang];
+  const t = T.en;
 
   function read(m: Mode, from: string) {
     if (m === "calc") {
@@ -261,7 +190,6 @@ export function PhoneCheck() {
   useEffect(() => {
     // Read after the first paint, so the static page and the browser render the same first.
     const id = setTimeout(() => {
-      if (navigator.language.toLowerCase().startsWith("tr")) setLang("tr");
       // A share from another app arrives as ?text= (and sometimes ?title= or ?url=).
       const q = new URLSearchParams(location.search);
       const shared = [q.get("title"), q.get("text"), q.get("url")].filter(Boolean).join("\n");
@@ -450,7 +378,7 @@ export function PhoneCheck() {
     !busy && (mode === "code" ? codeOk : rows.some(rowOk) && (mode === "calc" || docOk));
 
   return (
-    <section className="flex flex-col gap-5" data-testid="phone-check" lang={lang}>
+    <section className="flex flex-col gap-5" data-testid="phone-check">
       <div className="flex items-center justify-between gap-2">
         <div className="flex gap-2" role="tablist">
           {(["calc", "source", "code"] as const).map((m) => (
@@ -463,18 +391,6 @@ export function PhoneCheck() {
               className={`h-9 rounded-full px-4 text-[14px] ${m === mode ? "glass-pill font-semibold text-fg" : "text-fg-muted"}`}
             >
               {t.tabs[m]}
-            </button>
-          ))}
-        </div>
-        <div className="flex gap-2 text-[13px]">
-          {(["tr", "en"] as const).map((l) => (
-            <button
-              key={l}
-              type="button"
-              onClick={() => setLang(l)}
-              className={l === lang ? "font-semibold text-fg" : "text-fg-muted"}
-            >
-              {l.toUpperCase()}
             </button>
           ))}
         </div>

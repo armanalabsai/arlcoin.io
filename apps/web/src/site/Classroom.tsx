@@ -45,51 +45,12 @@ const TEXT = {
     noCode: "Scan the code your teacher shows in class.",
     sending: "Working…",
   },
-  tr: {
-    email: "Resmi üniversite e-posta adresiniz",
-    sendLink: "Bana giriş bağlantısı gönder",
-    linkSent: "Üniversite e-postanıza bakın: giriş bağlantısı 30 dakika geçerli.",
-    signedInAs: "Giriş yapan",
-    signOut: "Çıkış",
-    newCourse: "Yeni ders, örn. BİL 301 Güz 2026",
-    create: "Dersi oluştur",
-    noCourses: "Henüz ders yok. Yukarıdan oluşturun.",
-    open: "Katılıma aç",
-    minutes: "dakika",
-    close: "Kapat",
-    showCode: "Bunu derste yansıtın. Kod her 30 saniyede değişir.",
-    closed: "Katılıma kapalı.",
-    members: "Öğrenciler",
-    none: "Henüz katılan yok.",
-    passed: "testler geçti",
-    failed: "testler geçmedi",
-    checking: "kontrol ediliyor",
-    proof: "kanıt",
-    nickname: "Hocanızın verdiği takma ad",
-    join: "Derse katıl",
-    joined: "Derstesiniz",
-    repo: "Açık GitHub deposu, örn. https://github.com/siz/odev",
-    commit: "Commit (40 karakter)",
-    runtime: "Testler nasıl çalışıyor",
-    handIn: "Teslim et",
-    yours: "Teslimleriniz",
-    noCode: "Hocanızın derste gösterdiği kodu okutun.",
-    sending: "İşleniyor…",
-  },
 } as const;
 
 type Words = Record<keyof (typeof TEXT)["en"], string>;
 
 function useWords(): Words {
-  const [w, setW] = useState<Words>(TEXT.en);
-  useEffect(() => {
-    if (navigator.language.toLowerCase().startsWith("tr")) {
-      void Promise.resolve().then(() => {
-        setW(TEXT.tr);
-      });
-    }
-  }, []);
-  return w;
+  return TEXT.en;
 }
 
 async function call<T>(path: string, init: RequestInit = {}, session?: string): Promise<T> {
