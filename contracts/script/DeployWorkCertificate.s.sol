@@ -65,6 +65,7 @@ contract DeployWorkCertificate is Script {
         for (uint256 i = 0; i < escrows.length; i++) {
             if (address(escrows[i]).code.length == 0) revert NoCode(address(escrows[i]));
             if (evaluators[i].code.length == 0) revert NoCode(evaluators[i]);
+            // slither-disable-next-line calls-loop
             if (address(ARLVerifiedEvaluator(evaluators[i]).jobs()) != address(escrows[i])) {
                 revert EvaluatorNotForEscrow(evaluators[i], address(escrows[i]));
             }
@@ -76,6 +77,7 @@ contract DeployWorkCertificate is Script {
 
         if (cert.escrowCount() != escrows.length) revert DeploymentCheckFailed();
         for (uint256 i = 0; i < escrows.length; i++) {
+            // slither-disable-next-line calls-loop
             (ARLJobs jobs, address evaluator) = cert.escrowAt(i);
             if (address(jobs) != address(escrows[i]) || evaluator != evaluators[i]) {
                 revert DeploymentCheckFailed();
