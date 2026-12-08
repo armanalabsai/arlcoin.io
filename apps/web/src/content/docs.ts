@@ -196,6 +196,13 @@ export const DOCS: readonly DocEntry[] = [
       "A first pilot with Agent Record by LLPRO: staked ARL validators checked a Countersign stamp offline before the escrow paid ARL job 7 on Base.",
   },
   {
+    slug: "ai-sdk",
+    source: "docs/ai-sdk.md",
+    title: "ARL tools for the AI SDK",
+    description:
+      "arl-ai-sdk: let an AI SDK agent check another agent's verified record, score, validators, jobs and verdicts on Base before it hires or pays. Read-only, no key.",
+  },
+  {
     slug: "frameworks",
     source: "docs/frameworks.md",
     title: "ARL in your agent framework",

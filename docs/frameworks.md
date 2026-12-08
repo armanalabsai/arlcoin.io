@@ -129,7 +129,22 @@ you already run, include `arl_protocols()` in it instead.
 
 ## Vercel AI SDK (TypeScript)
 
-With [`@ai-sdk/mcp`](https://www.npmjs.com/package/@ai-sdk/mcp). The stdio transport is for local
+The simplest way is the [`arl-ai-sdk`](https://www.npmjs.com/package/arl-ai-sdk) package: read-only
+AI SDK tools, no key. See [ARL tools for the AI SDK](ai-sdk.md).
+
+```ts
+import { generateText, isStepCount } from "ai";
+import { arlTools } from "arl-ai-sdk";
+
+const { text } = await generateText({
+  model, // any model the AI SDK supports
+  tools: arlTools(),
+  stopWhen: isStepCount(3),
+  prompt: "What is the ARL score of agent 1221687, and which outcomes is it based on?",
+});
+```
+
+Or through the MCP server, with [`@ai-sdk/mcp`](https://www.npmjs.com/package/@ai-sdk/mcp). The stdio transport is for local
 use; a deployed app calls the Agent API below or uses the SDK directly.
 
 ```ts
