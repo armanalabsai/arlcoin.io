@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
+import { InstallApp } from "~~/components/arl/InstallApp";
 import { NavCards } from "~~/components/arl/NavCards";
 import { RainbowKitCustomConnectButton } from "~~/components/scaffold-eth";
 
@@ -77,7 +78,8 @@ export function Header() {
             />
             <span>ARL App</span>
           </a>
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-2">
+            <InstallApp />
             <RainbowKitCustomConnectButton />
           </div>
         </div>
