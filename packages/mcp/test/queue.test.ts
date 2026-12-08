@@ -15,7 +15,9 @@ import {
   REQUEST_TTL_SECONDS,
   handleQueue,
   memoryStore,
+  openListCache,
   subjectBadgeText,
+  withOpenListCache,
 } from "../src/queue.ts";
 
 const H = (n: number): `0x${string}` => `0x${n.toString(16).padStart(64, "0")}`;
@@ -411,5 +413,41 @@ describe("verification request queue", () => {
       await handleQueue(call("GET", `/api/v1/requests/${H(1)}`), store, NOW)
     ).json()) as { signatures: unknown[] };
     assert.equal(after.signatures.length, 1);
+  });
+});
+
+describe("queue: open-requests cache", () => {
+  it("reads the database at most once per window and clears on a new request or signature", async () => {
+    const base = memoryStore();
+    let reads = 0;
+    const counted = {
+      ...base,
+      listOpen: (now: number, limit: number) => {
+        reads++;
+        return base.listOpen(now, limit);
+      },
+    };
+    const store = withOpenListCache(counted, openListCache(), 10);
+    const req = (n: number) => ({
+      requestId: H(n),
+      spec: SPEC,
+      deliverable: H(3),
+      token: "ARL" as const,
+      createdAt: NOW,
+      expiresAt: NOW + REQUEST_TTL_SECONDS,
+    });
+    await store.insertRequest(req(1));
+    assert.equal((await store.listOpen(NOW, 50)).length, 1);
+    assert.equal((await store.listOpen(NOW + 5, 50)).length, 1);
+    assert.equal(reads, 1);
+    await store.insertRequest(req(2));
+    assert.equal((await store.listOpen(NOW + 6, 50)).length, 2);
+    assert.equal(reads, 2);
+    await store.putSignature(H(2), { signer: validator.address, verdict: {}, postedAt: NOW });
+    const after = await store.listOpen(NOW + 7, 50);
+    assert.equal(reads, 3);
+    assert.equal(after.find((r) => r.requestId === H(2))?.signatures, 1);
+    await store.listOpen(NOW + 17, 50);
+    assert.equal(reads, 4);
   });
 });

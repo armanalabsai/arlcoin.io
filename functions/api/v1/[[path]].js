@@ -8,7 +8,13 @@ import logSeed from "../../../packages/mcp/log-seed.json";
 import { cachedLogsProvider, freshestSnapshot } from "../../../packages/mcp/src/cachedLogs.ts";
 import { handleHttp } from "../../../packages/mcp/src/http.ts";
 import { logIndex } from "../../../packages/mcp/src/logIndex.ts";
-import { QUEUE_PATH, d1Store, handleQueue } from "../../../packages/mcp/src/queue.ts";
+import {
+  QUEUE_PATH,
+  d1Store,
+  handleQueue,
+  openListCache,
+  withOpenListCache,
+} from "../../../packages/mcp/src/queue.ts";
 import {
   CLASSROOM_PATH,
   d1ClassroomStore,
@@ -21,6 +27,10 @@ import {
   handlePresence,
 } from "../../../packages/mcp/src/presence.ts";
 import { arlTools } from "../../../packages/mcp/src/tools.ts";
+
+// Validators poll the open requests every 15 seconds; one database read per 10 seconds per
+// worker serves them all and keeps D1 row reads inside the daily allowance.
+const OPEN_LIST = openListCache();
 
 // Public Base endpoints, tried in order. retryCount is 0 because the fallback already moves on to
 // the next endpoint: retrying one that refuses Worker requests cost every read seconds.
@@ -201,7 +211,7 @@ export function onRequest({ request, env }) {
         headers: { "content-type": "application/json; charset=utf-8" },
       });
     }
-    return handleQueue(request, d1Store(env.VERIFICATION_DB), {
+    return handleQueue(request, withOpenListCache(d1Store(env.VERIFICATION_DB), OPEN_LIST, 10), {
       fee: queueFee(env),
       readTransfers,
       readStake: stakeReader(chain),
