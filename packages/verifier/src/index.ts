@@ -4,6 +4,7 @@ export * from "./result.ts";
 export * from "./inputs.ts";
 export * from "./docker.ts";
 export * from "./verify.ts";
+export * from "./certificate.ts";
 export * from "./chain.ts";
 export * from "./watch.ts";
 export * from "./state.ts";

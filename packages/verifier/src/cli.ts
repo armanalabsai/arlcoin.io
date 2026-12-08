@@ -114,6 +114,11 @@ import {
   withdrawAll,
 } from "./start.ts";
 import { DEFAULT_ACCEPT_POLICY, step, type AcceptPolicy, type WatchState } from "./watch.ts";
+import {
+  certificateTarget,
+  mintMissingCertificates,
+  type CertificateTarget,
+} from "./certificate.ts";
 
 /** viem chain for signing: a known mainnet as is, otherwise Base Sepolia's settings with the id. */
 const SIGNING_CHAINS: readonly Chain[] = [base, celo, bsc, arbitrum, optimism, polygon];
@@ -414,9 +419,29 @@ async function main(argv: readonly string[]): Promise<void> {
           print({ at: new Date().toISOString(), ...e });
         },
       };
-      for (;;) {
+      // ARL_CERTIFICATE: the work certificate (ARLWorkCertificate) this validator mints for the
+      // completed jobs of its escrow; at start and every hour for the ones still missing, and as
+      // each of its jobs settles. Unset: no certificates.
+      const certAddress = process.env.ARL_CERTIFICATE;
+      let certificate: CertificateTarget | null = null;
+      if (certAddress !== undefined && certAddress !== "") {
+        if (!isAddress(certAddress)) fail(`ARL_CERTIFICATE: ${certAddress} is not an address`);
+        certificate = await certificateTarget(client, certAddress, evaluator);
+        if (certificate === null) {
+          print({ event: "certificate-off", reason: `${certAddress} does not list ${evaluator}` });
+        }
+      }
+      const watchDeps = certificate ? { ...deps, certificate } : deps;
+      for (let pass = 0; ; pass++) {
+        if (certificate && pass % 240 === 0) {
+          await mintMissingCertificates(wallet, client, certificate, deps.log).catch(
+            (e: unknown) => {
+              print({ event: "error", error: e instanceof Error ? e.message : String(e) });
+            },
+          );
+        }
         try {
-          state = await step(deps, state);
+          state = await step(watchDeps, state);
           await saveWatchState(statePath, state);
         } catch (e) {
           print({ event: "error", error: e instanceof Error ? e.message : String(e) });
