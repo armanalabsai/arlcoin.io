@@ -44,7 +44,14 @@ import {
   reputationRegistryAbi,
   starsToValue,
 } from "~~/lib/reputation";
-import { ARL, REFRESH_MS } from "~~/lib/contracts";
+import { ARL, IS_MAINNET, REFRESH_MS } from "~~/lib/contracts";
+import {
+  WORK_CERTIFICATE,
+  certifiableIndex,
+  certificateTokenId,
+  certificateUrl,
+  workCertificateAbi,
+} from "~~/lib/certificate";
 
 const JOBS = ARL.ARLJobs;
 const TOKEN = ARL.ARLToken;
@@ -675,8 +682,89 @@ function JobCard({
         ) : null}
       </Facts>
       {buttons.length > 0 ? <div className="flex flex-wrap gap-2">{buttons}</div> : null}
+      <WorkCertificate job={job} busy={busy} run={run} />
       {rate}
     </article>
+  );
+}
+
+/**
+ * A completed job that the verified evaluator approved earns a soulbound work certificate for its
+ * provider (lib/certificate.ts). Validators mint it on their own; anyone can mint it from here.
+ */
+function WorkCertificate({
+  job,
+  busy,
+  run,
+}: {
+  job: Job;
+  busy: boolean;
+  run: (text: string, done: string, send: () => Promise<Hex>) => Promise<void>;
+}) {
+  const client = usePublicClient();
+  const { writeContractAsync } = useWriteContract();
+  const index = IS_MAINNET ? certifiableIndex(job) : null;
+  const tokenId = index === null ? null : certificateTokenId(index, job.id);
+  const { data: minted, refetch } = useQuery({
+    queryKey: ["arl-work-certificate", tokenId?.toString()],
+    enabled: !!client && tokenId !== null,
+    refetchInterval: REFRESH_MS,
+    queryFn: async (): Promise<boolean> => {
+      if (!client || tokenId === null) return false;
+      // ownerOf reverts until the certificate exists.
+      return client
+        .readContract({
+          address: WORK_CERTIFICATE,
+          abi: workCertificateAbi,
+          functionName: "ownerOf",
+          args: [tokenId],
+        })
+        .then(
+          () => true,
+          () => false,
+        );
+    },
+  });
+  if (index === null || tokenId === null || minted === undefined) return null;
+  const id = String(job.id);
+  return (
+    <div
+      className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-3 text-sm"
+      data-testid={`job-${id}-certificate`}
+    >
+      {minted ? (
+        <a className="link" href={certificateUrl(tokenId)} target="_blank" rel="noreferrer">
+          Verified work certificate issued to the provider
+        </a>
+      ) : (
+        <>
+          <span className="text-muted">
+            Validators approved this job: it earns a work certificate.
+          </span>
+          <button
+            type="button"
+            className="btn btn-glass btn-sm"
+            disabled={busy}
+            onClick={() =>
+              void run(
+                "Minting the work certificate",
+                `Job ${id}: the work certificate went to the provider.`,
+                () =>
+                  writeContractAsync({
+                    address: WORK_CERTIFICATE,
+                    abi: workCertificateAbi,
+                    functionName: "mint",
+                    args: [index, job.id],
+                  }),
+              ).then(() => void refetch())
+            }
+            data-testid={`job-${id}-mint-certificate`}
+          >
+            Mint certificate
+          </button>
+        </>
+      )}
+    </div>
   );
 }
 
