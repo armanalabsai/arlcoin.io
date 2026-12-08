@@ -55,7 +55,7 @@ export const FAQ: readonly FaqEntry[] = [
   {
     question: "How do I become a validator?",
     answer:
-      "Stake ARL on the verified evaluator, run the validator kit in Docker and it re-runs jobs and signs verdicts for you. The guide is at arlcoin.io/docs/run-a-validator. The first five independent validators with at least 1,000 ARL staked earn 250 ARL a month for three months from December 2026.",
+      "Stake ARL on the verified evaluator, run the validator kit in Docker and it re-runs jobs and signs verdicts for you. The guide is at arlcoin.io/docs/run-a-validator. The first five independent validators with at least 1,000 ARL staked earn 250 ARL a month for three months from December 2026, and the next 25 earn 150 ARL a month for three months.",
   },
   {
     question: "What is the Community Staking Bonus?",
