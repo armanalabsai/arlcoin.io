@@ -581,3 +581,27 @@ describe("Other-chain plans for the verified jobs", () => {
     });
   }
 });
+
+// The work certificate (contracts/script/DeployWorkCertificate.s.sol): one creation from the
+// mainnet deployer, bound to the two live escrows of contracts/deploy/base-mainnet-jobs.json.
+describe("Base Mainnet plan for the work certificate", () => {
+  it("creates ARLWorkCertificate for the escrows paid in ARL and in USDC", () => {
+    const run = parseRun(plan("8453-work-certificate"));
+    assert.equal(run.chainId, 8453);
+    assert.equal(run.from, "0xe033104AE32fc7e13263B7AED577Ab20d6E47eAA");
+    assert.equal(run.steps.length, 1);
+    const cert = run.steps[0];
+    if (cert?.kind !== "create") assert.fail("unexpected step");
+    assert.equal(cert.contract, "ARLWorkCertificate");
+    assert.equal(cert.address, getContractAddress({ from: run.from, nonce: BigInt(cert.nonce) }));
+    assert.deepEqual(cert.args, [
+      ["0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f", "0xcF00D2Df276D179234A75582eCaa9185342A61B8"],
+      ["0x752B276908cBAd2646144d5363Af89690682Fc29", "0x5341Eb853d864B4E9968C855CCcB778a7B1EB0B3"],
+    ]);
+    assert.match(describeStep(cert).detail, /can never be transferred/);
+    const record = recordCommand(run, "x.json");
+    assert.equal(record.kind, "certificate");
+    assert.ok(record.command.includes(cert.address));
+    assert.ok(record.command.includes("--rpc-url https://mainnet.base.org "));
+  });
+});
