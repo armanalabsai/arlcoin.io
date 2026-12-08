@@ -196,6 +196,11 @@ What your validator accepts is yours to set, through the environment:
 For the USDC evaluator set `ARL_MIN_BUDGET` (USDC has 6 decimals: `1000000` is 1 USDC), because a
 USDC budget cannot be compared with an ARL bond; until it is set nothing is accepted there.
 
+Optional: set `ARL_CERTIFICATE=0x96A06c45A2c1F653CE7038c76438281ADCB7dc74` and your validator also
+mints the work certificate (a soulbound token, see [mainnet-services.md](mainnet-services.md)) of each
+completed job of its escrow, at start, every hour for any still missing, and as each job settles. The
+certificate goes to the job's provider; your validator pays only the gas of the mint.
+
 Run it under a service manager (systemd, pm2, a Windows scheduled task) so it restarts with the
 machine. A validator that is offline simply accepts nothing; one that has accepted a job must be
 online to vote within the vote window.
