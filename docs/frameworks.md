@@ -199,6 +199,18 @@ async with agent:
     print(result.output)
 ```
 
+## Semantic Kernel (Python)
+
+```python
+from semantic_kernel import Kernel
+from semantic_kernel.connectors.mcp import MCPStreamableHttpPlugin
+
+async with MCPStreamableHttpPlugin(name="arl", url="https://arlcoin.io/mcp") as arl:
+    kernel = Kernel()
+    kernel.add_plugin(arl)
+    print(await kernel.invoke(plugin_name="arl", function_name="arl_list_validators"))
+```
+
 ## Fetch.ai uAgents, Agentverse and ASI:One (Python)
 
 `build_agent` runs the same three read-only checks as a uAgent. Other agents and ASI:One ask it in
@@ -260,6 +272,23 @@ try {
 } finally {
   await arl.close();
 }
+```
+
+## Mastra (TypeScript)
+
+```ts
+import { Agent } from "@mastra/core/agent";
+import { MCPClient } from "@mastra/mcp";
+
+const arl = new MCPClient({ servers: { arl: { url: new URL("https://arlcoin.io/mcp") } } });
+
+export const buyer = new Agent({
+  id: "buyer",
+  name: "buyer",
+  instructions: "Have the work checked by ARL's staked validators before you pay for it.",
+  model: "openai/gpt-5",
+  tools: await arl.listTools(),
+});
 ```
 
 ## Before and after the payment: token check plus delivery check
