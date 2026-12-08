@@ -9,12 +9,13 @@ transaction, so an agent can be given them without being given a wallet.
         print(tool.name, "-", tool.description)
     print(arl_tools()[0].run(agent_id=1221687))      # a JSON string
 
-For LangChain and CrewAI the same tools come ready made:
+For LangChain, CrewAI and Microsoft Agent Framework the same tools come ready made:
 
-    from arl_protocol.agent_tools import langchain_tools, crewai_tools
+    from arl_protocol.agent_tools import agent_framework_tools, crewai_tools, langchain_tools
 
-    tools = langchain_tools()      # needs `pip install "arl-protocol[langchain]"`
-    tools = crewai_tools()         # needs `pip install "arl-protocol[crewai]"`
+    tools = langchain_tools()        # needs `pip install "arl-protocol[langchain]"`
+    tools = crewai_tools()           # needs `pip install "arl-protocol[crewai]"`
+    tools = agent_framework_tools()  # needs `pip install "arl-protocol[agent-framework]"`
 
 Every answer names the Base Mainnet block it was read at. An agent's name and description are
 written by its owner: the tools return them under `stated_by_owner`, apart from the verified
@@ -259,3 +260,21 @@ def crewai_tools(*, api_url: str = AGENT_API, get: Get = http_get) -> list:
         arguments = create_model(f"{tool.name}_arguments", **fields)
         made.append(ArlCrewTool(tool.run, name=tool.name, description=tool.description, args_schema=arguments))
     return made
+
+
+def agent_framework_tools(*, api_url: str = AGENT_API, get: Get = http_get) -> list:
+    """The ARL tools as Microsoft Agent Framework tools (`agent_framework.FunctionTool`).
+
+    Agent Framework is the successor to AutoGen and Semantic Kernel; pass the list as an agent's
+    `tools`.
+    """
+    try:
+        from agent_framework import FunctionTool
+    except ImportError as error:  # pragma: no cover - exercised only without the extra
+        raise ArlError(
+            'Microsoft Agent Framework is not installed: pip install "arl-protocol[agent-framework]"'
+        ) from error
+    return [
+        FunctionTool(name=tool.name, description=tool.description, func=tool.run, input_model=tool.parameters)
+        for tool in arl_tools(api_url=api_url, get=get)
+    ]

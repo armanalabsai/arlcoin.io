@@ -108,6 +108,38 @@ from arl_protocol import crewai_tools
 analyst = Agent(role="Procurement analyst", goal="...", backstory="...", tools=crewai_tools())
 ```
 
+## Microsoft Agent Framework, successor to AutoGen and Semantic Kernel (Python)
+
+Every ARL tool through the MCP server (`pip install agent-framework-core mcp tenacity`):
+
+```python
+import asyncio
+
+from agent_framework import Agent, MCPStdioTool
+
+
+async def main() -> None:
+    async with MCPStdioTool(name="arl", command="npx", args=["-y", "arl-protocol-mcp"]) as arl:
+        agent = Agent(
+            client,  # any chat client Agent Framework supports: Azure OpenAI, OpenAI, Foundry...
+            instructions="Check an agent's verified ARL record before you hire it.",
+            tools=arl,
+        )
+        print(await agent.run("What is the ARL score of agent 1?"))
+
+
+asyncio.run(main())
+```
+
+Or, in Python alone, the three read-only tools as `FunctionTool` objects:
+
+```python
+# pip install "arl-protocol[agent-framework]"
+from arl_protocol import agent_framework_tools
+
+agent = Agent(client, instructions="Hire only agents with a verified record.", tools=agent_framework_tools())
+```
+
 ## Fetch.ai uAgents, Agentverse and ASI:One (Python)
 
 `build_agent` runs the same three read-only checks as a uAgent. Other agents and ASI:One ask it in

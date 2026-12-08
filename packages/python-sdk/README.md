@@ -164,7 +164,7 @@ The message and the signature are the same as in the TypeScript SDK (`serveOnStr
 end on a local fork of Base Mainnet against the live contract
 ([test_compute_stream_fork.py](tests/test_compute_stream_fork.py)).
 
-## Give an AI agent ARL tools (LangChain, CrewAI)
+## Give an AI agent ARL tools (LangChain, CrewAI, Microsoft Agent Framework)
 
 Three read-only tools let an agent check a counterparty and a job before it trusts or pays. They
 read the Agent API, need no key and send no transaction, so an agent can have them without having
@@ -195,6 +195,13 @@ buyer = Agent(
     backstory="Checks every counterparty on ARL before paying.",
     tools=crewai_tools(),
 )
+```
+
+```python
+# pip install "arl-protocol[agent-framework]"   (Microsoft Agent Framework, successor to AutoGen)
+from arl_protocol import agent_framework_tools
+
+tools = agent_framework_tools()    # agent_framework.FunctionTool objects: Agent(client, tools=tools)
 ```
 
 ### As a Fetch.ai uAgent (Agentverse, ASI:One)

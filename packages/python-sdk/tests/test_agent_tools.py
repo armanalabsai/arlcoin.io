@@ -8,7 +8,7 @@ import json
 
 import pytest
 
-from arl_protocol import ArlError, ArlTool, arl_tools, crewai_tools, langchain_tools
+from arl_protocol import ArlError, ArlTool, agent_framework_tools, arl_tools, crewai_tools, langchain_tools
 
 PASSPORT = {
     "block": "60506423",
@@ -175,3 +175,22 @@ def test_crewai_tools_run_through_the_framework():
     schema = tools["arl_check_job"].args_schema.model_json_schema()
     assert schema["required"] == ["job_id"]
     assert schema["properties"]["token"]["default"] == "ARL"
+
+
+def test_agent_framework_tools_run_through_the_framework():
+    pytest.importorskip("agent_framework")
+    import asyncio
+
+    get = fake_get(trail("JobCreated", "JobFunded", "JobSubmitted", "Decided", "PaymentReleased"))
+    tools = {t.name: t for t in agent_framework_tools(get=get)}
+    assert set(tools) == {"arl_check_agent", "arl_check_job", "arl_list_validators"}
+
+    def call(name, **arguments):
+        result = asyncio.run(tools[name].invoke(arguments=arguments))
+        return json.loads(result[0].text if isinstance(result, list) else result)
+
+    assert call("arl_check_agent", agent_id=1221687)["registered"] is True
+    assert "approved and paid" in call("arl_check_job", job_id=1)["outcome"]
+    assert call("arl_list_validators")["count"] == 1
+    # The schema the model sees names the argument and requires it.
+    assert tools["arl_check_job"].parameters()["required"] == ["job_id"]

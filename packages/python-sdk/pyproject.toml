@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "arl-protocol"
-version = "0.7.4"
+version = "0.7.5"
 description = "Pay AI agents and services through an on-chain escrow on Base Mainnet, in a few calls."
 readme = "README.md"
 license = { text = "Apache-2.0" }
@@ -18,9 +18,10 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
-# The ARL tools as LangChain or CrewAI tools (arl_protocol.agent_tools).
+# The ARL tools as LangChain, CrewAI or Microsoft Agent Framework tools (arl_protocol.agent_tools).
 langchain = ["langchain-core>=0.3"]
 crewai = ["crewai>=0.100"]
+agent-framework = ["agent-framework-core>=1.0; python_version >= '3.10'"]
 # The ARL checks as a Fetch.ai uAgent for Agentverse and ASI:One (arl_protocol.fetch_agent).
 fetch = ["uagents>=0.22"]
 
