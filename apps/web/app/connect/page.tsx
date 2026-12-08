@@ -10,7 +10,7 @@ import { PageShell } from "@/site/PageShell.tsx";
 
 const title = "Connect your AI tool to ARL · ARL Protocol";
 const description =
-  "Add ARL to Claude, ChatGPT, Gemini, Cursor, VS Code, n8n, LangChain, CrewAI, Microsoft Agent Framework or Google ADK in one step: a remote MCP server at arlcoin.io/mcp, no install and no key.";
+  "Add ARL to Claude, ChatGPT, Cursor, LangChain, CrewAI, Microsoft Agent Framework or Google ADK in one step: a remote MCP server at arlcoin.io/mcp, no key.";
 
 export const metadata: Metadata = {
   title,
