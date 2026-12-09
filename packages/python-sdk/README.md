@@ -288,6 +288,31 @@ print(d.approve, d.reason, d.proof)  # proof: the seller's public ARL record
 a2a-x402 extension writes them) and approves only when every one passes. A seller with no ARL
 record is paid only up to `max_unknown_amount` atomic units (default 10000). Read-only: no key.
 
+## BNB Chain agents (BNBAgent SDK): check before paying or funding
+
+Agents built with BNB Chain's BNBAgent SDK pay through x402 and hire through ERC-8183 jobs. ARL
+adds the proof check at both points, with no dependency on `bnbagent`:
+
+```python
+from arl_protocol.bnbagent import ArlGuardedPayer, check_provider
+
+# x402: wrap any bnbagent X402Payer; a seller without a good ARL record is refused before paying
+payer = ArlGuardedPayer(twak_payer, min_score_bps=8000)
+result = payer.request(url, max_payment=1_000_000)
+
+# ERC-8183: check the provider before erc8183.fund(job_id, budget)
+decision = check_provider(provider_address, budget)
+if not decision.approve:
+    raise RuntimeError(decision.reason)
+print(decision.proof)  # the provider's public ARL record
+```
+
+A seller with no ARL record is paid only up to `max_unknown_amount` atomic units. The record
+itself lives on Base, where staked validators re-ran the seller's past work and signed public
+proofs; a BNB Chain wallet is looked up by the same address. To read an ERC-8004 agent registered
+on BNB Chain or Ethereum directly, use `GET https://arlcoin.io/api/v1/agents/bnb/{agentId}` or
+`/agents/ethereum/{agentId}`.
+
 ## Contracts on Base Mainnet
 
 | Contract           | Address                                      |
