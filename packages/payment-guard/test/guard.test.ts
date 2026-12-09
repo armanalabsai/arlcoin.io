@@ -88,7 +88,8 @@ describe("ARL authorize hook for mppx", () => {
     const plan = (recipient: string | undefined, network = "eip155:4217") => ({
       requirement: { network, amount: 5000000n, recipient },
     });
-    assert.equal(await authorize(plan(GOOD)), undefined);
+    const approved = await authorize(plan(GOOD));
+    assert.equal(approved, undefined);
     await assert.rejects(authorize(plan(BAD)), ArlPaymentRefused);
     await assert.rejects(authorize(plan(undefined, "stripe")), ArlPaymentRefused);
   });
