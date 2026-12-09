@@ -1,0 +1,14 @@
+{
+  "name": "@arl/payment-guard",
+  "version": "0.1.0",
+  "author": "Alazdg <team@arlcoin.io>",
+  "private": true,
+  "description": "ARL Protocol payment guard for agent payments: before an agent pays a seller over x402 (Cloudflare Agents SDK) or MPP (mppx), check the seller's verified ARL record and score on Base",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.ts\""
+  }
+}

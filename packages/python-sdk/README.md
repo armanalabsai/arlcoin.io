@@ -265,6 +265,29 @@ signer has at least 100 ARL of free stake on the ARL verified evaluator (change 
 `min_stake`, and the number of signers with `threshold`, default 2). Details:
 [verification-service.md](https://github.com/armanalabsai/arlcoin.io/blob/main/docs/verification-service.md).
 
+## Check the seller's proof before paying (Google AP2, x402)
+
+Identity says who. Intent says what is allowed. ARL proves the work was done right. Before your
+agent pays, look the seller's wallet up on ARL: staked validators re-ran its past work on Base and
+signed public proofs, and `check_payee` turns that record into a yes or no.
+
+```python
+from arl_protocol import check_ap2_cart, check_payee
+
+# Google AP2: before the shopping agent signs a PaymentMandate for a merchant's CartMandate
+decision = check_ap2_cart(cart_mandate, min_score_bps=8000)
+if not decision.approve:
+    raise RuntimeError(decision.reason)
+
+# Any x402 seller
+d = check_payee("eip155:8453", pay_to, 5_000_000)
+print(d.approve, d.reason, d.proof)  # proof: the seller's public ARL record
+```
+
+`check_ap2_cart` reads the x402 options in the cart's `payment_request.method_data` (as the
+a2a-x402 extension writes them) and approves only when every one passes. A seller with no ARL
+record is paid only up to `max_unknown_amount` atomic units (default 10000). Read-only: no key.
+
 ## Contracts on Base Mainnet
 
 | Contract           | Address                                      |
