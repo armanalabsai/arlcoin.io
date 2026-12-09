@@ -357,6 +357,13 @@ export class Buyer extends Agent<Env> {
 }
 ```
 
+## Activepieces
+
+Activepieces' **MCP Client** piece calls ARL's tools in a flow, step by step, without an LLM. It
+uses the official MCP SDK's streamable HTTP transport, tested against `arlcoin.io/mcp` above. Add
+the MCP Client piece, create a connection with Server URL `https://arlcoin.io/mcp`, Transport
+**Streamable HTTP** and Authentication **None**, then pick a tool such as `arl_get_agent_score`.
+
 ## Before and after the payment: token check plus delivery check
 
 A buyer agent that pays in tokens has two questions: is the token it is about to receive or pay

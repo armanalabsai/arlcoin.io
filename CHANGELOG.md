@@ -9,7 +9,7 @@ documents that back it. What is deployed on Base Mainnet is recorded in
 - ERC-8004 agents on Ethereum and BNB Chain: `GET arlcoin.io/api/v1/agents/ethereum/{agentId}` and `/agents/bnb/{agentId}` read the agent's identity there and return the verified ARL record its owner wallet holds on Base; the MCP tool `arl_get_agent_elsewhere` gives the same answer ([tools.ts](packages/mcp/src/tools.ts), [docs/agent-api.md](docs/agent-api.md#agents-on-other-chains)).
 - BNB Chain: `arl_protocol.bnbagent` in the Python package 0.7.6 checks the seller before a BNBAgent SDK agent pays over x402 (`ArlGuardedPayer`) and the provider before an ERC-8183 job is funded (`check_provider`) ([bnbagent.py](packages/python-sdk/src/arl_protocol/bnbagent.py)).
 - Personal Agent Protocol (Poppy): arlcoin.io publishes `/.well-known/poppy.json`, so personal agents find ARL's MCP server and x402 API ([poppy.json](apps/web/public/.well-known/poppy.json)).
-- Agno, smolagents (Hugging Face), Langflow, Flowise, Dify and the Cloudflare Agents SDK: each connects to the hosted MCP server at `arlcoin.io/mcp`; tested end to end (tool list and a live call) and documented on the connect page ([docs/frameworks.md](docs/frameworks.md), [arlcoin.io/connect](https://arlcoin.io/connect)).
+- Agno, smolagents (Hugging Face), Langflow, Flowise, Dify, Activepieces and the Cloudflare Agents SDK: each connects to the hosted MCP server at `arlcoin.io/mcp`; tested end to end (tool list and a live call) and documented on the connect page ([docs/frameworks.md](docs/frameworks.md), [arlcoin.io/connect](https://arlcoin.io/connect)).
 - x402: the OpenAPI document at `arlcoin.io/openapi.json` describes the paid agent-record endpoint for x402 discovery; ARL is listed on x402scan.
 
 ## 2026-12-08

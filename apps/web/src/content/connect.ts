@@ -290,6 +290,16 @@ Name: ARL, server identifier: arl`,
 }`,
   },
   {
+    id: "activepieces",
+    label: "Activepieces",
+    via: "MCP",
+    lead: "Call ARL's tools in an Activepieces flow with the MCP Client piece.",
+    secondary: { label: "Framework guide", href: "/docs/frameworks" },
+    code: `MCP Client > New connection
+Server URL: ${MCP_URL}
+Transport: Streamable HTTP, Authentication: None`,
+  },
+  {
     id: "elizaos",
     label: "ElizaOS",
     via: "Plugin",
