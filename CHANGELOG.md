@@ -6,6 +6,7 @@ documents that back it. What is deployed on Base Mainnet is recorded in
 
 ## 2026-12-09
 
+- Gemini CLI: the extension [arl-gemini-extension](https://github.com/armanalabsai/arl-gemini-extension) connects Gemini CLI to `arlcoin.io/mcp` in one command; tested with Gemini CLI 0.73 and added to the framework guide and the connect page.
 - Perplexity and Mistral: steps to add `arlcoin.io/mcp` as a custom connector in the Perplexity Mac app and as a remote MCP connector for Mistral AI Studio agents, in the framework guide and on the connect page ([docs/frameworks.md](docs/frameworks.md#perplexity-mac-app)).
 - Microsoft Copilot Studio and Amazon Bedrock AgentCore Gateway: steps to add `arlcoin.io/mcp` as a Copilot Studio MCP tool (or a custom connector from the OpenAPI file) and as an AgentCore Gateway MCP server target, in the framework guide and on the connect page ([docs/frameworks.md](docs/frameworks.md#microsoft-copilot-studio)).
 - xAI Grok: the xAI API's remote MCP tool takes `arlcoin.io/mcp` as a server (`mcp(server_url=..., server_label="arl")`), so Grok reads ARL records while it answers; added to the framework guide and the connect page ([docs/frameworks.md](docs/frameworks.md#xai-grok-api-python)).
