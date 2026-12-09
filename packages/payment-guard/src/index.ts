@@ -1,5 +1,5 @@
 /**
- * ARL payment guard for the Cloudflare Agents SDK.
+ * ARL payment guard for agent payments: x402 (Cloudflare Agents SDK) and MPP (mppx).
  *
  * `withX402Client(client, { account, confirmationCallback })` asks a callback before it pays an
  * x402 seller. `arlPaymentGuard()` is that callback: it looks up each seller (`payTo`) on ARL
@@ -27,6 +27,12 @@ export interface ArlGuardOptions {
   fetch?: typeof fetch;
   /** Called with every decision, for logs or a UI. */
   onDecision?: (d: ArlDecision) => void;
+  /**
+   * Also look sellers up when they are paid on another EVM chain (any `eip155:` network), by the
+   * same address. Right for ordinary wallets; a smart-contract wallet can differ per chain.
+   * Default false: only Base.
+   */
+  anyEvmChain?: boolean;
 }
 
 export interface ArlDecision {
@@ -49,8 +55,9 @@ function amountOf(r: PaymentRequirementLike): bigint {
   return /^[0-9]+$/.test(raw) ? BigInt(raw) : 0n;
 }
 
-function isBase(network: string): boolean {
-  return network === BASE || network === "base";
+function covered(network: string, anyEvm: boolean): boolean {
+  if (network === BASE || network === "base") return true;
+  return anyEvm && /^eip155:[0-9]+$/.test(network);
 }
 
 interface ByWallet {
@@ -81,8 +88,8 @@ export async function checkPayee(
       amount <= maxUnknown ? `${reason}; small amount allowed` : `${reason}; amount above limit`,
   });
 
-  if (!isBase(r.network) || !/^0x[0-9a-fA-F]{40}$/.test(r.payTo)) {
-    return unknown("seller is not on Base, so ARL has no record");
+  if (!covered(r.network, opts.anyEvmChain ?? false) || !/^0x[0-9a-fA-F]{40}$/.test(r.payTo)) {
+    return unknown("seller is not on a covered chain, so ARL has no record");
   }
   const res = await f(`${api}/agents/by-wallet/${r.payTo}`);
   if (!res.ok) return unknown(`ARL lookup failed (${String(res.status)})`);
@@ -127,5 +134,41 @@ export function arlPaymentGuard(
       if (!d.approve) return false;
     }
     return true;
+  };
+}
+
+/** The fields of an mppx `Spend.Plan` this guard reads (mppx 0.22, `mppx/client`). */
+export interface MppPlanLike {
+  requirement: { network: string; amount: bigint; recipient?: string | undefined };
+}
+
+/** Thrown by {@link arlMppAuthorize} to refuse a payment; mppx then signs nothing. */
+export class ArlPaymentRefused extends Error {
+  readonly decision: ArlDecision;
+  constructor(decision: ArlDecision) {
+    super(`ARL refused payment to ${decision.payTo}: ${decision.reason}`);
+    this.decision = decision;
+    this.name = "ArlPaymentRefused";
+  }
+}
+
+/**
+ * The `authorize` hook for mppx (`Mppx.create({ methods, authorize })`), which pays both MPP and
+ * x402 challenges. It runs before mppx signs a credential and throws to refuse. Sellers paid on
+ * Tempo or another EVM chain are looked up by the same address unless `anyEvmChain` is false.
+ */
+export function arlMppAuthorize(
+  opts: ArlGuardOptions = {},
+): (plan: MppPlanLike) => Promise<undefined> {
+  const o = { anyEvmChain: true, ...opts };
+  return async (plan) => {
+    const q = plan.requirement;
+    const d = await checkPayee(
+      { network: q.network, payTo: q.recipient ?? "", amount: q.amount.toString() },
+      o,
+    );
+    o.onDecision?.(d);
+    if (!d.approve) throw new ArlPaymentRefused(d);
+    return undefined;
   };
 }

@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { arlPaymentGuard, checkPayee, type ArlDecision } from "../src/index.ts";
+import {
+  ArlPaymentRefused,
+  arlMppAuthorize,
+  arlPaymentGuard,
+  checkPayee,
+  type ArlDecision,
+} from "../src/index.ts";
 
 const GOOD = "0x69CF9b31076E6d4F581A79045eBAbc624E3cd4bf";
 const BAD = "0x1111111111111111111111111111111111111111";
@@ -72,5 +78,28 @@ describe("ARL payment guard", () => {
     assert.equal(await guard([req(GOOD, "5000000"), req(BAD, "1")]), false);
     assert.equal(await guard([]), false);
     assert.equal(seen.length, 3);
+  });
+});
+
+describe("ARL authorize hook for mppx", () => {
+  it("lets a passing seller through and refuses a failing one before signing", async () => {
+    const { fetchFn } = fakeApi();
+    const authorize = arlMppAuthorize({ fetch: fetchFn });
+    const plan = (recipient: string | undefined, network = "eip155:4217") => ({
+      requirement: { network, amount: 5000000n, recipient },
+    });
+    assert.equal(await authorize(plan(GOOD)), undefined);
+    await assert.rejects(authorize(plan(BAD)), ArlPaymentRefused);
+    await assert.rejects(authorize(plan(undefined, "stripe")), ArlPaymentRefused);
+  });
+
+  it("stays on Base when anyEvmChain is false", async () => {
+    const { calls, fetchFn } = fakeApi();
+    const authorize = arlMppAuthorize({ fetch: fetchFn, anyEvmChain: false });
+    await assert.rejects(
+      authorize({ requirement: { network: "eip155:4217", amount: 5000000n, recipient: GOOD } }),
+      ArlPaymentRefused,
+    );
+    assert.equal(calls.length, 0);
   });
 });
