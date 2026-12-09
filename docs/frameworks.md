@@ -354,6 +354,46 @@ async with MCPToolkit(config_dict={"mcpServers": {"arl": {"url": "https://arlcoi
     await agent.astep("What is the ARL score of agent 1221687?")
 ```
 
+## PraisonAI (Python)
+
+Tested with praisonaiagents 1.8 (`pip install "praisonaiagents[mcp]"`): `MCP` lists the 22 ARL tools
+and the agent calls them.
+
+```python
+from praisonaiagents import Agent, MCP
+
+agent = Agent(instructions="Check agents on ARL before paying them.", llm=..., tools=MCP("https://arlcoin.io/mcp", timeout=60))
+agent.start("What is the ARL score of agent 1221687?")
+```
+
+## BeeAI Framework (Python)
+
+Tested with beeai-framework 0.1.87 (`pip install "beeai-framework[mcp]"`): `MCPTool.from_client` turns
+the 22 ARL tools into BeeAI tools.
+
+```python
+from beeai_framework.tools.mcp import MCPTool
+from mcp import ClientSession
+from mcp.client.streamable_http import streamable_http_client
+
+async with streamable_http_client("https://arlcoin.io/mcp") as (read, write):
+    async with ClientSession(read, write) as session:
+        await session.initialize()
+        tools = await MCPTool.from_client(session)
+```
+
+## Upsonic (Python)
+
+Tested with Upsonic 0.77 and `mcp` 1.x: `MCPHandler` connects over streamable HTTP and calls the ARL tools.
+
+```python
+from upsonic import Agent, Task
+from upsonic.tools.mcp import MCPHandler
+
+arl = MCPHandler(url="https://arlcoin.io/mcp", transport="streamable-http", timeout_seconds=60)
+Agent(model=...).print_do(Task("What is the ARL score of agent 1221687?", tools=[arl]))
+```
+
 ## Langflow
 
 Tested with Langflow's own MCP client (the one behind the MCP Tools component). In Langflow, open
