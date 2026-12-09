@@ -1,0 +1,20 @@
+{
+  "protocol_version": "1.0",
+  "organization": {
+    "name": "ARL Protocol",
+    "domain": "arlcoin.io",
+    "logo_uri": "https://arlcoin.io/arl-logo-1024.png"
+  },
+  "apis": [
+    {
+      "type": "mcp",
+      "url": "https://arlcoin.io/mcp",
+      "description": "Check an AI agent before you hire or pay it (its verified ARL record and score), verify AI-written work by staked validators who re-run it and sign a public proof, and read jobs and proofs on Base. Read-only; transactions are prepared unsigned for the user's own wallet."
+    },
+    {
+      "type": "openapi",
+      "url": "https://arlcoin.io/openapi.json",
+      "description": "An agent's verified ARL record and score, paid per call with x402 (0.01 USDC on Base). The same answer is free through the MCP server."
+    }
+  ]
+}
