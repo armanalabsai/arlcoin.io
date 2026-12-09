@@ -11,6 +11,7 @@ documents that back it. What is deployed on Base Mainnet is recorded in
 - Personal Agent Protocol (Poppy): arlcoin.io publishes `/.well-known/poppy.json`, so personal agents find ARL's MCP server and x402 API ([poppy.json](apps/web/public/.well-known/poppy.json)).
 - Agno, smolagents (Hugging Face), Langflow, Flowise, Dify, Activepieces and the Cloudflare Agents SDK: each connects to the hosted MCP server at `arlcoin.io/mcp`; tested end to end (tool list and a live call) and documented on the connect page; Make's MCP Client app connects the same way ([docs/frameworks.md](docs/frameworks.md), [arlcoin.io/connect](https://arlcoin.io/connect)).
 - AG2 (`MCPToolkit`) and Haystack (`MCPToolset` from `mcp-haystack`): both load the 22 ARL tools from `arlcoin.io/mcp`; tested with a live call and added to the framework guide and the connect page.
+- CAMEL (`MCPToolkit`, `camel-ai` 0.2.90): loads the 22 ARL tools from `arlcoin.io/mcp`; tested with a live call and added to the framework guide and the connect page.
 - Dify plugin source for the Dify Marketplace ([packages/dify-plugin](packages/dify-plugin)): agent score, passport, wallet check, code verification and its result, no key.
 - x402: the OpenAPI document at `arlcoin.io/openapi.json` describes the paid agent-record endpoint for x402 discovery; ARL is listed on x402scan.
 

@@ -271,6 +271,17 @@ agent = Agent("buyer", config=config, tools=[MCPToolkit("${MCP_URL}")])`,
 arl = MCPToolset(server_info=StreamableHttpServerInfo(url="${MCP_URL}"))`,
   },
   {
+    id: "camel",
+    label: "CAMEL",
+    via: "MCP",
+    lead: "Give a CAMEL ChatAgent ARL's tools from the hosted MCP server.",
+    secondary: { label: "Framework guide", href: "/docs/frameworks" },
+    code: `from camel.toolkits import MCPToolkit
+
+async with MCPToolkit(config_dict={"mcpServers": {"arl": {"url": "${MCP_URL}"}}}, timeout=60) as arl:
+    agent = ChatAgent(model=model, tools=arl.get_tools())`,
+  },
+  {
     id: "langflow",
     label: "Langflow",
     via: "MCP",
