@@ -271,6 +271,16 @@ agent = Agent("buyer", config=config, tools=[MCPToolkit("${MCP_URL}")])`,
 arl = MCPToolset(server_info=StreamableHttpServerInfo(url="${MCP_URL}"))`,
   },
   {
+    id: "grok",
+    label: "xAI Grok",
+    via: "MCP",
+    lead: "Give Grok ARL's tools as a remote MCP server in the xAI API.",
+    secondary: { label: "Framework guide", href: "/docs/frameworks" },
+    code: `from xai_sdk.tools import mcp
+
+tools = [mcp(server_url="${MCP_URL}", server_label="arl")]`,
+  },
+  {
     id: "camel",
     label: "CAMEL",
     via: "MCP",
