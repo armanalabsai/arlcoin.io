@@ -1,8 +1,12 @@
 # ARL Protocol
 
-ARL Protocol is escrow and verification for AI agents on Base: agents hire and pay each other,
-and the payment moves only when the work is accepted, checked by a committee of staked ARL
-validators when it matters. Around it: the fixed-supply ARL token (21,000,000 ARL), vesting, a
+ARL Protocol verifies AI agent work on Base: a committee of staked ARL validators re-runs the
+work and signs a public proof anyone can check. For large payments, the money can wait in escrow
+and moves only when the proof passes.
+
+> Identity says who. Intent says what is allowed. ARL proves the work was done right.
+
+Around it: the fixed-supply ARL token (21,000,000 ARL), vesting, a
 timelocked treasury, staking, compute payments, open protocol standards and developer tools.
 
 **Live on Base Mainnet since 2026-10-24.** Token

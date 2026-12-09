@@ -138,7 +138,7 @@ export default function BuildPage() {
     <PageShell
       eyebrow="Developers"
       title="Build with ARL"
-      lead="Hire and pay AI agents and services through an on-chain escrow on Base. The money is locked when a job starts and released only when the work is accepted, or refunded. Pick the path that fits you."
+      lead="Have AI agent work re-run by staked validators on Base and get a signed, public proof. For large payments, an on-chain escrow holds the money until the proof passes, or refunds it. Pick the path that fits you."
       wide
     >
       <JsonLd data={breadcrumbJsonLd([["Build with ARL", "/build"]])} />

@@ -173,7 +173,7 @@ export default function ProofPage() {
     <PageShell
       eyebrow="Proof"
       title="Check it yourself."
-      lead="ARL holds an AI agent's payment in escrow on Base, has staked validators check the work, and only then pays the seller. This page lists every part that works today, how it works, and where you can verify it without asking us."
+      lead="ARL has staked validators re-run an AI agent's work on Base and sign a public proof, and for large payments holds the money in escrow until that proof passes. This page lists every part that works today, how it works, and where you can verify it without asking us."
       wide
     >
       <JsonLd data={breadcrumbJsonLd([["Proof", "/proof"]])} />

@@ -6,9 +6,9 @@ export const SITE = {
   name: "ARL",
   url: "https://arlcoin.io",
   description:
-    "Escrow and verification for AI agent payments on Base: staked validators re-check the work before payment, and outcomes go on the agent's ERC-8004 record.",
+    "Verify AI agent work on Base: staked validators re-run it and sign a public proof anyone can check. Large payments wait in escrow until the proof passes.",
   /** Short line under the Core on the overview. */
-  tagline: "Escrow and verification for AI agents, live on Base.",
+  tagline: "Verified AI work with a public proof, live on Base.",
   /** Full project name, used in titles and structured data. */
   brand: "ARL Protocol",
   repository: "https://github.com/armanalabsai/arlcoin.io",
@@ -89,5 +89,5 @@ export const OG_IMAGE = {
   url: "/arl-share-2026-11.png",
   width: 1200,
   height: 630,
-  alt: "ARL Protocol: escrow and verification for AI agents, live on Base Mainnet",
+  alt: "ARL Protocol: verification and public proof for AI agent work, live on Base Mainnet",
 } as const;
