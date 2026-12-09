@@ -282,6 +282,37 @@ async with MCPToolkit(config_dict={"mcpServers": {"arl": {"url": "${MCP_URL}"}}}
     agent = ChatAgent(model=model, tools=arl.get_tools())`,
   },
   {
+    id: "praisonai",
+    label: "PraisonAI",
+    via: "MCP",
+    lead: "Give a PraisonAI agent ARL's tools from the hosted MCP server.",
+    secondary: { label: "Framework guide", href: "/docs/frameworks" },
+    code: `from praisonaiagents import Agent, MCP
+
+agent = Agent(instructions="Check agents before paying them.", tools=MCP("${MCP_URL}", timeout=60))`,
+  },
+  {
+    id: "beeai",
+    label: "BeeAI",
+    via: "MCP",
+    lead: "Turn ARL's MCP tools into BeeAI Framework tools.",
+    secondary: { label: "Framework guide", href: "/docs/frameworks" },
+    code: `from beeai_framework.tools.mcp import MCPTool
+
+# session: an mcp ClientSession on ${MCP_URL}
+tools = await MCPTool.from_client(session)`,
+  },
+  {
+    id: "upsonic",
+    label: "Upsonic",
+    via: "MCP",
+    lead: "Connect an Upsonic agent to ARL with MCPHandler.",
+    secondary: { label: "Framework guide", href: "/docs/frameworks" },
+    code: `from upsonic.tools.mcp import MCPHandler
+
+arl = MCPHandler(url="${MCP_URL}", transport="streamable-http", timeout_seconds=60)`,
+  },
+  {
     id: "langflow",
     label: "Langflow",
     via: "MCP",
