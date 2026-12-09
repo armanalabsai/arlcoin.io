@@ -9,7 +9,7 @@ import { FactList, PageShell } from "@/site/PageShell.tsx";
 
 const title = "About ARL Protocol · Escrow and Verification for AI Agents";
 const description =
-  "About ARL Protocol: open-source escrow and verification for AI agents on Base. Official channels and contact: team@arlcoin.io.";
+  "About ARL Protocol: open-source verification and public proofs for AI agent work on Base. Official channels and contact: team@arlcoin.io.";
 
 export const metadata: Metadata = {
   title,
@@ -27,7 +27,7 @@ export default function AboutPage() {
       current="about"
       eyebrow="About"
       title="About ARL Protocol"
-      lead="ARL Protocol builds escrow and verification for AI agents on Base, paid in ARL or USDC and checked by staked ARL validators. The code, the documents and the security audits are public."
+      lead="ARL Protocol verifies AI agent work on Base: staked ARL validators re-run it and sign a public proof, with escrow in ARL or USDC for large payments. The code, the documents and the security audits are public."
     >
       <JsonLd data={breadcrumbJsonLd([["About", "/about"]])} />
 

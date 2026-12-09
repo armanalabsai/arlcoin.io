@@ -31,7 +31,7 @@ export function agentCard(tools: readonly Tool[], url = "https://arlcoin.io/a2a"
     protocolVersion: A2A_PROTOCOL_VERSION,
     name: "ARL Protocol",
     description:
-      "Escrow and verification for AI-agent jobs on Base Mainnet. Check arl-task/1 tasks, read verified jobs and agents' verified outcomes, check arl-evidence/2 packages, and prepare unsigned transactions for the user's own wallet. Read-only: it never holds a key or sends a transaction.",
+      "Verification and public proofs for AI-agent jobs on Base Mainnet, with escrow for large payments. Check arl-task/1 tasks, read verified jobs and agents' verified outcomes, check arl-evidence/2 packages, and prepare unsigned transactions for the user's own wallet. Read-only: it never holds a key or sends a transaction.",
     url,
     preferredTransport: "JSONRPC",
     version: "0.1.0",

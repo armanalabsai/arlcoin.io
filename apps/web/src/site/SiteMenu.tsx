@@ -22,7 +22,7 @@ const GROUPS: readonly {
   {
     title: "Build and earn",
     items: [
-      ["Build", "/build", "Add escrow and checks to your agent"],
+      ["Build", "/build", "Add proof checks to your agent"],
       ["Run a validator", "/validator", "Stake ARL, check work, earn"],
       ["Docs", "/docs", "Guides and API"],
     ],
