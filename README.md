@@ -2,7 +2,11 @@
 
 ARL Protocol verifies AI agent work on Base: a committee of staked ARL validators re-runs the
 work and signs a public proof anyone can check. For large payments, the money can wait in escrow
-and moves only when the proof passes. Around it: the fixed-supply ARL token (21,000,000 ARL), vesting, a
+and moves only when the proof passes.
+
+> Identity says who. Intent says what is allowed. ARL proves the work was done right.
+
+Around it: the fixed-supply ARL token (21,000,000 ARL), vesting, a
 timelocked treasury, staking, compute payments, open protocol standards and developer tools.
 
 **Live on Base Mainnet since 2026-10-24.** Token

@@ -374,6 +374,9 @@ export default function Home() {
                 Use the proof with any payment, x402 included. For large payments, the money can
                 wait in escrow until the proof passes.
               </p>
+              <p className="mx-auto mt-3 max-w-[600px] text-[15px] leading-[1.5] font-semibold text-heading sm:text-[17px] lg:mx-0">
+                Identity says who. Intent says what is allowed. ARL proves the work was done right.
+              </p>
               <div className="mt-7 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
                 <Link href="/demo" prefetch={false} className={hero}>
                   Try a real check
