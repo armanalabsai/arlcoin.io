@@ -278,6 +278,18 @@ URL: ${MCP_URL}
 Name: ARL, server identifier: arl`,
   },
   {
+    id: "cloudflare-agents",
+    label: "Cloudflare Agents",
+    via: "MCP",
+    lead: "Connect a Cloudflare agent to ARL's hosted MCP server.",
+    secondary: { label: "Framework guide", href: "/docs/frameworks" },
+    code: `export class Buyer extends Agent<Env> {
+  async onStart() {
+    await this.addMcpServer("arl", "${MCP_URL}");
+  }
+}`,
+  },
+  {
     id: "elizaos",
     label: "ElizaOS",
     via: "Plugin",

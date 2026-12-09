@@ -341,6 +341,22 @@ called one. In Dify, open **Tools > MCP > Add MCP Server (HTTP)**, enter `https:
 a name such as ARL and a server identifier such as `arl`. The tools are then available to agents
 and workflows. No key is needed.
 
+## Cloudflare Agents SDK (TypeScript)
+
+The Agents SDK (`agents` 0.35) connects to a remote MCP server with the official MCP SDK's
+streamable HTTP transport, the transport tested against `arlcoin.io/mcp` above.
+
+```ts
+import { Agent } from "agents";
+
+export class Buyer extends Agent<Env> {
+  async onStart() {
+    await this.addMcpServer("arl", "https://arlcoin.io/mcp");
+  }
+  // this.mcp.getAITools() gives the ARL tools to the AI SDK model call
+}
+```
+
 ## Before and after the payment: token check plus delivery check
 
 A buyer agent that pays in tokens has two questions: is the token it is about to receive or pay
