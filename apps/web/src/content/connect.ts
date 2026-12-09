@@ -281,6 +281,27 @@ arl = MCPToolset(server_info=StreamableHttpServerInfo(url="${MCP_URL}"))`,
 tools = [mcp(server_url="${MCP_URL}", server_label="arl")]`,
   },
   {
+    id: "perplexity",
+    label: "Perplexity",
+    via: "MCP",
+    lead: "Add ARL as a custom connector in the Perplexity Mac app: Plugins, Add custom, Add MCP connector.",
+    secondary: { label: "Framework guide", href: "/docs/frameworks" },
+    code: `Name:           ARL Protocol
+MCP server URL: ${MCP_URL}
+Transport:      Streamable HTTP
+Authentication: None`,
+  },
+  {
+    id: "mistral",
+    label: "Mistral",
+    via: "MCP",
+    lead: "Give a Mistral AI Studio agent ARL's tools as a remote MCP connector.",
+    secondary: { label: "Framework guide", href: "/docs/frameworks" },
+    code: `from mistralai import agents
+
+mcps = {"arl": agents.RemoteMCP(url="${MCP_URL}", model_access="direct")}`,
+  },
+  {
     id: "copilot-studio",
     label: "Copilot Studio",
     via: "MCP",

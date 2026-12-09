@@ -417,6 +417,30 @@ The OpenAI-compatible Responses API at `https://api.x.ai/v1` takes the same serv
 model's context small, list only the tools you need: `allowed_tool_names` in the native SDK, or
 `allowed_tools` in the Responses API. For example: `["arl_get_agent_score", "arl_get_agents_by_wallet"]`.
 
+## Perplexity (Mac app)
+
+Perplexity adds remote MCP servers as custom connectors:
+
+1. Open **Plugins** in the sidebar, then **Add custom**, **Connector**, **Add MCP connector**.
+2. Name: `ARL Protocol`. MCP server URL: `https://arlcoin.io/mcp`.
+3. Under **Advanced**, choose Transport **Streamable HTTP** and Authentication **None**.
+4. Confirm the risk checkbox, select **Add**, then enable the connector card.
+
+## Mistral AI Studio (Python)
+
+A Mistral agent can call ARL as a remote MCP connector:
+
+```python
+from mistralai import Mistral, agents
+
+client = Mistral(api_key=os.environ["MISTRAL_API_KEY"])
+mcps = {"arl": agents.RemoteMCP(url="https://arlcoin.io/mcp", model_access="direct")}
+```
+
+To share it across a workspace, create a Studio connector with `POST /v1/connectors`
+(`"protocol": "mcp"`, `"name": "arl"`, `"server": "https://arlcoin.io/mcp"`). Then give it empty
+credentials (`{"headers": {}}`), because ARL needs no key.
+
 ## Microsoft Copilot Studio
 
 Copilot Studio adds a remote MCP server as a tool. Only Streamable HTTP is supported, and that is
