@@ -1,0 +1,22 @@
+identity:
+  name: get_verification
+  author: armanalabsai
+  label:
+    en_US: "Get Verification Result"
+description:
+  human:
+    en_US: "Read the result of an ARL verification: pending, approved or rejected, with the signed proof."
+  llm: "Get the status (pending, approved or rejected) and signed proof of an ARL verification by its 0x requestId."
+parameters:
+  - name: request_id
+    type: string
+    required: true
+    form: llm
+    label:
+      en_US: "Request ID"
+    human_description:
+      en_US: "The 0x request ID returned by Verify Code at a Commit."
+    llm_description: "The 0x request ID returned by Verify Code at a Commit."
+extra:
+  python:
+    source: tools/get_verification.py

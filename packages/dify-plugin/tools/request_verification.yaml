@@ -1,0 +1,63 @@
+identity:
+  name: request_verification
+  author: armanalabsai
+  label:
+    en_US: "Verify Code at a Commit"
+description:
+  human:
+    en_US: "Ask staked ARL validators to re-run a public repository's tests at an exact commit. Free; returns a request ID and a public proof page."
+  llm: "Open a free ARL verification: staked validators re-run the tests of a public GitHub repository at an exact commit. Returns a requestId to check later."
+parameters:
+  - name: repository
+    type: string
+    required: true
+    form: llm
+    label:
+      en_US: "Repository URL"
+    human_description:
+      en_US: "A public GitHub repository, such as https://github.com/owner/repo."
+    llm_description: "A public GitHub repository, such as https://github.com/owner/repo."
+  - name: commit
+    type: string
+    required: true
+    form: llm
+    label:
+      en_US: "Commit"
+    human_description:
+      en_US: "The full 40-character commit id."
+    llm_description: "The full 40-character commit id."
+  - name: runtime
+    type: select
+    required: false
+    form: llm
+    label:
+      en_US: "Tests"
+    human_description:
+      en_US: "Which tests to run."
+    llm_description: "One of node, npm, python or pytest. Defaults to node."
+    options:
+      - value: node
+        label:
+          en_US: "node --test"
+      - value: npm
+        label:
+          en_US: "npm test"
+      - value: python
+        label:
+          en_US: "python -m unittest"
+      - value: pytest
+        label:
+          en_US: "pytest"
+    default: node
+  - name: directory
+    type: string
+    required: false
+    form: llm
+    label:
+      en_US: "Directory"
+    human_description:
+      en_US: "Optional subdirectory to run the tests in."
+    llm_description: "Optional subdirectory to run the tests in."
+extra:
+  python:
+    source: tools/request_verification.py

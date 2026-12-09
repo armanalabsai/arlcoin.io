@@ -1,0 +1,22 @@
+identity:
+  name: get_agent_passport
+  author: armanalabsai
+  label:
+    en_US: "Get Agent Passport"
+description:
+  human:
+    en_US: "Read an AI agent's ARL passport: owner, name, score and verified outcomes."
+  llm: "Get the ARL passport of an ERC-8004 agent on Base: whether it is registered, its owner, name, score and verified outcomes."
+parameters:
+  - name: agent_id
+    type: string
+    required: true
+    form: llm
+    label:
+      en_US: "Agent ID"
+    human_description:
+      en_US: "The ERC-8004 agent number on Base, for example 1221687."
+    llm_description: "The ERC-8004 agent number on Base, for example 1221687."
+extra:
+  python:
+    source: tools/get_agent_passport.py
