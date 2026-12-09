@@ -187,6 +187,12 @@ export default function BuildPage() {
           · <code>pip install arl-protocol</code>
         </li>
         <li className="glass rounded-[16px] p-4">
+          <a href="/docs/ai-sdk" className={link}>
+            Vercel AI SDK
+          </a>{" "}
+          · <code>npm install arl-ai-sdk</code>
+        </li>
+        <li className="glass rounded-[16px] p-4">
           <a href="#ai-agents" className={link}>
             AI agents: MCP, A2A and HTTP
           </a>{" "}
