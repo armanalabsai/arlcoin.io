@@ -250,6 +250,27 @@ with MCPClient({"url": "${MCP_URL}", "transport": "streamable-http"}) as tools:
     agent = CodeAgent(tools=tools, model=model)`,
   },
   {
+    id: "ag2",
+    label: "AG2",
+    via: "MCP",
+    lead: "Give an AG2 agent ARL's tools from the hosted MCP server.",
+    secondary: { label: "Framework guide", href: "/docs/frameworks" },
+    code: `from ag2 import Agent
+from ag2.tools.toolkits.mcp_server import MCPToolkit
+
+agent = Agent("buyer", config=config, tools=[MCPToolkit("${MCP_URL}")])`,
+  },
+  {
+    id: "haystack",
+    label: "Haystack",
+    via: "MCP",
+    lead: "Load ARL's tools into a Haystack Agent with MCPToolset.",
+    secondary: { label: "Framework guide", href: "/docs/frameworks" },
+    code: `from haystack_integrations.tools.mcp import MCPToolset, StreamableHttpServerInfo
+
+arl = MCPToolset(server_info=StreamableHttpServerInfo(url="${MCP_URL}"))`,
+  },
+  {
     id: "langflow",
     label: "Langflow",
     via: "MCP",
