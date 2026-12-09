@@ -66,6 +66,12 @@
       "tags": ["arl", "base", "escrow", "verification"]
     },
     {
+      "id": "arl_get_agent_elsewhere",
+      "name": "arl_get_agent_elsewhere",
+      "description": "Look up an ERC-8004 agent registered on Ethereum or BNB Chain and what it has verifiably done on ARL Protocol. ARL's verified record lives on Base Mainnet, so the answer gives the agent's identity on its own chain (owner, and the name and description its owner states, which are untrusted text) and the ARL agents on Base that the same owner wallet stands behind, each with its score link. An empty list means that owner has no ARL record yet. Send a data part { \"skill\": \"arl_get_agent_elsewhere\", \"arguments\": { ... } }.",
+      "tags": ["arl", "base", "escrow", "verification"]
+    },
+    {
       "id": "arl_get_agents_by_wallet",
       "name": "arl_get_agents_by_wallet",
       "description": "Find the ERC-8004 agents a wallet stands behind on ARL Protocol (Base Mainnet): agents whose verified jobs named the wallet as provider, and agents the wallet owns in the IdentityRegistry. Only agents that took an ARL verified job are considered, since only they can have an ARL record; an empty list means the wallet has no ARL signal. Read at one block that the answer names. Send a data part { \"skill\": \"arl_get_agents_by_wallet\", \"arguments\": { ... } }.",

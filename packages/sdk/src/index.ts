@@ -119,7 +119,13 @@ export {
 } from "./agentScore.ts";
 export { publicClientOf, type ReadClient } from "./client.ts";
 export { getJobAudit, type AuditEntry, type AuditValue, type JobAudit } from "./audit.ts";
-export { IDENTITY_REGISTRY, getAgentPassport, type AgentPassport } from "./passport.ts";
+export {
+  IDENTITY_REGISTRY,
+  getAgentPassport,
+  readAgentIdentity,
+  type AgentIdentity,
+  type AgentPassport,
+} from "./passport.ts";
 export {
   getOnlineValidators,
   getValidators,
