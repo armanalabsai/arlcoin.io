@@ -201,6 +201,28 @@ const ECOSYSTEM: { title: string; sub: string; items: EcoItem[] }[] = [
     ],
   },
   {
+    title: "AI platforms",
+    sub: "Check an AI agent's verified record from the AI platforms people already use.",
+    items: [
+      { name: "OpenAI", logo: "/logos/openai.png", href: "/ecosystem/openai-agents/" },
+      { name: "Claude", logo: "/logos/claude.svg", href: "/ecosystem/claude-mcp/" },
+      { name: "Google", logo: "/logos/google-adk.png", href: "/docs/frameworks/" },
+      {
+        name: "Microsoft Copilot Studio",
+        logo: "/logos/copilot-studio.png",
+        href: "/ecosystem/microsoft-copilot-studio/",
+      },
+      { name: "Amazon Web Services", logo: "/logos/aws.png", href: "/ecosystem/aws-agentcore/" },
+      { name: "xAI Grok", logo: "/logos/grok.png", href: "/ecosystem/xai-grok/" },
+      { name: "Vercel", logo: "/logos/vercel.png", href: "/ecosystem/vercel-ai-sdk/" },
+      { name: "Perplexity", logo: "/logos/perplexity.png", href: "/ecosystem/perplexity/" },
+      { name: "Mistral AI", logo: "/logos/mistral.png", href: "/ecosystem/mistral/" },
+      { name: "Cloudflare", logo: "/logos/cloudflare.png", href: "/docs/frameworks/" },
+      { name: "Coinbase", logo: "/logos/coinbase.svg", href: "/ecosystem/agentkit/" },
+      { name: "BNB Chain", logo: "/logos/bnb-chain.png", href: "/ecosystem/bnb-chain/" },
+    ],
+  },
+  {
     title: "Works with",
     sub: "Agent frameworks ARL ships packages and guides for.",
     items: [
@@ -237,9 +259,6 @@ const ECOSYSTEM: { title: string; sub: string; items: EcoItem[] }[] = [
       { name: "smolagents", logo: "/logos/smolagents.png", href: "/docs/frameworks/" },
       { name: "AG2", logo: "/logos/ag2.png", href: "/docs/frameworks/" },
       { name: "Haystack", logo: "/logos/haystack.png", href: "/docs/frameworks/" },
-      { name: "xAI Grok", logo: "/logos/grok.png", href: "/docs/frameworks/" },
-      { name: "Perplexity", logo: "/logos/perplexity.png", href: "/docs/frameworks/" },
-      { name: "Mistral", logo: "/logos/mistral.png", href: "/docs/frameworks/" },
       { name: "CAMEL", logo: "/logos/camel.png", href: "/docs/frameworks/" },
       { name: "PraisonAI", logo: "/logos/praisonai.png", href: "/docs/frameworks/" },
       { name: "BeeAI", logo: "/logos/beeai.png", href: "/docs/frameworks/" },
