@@ -26,7 +26,7 @@ export default function HirePage() {
     <PageShell
       eyebrow={ARL_AGENT.name}
       title="Hire the ARL agent"
-      lead="ARL AIBORG runs your repository's tests at the exact commit you name. Its payment waits in escrow until staked validators have re-run the same tests and reached the same result."
+      lead="ARL AIBORG runs your repository's tests at the exact commit you name. Staked validators re-run the same tests and sign a public proof of the result, and AIBORG is paid only when it matches."
       wide
     >
       <JsonLd data={breadcrumbJsonLd([["Hire the ARL agent", "/hire"]])} />
