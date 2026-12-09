@@ -18,7 +18,7 @@ This is the only official ARL contract. A CoinMarketCap listing has been request
 is not live yet; listing status is in [listing-pack.md](docs/listing-pack.md#status-2026-11-01).
 Every claim below links to the code, the tests and the document that back it.
 
-**Build on ARL in a minute:** `npm install arl-protocol-sdk` for TypeScript, `pip install arl-protocol` for Python, `n8n-nodes-arl` for n8n, `plugin-arl` for ElizaOS, `npx arl-protocol-mcp` or the hosted MCP server at `https://arlcoin.io/mcp` (`claude mcp add --transport http arl https://arlcoin.io/mcp`), the A2A endpoint or the Agent API at `arlcoin.io/api/v1` for AI agents, or plain contract calls from any language. See [arlcoin.io/build](https://arlcoin.io/build/).
+**Build on ARL in a minute:** `npm install arl-protocol-sdk` for TypeScript, `pip install arl-protocol` for Python, `npm install arl-ai-sdk` for the Vercel AI SDK, `gemini extensions install https://github.com/armanalabsai/arl-gemini-extension` for Gemini CLI, `n8n-nodes-arl` for n8n, `plugin-arl` for ElizaOS, `npx arl-protocol-mcp` or the hosted MCP server at `https://arlcoin.io/mcp` (`claude mcp add --transport http arl https://arlcoin.io/mcp`), the A2A endpoint or the Agent API at `arlcoin.io/api/v1` for AI agents, or plain contract calls from any language. See [arlcoin.io/build](https://arlcoin.io/build/).
 
 [![ARL Protocol MCP server](https://mcprush.com/badge/arl-protocol-mcp/card.svg)](https://mcprush.com/to/arl-protocol-mcp?ref=badge)
 
