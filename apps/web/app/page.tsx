@@ -48,6 +48,8 @@ const TRUST: { name: string; logo?: string; href: string }[] = [
     href: "/ecosystem/fetch-ai/",
   },
   { name: "n8n", logo: "/logos/n8n.svg", href: "/ecosystem/n8n/" },
+  { name: "BNB Chain", logo: "/logos/bnb-chain.png", href: "/ecosystem/bnb-chain/" },
+  { name: "Ethereum", logo: "/logos/ethereum.png", href: "/ecosystem/ethereum/" },
 ];
 
 type Tone = "work" | "money";
@@ -182,6 +184,13 @@ const ECOSYSTEM: { title: string; sub: string; items: EcoItem[] }[] = [
       },
       { name: "x402 Bazaar", logo: "/logos/coinbase.svg", href: "/ecosystem/x402-bazaar/" },
       { name: "n8n", logo: "/logos/n8n.svg", href: "/ecosystem/n8n/" },
+      { name: "Ethereum", logo: "/logos/ethereum.png", href: "/ecosystem/ethereum/" },
+      { name: "BNB Chain", logo: "/logos/bnb-chain.png", href: "/ecosystem/bnb-chain/" },
+      {
+        name: "Personal Agent Protocol",
+        logo: "/logos/personal-agent-protocol.png",
+        href: "/ecosystem/personal-agent-protocol/",
+      },
       {
         name: "agent-tools.cloud",
         href: "https://agent-tools.cloud/mcp/servers/arl-protocol-arlcoin-io",
