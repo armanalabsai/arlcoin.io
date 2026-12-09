@@ -227,6 +227,89 @@ const arl = new MCPClient({ servers: { arl: { url: new URL("${MCP_URL}") } } });
 const agent = new Agent({ id: "buyer", name: "buyer", instructions: "...", model, tools: await arl.listTools() });`,
   },
   {
+    id: "agno",
+    label: "Agno",
+    via: "MCP",
+    lead: "Give an Agno agent ARL's tools from the hosted MCP server.",
+    secondary: { label: "Framework guide", href: "/docs/frameworks" },
+    code: `from agno.agent import Agent
+from agno.tools.mcp import MCPTools
+
+async with MCPTools(transport="streamable-http", url="${MCP_URL}") as arl:
+    agent = Agent(model=model, tools=[arl])`,
+  },
+  {
+    id: "smolagents",
+    label: "smolagents",
+    via: "MCP",
+    lead: "Give a Hugging Face smolagents agent ARL's tools from the hosted MCP server.",
+    secondary: { label: "Framework guide", href: "/docs/frameworks" },
+    code: `from smolagents import CodeAgent, MCPClient
+
+with MCPClient({"url": "${MCP_URL}", "transport": "streamable-http"}) as tools:
+    agent = CodeAgent(tools=tools, model=model)`,
+  },
+  {
+    id: "langflow",
+    label: "Langflow",
+    via: "MCP",
+    lead: "Add ARL as an MCP server in Langflow, then use it from the MCP Tools component.",
+    secondary: { label: "Framework guide", href: "/docs/frameworks" },
+    code: `MCP servers > Add server > Streamable HTTP
+URL: ${MCP_URL}`,
+  },
+  {
+    id: "flowise",
+    label: "Flowise",
+    via: "MCP",
+    lead: "Add ARL to a Flowise agent with the Custom MCP tool.",
+    secondary: { label: "Framework guide", href: "/docs/frameworks" },
+    code: `Custom MCP > MCP Server Config:
+{ "url": "${MCP_URL}" }`,
+  },
+  {
+    id: "dify",
+    label: "Dify",
+    via: "MCP",
+    lead: "Add ARL as an MCP server in Dify, for agents and workflows.",
+    secondary: { label: "Framework guide", href: "/docs/frameworks" },
+    code: `Tools > MCP > Add MCP Server (HTTP)
+URL: ${MCP_URL}
+Name: ARL, server identifier: arl`,
+  },
+  {
+    id: "cloudflare-agents",
+    label: "Cloudflare Agents",
+    via: "MCP",
+    lead: "Connect a Cloudflare agent to ARL's hosted MCP server.",
+    secondary: { label: "Framework guide", href: "/docs/frameworks" },
+    code: `export class Buyer extends Agent<Env> {
+  async onStart() {
+    await this.addMcpServer("arl", "${MCP_URL}");
+  }
+}`,
+  },
+  {
+    id: "activepieces",
+    label: "Activepieces",
+    via: "MCP",
+    lead: "Call ARL's tools in an Activepieces flow with the MCP Client piece.",
+    secondary: { label: "Framework guide", href: "/docs/frameworks" },
+    code: `MCP Client > New connection
+Server URL: ${MCP_URL}
+Transport: Streamable HTTP, Authentication: None`,
+  },
+  {
+    id: "make",
+    label: "Make",
+    via: "MCP",
+    lead: "Call ARL's tools from a Make scenario or agent with the MCP Client app.",
+    secondary: { label: "Framework guide", href: "/docs/frameworks" },
+    code: `MCP Client > Call a tool
+Server URL: ${MCP_URL}
+Tool: arl_get_agent_score`,
+  },
+  {
     id: "elizaos",
     label: "ElizaOS",
     via: "Plugin",

@@ -10,7 +10,7 @@ transaction**: what it prepares is unsigned, for the user's own wallet to sign.
 npx -y arl-protocol-mcp   # stdio MCP server, Base Mainnet, public RPCs by default
 ```
 
-The same 21 tools are also served over streamable HTTP at `https://arlcoin.io/mcp`, for frameworks
+The same 22 tools are also served over streamable HTTP at `https://arlcoin.io/mcp`, for frameworks
 that connect to a URL instead of starting a process. Set `ARL_RPC_URL` in the server's environment to use your own Base RPC. Framework APIs change
 between releases: the snippets below follow each project's current documentation, so check them
 against the version you install.
@@ -290,6 +290,86 @@ export const buyer = new Agent({
   tools: await arl.listTools(),
 });
 ```
+
+## Agno (Python)
+
+Tested with Agno 3.3: `MCPTools` lists the 22 ARL tools and calls them over streamable HTTP.
+
+```python
+from agno.agent import Agent
+from agno.tools.mcp import MCPTools
+
+async with MCPTools(transport="streamable-http", url="https://arlcoin.io/mcp") as arl:
+    agent = Agent(model=..., tools=[arl])
+    await agent.aprint_response("Check agent 1221687 on ARL before I hire it.")
+```
+
+## smolagents by Hugging Face (Python)
+
+Tested with smolagents 1.26 (`pip install "smolagents[mcp]"`).
+
+```python
+from smolagents import CodeAgent, MCPClient
+
+with MCPClient({"url": "https://arlcoin.io/mcp", "transport": "streamable-http"}) as tools:
+    agent = CodeAgent(tools=tools, model=...)
+    agent.run("What is the ARL score of agent 1221687?")
+```
+
+## Langflow
+
+Tested with Langflow's own MCP client (the one behind the MCP Tools component). In Langflow, open
+**MCP servers**, add a server, choose **Streamable HTTP** and enter `https://arlcoin.io/mcp`. Then
+drop the **MCP Tools** component into a flow, pick the ARL server and connect its tools to an
+Agent component. No key is needed.
+
+## Flowise
+
+Tested with the transport Flowise's Custom MCP tool uses (`StreamableHTTPClientTransport` from the
+official MCP SDK). Add the **Custom MCP** tool to an Agent node and set its MCP Server Config to:
+
+```json
+{ "url": "https://arlcoin.io/mcp" }
+```
+
+Then pick the ARL tools in **Available Actions**. No key is needed.
+
+## Dify
+
+Tested with Dify's own MCP client (`core/mcp/mcp_client.py`), which listed the 22 ARL tools and
+called one. In Dify, open **Tools > MCP > Add MCP Server (HTTP)**, enter `https://arlcoin.io/mcp`,
+a name such as ARL and a server identifier such as `arl`. The tools are then available to agents
+and workflows. No key is needed.
+
+## Cloudflare Agents SDK (TypeScript)
+
+The Agents SDK (`agents` 0.35) connects to a remote MCP server with the official MCP SDK's
+streamable HTTP transport, the transport tested against `arlcoin.io/mcp` above.
+
+```ts
+import { Agent } from "agents";
+
+export class Buyer extends Agent<Env> {
+  async onStart() {
+    await this.addMcpServer("arl", "https://arlcoin.io/mcp");
+  }
+  // this.mcp.getAITools() gives the ARL tools to the AI SDK model call
+}
+```
+
+## Activepieces
+
+Activepieces' **MCP Client** piece calls ARL's tools in a flow, step by step, without an LLM. It
+uses the official MCP SDK's streamable HTTP transport, tested against `arlcoin.io/mcp` above. Add
+the MCP Client piece, create a connection with Server URL `https://arlcoin.io/mcp`, Transport
+**Streamable HTTP** and Authentication **None**, then pick a tool such as `arl_get_agent_score`.
+
+## Make
+
+Make's **MCP Client** app connects a scenario or a Make AI agent to a remote MCP server by URL. Add
+the MCP Client module, enter `https://arlcoin.io/mcp` as the server URL with no authentication, then
+use **Call a tool** with a tool such as `arl_get_agent_score`, or add the server as a tool of a
+**Run an agent** module.
 
 ## Before and after the payment: token check plus delivery check
 
