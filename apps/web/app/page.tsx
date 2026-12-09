@@ -9,7 +9,7 @@ import { JsonLd } from "@/site/JsonLd.tsx";
 import { Reveal } from "@/site/Reveal.tsx";
 import { SiteFooter, SiteHeader } from "@/site/SiteFrame.tsx";
 
-const title = "ARL Protocol · Verify AI Agent Work with a Public Proof on Base";
+const title = "ARL Protocol · Verified AI Agent Work, Public Proof on Base";
 
 export const metadata: Metadata = {
   title,

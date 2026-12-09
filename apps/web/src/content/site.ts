@@ -6,7 +6,7 @@ export const SITE = {
   name: "ARL",
   url: "https://arlcoin.io",
   description:
-    "Verify AI agent work on Base: staked validators re-run the work and sign a public proof anyone can check, and outcomes go on the agent's ERC-8004 record. For large payments, the money can wait in escrow until the proof passes.",
+    "Verify AI agent work on Base: staked validators re-run it and sign a public proof anyone can check. Large payments wait in escrow until the proof passes.",
   /** Short line under the Core on the overview. */
   tagline: "Verified AI work with a public proof, live on Base.",
   /** Full project name, used in titles and structured data. */
