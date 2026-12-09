@@ -14,6 +14,7 @@
 //   GET  /api/v1/validators               who has staked, how much, and what each has done
 //   GET  /api/v1/graph                    the trust graph: agents, scores and client-agent edges
 //   GET  /api/v1/agents/by-wallet/{addr}  the agents a wallet stands behind on ARL (provider or owner)
+//   GET  /api/v1/agents/{ethereum|bnb}/{agentId} an ERC-8004 agent on another chain and its ARL record
 //   GET  /api/v1/agents/{agentId}/badge.svg the same record as an SVG badge for a README or a page
 //   POST /api/v1/evidence/check           body: { evidence } -> outcome of an arl-evidence/2
 //   POST /api/v1/verdicts/check           body: { signatures, requestId, specHash, deliverable } -> verdict
@@ -278,6 +279,11 @@ const ROUTES: { method: "GET" | "POST"; path: RegExp; tool: string }[] = [
     path: /^\/api\/v1\/agents\/by-wallet\/(0x[0-9a-fA-F]{40})$/,
     tool: "arl_get_agents_by_wallet",
   },
+  {
+    method: "GET",
+    path: /^\/api\/v1\/agents\/(ethereum|bnb)\/([0-9]{1,78})$/,
+    tool: "arl_get_agent_elsewhere",
+  },
   { method: "GET", path: /^\/api\/v1\/validators$/, tool: "arl_list_validators" },
   { method: "POST", path: /^\/api\/v1\/evidence\/check$/, tool: "arl_check_evidence" },
   { method: "POST", path: /^\/api\/v1\/verdicts\/check$/, tool: "arl_check_verdict" },
@@ -386,11 +392,13 @@ export async function handleHttp(request: Request, tools: readonly Tool[]): Prom
                 route.tool === "arl_get_agent_score") &&
               m
             ? { agentId: m[1] }
-            : route.tool === "arl_get_agents_by_wallet" && m
-              ? { wallet: m[1] }
-              : route.tool === "arl_get_verification" && m
-                ? { requestId: m[1] }
-                : {};
+            : route.tool === "arl_get_agent_elsewhere" && m
+              ? { chain: m[1], agentId: m[2] }
+              : route.tool === "arl_get_agents_by_wallet" && m
+                ? { wallet: m[1] }
+                : route.tool === "arl_get_verification" && m
+                  ? { requestId: m[1] }
+                  : {};
     } else {
       args = await body(request);
     }
