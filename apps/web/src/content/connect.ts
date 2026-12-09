@@ -259,6 +259,25 @@ with MCPClient({"url": "${MCP_URL}", "transport": "streamable-http"}) as tools:
 URL: ${MCP_URL}`,
   },
   {
+    id: "flowise",
+    label: "Flowise",
+    via: "MCP",
+    lead: "Add ARL to a Flowise agent with the Custom MCP tool.",
+    secondary: { label: "Framework guide", href: "/docs/frameworks" },
+    code: `Custom MCP > MCP Server Config:
+{ "url": "${MCP_URL}" }`,
+  },
+  {
+    id: "dify",
+    label: "Dify",
+    via: "MCP",
+    lead: "Add ARL as an MCP server in Dify, for agents and workflows.",
+    secondary: { label: "Framework guide", href: "/docs/frameworks" },
+    code: `Tools > MCP > Add MCP Server (HTTP)
+URL: ${MCP_URL}
+Name: ARL, server identifier: arl`,
+  },
+  {
     id: "elizaos",
     label: "ElizaOS",
     via: "Plugin",

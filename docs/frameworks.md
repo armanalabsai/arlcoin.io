@@ -323,6 +323,24 @@ Tested with Langflow's own MCP client (the one behind the MCP Tools component). 
 drop the **MCP Tools** component into a flow, pick the ARL server and connect its tools to an
 Agent component. No key is needed.
 
+## Flowise
+
+Tested with the transport Flowise's Custom MCP tool uses (`StreamableHTTPClientTransport` from the
+official MCP SDK). Add the **Custom MCP** tool to an Agent node and set its MCP Server Config to:
+
+```json
+{ "url": "https://arlcoin.io/mcp" }
+```
+
+Then pick the ARL tools in **Available Actions**. No key is needed.
+
+## Dify
+
+Tested with Dify's own MCP client (`core/mcp/mcp_client.py`), which listed the 22 ARL tools and
+called one. In Dify, open **Tools > MCP > Add MCP Server (HTTP)**, enter `https://arlcoin.io/mcp`,
+a name such as ARL and a server identifier such as `arl`. The tools are then available to agents
+and workflows. No key is needed.
+
 ## Before and after the payment: token check plus delivery check
 
 A buyer agent that pays in tokens has two questions: is the token it is about to receive or pay

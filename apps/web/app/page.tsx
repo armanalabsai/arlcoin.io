@@ -236,6 +236,8 @@ const ECOSYSTEM: { title: string; sub: string; items: EcoItem[] }[] = [
       { name: "Agno", logo: "/logos/agno.png", href: "/docs/frameworks/" },
       { name: "smolagents", logo: "/logos/smolagents.png", href: "/docs/frameworks/" },
       { name: "Langflow", logo: "/logos/langflow.png", href: "/docs/frameworks/" },
+      { name: "Flowise", logo: "/logos/flowise.png", href: "/docs/frameworks/" },
+      { name: "Dify", logo: "/logos/dify.png", href: "/docs/frameworks/" },
     ],
   },
   {
