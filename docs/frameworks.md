@@ -394,6 +394,17 @@ arl = MCPHandler(url="https://arlcoin.io/mcp", transport="streamable-http", time
 Agent(model=...).print_do(Task("What is the ARL score of agent 1221687?", tools=[arl]))
 ```
 
+## Gemini CLI
+
+One command installs the ARL extension. It connects Gemini CLI to `https://arlcoin.io/mcp` and
+tells Gemini when to use the ARL tools:
+
+```bash
+gemini extensions install https://github.com/armanalabsai/arl-gemini-extension
+```
+
+Tested with Gemini CLI 0.73: `gemini mcp list` shows `arl ... (http) - Connected`.
+
 ## xAI Grok API (Python)
 
 Grok calls remote MCP servers itself. Add ARL as an `mcp` tool, and Grok reads the 22 ARL tools
