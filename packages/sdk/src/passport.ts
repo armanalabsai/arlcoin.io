@@ -75,15 +75,27 @@ function base64(text: string): Uint8Array {
   return bytes;
 }
 
-/** Reads an agent's identity and its verified record at one block. */
-export async function getAgentPassport(
+export interface AgentIdentity {
+  /** False when the IdentityRegistry has no such agent. */
+  registered: boolean;
+  owner?: Address;
+  /** As stated by the owner in the registration file. Untrusted. */
+  name?: string;
+  description?: string;
+  registrationUri?: string;
+}
+
+/**
+ * Reads who an ERC-8004 agent is from the IdentityRegistry the client's chain carries (the same
+ * address on Base, Ethereum, BNB Chain and the other chains it is deployed on).
+ */
+export async function readAgentIdentity(
   c: ReadClient,
   agentId: bigint,
-  opts: HistoryOptions = {},
-): Promise<AgentPassport> {
+  blockNumber?: bigint,
+): Promise<AgentIdentity> {
   const client = publicClientOf(c);
-  const scored = await getAgentScore(client, agentId, opts);
-  const at = { blockNumber: scored.block };
+  const at = blockNumber === undefined ? {} : { blockNumber };
   let owner: Address | undefined;
   let uri = "";
   try {
@@ -107,12 +119,25 @@ export async function getAgentPassport(
     // ownerOf reverts for an agent that does not exist; any other failure is the caller's to see.
     if (!/revert|nonexistent|ERC721/i.test(e instanceof Error ? e.message : String(e))) throw e;
   }
+  return owner === undefined
+    ? { registered: false }
+    : { registered: true, owner, ...registration(uri) };
+}
+
+/** Reads an agent's identity and its verified record at one block. */
+export async function getAgentPassport(
+  c: ReadClient,
+  agentId: bigint,
+  opts: HistoryOptions = {},
+): Promise<AgentPassport> {
+  const client = publicClientOf(c);
+  const scored = await getAgentScore(client, agentId, opts);
+  const identity = await readAgentIdentity(client, agentId, scored.block);
   const times = scored.outcomes.map((o) => o.final_at);
   return {
     agentId,
     block: scored.block,
-    registered: owner !== undefined,
-    ...(owner ? { owner, ...registration(uri) } : {}),
+    ...identity,
     score: scored.score,
     outcomes: scored.outcomes,
     ...(times.length > 0

@@ -2,7 +2,18 @@
 // block, which every answer names so it can be re-checked; transactions are prepared unsigned for
 // the user's own wallet. No tool signs, sends or asks for a key.
 
-import { getAddress, isAddress, parseAbi, type Address, type Hex, type PublicClient } from "viem";
+import {
+  createPublicClient,
+  fallback,
+  getAddress,
+  http,
+  isAddress,
+  parseAbi,
+  type Address,
+  type Hex,
+  type PublicClient,
+} from "viem";
+import { bsc, mainnet } from "viem/chains";
 
 import {
   BASE_MAINNET_TASK_DEPLOYMENTS,
@@ -26,7 +37,7 @@ import {
 import { getAgentScore, getAgentsByWallet, getTrustGraph } from "../../sdk/src/agentScore.ts";
 import { FIRST_PARTY_CLIENTS, markFirstParty } from "../../sdk/src/firstParty.ts";
 import { getJobAudit } from "../../sdk/src/audit.ts";
-import { getAgentPassport } from "../../sdk/src/passport.ts";
+import { getAgentPassport, readAgentIdentity } from "../../sdk/src/passport.ts";
 import { getJobReceipt } from "../../sdk/src/receipt.ts";
 import { getValidators } from "../../sdk/src/validators.ts";
 import type { Tool } from "./server.ts";
@@ -66,6 +77,44 @@ export interface ToolOptions {
    * arlcoin.io/api/v1 by default; the hosted server passes the queue it runs itself.
    */
   queue?: QueueCall;
+  /**
+   * Readers for the other chains the ERC-8004 IdentityRegistry lives on, by name. Public RPCs
+   * by default; tests pass their own.
+   */
+  otherChains?: Partial<Record<OtherChain, PublicClient>>;
+}
+
+/** Chains besides Base whose ERC-8004 agents the API can look up. */
+export const OTHER_CHAINS = {
+  ethereum: {
+    chainId: 1,
+    chain: mainnet,
+    rpcs: [
+      "https://ethereum-rpc.publicnode.com",
+      "https://eth.drpc.org",
+      "https://cloudflare-eth.com",
+    ],
+  },
+  bnb: {
+    chainId: 56,
+    chain: bsc,
+    rpcs: [
+      "https://bsc-dataseed.bnbchain.org",
+      "https://bsc-rpc.publicnode.com",
+      "https://bsc.drpc.org",
+    ],
+  },
+} as const;
+export type OtherChain = keyof typeof OTHER_CHAINS;
+
+function otherChainReader(opts: ToolOptions, name: OtherChain): PublicClient {
+  const given = opts.otherChains?.[name];
+  if (given) return given;
+  const c = OTHER_CHAINS[name];
+  return createPublicClient({
+    chain: c.chain,
+    transport: fallback(c.rpcs.map((url) => http(url, { timeout: 4000, retryCount: 0 }))),
+  }) as PublicClient;
 }
 
 const stakeAbi = parseAbi([
@@ -487,6 +536,58 @@ export function arlTools(opts: ToolOptions): Tool[] {
           badge: `https://arlcoin.io/api/v1/agents/${id.toString()}/badge.svg`,
           passport: `https://arlcoin.io/agent/?id=${id.toString()}`,
           ...(p.outcomes.length === 0 ? { join: JOIN_HINT } : {}),
+        };
+      },
+    },
+    {
+      name: "arl_get_agent_elsewhere",
+      description:
+        "Look up an ERC-8004 agent registered on Ethereum or BNB Chain and what it has verifiably done on ARL Protocol. ARL's verified record lives on Base Mainnet, so the answer gives the agent's identity on its own chain (owner, and the name and description its owner states, which are untrusted text) and the ARL agents on Base that the same owner wallet stands behind, each with its score link. An empty list means that owner has no ARL record yet.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          chain: {
+            type: "string",
+            enum: Object.keys(OTHER_CHAINS),
+            description: "ethereum or bnb",
+          },
+          agentId: AGENT_ID,
+        },
+        required: ["chain", "agentId"],
+        additionalProperties: false,
+      },
+      async run(args) {
+        const name = args.chain;
+        if (typeof name !== "string" || !Object.hasOwn(OTHER_CHAINS, name)) {
+          throw new ToolInputError(`chain must be one of: ${Object.keys(OTHER_CHAINS).join(", ")}`);
+        }
+        const chainName = name as OtherChain;
+        const id = agentId(args.agentId);
+        const identity = await readAgentIdentity(otherChainReader(opts, chainName), id);
+        const base = {
+          chain: chainName,
+          chainId: OTHER_CHAINS[chainName].chainId,
+          agentId: id,
+          ...identity,
+        };
+        if (!identity.owner) return { ...base, arl: { chainId: 8453, agents: [] } };
+        const reader = opts.logReader ?? (opts.chain as unknown as PublicClient);
+        if (typeof (reader as { getLogs?: unknown }).getLogs !== "function") {
+          throw new ToolInputError("this server's chain reader cannot read logs");
+        }
+        const r = await getAgentsByWallet(reader, identity.owner, history);
+        return {
+          ...base,
+          arl: {
+            chainId: 8453,
+            block: r.block,
+            agents: r.agents.map((a) => ({
+              ...a,
+              score: `https://arlcoin.io/api/v1/agents/${a.agentId.toString()}/score`,
+              passport: `https://arlcoin.io/agent/?id=${a.agentId.toString()}`,
+            })),
+          },
+          ...(r.agents.length === 0 ? { join: JOIN_HINT } : {}),
         };
       },
     },
