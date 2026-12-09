@@ -24,6 +24,7 @@ from .compute_stream import (
 from .open_task import open_task
 from .pay_on_proof import MemoryUsedJobs, Offer, PaidJob, PaidResponse, PayOnProof
 from .verdict import Verdict, check_verdict
+from .payment_guard import PayeeDecision, check_ap2_cart, check_payee
 from .score import (
     AgentScore,
     agent_passport,
@@ -36,6 +37,9 @@ from .score import (
 )
 
 __all__ = [
+    "PayeeDecision",
+    "check_ap2_cart",
+    "check_payee",
     "AgentScore",
     "Arl",
     "ArlError",
