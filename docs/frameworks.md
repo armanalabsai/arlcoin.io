@@ -340,6 +340,20 @@ arl = MCPToolset(server_info=StreamableHttpServerInfo(url="https://arlcoin.io/mc
 agent = Agent(chat_generator=..., tools=arl)
 ```
 
+## CAMEL (Python)
+
+Tested with CAMEL 0.2.90 (`pip install camel-ai`): `MCPToolkit` loads the 22 ARL tools. Give it a
+`timeout` of about a minute, since a first score read can take a few seconds.
+
+```python
+from camel.agents import ChatAgent
+from camel.toolkits import MCPToolkit
+
+async with MCPToolkit(config_dict={"mcpServers": {"arl": {"url": "https://arlcoin.io/mcp"}}}, timeout=60) as arl:
+    agent = ChatAgent(model=..., tools=arl.get_tools())
+    await agent.astep("What is the ARL score of agent 1221687?")
+```
+
 ## Langflow
 
 Tested with Langflow's own MCP client (the one behind the MCP Tools component). In Langflow, open
