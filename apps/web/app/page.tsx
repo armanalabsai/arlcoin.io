@@ -233,6 +233,9 @@ const ECOSYSTEM: { title: string; sub: string; items: EcoItem[] }[] = [
       { name: "Pydantic AI", logo: "/logos/pydantic.svg", href: "/docs/frameworks/" },
       { name: "Semantic Kernel", logo: "/logos/semantic-kernel.png", href: "/docs/frameworks/" },
       { name: "Mastra", logo: "/logos/mastra.svg", href: "/docs/frameworks/" },
+      { name: "Agno", logo: "/logos/agno.png", href: "/docs/frameworks/" },
+      { name: "smolagents", logo: "/logos/smolagents.png", href: "/docs/frameworks/" },
+      { name: "Langflow", logo: "/logos/langflow.png", href: "/docs/frameworks/" },
     ],
   },
   {

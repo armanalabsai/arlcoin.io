@@ -10,7 +10,7 @@ transaction**: what it prepares is unsigned, for the user's own wallet to sign.
 npx -y arl-protocol-mcp   # stdio MCP server, Base Mainnet, public RPCs by default
 ```
 
-The same 21 tools are also served over streamable HTTP at `https://arlcoin.io/mcp`, for frameworks
+The same 22 tools are also served over streamable HTTP at `https://arlcoin.io/mcp`, for frameworks
 that connect to a URL instead of starting a process. Set `ARL_RPC_URL` in the server's environment to use your own Base RPC. Framework APIs change
 between releases: the snippets below follow each project's current documentation, so check them
 against the version you install.
@@ -290,6 +290,38 @@ export const buyer = new Agent({
   tools: await arl.listTools(),
 });
 ```
+
+## Agno (Python)
+
+Tested with Agno 3.3: `MCPTools` lists the 22 ARL tools and calls them over streamable HTTP.
+
+```python
+from agno.agent import Agent
+from agno.tools.mcp import MCPTools
+
+async with MCPTools(transport="streamable-http", url="https://arlcoin.io/mcp") as arl:
+    agent = Agent(model=..., tools=[arl])
+    await agent.aprint_response("Check agent 1221687 on ARL before I hire it.")
+```
+
+## smolagents by Hugging Face (Python)
+
+Tested with smolagents 1.26 (`pip install "smolagents[mcp]"`).
+
+```python
+from smolagents import CodeAgent, MCPClient
+
+with MCPClient({"url": "https://arlcoin.io/mcp", "transport": "streamable-http"}) as tools:
+    agent = CodeAgent(tools=tools, model=...)
+    agent.run("What is the ARL score of agent 1221687?")
+```
+
+## Langflow
+
+Tested with Langflow's own MCP client (the one behind the MCP Tools component). In Langflow, open
+**MCP servers**, add a server, choose **Streamable HTTP** and enter `https://arlcoin.io/mcp`. Then
+drop the **MCP Tools** component into a flow, pick the ARL server and connect its tools to an
+Agent component. No key is needed.
 
 ## Before and after the payment: token check plus delivery check
 

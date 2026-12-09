@@ -227,6 +227,38 @@ const arl = new MCPClient({ servers: { arl: { url: new URL("${MCP_URL}") } } });
 const agent = new Agent({ id: "buyer", name: "buyer", instructions: "...", model, tools: await arl.listTools() });`,
   },
   {
+    id: "agno",
+    label: "Agno",
+    via: "MCP",
+    lead: "Give an Agno agent ARL's tools from the hosted MCP server.",
+    secondary: { label: "Framework guide", href: "/docs/frameworks" },
+    code: `from agno.agent import Agent
+from agno.tools.mcp import MCPTools
+
+async with MCPTools(transport="streamable-http", url="${MCP_URL}") as arl:
+    agent = Agent(model=model, tools=[arl])`,
+  },
+  {
+    id: "smolagents",
+    label: "smolagents",
+    via: "MCP",
+    lead: "Give a Hugging Face smolagents agent ARL's tools from the hosted MCP server.",
+    secondary: { label: "Framework guide", href: "/docs/frameworks" },
+    code: `from smolagents import CodeAgent, MCPClient
+
+with MCPClient({"url": "${MCP_URL}", "transport": "streamable-http"}) as tools:
+    agent = CodeAgent(tools=tools, model=model)`,
+  },
+  {
+    id: "langflow",
+    label: "Langflow",
+    via: "MCP",
+    lead: "Add ARL as an MCP server in Langflow, then use it from the MCP Tools component.",
+    secondary: { label: "Framework guide", href: "/docs/frameworks" },
+    code: `MCP servers > Add server > Streamable HTTP
+URL: ${MCP_URL}`,
+  },
+  {
     id: "elizaos",
     label: "ElizaOS",
     via: "Plugin",
