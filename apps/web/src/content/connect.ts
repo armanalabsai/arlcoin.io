@@ -300,6 +300,16 @@ Server URL: ${MCP_URL}
 Transport: Streamable HTTP, Authentication: None`,
   },
   {
+    id: "make",
+    label: "Make",
+    via: "MCP",
+    lead: "Call ARL's tools from a Make scenario or agent with the MCP Client app.",
+    secondary: { label: "Framework guide", href: "/docs/frameworks" },
+    code: `MCP Client > Call a tool
+Server URL: ${MCP_URL}
+Tool: arl_get_agent_score`,
+  },
+  {
     id: "elizaos",
     label: "ElizaOS",
     via: "Plugin",

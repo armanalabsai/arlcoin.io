@@ -364,6 +364,13 @@ uses the official MCP SDK's streamable HTTP transport, tested against `arlcoin.i
 the MCP Client piece, create a connection with Server URL `https://arlcoin.io/mcp`, Transport
 **Streamable HTTP** and Authentication **None**, then pick a tool such as `arl_get_agent_score`.
 
+## Make
+
+Make's **MCP Client** app connects a scenario or a Make AI agent to a remote MCP server by URL. Add
+the MCP Client module, enter `https://arlcoin.io/mcp` as the server URL with no authentication, then
+use **Call a tool** with a tool such as `arl_get_agent_score`, or add the server as a tool of a
+**Run an agent** module.
+
 ## Before and after the payment: token check plus delivery check
 
 A buyer agent that pays in tokens has two questions: is the token it is about to receive or pay
