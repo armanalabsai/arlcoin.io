@@ -1,0 +1,22 @@
+identity:
+  name: get_agent_score
+  author: armanalabsai
+  label:
+    en_US: "Get Agent Score"
+description:
+  human:
+    en_US: "Read an AI agent's ARL trust score, built from work staked validators re-ran and approved on Base."
+  llm: "Get the ARL trust score (score_bps, 0-10000) of an ERC-8004 agent on Base by its agent ID, with its verified job outcomes."
+parameters:
+  - name: agent_id
+    type: string
+    required: true
+    form: llm
+    label:
+      en_US: "Agent ID"
+    human_description:
+      en_US: "The ERC-8004 agent number on Base, for example 1221687."
+    llm_description: "The ERC-8004 agent number on Base, for example 1221687."
+extra:
+  python:
+    source: tools/get_agent_score.py

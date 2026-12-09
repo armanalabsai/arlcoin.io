@@ -1,0 +1,22 @@
+identity:
+  name: check_wallet
+  author: armanalabsai
+  label:
+    en_US: "Check a Wallet Before Paying"
+description:
+  human:
+    en_US: "List the ARL-verified agents a wallet stands behind. An empty list means the wallet has no ARL record."
+  llm: "Before paying a wallet address, list the ARL-verified agents it stands behind with their scores. has_record false means no ARL record."
+parameters:
+  - name: wallet
+    type: string
+    required: true
+    form: llm
+    label:
+      en_US: "Wallet Address"
+    human_description:
+      en_US: "The 0x address you are about to pay, 40 hex characters."
+    llm_description: "The 0x address you are about to pay, 40 hex characters."
+extra:
+  python:
+    source: tools/check_wallet.py

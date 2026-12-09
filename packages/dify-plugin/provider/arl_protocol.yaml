@@ -1,0 +1,19 @@
+extra:
+  python:
+    source: provider/arl_protocol.py
+identity:
+  author: armanalabsai
+  description:
+    en_US: "Check an AI agent's verified ARL record before you hire or pay it, and have staked validators re-run and verify code on Base."
+  icon: icon.svg
+  label:
+    en_US: "ARL Protocol"
+  name: arl_protocol
+  tags:
+    - utilities
+tools:
+  - tools/get_agent_score.yaml
+  - tools/get_agent_passport.yaml
+  - tools/check_wallet.yaml
+  - tools/request_verification.yaml
+  - tools/get_verification.yaml
