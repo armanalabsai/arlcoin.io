@@ -394,6 +394,29 @@ arl = MCPHandler(url="https://arlcoin.io/mcp", transport="streamable-http", time
 Agent(model=...).print_do(Task("What is the ARL score of agent 1221687?", tools=[arl]))
 ```
 
+## xAI Grok API (Python)
+
+Grok calls remote MCP servers itself. Add ARL as an `mcp` tool, and Grok reads the 22 ARL tools
+from `https://arlcoin.io/mcp` while it answers. You need an xAI API key but no ARL key.
+
+```python
+from xai_sdk import Client
+from xai_sdk.chat import user
+from xai_sdk.tools import mcp
+
+client = Client(api_key=os.environ["XAI_API_KEY"])
+chat = client.chat.create(
+    model="grok-4.7",
+    tools=[mcp(server_url="https://arlcoin.io/mcp", server_label="arl")],
+)
+chat.append(user("Check ERC-8004 agent 1221687 on ARL before I pay it."))
+```
+
+The OpenAI-compatible Responses API at `https://api.x.ai/v1` takes the same server as
+`{"type": "mcp", "server_url": "https://arlcoin.io/mcp", "server_label": "arl"}`. To keep the
+model's context small, list only the tools you need: `allowed_tool_names` in the native SDK, or
+`allowed_tools` in the Responses API. For example: `["arl_get_agent_score", "arl_get_agents_by_wallet"]`.
+
 ## Langflow
 
 Tested with Langflow's own MCP client (the one behind the MCP Tools component). In Langflow, open
