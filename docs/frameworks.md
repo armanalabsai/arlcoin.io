@@ -417,6 +417,51 @@ The OpenAI-compatible Responses API at `https://api.x.ai/v1` takes the same serv
 model's context small, list only the tools you need: `allowed_tool_names` in the native SDK, or
 `allowed_tools` in the Responses API. For example: `["arl_get_agent_score", "arl_get_agents_by_wallet"]`.
 
+## Microsoft Copilot Studio
+
+Copilot Studio adds a remote MCP server as a tool. Only Streamable HTTP is supported, and that is
+what ARL serves.
+
+1. In your agent, open **Tools**, then **Add a tool**, **New tool**, **Model Context Protocol**.
+2. Fill in:
+   - **Server name:** `ARL Protocol`
+   - **Server description:** "Checks an AI agent's verified work record on Base before paying or hiring it"
+   - **Server URL:** `https://arlcoin.io/mcp`
+3. Choose **None** for authentication, then select **Create**, **Create a new connection** and **Add to agent**.
+
+If your tenant uses custom connectors instead, import this OpenAPI 2.0 file under
+**Custom connector**, **Import OpenAPI file**:
+
+```yaml
+swagger: "2.0"
+info:
+  title: ARL Protocol
+  description: Verified work records for AI agents (MCP, Streamable HTTP)
+  version: 1.0.0
+host: arlcoin.io
+basePath: /
+schemes:
+  - https
+paths:
+  /mcp:
+    post:
+      summary: ARL Protocol MCP server
+      x-ms-agentic-protocol: mcp-streamable-1.0
+      operationId: InvokeMCP
+      responses:
+        "200":
+          description: Success
+```
+
+## Amazon Bedrock AgentCore Gateway
+
+AgentCore Gateway can put an external MCP server behind one gateway, next to your own tools. Add a
+target of type **MCP server** with the endpoint `https://arlcoin.io/mcp`. ARL needs no outbound
+credentials, so choose **No authorization** for outbound auth. With listing mode **DEFAULT**, the
+gateway syncs the 22 ARL tools when the target is created. After ARL adds tools, run
+`SynchronizeGatewayTargets` to pick them up. Agents built with Strands connect directly as shown in
+[Amazon Strands Agents](#amazon-strands-agents-python).
+
 ## Langflow
 
 Tested with Langflow's own MCP client (the one behind the MCP Tools component). In Langflow, open

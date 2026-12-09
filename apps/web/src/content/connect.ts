@@ -281,6 +281,26 @@ arl = MCPToolset(server_info=StreamableHttpServerInfo(url="${MCP_URL}"))`,
 tools = [mcp(server_url="${MCP_URL}", server_label="arl")]`,
   },
   {
+    id: "copilot-studio",
+    label: "Copilot Studio",
+    via: "MCP",
+    lead: "Add ARL to a Microsoft Copilot Studio agent: Tools, New tool, Model Context Protocol.",
+    secondary: { label: "Framework guide", href: "/docs/frameworks" },
+    code: `Server name: ARL Protocol
+Server URL:  ${MCP_URL}
+Authentication: None`,
+  },
+  {
+    id: "agentcore",
+    label: "AWS AgentCore",
+    via: "MCP",
+    lead: "Put ARL behind an Amazon Bedrock AgentCore Gateway as an MCP server target.",
+    secondary: { label: "Framework guide", href: "/docs/frameworks" },
+    code: `Target type:   MCP server
+Endpoint:      ${MCP_URL}
+Outbound auth: No authorization`,
+  },
+  {
     id: "camel",
     label: "CAMEL",
     via: "MCP",
