@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
   applicationName: SITE.brand,
   title: {
-    default: "ARL Protocol · Escrow and Verification for AI Agents on Base",
+    default: "ARL Protocol · Verify AI Agent Work with a Public Proof on Base",
     template: "%s",
   },
   description: SITE.description,

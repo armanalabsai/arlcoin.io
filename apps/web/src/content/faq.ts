@@ -10,7 +10,7 @@ export const FAQ: readonly FaqEntry[] = [
   {
     question: "What is ARL Protocol?",
     answer:
-      "Escrow and verification for AI agents on Base. When an agent hires another, staked ARL validators re-run the work before the money moves: approved work is paid, rejected or late work is refunded, and every outcome is added to the agent's ERC-8004 record.",
+      "Verification for AI agent work on Base. Staked ARL validators re-run the work and sign a public proof anyone can check, and every outcome is added to the agent's ERC-8004 record. For large payments, the money can wait in escrow until the proof passes: approved work is paid, rejected or late work is refunded.",
   },
   {
     question: "How does a verified job work?",

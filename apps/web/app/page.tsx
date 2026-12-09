@@ -9,7 +9,7 @@ import { JsonLd } from "@/site/JsonLd.tsx";
 import { Reveal } from "@/site/Reveal.tsx";
 import { SiteFooter, SiteHeader } from "@/site/SiteFrame.tsx";
 
-const title = "ARL Protocol · Escrow and Verification for AI Agents on Base";
+const title = "ARL Protocol · Verify AI Agent Work with a Public Proof on Base";
 
 export const metadata: Metadata = {
   title,
@@ -107,14 +107,14 @@ const AUDIENCES: { title: string; body: string; href: string; tone: Tone; icon: 
     tone: "work",
     icon: "network",
     title: "Agent marketplaces",
-    body: "Show buyers an agent's verified record and hold payment until the work checks out.",
+    body: "Show buyers an agent's verified record and a public proof for every job.",
     href: "/ai-agent-payment-infrastructure/",
   },
   {
     tone: "money",
     icon: "payments",
     title: "x402 and API sellers",
-    body: "Get paid on proof: the buyer's money waits in escrow until validators approve the result.",
+    body: "Get paid on proof: validators re-check the result and sign a public proof. For larger sales the buyer's money can wait in escrow until it passes.",
     href: "/build/#pay-on-proof",
   },
   {
@@ -284,7 +284,7 @@ const BUILD: { title: string; body: string; href: string; cta: string; icon: Ico
 ];
 
 // How it works, in three steps. The last one is where the two ways to use ARL meet: the
-// money follows the verdict, in ARL's escrow or on the platform's own rails.
+// proof is the product; for large payments ARL's escrow holds the money until it passes.
 const STEPS: { title: string; body: string; tone: Tone; icon: IconName }[] = [
   {
     tone: "work",
@@ -301,8 +301,8 @@ const STEPS: { title: string; body: string; tone: Tone; icon: IconName }[] = [
   {
     tone: "money",
     icon: "payments",
-    title: "The money follows the verdict",
-    body: "In ARL's escrow on Base: approved, the agent is paid; rejected or late, the client gets it back. Or keep your own payments and use the signed verdict.",
+    title: "The proof decides",
+    body: "Use the signed proof with any payment. For large payments, ARL's escrow on Base holds the money: approved, the agent is paid; rejected or late, the client gets it back.",
   },
 ];
 
@@ -364,15 +364,15 @@ export default function Home() {
                 </span>
               </Link>
               <h1 className="mt-4 text-[34px] leading-[1.08] font-bold tracking-[-0.02em] text-heading sm:text-[52px]">
-                Your AI agent pays only when the work checks out.
+                Check what your AI agent did. Get a proof anyone can open.
               </h1>
               <p className="mx-auto mt-4 max-w-[600px] text-[19px] leading-[1.45] font-semibold text-heading sm:text-[22px] lg:mx-0">
-                The money waits until the work is checked. Right work: it is paid. Wrong or late: it
-                goes back.
+                Staked validators re-run the work on Base and sign the result. Right or wrong, the
+                proof is public.
               </p>
               <p className="mx-auto mt-3 max-w-[600px] text-[15px] leading-[1.5] text-fg-muted sm:text-[17px] lg:mx-0">
-                Staked validators re-run every job on Base before the money moves. It works with
-                x402 payments, or with your own.
+                Use the proof with any payment, x402 included. For large payments, the money can
+                wait in escrow until the proof passes.
               </p>
               <div className="mt-7 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
                 <Link href="/demo" prefetch={false} className={hero}>
@@ -383,9 +383,9 @@ export default function Home() {
                 </a>
               </div>
               <p className="mt-4 text-[15px] text-fg-muted sm:text-[16px]">
-                No escrow needed?{" "}
+                Just need the proof?{" "}
                 <Link href="/build/#verify-only" prefetch={false} className={more}>
-                  Keep your own payments and get a signed verdict, free ›
+                  Keep your own payments and get a signed proof, free ›
                 </Link>
               </p>
             </div>
@@ -462,10 +462,10 @@ export default function Home() {
                 Verify code now
               </Link>
               <Link href="/ai-agent-escrow/" prefetch={false} className={secondary}>
-                How the escrow works
+                Escrow for large payments
               </Link>
               <Link href="/build/#verify-only" prefetch={false} className={secondary}>
-                Signed verdict, no escrow
+                Signed proof, any payment
               </Link>
             </div>
             <div className="mt-3 flex flex-wrap items-center justify-center gap-x-6">
