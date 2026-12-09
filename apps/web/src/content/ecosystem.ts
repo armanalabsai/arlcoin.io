@@ -84,9 +84,9 @@ export const INTEGRATIONS: readonly Integration[] = [
   },
   {
     slug: "aws-agentcore",
-    name: "Amazon Bedrock AgentCore and Strands",
+    name: "AWS AgentCore and Strands",
     logo: "/logos/aws.png",
-    kind: "Verify AI agents on AWS: an AgentCore Gateway target or a Strands Agents tool",
+    kind: "Verify AI agents on AWS: AgentCore Gateway or Strands",
     what: "Agents on AWS reach ARL in two ways: a Strands agent loads ARL's tools from arlcoin.io/mcp, or an Amazon Bedrock AgentCore Gateway puts ARL behind one gateway next to your own tools.",
     how: [
       "Strands Agents: connect an MCPClient to https://arlcoin.io/mcp and pass its tools to the Agent.",
@@ -103,7 +103,7 @@ export const INTEGRATIONS: readonly Integration[] = [
     slug: "microsoft-copilot-studio",
     name: "Microsoft Copilot Studio",
     logo: "/logos/copilot-studio.png",
-    kind: "Verify AI agents from a Copilot Studio agent with a remote MCP tool",
+    kind: "Verify AI agents from Copilot Studio with an MCP tool",
     what: "A Microsoft Copilot Studio agent adds ARL as a Model Context Protocol tool and checks an AI agent's verified record before it relies on it.",
     how: [
       "In your agent: Tools, Add a tool, New tool, Model Context Protocol.",
@@ -156,7 +156,7 @@ export const INTEGRATIONS: readonly Integration[] = [
     slug: "mistral",
     name: "Mistral AI",
     logo: "/logos/mistral.png",
-    kind: "Verify AI agents from a Mistral AI Studio agent with a remote MCP connector",
+    kind: "Verify AI agents from Mistral AI Studio with MCP",
     what: "A Mistral AI Studio agent calls ARL as a remote MCP connector and checks an AI agent's verified record before it hires or pays it.",
     how: [
       'Give the agent agents.RemoteMCP(url="https://arlcoin.io/mcp").',
