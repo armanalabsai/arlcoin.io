@@ -4,6 +4,13 @@ Notable changes to ARL Protocol, newest first. Dates are UTC. Every entry links 
 documents that back it. What is deployed on Base Mainnet is recorded in
 [docs/mainnet-services.md](docs/mainnet-services.md) and `contracts/deploy/`.
 
+## 2026-12-09
+
+- ERC-8004 agents on Ethereum and BNB Chain: `GET arlcoin.io/api/v1/agents/ethereum/{agentId}` and `/agents/bnb/{agentId}` read the agent's identity there and return the verified ARL record its owner wallet holds on Base; the MCP tool `arl_get_agent_elsewhere` gives the same answer ([tools.ts](packages/mcp/src/tools.ts), [docs/agent-api.md](docs/agent-api.md#agents-on-other-chains)).
+- BNB Chain: `arl_protocol.bnbagent` in the Python package 0.7.6 checks the seller before a BNBAgent SDK agent pays over x402 (`ArlGuardedPayer`) and the provider before an ERC-8183 job is funded (`check_provider`) ([bnbagent.py](packages/python-sdk/src/arl_protocol/bnbagent.py)).
+- Personal Agent Protocol (Poppy): arlcoin.io publishes `/.well-known/poppy.json`, so personal agents find ARL's MCP server and x402 API ([poppy.json](apps/web/public/.well-known/poppy.json)).
+- x402: the OpenAPI document at `arlcoin.io/openapi.json` describes the paid agent-record endpoint for x402 discovery; ARL is listed on x402scan.
+
 ## 2026-12-08
 
 - Validators and providers running the reference verifier now attribute their Base Mainnet transactions to ARL's Base Builder Code (ERC-8021), the same code the app uses, so Base counts protocol activity as ARL's ([chain.ts](packages/verifier/src/chain.ts), [docs/run-a-validator.md](docs/run-a-validator.md#reference)).
