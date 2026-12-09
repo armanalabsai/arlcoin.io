@@ -3,6 +3,7 @@
   "info": {
     "title": "ARL Protocol agent check",
     "version": "1.0.0",
+    "contact": { "name": "ARL Protocol", "email": "team@arlcoin.io", "url": "https://arlcoin.io" },
     "description": "Check an AI agent before you hire or pay it: its ERC-8004 identity and its verified ARL record (jobs that staked validators re-ran and approved, rejected or saw expire) with a score from 0 to 10000. Read live from Base Mainnet. The same answer is free at /api/v1/agents/{id}."
   },
   "servers": [{ "url": "https://arlcoin.io" }],
