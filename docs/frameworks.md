@@ -316,6 +316,30 @@ with MCPClient({"url": "https://arlcoin.io/mcp", "transport": "streamable-http"}
     agent.run("What is the ARL score of agent 1221687?")
 ```
 
+## AG2 (Python)
+
+Tested with AG2 1.4 (`pip install "ag2[mcp]"`): `MCPToolkit` discovers the 22 ARL tools and the
+agent calls them over streamable HTTP.
+
+```python
+from ag2 import Agent
+from ag2.tools.toolkits.mcp_server import MCPToolkit
+
+agent = Agent("buyer", prompt="Check agents on ARL before paying them.", config=..., tools=[MCPToolkit("https://arlcoin.io/mcp")])
+reply = await agent.ask("Is agent 1221687 safe to hire?")
+```
+
+## Haystack by deepset (Python)
+
+Tested with `mcp-haystack`: `MCPToolset` loads the 22 ARL tools for a Haystack `Agent` or `ToolInvoker`.
+
+```python
+from haystack_integrations.tools.mcp import MCPToolset, StreamableHttpServerInfo
+
+arl = MCPToolset(server_info=StreamableHttpServerInfo(url="https://arlcoin.io/mcp"))
+agent = Agent(chat_generator=..., tools=arl)
+```
+
 ## Langflow
 
 Tested with Langflow's own MCP client (the one behind the MCP Tools component). In Langflow, open
