@@ -114,7 +114,7 @@ function otherChainReader(opts: ToolOptions, name: OtherChain): PublicClient {
   return createPublicClient({
     chain: c.chain,
     transport: fallback(c.rpcs.map((url) => http(url, { timeout: 4000, retryCount: 0 }))),
-  }) as PublicClient;
+  });
 }
 
 const stakeAbi = parseAbi([

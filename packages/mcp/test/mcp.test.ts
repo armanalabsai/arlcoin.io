@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-import { decodeFunctionData, type Address } from "viem";
+import { decodeFunctionData, type Address, type PublicClient } from "viem";
 
 import {
   BASE_MAINNET_TASK_DEPLOYMENTS,
@@ -100,6 +100,7 @@ describe("MCP protocol", () => {
       "arl_get_agent_outcomes",
       "arl_get_agent_score",
       "arl_get_agent",
+      "arl_get_agent_elsewhere",
       "arl_get_agents_by_wallet",
       "arl_get_trust_graph",
       "arl_list_validators",
@@ -257,6 +258,45 @@ describe("ARL tools", () => {
     assert.equal(byWallet.isError, false);
     assert.deepEqual(byWallet.json().agents, []);
     assert.equal(byWallet.json().block, HEAD.toString());
+    // An agent on BNB Chain: identity from that chain's IdentityRegistry, record from Base.
+    const file = btoa(JSON.stringify({ name: "Shelf agent", description: "FX data" }));
+    const bnb = {
+      readContract: (a: { functionName: string; args?: readonly unknown[] }) => {
+        if (a.args?.[0] !== 5n) return Promise.reject(new Error("execution reverted: ERC721"));
+        return Promise.resolve(
+          a.functionName === "ownerOf"
+            ? "0x2222222222222222222222222222222222222222"
+            : `data:application/json;base64,${file}`,
+        );
+      },
+    } as unknown as PublicClient;
+    const elsewhere = await call(
+      arlTools({ chain, otherChains: { bnb } }),
+      "arl_get_agent_elsewhere",
+      {
+        chain: "bnb",
+        agentId: "5",
+      },
+    );
+    assert.equal(elsewhere.isError, false);
+    const e = elsewhere.json();
+    assert.equal(e.chainId, 56);
+    assert.equal(e.registered, true);
+    assert.equal(e.owner, "0x2222222222222222222222222222222222222222");
+    assert.equal(e.name, "Shelf  agent");
+    assert.deepEqual((e.arl as { agents: unknown[] }).agents, []);
+    assert.equal((e.arl as { block: string }).block, HEAD.toString());
+    const unknownAgent = await call(
+      arlTools({ chain, otherChains: { bnb } }),
+      "arl_get_agent_elsewhere",
+      { chain: "bnb", agentId: "6" },
+    );
+    assert.equal(unknownAgent.json().registered, false);
+    const badChain = await call(arlTools({ chain }), "arl_get_agent_elsewhere", {
+      chain: "solana",
+      agentId: "1",
+    });
+    assert.equal(badChain.isError, true);
     const badWallet = await call(arlTools({ chain }), "arl_get_agents_by_wallet", {
       wallet: "0x12",
     });
