@@ -10,10 +10,10 @@ identity:
     en_US: "ARL Protocol"
   name: arl_protocol
   tags:
-  - utilities
+    - utilities
 tools:
-- tools/get_agent_score.yaml
-- tools/get_agent_passport.yaml
-- tools/check_wallet.yaml
-- tools/request_verification.yaml
-- tools/get_verification.yaml
+  - tools/get_agent_score.yaml
+  - tools/get_agent_passport.yaml
+  - tools/check_wallet.yaml
+  - tools/request_verification.yaml
+  - tools/get_verification.yaml
