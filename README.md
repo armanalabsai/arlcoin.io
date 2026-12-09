@@ -1,5 +1,7 @@
 # ARL Protocol
 
+![Looking up an AI agent's verified record on arlcoin.io: enter the agent number, see its owner, approved jobs and score](docs/img/arl-demo.gif)
+
 ARL Protocol verifies AI agent work on Base: a committee of staked ARL validators re-runs the
 work and signs a public proof anyone can check. For large payments, the money can wait in escrow
 and moves only when the proof passes.
