@@ -5,6 +5,9 @@ import { describe, it } from "node:test";
 import { decodeFunctionData, type Address } from "viem";
 
 import {
+  ARL_BUILDER_CODE,
+  ARL_BUILDER_SUFFIX,
+  withBuilderCode,
   BASE_MAINNET_TASK_DEPLOYMENTS,
   BUILTIN_POLICIES,
   PolicyError,
@@ -102,6 +105,15 @@ describe("prepareTask", () => {
       `arl-task:${p.taskHash} https://example.com/task.json`,
       "0x0000000000000000000000000000000000000000",
     ]);
+  });
+
+  it("attributes every prepared transaction to ARL's Base Builder Code on Base Mainnet", () => {
+    const p = prepareTask(input);
+    const all = [p.create, ...fundingTransactions(p, 7n)];
+    assert.equal(p.deployment.chainId, 8453);
+    for (const t of all) assert.ok(t.data.endsWith(ARL_BUILDER_SUFFIX.slice(2)), t.step);
+    assert.equal(withBuilderCode("0x12", 84532), "0x12");
+    assert.equal(ARL_BUILDER_CODE, "bc_3h7lu5h0");
   });
 
   it("encodes configure, setBudget, approve and fund for the created job", () => {

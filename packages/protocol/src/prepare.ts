@@ -8,6 +8,8 @@
 
 import { encodeFunctionData, parseAbi, type Address, type Hex } from "viem";
 
+import { withBuilderCode } from "./attribution.ts";
+
 import type { TaskDeployment } from "./deployments.ts";
 import { builtinPolicy } from "./policies.ts";
 import { checkTaskAgainstPolicy, type Policy } from "./policy.ts";
@@ -112,11 +114,14 @@ export function prepareTask(input: PrepareTaskInput): PreparedTask {
     create: {
       step: "createJob",
       to: d.jobs,
-      data: encodeFunctionData({
-        abi: openTaskAbi,
-        functionName: "createJob",
-        args: [c.provider, c.evaluator, c.expiredAt, c.description, c.hook],
-      }),
+      data: withBuilderCode(
+        encodeFunctionData({
+          abi: openTaskAbi,
+          functionName: "createJob",
+          args: [c.provider, c.evaluator, c.expiredAt, c.description, c.hook],
+        }),
+        d.chainId,
+      ),
       value: "0",
     },
   };
@@ -128,7 +133,7 @@ export function fundingTransactions(prepared: PreparedTask, jobId: bigint): Unsi
   const tx = (step: OpenStep, to: Address, data: Hex): UnsignedTx => ({
     step,
     to,
-    data,
+    data: withBuilderCode(data, d.chainId),
     value: "0",
   });
   return [
