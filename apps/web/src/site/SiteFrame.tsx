@@ -51,6 +51,15 @@ export function SiteHeader({ current }: { current?: "contact" | "faq" | "about" 
                 Docs
               </Link>
             </li>
+            <li>
+              <Link
+                href="/team"
+                prefetch={false}
+                className="nav-pearl inline-flex min-h-11 items-center"
+              >
+                Team
+              </Link>
+            </li>
           </ul>
         </nav>
         <SiteLinks current={current} />
@@ -99,6 +108,9 @@ export function FooterLinks() {
       </Link>
       <Link href="/about" prefetch={false} className={link}>
         About
+      </Link>
+      <Link href="/team" prefetch={false} className={link}>
+        Team
       </Link>
       <Link href="/proof" prefetch={false} className={link}>
         Proof
