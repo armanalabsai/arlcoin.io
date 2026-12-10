@@ -1,0 +1,3 @@
+crovia-seal==0.6.0
+crovia-tacet==0.5.1
+crovia-tacet-operator==0.5.1
