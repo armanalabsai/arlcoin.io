@@ -89,8 +89,9 @@ x402 `upto`: [compute-provider.md](compute-provider.md).
 
 ### 3. Agents
 
-- MCP server: `npx -y arl-protocol-mcp`, 13 tools (job, audit trail, receipt, agent passport and
-  score, validators, trust graph, task and evidence checks, unsigned transactions for a job).
+- MCP server: `https://arlcoin.io/mcp`, 28 tools (job, audit trail, receipt, agent passport and
+  score, validators, trust graph, task and evidence checks, pre-payment checks, a release decision
+  for outside escrows, unsigned transactions for a job). Also local: `npx -y arl-protocol-mcp`.
 - Agent API: `https://arlcoin.io/api/v1`, no key and no signup. Every answer names the Base
   block it was read at. Routes: [agent-api.md](agent-api.md).
 
