@@ -4,6 +4,10 @@ Notable changes to ARL Protocol, newest first. Dates are UTC. Every entry links 
 documents that back it. What is deployed on Base Mainnet is recorded in
 [docs/mainnet-services.md](docs/mainnet-services.md) and `contracts/deploy/`.
 
+## 2026-12-10
+
+- Proof Rail payee check: the MCP tool `arl_check_payee` checks a Proof Rail payee-check receipt for the wallet an agent is about to pay (Ed25519 signature against Proof Rail's published key, wallet, on record, active, age) and returns it unchanged with the receipt time, next to the agent's ARL record. The agent buys the receipt from Proof Rail; the tool never pays or calls it. Wording approved by Proof Rail ([payee.ts](packages/mcp/src/payee.ts)).
+
 ## 2026-12-09
 
 - Gemini CLI: the extension [arl-gemini-extension](https://github.com/armanalabsai/arl-gemini-extension) connects Gemini CLI to `arlcoin.io/mcp` in one command; tested with Gemini CLI 0.73 and added to the framework guide and the connect page.
