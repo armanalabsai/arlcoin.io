@@ -166,6 +166,7 @@ const ECOSYSTEM: { title: string; sub: string; items: EcoItem[] }[] = [
       { name: "EpochRail", logo: "/partners/epochrail.png", href: "https://epochrail.com" },
       { name: "Agent Record (LLPRO)", href: "https://llpro.ai" },
       { name: "x402Pilot (x402 Data API)", href: "https://apix402data.com" },
+      { name: "FairSeal", href: "https://fairseal.io" },
     ],
   },
   {
