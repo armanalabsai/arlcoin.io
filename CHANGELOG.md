@@ -6,6 +6,8 @@ documents that back it. What is deployed on Base Mainnet is recorded in
 
 ## 2026-12-10
 
+- The transactions ARL prepares for a client (createJob, configure, setBudget, approve, fund: the MCP prepare tools and the protocol package) now carry ARL's Base Builder Code (ERC-8021) on Base Mainnet, like the app and the reference validator already do, so Base attributes job opening and funding to ARL ([attribution.ts](packages/protocol/src/attribution.ts)).
+
 - Partner checks in the MCP server (28 tools): `arl_check_fairseal_receipt` recomputes a FairSeal notarize receipt's leaf and Merkle root and reads the anchored root on Base; `arl_check_signed_stamp` checks an outside checker's Ed25519 stamp on a piece of work; `arl_check_signed_verdict` checks a reviewer's Nostr (BIP-340) verdict on a job's terms; `arl_check_epochrail_response` checks an EpochRail signed point-in-time response against EpochRail's published key. All four check an object the caller already has and call no partner ([partnerChecks.ts](packages/mcp/src/partnerChecks.ts)). `arl_release_decision` tells an outside escrow whether to release, refund, wait or hold on ARL's verdict, read from Base at one block ([tools.ts](packages/mcp/src/tools.ts)).
 
 - Proof Rail payee check: the MCP tool `arl_check_payee` checks a Proof Rail payee-check receipt for the wallet an agent is about to pay (Ed25519 signature against Proof Rail's published key, wallet, on record, active, age) and returns it unchanged with the receipt time, next to the agent's ARL record. The agent buys the receipt from Proof Rail; the tool never pays or calls it. Wording approved by Proof Rail ([payee.ts](packages/mcp/src/payee.ts)).

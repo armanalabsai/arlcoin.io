@@ -1,3 +1,4 @@
+export { ARL_BUILDER_CODE, ARL_BUILDER_SUFFIX, withBuilderCode } from "./attribution.ts";
 export { CanonicalError, canonicalHash, canonicalize } from "./canonical.ts";
 export {
   BOUNDS,
