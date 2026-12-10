@@ -16,6 +16,8 @@ validator:  same container, same inputs ──► same result.json ──► app
 | ------------------------ | ----------------------------------------------------------------------- |
 | `check.py`               | The check: digests, query, issuer, then Crovia's own offline verifier   |
 | `requirements.txt`       | Crovia's verifier, pinned by version, installed from PyPI as wheels     |
+| `requirements.lock`      | The complete wheel set, pinned by hash                                  |
+| `Dockerfile`             | The image with the check and the verifier inside (base pinned by digest)|
 
 The inputs are the Crovia proof (`proof.json`) and a copy of the TACET trust root
 (`trust_root.json`). Both are pinned in the job's spec by SHA-256. Sources:

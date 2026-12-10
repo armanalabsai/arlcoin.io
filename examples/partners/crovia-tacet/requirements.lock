@@ -1,0 +1,8 @@
+# The complete wheel set of the verifier, pinned by hash (linux x86_64, CPython 3.12).
+# Installed with --require-hashes into the image; requirements.txt names the same versions.
+cffi==2.1.1 --hash=sha256:c1453022f490d2459a11819d83ad1d586e9ff65a12ac3e705ffebd46d3685dcf
+crovia-seal==0.6.0 --hash=sha256:6d2b14e0c9dab031ad551b28357ccf5f032dc51cb1cd487ed54ce20ed5f8c26c
+crovia-tacet==0.5.1 --hash=sha256:768b438c1fd779929a6c6f0823add957f8663e67c3cf2626b6bcf946d61422cd
+crovia-tacet-operator==0.5.1 --hash=sha256:bc85eb1bb6c66dacfe3f7ab0ec9ea89166b471cc7f53a625f3f960ef6674748c
+cryptography==51.0.1 --hash=sha256:17805e0fa1d90997b0841d4091e7f96b333af9ad5807f6dfee3ea2e630f5ed54
+pycparser==3.12 --hash=sha256:a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e
