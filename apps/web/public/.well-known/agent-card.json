@@ -102,6 +102,12 @@
       "tags": ["arl", "base", "escrow", "verification"]
     },
     {
+      "id": "arl_check_payee",
+      "name": "arl_check_payee",
+      "description": "Before paying an agent's wallet, check a Proof Rail payee-check receipt for that wallet, next to the agent's ARL record. Proof Rail checks the payee only: whether a current public record proves control of the address; it never holds funds and the receipt is not KYC. Get the receipt from Proof Rail (x402, 0.01 USDC: POST https://proofrail.me/api/v1/agent/payee-check); this tool does not pay or call Proof Rail. It checks the Ed25519 signature against Proof Rail's published key, that the receipt is for this wallet, on record and active, and its age, then returns the result with the receipt time and the receipt unchanged. Send a data part { \"skill\": \"arl_check_payee\", \"arguments\": { ... } }.",
+      "tags": ["arl", "base", "escrow", "verification"]
+    },
+    {
       "id": "arl_prepare_job",
       "name": "arl_prepare_job",
       "description": "Step 1 of opening a task as a verified job: validates the task against its policy and returns the unsigned createJob transaction for the user's own wallet (the client) to sign and send on Base Mainnet. Read the jobId from the JobCreated event of its receipt, then call arl_prepare_funding. Send a data part { \"skill\": \"arl_prepare_job\", \"arguments\": { ... } }.",
