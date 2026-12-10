@@ -32,6 +32,31 @@ function fakeQueue(requests: unknown[]) {
 }
 
 describe("queue worker", () => {
+  it("gives up on a request whose re-run throws, once, and goes on with the next", async () => {
+    const { f, posted } = fakeQueue([
+      { requestId: H(1), spec, deliverable: H(3), evaluator: EVAL, chainId: 8453 },
+      { requestId: H(2), spec, deliverable: H(3), evaluator: EVAL, chainId: 8453 },
+    ]);
+    let calls = 0;
+    const out = await queueStep({
+      api: "https://arlcoin.io/api/v1",
+      account,
+      evaluators: [EVAL],
+      done: new Set(),
+      fetch: f,
+      now: () => 1_800_000_000n,
+      decide: () => {
+        calls += 1;
+        return calls === 1
+          ? Promise.reject(new Error("example.com is not a public address"))
+          : Promise.resolve({ approve: true, evidence: H(4), reason: "reproduced" });
+      },
+    });
+    assert.deepEqual(out.handled, [H(1), H(2)]);
+    assert.match(out.log[0] ?? "", /refused: example.com is not a public address/);
+    assert.equal(posted.length, 1);
+  });
+
   it("re-runs a new request, signs a valid verdict and posts it", async () => {
     const { f, posted } = fakeQueue([
       { requestId: H(1), spec, deliverable: H(3), evaluator: EVAL, chainId: 8453 },

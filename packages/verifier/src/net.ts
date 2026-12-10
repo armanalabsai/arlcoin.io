@@ -28,9 +28,19 @@ export function privateAddress(ip: string): boolean {
   );
 }
 
+/** The host's addresses when it resolves, and only to public ones; otherwise null. */
+export async function publicAddresses(hostname: string): Promise<string[] | null> {
+  const host = hostname.replace(/^\[|\]$/g, "");
+  let addresses: string[];
+  try {
+    addresses = isIP(host) ? [host] : (await lookup(host, { all: true })).map((a) => a.address);
+  } catch {
+    return null;
+  }
+  return addresses.length > 0 && !addresses.some(privateAddress) ? addresses : null;
+}
+
 /** True when the host resolves, and only to public addresses. */
 export async function publicHost(hostname: string): Promise<boolean> {
-  const host = hostname.replace(/^\[|\]$/g, "");
-  const addresses = isIP(host) ? [host] : (await lookup(host, { all: true })).map((a) => a.address);
-  return addresses.length > 0 && !addresses.some(privateAddress);
+  return (await publicAddresses(hostname)) !== null;
 }

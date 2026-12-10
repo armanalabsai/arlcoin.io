@@ -24,6 +24,7 @@ import {
   inside,
   InputError,
   materialize,
+  gitCheckout,
   networkFetcher,
   parseSpec,
   RESULT_VERSION,
@@ -310,7 +311,7 @@ describe("inputs", () => {
 
     const local: Fetcher = {
       file: () => Promise.resolve(FILE_BYTES),
-      git: (_u, c, d) => networkFetcher.git(repo, c, d),
+      git: (_u, c, d) => gitCheckout(repo, c, d),
     };
     const s = spec({
       inputs: [{ kind: "git", path: "repo", url: "https://example.com/r.git", commit }],
@@ -341,6 +342,28 @@ describe("inputs", () => {
       await assert.rejects(networkFetcher.file(url), /is not a public address/, url);
     }
     await assert.rejects(networkFetcher.file("http://example.org/spec.json"), /unsupported URL/);
+  });
+
+  it("fetch git repositories only from public https addresses", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "arl-git-"));
+    for (const url of [
+      "https://127.0.0.1/r.git",
+      "https://10.0.0.5/r.git",
+      "https://169.254.169.254/latest/meta-data",
+      "https://[::1]/r.git",
+      "https://localhost/r.git",
+    ]) {
+      await assert.rejects(
+        networkFetcher.git(url, "0".repeat(40), dir),
+        /is not a public address/,
+        url,
+      );
+    }
+    for (const url of ["http://example.org/r.git", "ext::sh -c id", "file:///etc", "/tmp/r"]) {
+      await assert.rejects(networkFetcher.git(url, "0".repeat(40), dir), InputError, url);
+    }
+    // Nothing was fetched: the repository was never even initialised.
+    assert.deepEqual(await readdir(dir), []);
   });
 
   it("refuse a file whose hash differs", async () => {
