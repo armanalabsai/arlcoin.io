@@ -634,6 +634,11 @@ history) and related services, paid per call via x402 USDC. For larger orders su
 batches, pair it with ARL Protocol: the buyer pays into escrow, staked validators re-check the
 delivery, and the payment is released only when the check passes.
 
+## Training-data disclosure proofs: Crovia
+
+[Crovia](https://croviatrust.com): "Crovia publishes signed, verifiable observations of what AI
+providers disclose about their training data."
+
 ## Without MCP
 
 - **Agent API**: the same tools over plain HTTP, read-only, no key:
