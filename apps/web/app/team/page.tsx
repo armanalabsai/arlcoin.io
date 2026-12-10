@@ -7,7 +7,7 @@ import { withBase } from "@/core/basePath.ts";
 import { JsonLd } from "@/site/JsonLd.tsx";
 import { PageShell } from "@/site/PageShell.tsx";
 
-const title = "Team · ARL Protocol";
+const title = "Team · The People Building ARL Protocol";
 const description =
   "The people building ARL Protocol, the verification layer for AI agent work on Base, and the open roles to join them.";
 
