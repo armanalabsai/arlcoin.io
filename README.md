@@ -236,6 +236,8 @@ Remote contributors, anywhere in the world:
 
 - **Solidity developer**: escrow, validator bonds, ERC-8004 records, Foundry tests.
 - **Integration developer (TypeScript/Python)**: connect ARL to MCP, AI SDKs and agent frameworks.
+- **Growth and marketing lead**: grow the builder community on X, Telegram, Farcaster and dev.to,
+  write launch posts and case studies, and bring agent teams to ARL.
 
 Each starts with a small paid trial task, scoped in writing. All work goes through pull requests
 and CI, fully async. Paid per task in ARL, with a longer-term allocation for people who stay.
