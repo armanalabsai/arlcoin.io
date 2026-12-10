@@ -20,6 +20,7 @@ import {
   type TaskDeployment,
   type Token,
 } from "../../protocol/src/index.ts";
+import { checkPayeeReceipt } from "../../mcp/src/payee.ts";
 import { arlTools, type ChainReader } from "../../mcp/src/tools.ts";
 
 /** The part of AgentKit's EvmWalletProvider these actions use. */
@@ -62,6 +63,19 @@ export interface ArlActionOptions {
   api?: string;
   /** The fetch those actions use; the global fetch by default. */
   fetch?: typeof fetch;
+  /**
+   * Optional: before arl_open_task sends anything, require a Proof Rail payee check
+   * (https://proofrail.me) for the provider's wallet. Off when not set. Proof Rail checks the
+   * payee only: whether a current public record proves control of the address. The receipt is
+   * bought from Proof Rail (x402); nothing here pays for it.
+   */
+  proofRail?: {
+    receipt: (wallet: string) => Promise<unknown>;
+    /** Oldest receipt to accept, in hours. Default 24. */
+    maxAgeHours?: number;
+    /** For tests. */
+    now?: () => number;
+  };
 }
 
 const AGENT_API = "https://arlcoin.io/api/v1";
@@ -225,6 +239,29 @@ export function arlActions(z: Zod, opts: ArlActionOptions = {}): ArlAction[] {
       };
       const create = prepared.transactions[0];
       if (!create) throw new ArlActionError("no createJob transaction was prepared");
+      // Optional Proof Rail payee check on the provider's wallet, before any transaction.
+      let proofRail: unknown;
+      if (opts.proofRail) {
+        const provider = String(args.provider);
+        const receipt = await opts.proofRail.receipt(provider);
+        if (receipt === undefined || receipt === null) {
+          throw new ArlActionError(
+            `no Proof Rail payee check receipt for ${provider}; nothing was sent`,
+          );
+        }
+        const pr = await checkPayeeReceipt(
+          receipt,
+          provider,
+          opts.proofRail.maxAgeHours ?? 24,
+          (opts.proofRail.now ?? Date.now)(),
+        );
+        if (!pr.accepted) {
+          throw new ArlActionError(
+            `Proof Rail payee check: ${pr.problems.join("; ")}; nothing was sent`,
+          );
+        }
+        proofRail = { receiptId: pr.receiptId, recordUrl: pr.recordUrl, checkedAt: pr.checkedAt };
+      }
       const jobs = deployments[prepared.token].jobs;
 
       const sent: Record<string, Hex> = {};
@@ -265,6 +302,7 @@ export function arlActions(z: Zod, opts: ArlActionOptions = {}): ArlAction[] {
         token: prepared.token,
         escrow: jobs,
         transactions: sent,
+        ...(proofRail ? { proofRail } : {}),
         next: "The provider approves the committee on the evaluator; the validators accept, check the work and vote.",
       });
     },

@@ -41,6 +41,30 @@ const mppx = Mppx.create({
 });
 ```
 
+## Optional: Proof Rail payee check
+
+Off by default. With `proofRail` set, a seller whose ARL record passes is paid only when a Proof
+Rail payee-check receipt for its wallet also passes. Proof Rail checks the payee only. It says
+whether a current public record proves control of the address. It never holds, routes or releases
+funds, and the receipt is not KYC.
+
+```ts
+arlPaymentGuard({
+  minScoreBps: 8000,
+  proofRail: {
+    // The receipt your agent bought from Proof Rail (x402) for this wallet, or undefined.
+    receipt: (wallet) => receipts.get(wallet.toLowerCase()),
+    maxAgeHours: 24,
+  },
+});
+```
+
+The guard never pays for or fetches the receipt. It checks the Ed25519 signature against Proof
+Rail's published key, that the receipt is for this wallet, on record and active, and its age. The
+decision carries the result as `proofRail`, with the receipt time and the receipt unchanged. The
+same option on the AgentKit actions (`arlActions(z, { proofRail })`) checks the provider's wallet
+before `arl_open_task` sends any transaction.
+
 ## What it checks
 
 - The seller's wallet (`payTo`, or the MPP `recipient`) on the public Agent API at
