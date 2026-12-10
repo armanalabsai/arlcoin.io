@@ -133,6 +133,12 @@ export function FooterLinks() {
       <Link href="/validator" prefetch={false} className={link}>
         Run a validator
       </Link>
+      <Link href="/open-source" prefetch={false} className={link}>
+        Open source
+      </Link>
+      <Link href="/education" prefetch={false} className={link}>
+        Education
+      </Link>
       <Link href="/status" prefetch={false} className={link}>
         Status
       </Link>

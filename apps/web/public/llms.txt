@@ -122,3 +122,4 @@ Key facts:
 - [Security audit report](https://arlcoin.io/docs/security-audit)
 - [Security analysis](https://arlcoin.io/docs/security-analysis)
 - [Security policy](https://arlcoin.io/docs/security)
+- [Everything above in full text, with the FAQ](https://arlcoin.io/llms-full.txt)
