@@ -40,6 +40,7 @@ import { getJobAudit } from "../../sdk/src/audit.ts";
 import { getAgentPassport, readAgentIdentity } from "../../sdk/src/passport.ts";
 import { getJobReceipt } from "../../sdk/src/receipt.ts";
 import { getValidators } from "../../sdk/src/validators.ts";
+import { payeeTool } from "./payee.ts";
 import type { Tool } from "./server.ts";
 import { verificationTools, type QueueCall } from "./verify.ts";
 
@@ -760,6 +761,7 @@ export function arlTools(opts: ToolOptions): Tool[] {
         };
       },
     },
+    payeeTool(),
     {
       name: "arl_prepare_job",
       description:

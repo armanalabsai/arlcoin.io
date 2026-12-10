@@ -106,6 +106,7 @@ describe("MCP protocol", () => {
       "arl_list_validators",
       "arl_check_evidence",
       "arl_check_verdict",
+      "arl_check_payee",
       "arl_prepare_job",
       "arl_prepare_funding",
       "arl_request_verification",

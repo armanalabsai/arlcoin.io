@@ -1,0 +1,29 @@
+{
+  "chain": "evm",
+  "checked_at": "2026-12-04T14:39:21.215455Z",
+  "disclaimer": "This receipt says whether Proof Rail has a current public record proving control of this EVM address. It is not KYC and it is not a guarantee that a payment is safe. Status is as of checked_at.",
+  "expires_at": null,
+  "issued_at": "2026-12-04T13:46:23Z",
+  "on_record": true,
+  "organization": {
+    "id": "ORG-BhihuUW71H0Fsg",
+    "name": "ARL PROTOCOL"
+  },
+  "payment": {
+    "network": "eip155:8453",
+    "payer": "0x2907ca4052d792c64f0a72c98e4d1d354dc7a871",
+    "transaction": "0x366a24caf840f14f107ef0fd230c0acc4933715758bcc63e1ac5d33fcc3a5369"
+  },
+  "receipt_id": "PRC-dDb0K26D4QVLrItAsQYxEMJ7",
+  "record_id": "RP-M2VUFJW24IPE",
+  "record_url": "/v/RP-M2VUFJW24IPE",
+  "schema": "proof_rail.payee_check.v1",
+  "signature": {
+    "algorithm": "Ed25519",
+    "signature": "N-JGsKwPY_4YI1AZrTsb0iZC1rCTtaGHjYuMch-pZkEDPNwBot-LucXYCeF5v7AA73XpdON8e6kFk87ZNHf5BA",
+    "signing_key_id": "rail-proof-prod-1"
+  },
+  "status": "active",
+  "verified_channels": [],
+  "wallet": "0x69cf9b31076e6d4f581a79045ebabc624e3cd4bf"
+}
