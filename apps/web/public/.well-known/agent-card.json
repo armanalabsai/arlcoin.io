@@ -36,6 +36,12 @@
       "tags": ["arl", "base", "escrow", "verification"]
     },
     {
+      "id": "arl_release_decision",
+      "name": "arl_release_decision",
+      "description": "For an escrow or marketplace that keeps its own contract: should it release, refund, wait or hold the payment for a piece of work, on ARL's verdict? Reads the ARL job and the committee's verdict on Base Mainnet at one block and decides: release (approved, final, provider paid), refund (rejected, expired or failed), wait (voting, challenge window open or disputed) or hold (approved, but for a different deliverable than the one you expected). Read-only; moves nothing. Send a data part { \"skill\": \"arl_release_decision\", \"arguments\": { ... } }.",
+      "tags": ["arl", "base", "escrow", "verification"]
+    },
+    {
       "id": "arl_get_job_audit",
       "name": "arl_get_job_audit",
       "description": "Read the audit trail of a verified job on Base Mainnet (ARL or USDC escrow): every on-chain event of the job in order (opened, configured, funded, committee approved and accepted, deliverable submitted, votes, verdict, dispute, finalization, payment or refund), each with who acted, the time, the transaction and the hashes it carried. Read at one block that the answer names; an empty trail means the job has no events on the verified evaluator's escrow. Send a data part { \"skill\": \"arl_get_job_audit\", \"arguments\": { ... } }.",
@@ -105,6 +111,30 @@
       "id": "arl_check_payee",
       "name": "arl_check_payee",
       "description": "Before paying an agent's wallet, check a Proof Rail payee-check receipt for that wallet, next to the agent's ARL record. Proof Rail checks the payee only: whether a current public record proves control of the address; it never holds funds and the receipt is not KYC. Get the receipt from Proof Rail (x402, 0.01 USDC: POST https://proofrail.me/api/v1/agent/payee-check); this tool does not pay or call Proof Rail. It checks the Ed25519 signature against Proof Rail's published key, that the receipt is for this wallet, on record and active, and its age, then returns the result with the receipt time and the receipt unchanged. Send a data part { \"skill\": \"arl_check_payee\", \"arguments\": { ... } }.",
+      "tags": ["arl", "base", "escrow", "verification"]
+    },
+    {
+      "id": "arl_check_fairseal_receipt",
+      "name": "arl_check_fairseal_receipt",
+      "description": "Check a FairSeal notarize receipt (https://fairseal.io) before relying on the input it covers: recomputes the leaf SHA256(receipt_id || payload_hash), folds the Merkle path to merkle_root, and (by default) reads FairSeal's anchor contract on Base to confirm that root is anchored for the receipt's batch. Optionally compares payload_hash with the hash you expect. The receipt proves existence and integrity of the payload hash at a verifiable time, not randomness. Does not call FairSeal. Send a data part { \"skill\": \"arl_check_fairseal_receipt\", \"arguments\": { ... } }.",
+      "tags": ["arl", "base", "escrow", "verification"]
+    },
+    {
+      "id": "arl_check_signed_stamp",
+      "name": "arl_check_signed_stamp",
+      "description": "Check an outside checker's signed stamp on a piece of work before you accept or pay for it: that the stamp's entry_hash is the SHA-256 of its canonical JSON, that the pinned Ed25519 key signed it, that it covers exactly this work (output_sha256), and that its verdict is pass. Give the checker's public key yourself (32 bytes, base64), from a source you trust, never from the stamp. Offline; calls nobody. Send a data part { \"skill\": \"arl_check_signed_stamp\", \"arguments\": { ... } }.",
+      "tags": ["arl", "base", "escrow", "verification"]
+    },
+    {
+      "id": "arl_check_signed_verdict",
+      "name": "arl_check_signed_verdict",
+      "description": "Check a reviewer's signed verdict on a job's terms before funding or paying: the verdict is a Nostr event (NIP-01 id, BIP-340 Schnorr signature). Confirms the event id, that your pinned key signed it, that its content.artifact_hash is the SHA-256 of exactly these terms, and that the verdict lets the work go ahead (approve or approve_with_concerns). Give the reviewer's public key yourself (64 hex x-only), never from the event. Offline; calls nobody. Send a data part { \"skill\": \"arl_check_signed_verdict\", \"arguments\": { ... } }.",
+      "tags": ["arl", "base", "escrow", "verification"]
+    },
+    {
+      "id": "arl_check_epochrail_response",
+      "name": "arl_check_epochrail_response",
+      "description": "Check an EpochRail signed point-in-time response (https://epochrail.com) before relying on the data: verifies the Ed25519 signature over timestamp, path and the raw body against EpochRail's published key (pinned in ARL, never taken from the evidence), then reproduces the body's SHA-256 and event count and compares them with any claimed values. Evidence format pit-signed-response-evidence/1. Offline; calls nobody. Send a data part { \"skill\": \"arl_check_epochrail_response\", \"arguments\": { ... } }.",
       "tags": ["arl", "base", "escrow", "verification"]
     },
     {

@@ -22,3 +22,5 @@ security/2026-10-17/dynamic/
 security/2026-10-17/symbolic/
 security/2026-10-17/report.pdf
 apps/web/public/google*.html
+# Byte-exact copy of a FairSeal receipt; its SHA-256 is pinned in the test.
+packages/mcp/test/fixtures/fairseal-receipt.json
