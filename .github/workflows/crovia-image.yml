@@ -40,7 +40,7 @@ jobs:
       - name: Smoke test without network
         run: |
           docker run --rm --network none --read-only arl-crovia-tacet:ci             python -c "import crovia_seal, tacet, tacet_operator.cli; print('verifier ok')"
-          docker run --rm --network none --read-only arl-crovia-tacet:ci python -m py_compile /app/check.py
+          docker run --rm --network none --read-only arl-crovia-tacet:ci python -c "import ast; ast.parse(open('/app/check.py').read()); print('check ok')"
       - name: Publish
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
