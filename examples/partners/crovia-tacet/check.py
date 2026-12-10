@@ -25,23 +25,6 @@ def sha256(path):
         return hashlib.sha256(f.read()).hexdigest()
 
 
-def find(obj, key):
-    """First value stored under `key` anywhere in a JSON tree."""
-    if isinstance(obj, dict):
-        if key in obj:
-            return obj[key]
-        for v in obj.values():
-            r = find(v, key)
-            if r is not None:
-                return r
-    elif isinstance(obj, list):
-        for v in obj:
-            r = find(v, key)
-            if r is not None:
-                return r
-    return None
-
-
 def main():
     proof_path, root_path, out_path = sys.argv[1:4]
     problems = []
@@ -81,13 +64,18 @@ def main():
         report = json.loads(run.stdout)
     except ValueError:
         problems.append("tacet-operator printed no JSON report")
-    strength = find(report, "strength_verified") if report is not None else None
-    ok = find(report, "ok") if report is not None else None
+    if not isinstance(report, dict):
+        report = {}
+    for field in ("ok", "strength_verified"):
+        if field not in report:
+            problems.append("tacet-operator report has no top-level " + field)
+    ok = report.get("ok")
+    strength = report.get("strength_verified")
     if run.returncode != 0:
         problems.append("tacet-operator exited " + str(run.returncode))
     if ok is not True:
         problems.append("tacet-operator ok is " + str(ok))
-    if not isinstance(strength, int) or strength < int(os.environ.get("MIN_STRENGTH", "2")):
+    if isinstance(strength, bool) or not isinstance(strength, int) or strength < int(os.environ.get("MIN_STRENGTH", "2")):
         problems.append("strength_verified is " + str(strength))
 
     result = {
