@@ -6,7 +6,15 @@
  * Protocol, where staked validators re-ran the seller's past work on Base and signed public proofs,
  * and approves the payment only when the seller's verified score is high enough. A seller with no
  * ARL record can still be paid up to a small amount you choose. Read-only: no key, no transaction.
+ *
+ * Optional: `proofRail` adds a Proof Rail payee check (https://proofrail.me) next to the ARL record.
+ * Off by default. The caller supplies the receipt (bought from Proof Rail over x402); the guard
+ * checks its signature, wallet, status and age and refuses the payment when it does not pass.
  */
+
+import { checkPayeeReceipt, type PayeeCheck } from "../../mcp/src/payee.ts";
+
+export type { PayeeCheck };
 
 /** The fields of an x402 payment requirement this guard reads (x402 v2, as `@x402/core` types it). */
 export interface PaymentRequirementLike {
@@ -33,6 +41,24 @@ export interface ArlGuardOptions {
    * Default false: only Base.
    */
   anyEvmChain?: boolean;
+  /**
+   * Also require a Proof Rail payee check for the seller's wallet. Off when not set. Proof Rail
+   * checks the payee only: whether a current public record proves control of the address.
+   */
+  proofRail?: ProofRailOptions;
+}
+
+export interface ProofRailOptions {
+  /**
+   * The Proof Rail payee-check receipt for this wallet (schema proof_rail.payee_check.v1), or
+   * undefined when there is none. Buy it from Proof Rail (POST
+   * https://proofrail.me/api/v1/agent/payee-check, x402); this package never pays for it.
+   */
+  receipt: (wallet: string) => Promise<unknown>;
+  /** Oldest receipt to accept, in hours. Default 24. */
+  maxAgeHours?: number;
+  /** For tests. */
+  now?: () => number;
 }
 
 export interface ArlDecision {
@@ -46,6 +72,51 @@ export interface ArlDecision {
   reason: string;
   /** Where anyone can open the seller's public record. */
   proof: string | null;
+  /** The Proof Rail payee check, when `proofRail` is set and the ARL record passed. */
+  proofRail?: PayeeCheck | null;
+}
+
+/** Runs the Proof Rail payee check for `wallet`; null when no receipt was supplied. */
+export async function proofRailCheck(
+  wallet: string,
+  opts: ProofRailOptions,
+): Promise<PayeeCheck | null> {
+  const receipt = await opts.receipt(wallet);
+  if (receipt === undefined || receipt === null) return null;
+  return checkPayeeReceipt(receipt, wallet, opts.maxAgeHours ?? 24, (opts.now ?? Date.now)());
+}
+
+async function withProofRail(d: ArlDecision, opts: ArlGuardOptions): Promise<ArlDecision> {
+  if (!opts.proofRail || !d.approve) return d;
+  if (!/^0x[0-9a-fA-F]{40}$/.test(d.payTo)) {
+    return {
+      ...d,
+      approve: false,
+      proofRail: null,
+      reason: `${d.reason}; Proof Rail check needs an EVM address`,
+    };
+  }
+  const pr = await proofRailCheck(d.payTo, opts.proofRail);
+  if (pr === null) {
+    return {
+      ...d,
+      approve: false,
+      proofRail: null,
+      reason: `${d.reason}; no Proof Rail payee check receipt`,
+    };
+  }
+  return pr.accepted
+    ? {
+        ...d,
+        proofRail: pr,
+        reason: `${d.reason}; Proof Rail payee check passed (${String(pr.checkedAt)})`,
+      }
+    : {
+        ...d,
+        approve: false,
+        proofRail: pr,
+        reason: `${d.reason}; Proof Rail payee check: ${pr.problems.join("; ")}`,
+      };
 }
 
 const BASE = "eip155:8453";
@@ -71,6 +142,13 @@ interface Score {
 export async function checkPayee(
   r: PaymentRequirementLike,
   opts: ArlGuardOptions = {},
+): Promise<ArlDecision> {
+  return withProofRail(await arlRecordDecision(r, opts), opts);
+}
+
+async function arlRecordDecision(
+  r: PaymentRequirementLike,
+  opts: ArlGuardOptions,
 ): Promise<ArlDecision> {
   const api = (opts.apiBase ?? "https://arlcoin.io/api/v1").replace(/\/$/, "");
   const f = opts.fetch ?? fetch;

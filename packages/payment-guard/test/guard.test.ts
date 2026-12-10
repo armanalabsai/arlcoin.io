@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 import {
@@ -101,5 +102,68 @@ describe("ARL authorize hook for mppx", () => {
       ArlPaymentRefused,
     );
     assert.equal(calls.length, 0);
+  });
+});
+
+describe("Proof Rail payee check in the guard (optional)", () => {
+  const receipt = JSON.parse(
+    readFileSync(
+      new URL("../../mcp/test/fixtures/proofrail-receipt.json", import.meta.url),
+      "utf8",
+    ),
+  ) as { checked_at: string };
+  const soon = () => Date.parse(receipt.checked_at) + 3_600_000;
+  const late = () => Date.parse(receipt.checked_at) + 48 * 3_600_000;
+
+  it("is off by default", async () => {
+    const d = await checkPayee(req(GOOD, "5000000"), { fetch: fakeApi().fetchFn });
+    assert.equal(d.approve, true);
+    assert.equal(d.proofRail, undefined);
+  });
+
+  it("pays when the ARL record and a fresh Proof Rail receipt both pass", async () => {
+    const d = await checkPayee(req(GOOD, "5000000"), {
+      fetch: fakeApi().fetchFn,
+      proofRail: { receipt: () => Promise.resolve(receipt), now: soon },
+    });
+    assert.equal(d.approve, true, d.reason);
+    assert.equal(d.proofRail?.accepted, true);
+    assert.match(d.reason, /Proof Rail payee check passed/);
+  });
+
+  it("refuses with no receipt, an old one, or one for another wallet", async () => {
+    const { fetchFn } = fakeApi();
+    const none = await checkPayee(req(GOOD, "5000000"), {
+      fetch: fetchFn,
+      proofRail: { receipt: () => Promise.resolve(undefined) },
+    });
+    assert.equal(none.approve, false);
+    const old = await checkPayee(req(GOOD, "5000000"), {
+      fetch: fetchFn,
+      proofRail: { receipt: () => Promise.resolve(receipt), now: late },
+    });
+    assert.equal(old.approve, false);
+    assert.match(old.reason, /last 24 hours/);
+    const other = await checkPayee(req(NONE, "1"), {
+      fetch: fetchFn,
+      proofRail: { receipt: () => Promise.resolve(receipt), now: soon },
+    });
+    assert.equal(other.approve, false);
+    assert.match(other.reason, /not this wallet/);
+  });
+
+  it("does not ask for a receipt when the ARL record already refuses", async () => {
+    let asked = false;
+    const d = await checkPayee(req(BAD, "10"), {
+      fetch: fakeApi().fetchFn,
+      proofRail: {
+        receipt: () => {
+          asked = true;
+          return Promise.resolve(receipt);
+        },
+      },
+    });
+    assert.equal(d.approve, false);
+    assert.equal(asked, false);
   });
 });

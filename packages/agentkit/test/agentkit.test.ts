@@ -247,3 +247,41 @@ describe("Agent API actions", () => {
     await assert.rejects(bad.invoke(wallet, call), /requestId must be 32 bytes/);
   });
 });
+
+describe("arl_open_task with the optional Proof Rail payee check", () => {
+  const receipt = JSON.parse(
+    readFileSync(
+      new URL("../../mcp/test/fixtures/proofrail-receipt.json", import.meta.url),
+      "utf8",
+    ),
+  ) as { checked_at: string; wallet: string };
+  const WALLET: Address = "0x69CF9b31076E6d4F581A79045eBAbc624E3cd4bf";
+  const now = () => Date.parse(receipt.checked_at) + 3_600_000;
+  const gated = (r: unknown) =>
+    arlActions(fakeZod, {
+      retryDelayMs: 1,
+      proofRail: { receipt: () => Promise.resolve(r), now },
+    }).find((a) => a.name === "arl_open_task");
+
+  it("opens the task when the provider's receipt passes, and names it", async () => {
+    const { wallet, sent } = fakeWallet();
+    const out = JSON.parse(
+      (await gated(receipt)?.invoke(wallet, { ...args, provider: WALLET })) ?? "{}",
+    ) as { proofRail?: { receiptId: string } };
+    assert.equal(sent.length, 5);
+    assert.equal(out.proofRail?.receiptId, "PRC-dDb0K26D4QVLrItAsQYxEMJ7");
+  });
+
+  it("sends nothing without a receipt or with one for another wallet", async () => {
+    const { wallet, sent } = fakeWallet();
+    await assert.rejects(
+      gated(undefined)?.invoke(wallet, { ...args, provider: WALLET }) ?? Promise.resolve(),
+      /no Proof Rail payee check receipt/,
+    );
+    await assert.rejects(
+      gated(receipt)?.invoke(wallet, args) ?? Promise.resolve(),
+      /not this wallet/,
+    );
+    assert.equal(sent.length, 0);
+  });
+});
