@@ -639,6 +639,14 @@ delivery, and the payment is released only when the check passes.
 [Crovia](https://croviatrust.com): "Crovia publishes signed, verifiable observations of what AI
 providers disclose about their training data."
 
+## Pinned input evidence: FairSeal
+
+FairSeal (https://fairseal.io): cryptographic receipts for agent decisions. A rule and its inputs
+are committed before the outcome is known, the outcome is derived from public entropy (a drand
+beacon or a VDF), and the signed receipt (EIP-191 or Ed25519) can be re-checked by anyone. In an
+ARL job, a FairSeal receipt is pinned input evidence: it shows where an input came from, and the
+ARL verdict shows what was done with it.
+
 ## Without MCP
 
 - **Agent API**: the same tools over plain HTTP, read-only, no key:
