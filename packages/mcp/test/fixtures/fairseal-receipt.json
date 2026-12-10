@@ -1,0 +1,42 @@
+{
+  "receipt_id": "nr_c38e5adf57d8992f57e97d3b79485aea",
+  "human_view": "https://verify.fairseal.io/receipt.html?id=nr_c38e5adf57d8992f57e97d3b79485aea",
+  "schema": "audit_evidence",
+  "payload_hash": "21b0e001e713d5f557eafddaf0a649acfe5ec1507e96ea82f858a8f8f567728c",
+  "metadata": {
+    "audit_id": "arl-pilot-demo-20261211",
+    "evidence_type": "pinned_input_evidence",
+    "evidence_hash": "21b0e001e713d5f557eafddaf0a649acfe5ec1507e96ea82f858a8f8f567728c",
+    "collected_at": "2026-12-10T18:30:00Z",
+    "source": "fairseal.io",
+    "description": "ARL Protocol pilot - FairSeal receipt as pinned input evidence"
+  },
+  "created_at": "2026-12-10T18:12:31.834Z",
+  "status": "anchored",
+  "proof": {
+    "leaf_hash": "8b6676495a4776adbb099a8ffb7eee558a79b8775f6117d18f2f896b9395aea2",
+    "leaf_formula": "SHA256(receipt_id + '||' + payload_hash) — hex-as-text",
+    "merkle_path": [],
+    "merkle_root": "8b6676495a4776adbb099a8ffb7eee558a79b8775f6117d18f2f896b9395aea2",
+    "pair_formula": "node = SHA256(min(node,sib) + max(node,sib)) — pair sorted lexicographically, hex-as-text",
+    "batch_id": "fairseal-notary-batch-1796926451385-1",
+    "anchor_tx": "0xbe82aa40b44a4c57f8b16343fe942f7823294fd694732686aab948a209c280ee",
+    "anchor_block": 68680385,
+    "anchored_at": "2026-12-10T18:14:17.037Z",
+    "anchor_chain": "base",
+    "anchor_chain_id": 8453,
+    "anchor_contract": "0xEE09671Bbc6B932BF1461CAff360bfDD9bEA55ca"
+  },
+  "verification": {
+    "leaf_recomputed_ok": true,
+    "merkle_path_valid": true,
+    "anchored_onchain": true,
+    "verified": true,
+    "how_to_verify_independently": [
+      "1. leaf = SHA256('nr_c38e5adf57d8992f57e97d3b79485aea' + '||' + '<payload_hash>') must equal proof.leaf_hash",
+      "2. node = leaf; for each sibling s in proof.merkle_path: node = SHA256(min(node,s)+max(node,s)); node must equal proof.merkle_root",
+      "3. Call getBatchRoot(proof.batch_id) on 0xEE09671Bbc6B932BF1461CAff360bfDD9bEA55ca (Base mainnet) — returned root must equal 0x + proof.merkle_root",
+      "4. Or inspect proof.anchor_tx calldata on any Base RPC / basescan.org — merkle_root appears in anchorBatch(batchId, merkleRoot, batchSize, clientId)"
+    ]
+  }
+}

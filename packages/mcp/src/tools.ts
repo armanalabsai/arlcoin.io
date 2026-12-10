@@ -40,6 +40,7 @@ import { getJobAudit } from "../../sdk/src/audit.ts";
 import { getAgentPassport, readAgentIdentity } from "../../sdk/src/passport.ts";
 import { getJobReceipt } from "../../sdk/src/receipt.ts";
 import { getValidators } from "../../sdk/src/validators.ts";
+import { partnerTools } from "./partnerChecks.ts";
 import { payeeTool } from "./payee.ts";
 import type { Tool } from "./server.ts";
 import { verificationTools, type QueueCall } from "./verify.ts";
@@ -394,6 +395,109 @@ export function arlTools(opts: ToolOptions): Tool[] {
           out.verdict = { ...v, phaseName: PHASES[v.phase] ?? `Phase ${String(v.phase)}` };
         }
         return out;
+      },
+    },
+    {
+      name: "arl_release_decision",
+      description:
+        "For an escrow or marketplace that keeps its own contract: should it release, refund, wait or hold the payment for a piece of work, on ARL's verdict? Reads the ARL job and the committee's verdict on Base Mainnet at one block and decides: release (approved, final, provider paid), refund (rejected, expired or failed), wait (voting, challenge window open or disputed) or hold (approved, but for a different deliverable than the one you expected). Read-only; moves nothing.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          token: TOKEN,
+          jobId: JOB_ID,
+          expectedDeliverable: {
+            type: "string",
+            description: "Optional: the deliverable hash (0x + 64 hex) you expect to be approved",
+          },
+        },
+        required: ["token", "jobId"],
+        additionalProperties: false,
+      },
+      async run(args) {
+        const d = deployments[token(args.token)];
+        const id = jobId(args.jobId);
+        const exp = args.expectedDeliverable;
+        if (exp !== undefined && (typeof exp !== "string" || !/^0x[0-9a-fA-F]{64}$/.test(exp))) {
+          throw new ToolInputError("expectedDeliverable must be 0x followed by 64 hex");
+        }
+        const { chainId, block } = await head();
+        const at = { blockNumber: block };
+        const job = (await opts.chain.readContract({
+          address: d.jobs,
+          abi: readAbi,
+          functionName: "getJob",
+          args: [id],
+          ...at,
+        })) as { id: bigint; evaluator: Address; status: number };
+        if (job.id === 0n) throw new ToolInputError(`job ${id.toString()} does not exist`);
+        const status = JOB_STATUS[job.status] ?? `Status ${String(job.status)}`;
+        const base = { chainId, block, token: args.token, jobId: id, status };
+        if (job.evaluator.toLowerCase() !== d.evaluator.toLowerCase()) {
+          return {
+            ...base,
+            decision: "hold",
+            reason: "the job is not on ARL's verified evaluator",
+          };
+        }
+        const v = (await opts.chain.readContract({
+          address: d.evaluator,
+          abi: readAbi,
+          functionName: "getVerdict",
+          args: [id],
+          ...at,
+        })) as {
+          phase: number;
+          approvals: number;
+          rejections: number;
+          challengeEnds: bigint;
+          deliverable: string;
+        };
+        const phase = PHASES[v.phase] ?? `Phase ${String(v.phase)}`;
+        const out = {
+          ...base,
+          phase,
+          approvals: v.approvals,
+          rejections: v.rejections,
+          challengeEnds: v.challengeEnds,
+          deliverable: v.deliverable,
+        };
+        if (status === "Completed" && phase === "Finalized") {
+          if (typeof exp === "string" && v.deliverable.toLowerCase() !== exp.toLowerCase()) {
+            return {
+              ...out,
+              decision: "hold",
+              reason: "approved, but for a different deliverable",
+            };
+          }
+          return {
+            ...out,
+            decision: "release",
+            reason: `approved by ${String(v.approvals)} validators, final, provider paid`,
+          };
+        }
+        if (status === "Rejected" || status === "Expired") {
+          return { ...out, decision: "refund", reason: `escrow job is ${status}` };
+        }
+        if (phase === "Failed")
+          return { ...out, decision: "refund", reason: "the decision failed" };
+        if (phase === "Finalized" || phase === "Released") {
+          return {
+            ...out,
+            decision: "refund",
+            reason: `final (${phase}) without paying the provider`,
+          };
+        }
+        if (phase === "Disputed")
+          return { ...out, decision: "wait", reason: "disputed, arbiter to rule" };
+        if (phase === "Approved" || phase === "Rejected") {
+          return {
+            ...out,
+            decision: "wait",
+            reason: `${phase.toLowerCase()} by vote, challenge window open until ${v.challengeEnds.toString()}`,
+          };
+        }
+        return { ...out, decision: "wait", reason: `not decided yet (${phase}, job ${status})` };
       },
     },
     {
@@ -762,6 +866,7 @@ export function arlTools(opts: ToolOptions): Tool[] {
       },
     },
     payeeTool(),
+    ...partnerTools(opts.chain),
     {
       name: "arl_prepare_job",
       description:
