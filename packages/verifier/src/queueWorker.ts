@@ -100,7 +100,18 @@ export async function queueStep(opts: {
       continue;
     }
     const hash = specHash(spec);
-    const decision = await opts.decide(spec, hash, r.deliverable);
+    let decision: Decision;
+    try {
+      decision = await opts.decide(spec, hash, r.deliverable);
+    } catch (e) {
+      // A spec whose inputs cannot be fetched or whose run fails is given up on like a malformed
+      // one: retrying it every pass would let one free request make every validator hit its URLs
+      // for the request's whole life, and would hold up the requests behind it (security report
+      // 2026-12-10).
+      handled.push(r.requestId);
+      log.push(`${r.requestId} refused: ${(e as Error).message}`);
+      continue;
+    }
     if (opts.observe === true || opts.account === undefined) {
       handled.push(r.requestId);
       log.push(

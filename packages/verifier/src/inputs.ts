@@ -5,9 +5,10 @@
 import { spawn } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { lstat, mkdir, readdir, rm, writeFile } from "node:fs/promises";
+import { isIP } from "node:net";
 import { dirname, join, resolve, sep } from "node:path";
 
-import { publicHost } from "./net.ts";
+import { publicAddresses, publicHost } from "./net.ts";
 import type { FileInput, GitInput, ReexecSpec } from "./spec.ts";
 
 /** Largest input file accepted, in bytes. */
@@ -316,26 +317,72 @@ export const networkFetcher: Fetcher = {
     return readLimited(res.body, MAX_FILE_BYTES, url);
   },
   async git(url, commit, dir) {
-    await git(dir, ["init", "-q"]);
-    const watch = { dir, maxBytes: MAX_GIT_BYTES };
-    await git(dir, ["fetch", "-q", "--depth", "1", url, commit], GIT_TIMEOUT_MS, watch);
-    await git(
-      dir,
-      // No line-ending conversion: the files must be the commit's bytes on every host.
-      [
-        "-c",
-        "advice.detachedHead=false",
-        "-c",
-        "core.autocrlf=false",
-        "checkout",
-        "-q",
-        "FETCH_HEAD",
-      ],
-      GIT_TIMEOUT_MS,
-      watch,
-    );
+    // The repository URL is chosen by the job's client as well, so it gets the same checks as a
+    // file URL before git touches it: https only, a public host, no redirects, and the address that
+    // was checked is the one git connects to (security report 2026-12-10).
+    let parsed: URL;
+    try {
+      parsed = new URL(url);
+    } catch {
+      throw new InputError(`unsupported git URL ${url}`);
+    }
+    if (parsed.protocol !== "https:") throw new InputError(`${url} is not https`);
+    const address = (await publicAddresses(parsed.hostname))?.[0];
+    if (address === undefined) throw new InputError(`${parsed.hostname} is not a public address`);
+    const host = parsed.hostname.replace(/^\[|\]$/g, "");
+    const port = parsed.port === "" ? "443" : parsed.port;
+    const pin = isIP(host)
+      ? []
+      : [
+          "-c",
+          `http.curloptResolve=${host}:${port}:${address.includes(":") ? `[${address}]` : address}`,
+        ];
+    await gitCheckout(url, commit, dir, [
+      "-c",
+      "http.followRedirects=false",
+      "-c",
+      "protocol.allow=never",
+      "-c",
+      "protocol.https.allow=always",
+      ...pin,
+    ]);
   },
 };
+
+/**
+ * Fetches `commit` from `url` into `dir` and checks it out, with no URL checks of its own: the
+ * network fetcher checks the URL first, and tests call this with a local repository.
+ */
+export async function gitCheckout(
+  url: string,
+  commit: string,
+  dir: string,
+  fetchConfig: readonly string[] = [],
+): Promise<void> {
+  await git(dir, ["init", "-q"]);
+  const watch = { dir, maxBytes: MAX_GIT_BYTES };
+  await git(
+    dir,
+    [...fetchConfig, "fetch", "-q", "--depth", "1", url, commit],
+    GIT_TIMEOUT_MS,
+    watch,
+  );
+  await git(
+    dir,
+    // No line-ending conversion: the files must be the commit's bytes on every host.
+    [
+      "-c",
+      "advice.detachedHead=false",
+      "-c",
+      "core.autocrlf=false",
+      "checkout",
+      "-q",
+      "FETCH_HEAD",
+    ],
+    GIT_TIMEOUT_MS,
+    watch,
+  );
+}
 
 export function sha256(data: Buffer): string {
   return createHash("sha256").update(data).digest("hex");
