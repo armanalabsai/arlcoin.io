@@ -1,0 +1,33 @@
+{
+  "version": "arl-reexec/1",
+  "container_digest": "ghcr.io/armanalabsai/arl-crovia-tacet@sha256:b48441e2ed29545dc2b23f69c62de1d205f1705aa2a478efb3139d6b6422f8ec",
+  "inputs": [
+    {
+      "kind": "file",
+      "path": "proof.json",
+      "url": "https://github.com/armanalabsai/arlcoin.io/releases/download/crovia-pilot-fixtures-2026-12-10/proof.json",
+      "sha256": "1960bdd4a101b93a3a19aab28ee183aaa3f249433498c9054e756f7615d7b681"
+    },
+    {
+      "kind": "file",
+      "path": "trust_root.json",
+      "url": "https://github.com/armanalabsai/arlcoin.io/releases/download/crovia-pilot-fixtures-2026-12-10/trust_root.json",
+      "sha256": "21750b4414a564a384f9bb32f7c66c2b6a1063f4966203be92fdc1ca84100ae5"
+    }
+  ],
+  "command": ["python", "/app/check.py", "proof.json", "trust_root.json", "/out/result.json"],
+  "workdir": ".",
+  "env": {
+    "PROOF_SHA256": "1960bdd4a101b93a3a19aab28ee183aaa3f249433498c9054e756f7615d7b681",
+    "ROOT_SHA256": "21750b4414a564a384f9bb32f7c66c2b6a1063f4966203be92fdc1ca84100ae5",
+    "TARGET_ID": "mistralai/Mistral-7B-v0.1",
+    "FROM_EPOCH": "0",
+    "TO_EPOCH": "1962",
+    "MIN_STRENGTH": "2",
+    "TZ": "UTC"
+  },
+  "outputs": ["result.json"],
+  "limits": { "seconds": 300, "memory_mb": 1024, "cpus": 1 },
+  "expected_exit_code": 0,
+  "verifier_digest": "sha256:02119efebb69c51cd27855462ab8618d4d6f8cc0ebbc2e6943b41f9ca99efc02"
+}

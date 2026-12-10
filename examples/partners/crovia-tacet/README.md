@@ -16,6 +16,7 @@ validator:  same container, same inputs ──► same result.json ──► app
 | ------------------------ | ----------------------------------------------------------------------- |
 | `check.py`               | The check: digests, query, issuer, then Crovia's own offline verifier   |
 | `requirements.txt`       | Crovia's verifier, pinned by version, installed from PyPI as wheels     |
+| `pilot/spec.json`        | The pilot job spec Crovia approved (spec hash 0xeee21a86...daebe)     |
 | `requirements.lock`      | The complete wheel set, pinned by hash                                  |
 | `Dockerfile`             | The image with the check and the verifier inside (base pinned by digest)|
 
