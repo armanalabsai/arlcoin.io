@@ -230,6 +230,19 @@ sales. No project funds are added to the pools.
 | Products     | [app.md](docs/app.md), [jobs.md](docs/jobs.md), [payments.md](docs/payments.md), [compute-provider.md](docs/compute-provider.md), [zk-privacy.md](docs/zk-privacy.md), [incident-response.md](docs/incident-response.md) |
 | Process      | [CONTRIBUTING.md](CONTRIBUTING.md), [branch-protection.md](docs/branch-protection.md), [open-source.md](docs/open-source.md), [content-standard.md](docs/content-standard.md)                                            |
 
+## We are hiring
+
+Remote contributors, anywhere in the world:
+
+- **Solidity developer**: escrow, validator bonds, ERC-8004 records, Foundry tests.
+- **Integration developer (TypeScript/Python)**: connect ARL to MCP, AI SDKs and agent frameworks.
+
+Each starts with a small paid trial task, scoped in writing. All work goes through pull requests
+and CI, fully async. Paid per task in ARL, with a longer-term allocation for people who stay.
+Apply at [team@arlcoin.io](mailto:team@arlcoin.io) with your GitHub, LinkedIn and one piece of
+work you are proud of. Details:
+[the hiring post](https://dev.to/armanalabs_b86b3803a4445c/were-hiring-solidity-and-integration-developers-for-arl-protocol-remote-paid-trial-task-e5h).
+
 ## Community and contact
 
 | Channel      | Link                                                                                                                                            |
