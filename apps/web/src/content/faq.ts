@@ -88,6 +88,11 @@ export const FAQ: readonly FaqEntry[] = [
       "Never. ARL will never ask for your private key, your seed phrase or a payment. Anyone who does is attempting theft.",
   },
   {
+    question: "Can an agent check a payee, a receipt or a signed result before it pays?",
+    answer:
+      "Yes. The ARL MCP server at arlcoin.io/mcp has read-only checks an agent can call before money moves: a payee check against a Proof Rail receipt, a FairSeal receipt checked against its root on Base, signed stamps, signed review verdicts and EpochRail signed responses, plus a release decision that tells an outside escrow whether to pay, refund, hold or wait from the ARL verdict. They need no key and send no transaction.",
+  },
+  {
     question: "How do I contact the team or delete my data?",
     answer:
       "Use the contact form or write to team@arlcoin.io. To delete data you gave us, write from the email address you used. Report security vulnerabilities privately by email with “Security” in the subject.",
