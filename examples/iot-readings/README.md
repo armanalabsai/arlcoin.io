@@ -33,3 +33,7 @@ The tests sign readings with test keys and cover a complete batch, a foreign
 key, a value changed after signing, a replay, a reading outside the window and
 range, a device that went silent and a malformed order. Signature recovery is
 shared with `examples/partners/fizzl-guard` and needs no packages.
+
+`demo/` holds a signed example order and batch (three stations, one hour,
+readings every five minutes), made with public test keys that must never hold
+value. `node check.mjs demo/order.json demo/batch.json result.json` exits 0.
