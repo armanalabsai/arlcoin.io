@@ -1,0 +1,6 @@
+{
+  "version": "arl-ml-eval-claim/1",
+  "metric": "accuracy",
+  "split": "test",
+  "value": 1.0
+}

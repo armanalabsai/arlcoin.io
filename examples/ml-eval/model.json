@@ -1,0 +1,13 @@
+{
+  "version": "arl-ml-eval-model/1",
+  "features": ["SepalLengthCm", "SepalWidthCm", "PetalLengthCm", "PetalWidthCm"],
+  "labels": ["Iris-setosa", "Iris-versicolor", "Iris-virginica"],
+  "mean": [5.865833, 3.050833, 3.770833, 1.205],
+  "std": [0.84838, 0.434932, 1.778501, 0.755519],
+  "weights": [
+    [-2.921437, 2.914356, -5.909071, -5.56956],
+    [2.220255, -0.452365, -1.951999, -2.908783],
+    [0.701182, -2.461991, 7.861071, 8.478343]
+  ],
+  "bias": [-0.24259, 6.799187, -6.556597]
+}
