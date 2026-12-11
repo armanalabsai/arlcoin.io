@@ -8,5 +8,5 @@
     "rewriteRelativeImportExtensions": true,
     "skipLibCheck": true
   },
-  "include": ["src", "../protocol/src"]
+  "include": ["src", "../protocol/src", "../payment-guard/src"]
 }

@@ -42,6 +42,7 @@ import { getJobReceipt } from "../../sdk/src/receipt.ts";
 import { getValidators } from "../../sdk/src/validators.ts";
 import { partnerTools } from "./partnerChecks.ts";
 import { payeeTool } from "./payee.ts";
+import { x402PaymentTool } from "./paymentGuard.ts";
 import type { Tool } from "./server.ts";
 import { verificationTools, type QueueCall } from "./verify.ts";
 
@@ -84,6 +85,12 @@ export interface ToolOptions {
    * by default; tests pass their own.
    */
   otherChains?: Partial<Record<OtherChain, PublicClient>>;
+  /**
+   * Fetch and API base for `arl_check_x402_payment`. Default: global fetch and
+   * https://arlcoin.io/api/v1. Tests pass their own so the tool never calls the live API.
+   */
+  fetch?: typeof fetch;
+  apiBase?: string;
 }
 
 /** Chains besides Base whose ERC-8004 agents the API can look up. */
@@ -866,6 +873,10 @@ export function arlTools(opts: ToolOptions): Tool[] {
       },
     },
     payeeTool(),
+    x402PaymentTool({
+      ...(opts.fetch !== undefined ? { fetch: opts.fetch } : {}),
+      ...(opts.apiBase !== undefined ? { apiBase: opts.apiBase } : {}),
+    }),
     ...partnerTools(opts.chain),
     {
       name: "arl_prepare_job",
