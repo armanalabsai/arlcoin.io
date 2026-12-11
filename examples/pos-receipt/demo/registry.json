@@ -1,0 +1,11 @@
+{
+  "version": "arl-pos-registry/1",
+  "terminals": [
+    {
+      "terminal_id": "demo-pos-01",
+      "merchant": "ARL demo store",
+      "signer": "0xadc8cab55dd5a412316edea223e6f1936917ecc9",
+      "pay_to": "0x4d9be214f71b391574a3A8dbE145AeF142eB0c13"
+    }
+  ]
+}
