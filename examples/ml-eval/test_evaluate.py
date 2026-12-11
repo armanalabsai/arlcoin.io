@@ -1,4 +1,4 @@
-"""Tests for evaluate.py. Run: python -m unittest test_evaluate.py (needs Iris.csv beside it or DATASET set)."""
+"""Tests for evaluate.py. Run: python -m unittest test_evaluate.py (uses data/Iris.csv unless DATASET is set)."""
 
 import json
 import os
@@ -8,7 +8,7 @@ import unittest
 import evaluate
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DATASET = os.environ.get("DATASET", os.path.join(HERE, "Iris.csv"))
+DATASET = os.environ.get("DATASET", os.path.join(HERE, "data", "Iris.csv"))
 
 
 def write(path, data):

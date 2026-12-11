@@ -24,9 +24,15 @@ which number were checked.
 ## Run it
 
 ```sh
-curl -sLo Iris.csv https://huggingface.co/datasets/scikit-learn/iris/resolve/0bda0ce801be0fa2f464ff845a9d5ceae99aad7d/Iris.csv
-python evaluate.py Iris.csv model.json claim.json result.json
-python -m unittest test_evaluate.py
+python evaluate.py data/Iris.csv model.json claim.json result.json
+DATASET=data/Iris.csv python -m unittest test_evaluate.py
+```
+
+`data/Iris.csv` is a byte-for-byte copy of the Hugging Face file (same sha256),
+kept here so a validator needs no network beyond the repository. To check it:
+
+```sh
+curl -sL https://huggingface.co/datasets/scikit-learn/iris/resolve/0bda0ce801be0fa2f464ff845a9d5ceae99aad7d/Iris.csv | sha256sum
 ```
 
 The tests cover the published claim, a weaker model against the same claim
@@ -34,12 +40,12 @@ The tests cover the published claim, a weaker model against the same claim
 
 ## As an ARL job
 
-The re-execution spec pins the python image by digest, takes this folder from
-the repository at a fixed commit and the dataset as a file input checked by
-sha256, and runs:
+The re-execution spec pins the python image by digest and takes this folder,
+dataset included, from the repository at a fixed commit. It runs with no
+network:
 
 ```sh
-python evaluate.py dataset/Iris.csv model.json claim.json /out/result.json
+python -I evaluate.py data/Iris.csv model.json claim.json /out/result.json
 ```
 
 Any model with a fixed input format and a deterministic evaluation fits the same
