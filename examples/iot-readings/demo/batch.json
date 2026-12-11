@@ -1,0 +1,292 @@
+{
+  "readings": [
+    {
+      "device_id": "station-01",
+      "metric": "temp_c",
+      "value": 18.2,
+      "ts": 1796083350,
+      "seq": 1000,
+      "signature": "0x1661a330747eae82f6f9ce6ab269d684a482cd85687977e47ddc9777756432b8494ec6e03c59c6bee34be755749022e34136b87caafca241a3912508a76880a61b"
+    },
+    {
+      "device_id": "station-02",
+      "metric": "temp_c",
+      "value": 16.9,
+      "ts": 1796083350,
+      "seq": 1000,
+      "signature": "0xb2a2b3c6548cecbdc3ace3eaa7b3ba232c0e446662de8babf3ea6f797d1e3dd71d4b91f07bc4717a99bfc7241e00e5dc4a1c89f4c87cca75bf1d082d3f0f77521c"
+    },
+    {
+      "device_id": "station-03",
+      "metric": "temp_c",
+      "value": 20.4,
+      "ts": 1796083350,
+      "seq": 1000,
+      "signature": "0x993c1008a0aa38c9b45a8b56c6b1e4447e9980f9bce254ff5046f9663fd3676a7efcfc71bebcf4ba73adead040fb13e50580672c3530c338177c62fca1ec82c01c"
+    },
+    {
+      "device_id": "station-01",
+      "metric": "temp_c",
+      "value": 18.6,
+      "ts": 1796083650,
+      "seq": 1001,
+      "signature": "0xabccc4012c48966cd0a3dffec72b147225cee69985a834a2bcac5bf46f57047d5f1722a10d4c7d02078d6f1c0b7e9a6401e0def237ab7b80974e6b502bd59d331b"
+    },
+    {
+      "device_id": "station-02",
+      "metric": "temp_c",
+      "value": 17.3,
+      "ts": 1796083650,
+      "seq": 1001,
+      "signature": "0x7d84db8eac7f140cbea387e01d920753e67c28a56596efc211857e2e6a826e3d648244a2557f0434e8cb64eaff07b4f42e9d72f4dc75252dc46efbb9b0185f961b"
+    },
+    {
+      "device_id": "station-03",
+      "metric": "temp_c",
+      "value": 20.8,
+      "ts": 1796083650,
+      "seq": 1001,
+      "signature": "0xf0e015129f50c8bb358d7f11839e0ea01d452d7ecac9c65f5e7ca62671350e0862bb8a9473c9fddca3a053be544211c22fa345fb2c6ed253e6409722f98ffdcb1c"
+    },
+    {
+      "device_id": "station-01",
+      "metric": "temp_c",
+      "value": 18.9,
+      "ts": 1796083950,
+      "seq": 1002,
+      "signature": "0x6bbfa34605fe7225a2727e315b4b6e390d6c47ea9ae95fb52180e383f33dfb0141e3a292199c207f7d44cc5ff2b608546e9f99cddf6b9d2e92a07d700659195b1c"
+    },
+    {
+      "device_id": "station-02",
+      "metric": "temp_c",
+      "value": 17.6,
+      "ts": 1796083950,
+      "seq": 1002,
+      "signature": "0x70061f31214eee4f0fb973607de96f367af4ac453f0e92ca14826631d78bbc270a821e26b80d841273efd2238fbd26a8a95b1908f85542c3d4914fd0116daba71c"
+    },
+    {
+      "device_id": "station-03",
+      "metric": "temp_c",
+      "value": 21.1,
+      "ts": 1796083950,
+      "seq": 1002,
+      "signature": "0x855cca9c07c152e9b633565947ded4e1348ab3067084a5ff5e3f2cf186adb2f7122483ce1f5eea6128e5dae453485b727f26fde14bc1bfb12dc814454be284da1c"
+    },
+    {
+      "device_id": "station-01",
+      "metric": "temp_c",
+      "value": 19,
+      "ts": 1796084250,
+      "seq": 1003,
+      "signature": "0x569c94977bd307406a2f6f7091a6c9422b9916d524403363054ae19db8fc686d393c7a2d5c78e7ffca65f3b74e3c7a8813c23aa5f586763d52f770a16d56ef441b"
+    },
+    {
+      "device_id": "station-02",
+      "metric": "temp_c",
+      "value": 17.7,
+      "ts": 1796084250,
+      "seq": 1003,
+      "signature": "0xc54a44eb3ae5eed2714c929eb358130ea571c766e47ff3f1dd6a00a2ebe4ddde5a784f9a0b0112927d8ebfa8bff149a03cfdbecc6e3fcd769aa1cdfad432790d1c"
+    },
+    {
+      "device_id": "station-03",
+      "metric": "temp_c",
+      "value": 21.2,
+      "ts": 1796084250,
+      "seq": 1003,
+      "signature": "0x9ab9ee769d81390ba42a2e2d17eb76ac29be867472433092c9ecad4908a7c8b4223afab26d4cb01332caff2166aa0d1bd6bf8409b16c8f7c785802f8469584b91b"
+    },
+    {
+      "device_id": "station-01",
+      "metric": "temp_c",
+      "value": 18.9,
+      "ts": 1796084550,
+      "seq": 1004,
+      "signature": "0x81bcb515bc7fb48153c8bb7ae9a743d9a3cf566d6bb04a8bd879a9918ad68f494259603a9f363a22c01895e874b846428a190a09a1b5e28ceda96b64dd173f371b"
+    },
+    {
+      "device_id": "station-02",
+      "metric": "temp_c",
+      "value": 17.6,
+      "ts": 1796084550,
+      "seq": 1004,
+      "signature": "0x53d57f4f7275d837dbba07cf81bf559373047777ac2d3c3200a1afc6e7b59f9f728ba3d587150cbde5ad38eb1bd391cb0c91b415956bbd583f4349d307969e681c"
+    },
+    {
+      "device_id": "station-03",
+      "metric": "temp_c",
+      "value": 21.1,
+      "ts": 1796084550,
+      "seq": 1004,
+      "signature": "0xe404df1c32cfcc1d47c158f2fbe21e40aee6f9db902be3de5c944b696793855d5d508b19855a7051e35e0773c9d0a7d4ca38ee34dc23b32f39af7620c825d6c51c"
+    },
+    {
+      "device_id": "station-01",
+      "metric": "temp_c",
+      "value": 18.7,
+      "ts": 1796084850,
+      "seq": 1005,
+      "signature": "0xa712a2a3ca76fba61840ef3b08ccfb1e42b6b61077f52e81fcff5b86c8ee367a1eed44cc7572c4ffa307ba19b367c15733fe76dcebf49cababa5dce55e9401121c"
+    },
+    {
+      "device_id": "station-02",
+      "metric": "temp_c",
+      "value": 17.4,
+      "ts": 1796084850,
+      "seq": 1005,
+      "signature": "0x65a9720457ed008e4d7a412322bd1a771be77810430c46dbdd28ff72b6e8348d32081534b4b55d1095216285ba982be3fa227a6b83dca79de1182a2beb651e1b1b"
+    },
+    {
+      "device_id": "station-03",
+      "metric": "temp_c",
+      "value": 20.9,
+      "ts": 1796084850,
+      "seq": 1005,
+      "signature": "0x953182409b0c0a739bb09ff019d9b8088a5228983af7b608238175c4a5e6e4746f36e93d7eb70d6761aa3e55e75dfa0807311fcb2561a72638a6ee8bb47075681b"
+    },
+    {
+      "device_id": "station-01",
+      "metric": "temp_c",
+      "value": 18.3,
+      "ts": 1796085150,
+      "seq": 1006,
+      "signature": "0x941229c291faa046a437c7f33da41e1ae23a2496a21c21a1c2c1f4f33a2b49bf2b547b886cc1f9d46ce25397938ea6d247fff79d35090a9f0ad18c1171cfb9651b"
+    },
+    {
+      "device_id": "station-02",
+      "metric": "temp_c",
+      "value": 17,
+      "ts": 1796085150,
+      "seq": 1006,
+      "signature": "0xe622f8e862fd21287eefc1b443281d0988dd932df042a7e0e675e63a684cb7a71dbb107c40155f16eb71ed43e486de31920279617da4351c0ecb7f11b2bad5dd1b"
+    },
+    {
+      "device_id": "station-03",
+      "metric": "temp_c",
+      "value": 20.5,
+      "ts": 1796085150,
+      "seq": 1006,
+      "signature": "0x53e7270ade1b58a921b5c25a4c2aacabedca4559c026980aa48b4ae9390f2c3c546f17d4b86cd8b372d740ecbaf79b63d7b48280948423e761b7d843b4711b801b"
+    },
+    {
+      "device_id": "station-01",
+      "metric": "temp_c",
+      "value": 17.9,
+      "ts": 1796085450,
+      "seq": 1007,
+      "signature": "0x09bf5cb0bd99717593f6095cdddc9275c56595bbc281518f4ef7a08a25f307e925387ebf257d3a277323da63abbe438fdf118ec7602b5e1c51069c07a1b279271b"
+    },
+    {
+      "device_id": "station-02",
+      "metric": "temp_c",
+      "value": 16.6,
+      "ts": 1796085450,
+      "seq": 1007,
+      "signature": "0x0ff3373c8a0135112b669c0500d02e79dc6069bbac53e23548b53f0146f69a0744e46607a6719ecff86e530f1dbd15f03699e5c4c8f200d9168ea3ad94a53d541c"
+    },
+    {
+      "device_id": "station-03",
+      "metric": "temp_c",
+      "value": 20.1,
+      "ts": 1796085450,
+      "seq": 1007,
+      "signature": "0xb5e23cf51f2b9e34e151ea0b76b830a6736c0fb24ee8f9231cd60331e40dfadf02ee5ea432fbf726c32888d0f9f6768841453f37654f0da3213a473b3b5702bd1c"
+    },
+    {
+      "device_id": "station-01",
+      "metric": "temp_c",
+      "value": 17.6,
+      "ts": 1796085750,
+      "seq": 1008,
+      "signature": "0x7aa57741634aac00a7ebd6b121ab23071157235205013a19f73e6ee6f7f3da9146c1146837cc35dd022161a4ed8f59bcdfe7633a90cf48e56bf2466a764f53031c"
+    },
+    {
+      "device_id": "station-02",
+      "metric": "temp_c",
+      "value": 16.3,
+      "ts": 1796085750,
+      "seq": 1008,
+      "signature": "0xd4098d8c9797273c3efb0c296b2b1c4e04eec942a4e3e40203c715edd018dea45d3725809c097e754e5117dd48e145afffc20556baa068a53097209444f2df841b"
+    },
+    {
+      "device_id": "station-03",
+      "metric": "temp_c",
+      "value": 19.8,
+      "ts": 1796085750,
+      "seq": 1008,
+      "signature": "0x98ba35a63ff898898f7f0dea850c14be3948da889c3ea373970271253f4849c87d7af5e1b62f27ce8e430be5a0f2c7c28ca7413c777b80dcfa8fd14447b5229d1c"
+    },
+    {
+      "device_id": "station-01",
+      "metric": "temp_c",
+      "value": 17.4,
+      "ts": 1796086050,
+      "seq": 1009,
+      "signature": "0xf92d92abd72cd4c600bc2937a7957303af19b214e5eda1a341ee3c547fb1ac9012ce5beddd745fbd0484b24bc84bb4c5f7f0f24823a8140e1969aeb4586fd53d1c"
+    },
+    {
+      "device_id": "station-02",
+      "metric": "temp_c",
+      "value": 16.1,
+      "ts": 1796086050,
+      "seq": 1009,
+      "signature": "0x52181fb2c3af20a41b76d0f678094b7a71b3867d1554af684bd56fa3664c4af957680ba1f9bdb8da842b05560605fbaa5de704eb14ea58db2eae400707dd6efc1c"
+    },
+    {
+      "device_id": "station-03",
+      "metric": "temp_c",
+      "value": 19.6,
+      "ts": 1796086050,
+      "seq": 1009,
+      "signature": "0x6ef68d9a594e5154c595c6c6d0f820dd7f70ce8bc66bb996c5fabe211d6ad63721a8b0e485c03e968ea4ddc04d19df922570a326305889490e3297e46685eba41b"
+    },
+    {
+      "device_id": "station-01",
+      "metric": "temp_c",
+      "value": 17.4,
+      "ts": 1796086350,
+      "seq": 1010,
+      "signature": "0x38b130dad47872c510bb17849fc58be5cb5d6ab057165efd7b3cf9d138582eec36396a0923172bba8de66b57164acc384e0b67c3c8b4a95f865dc90df6b389981c"
+    },
+    {
+      "device_id": "station-02",
+      "metric": "temp_c",
+      "value": 16.1,
+      "ts": 1796086350,
+      "seq": 1010,
+      "signature": "0x8b946670a15a730e65ea0dcd746f7ea681bc7b9d164e8f57a20ff051ebdbbaf2693727eda2bc9815658a6f8de812c7867301c233801908149b7f3d97089741e01b"
+    },
+    {
+      "device_id": "station-03",
+      "metric": "temp_c",
+      "value": 19.6,
+      "ts": 1796086350,
+      "seq": 1010,
+      "signature": "0xc6093b820916c5315e180cfeec820c0ff81110a2f5df61f7501c3730876b0da203a387299e6c45815ec3c57843e076752a8c96244abb976810020dc57c5079961c"
+    },
+    {
+      "device_id": "station-01",
+      "metric": "temp_c",
+      "value": 17.6,
+      "ts": 1796086650,
+      "seq": 1011,
+      "signature": "0x9665346bd105c6b985f31133cc5a394a4b1a411d8cfc98ff0b2e2903feb0a7607e9fa90030885b17f65ca45bfc32f462be74e894dbde0f5daf26e5c13c7546501b"
+    },
+    {
+      "device_id": "station-02",
+      "metric": "temp_c",
+      "value": 16.3,
+      "ts": 1796086650,
+      "seq": 1011,
+      "signature": "0xf98880d8acc67732fee9ab076b07722ceb01f0fe1ada78aaf1d2bbb16c10f0390887677b2f3719f37c700f9eb6d2dc05875fad815cee2a1d3e352e5499ff87881b"
+    },
+    {
+      "device_id": "station-03",
+      "metric": "temp_c",
+      "value": 19.8,
+      "ts": 1796086650,
+      "seq": 1011,
+      "signature": "0x53a0f6c83b45c41bf80cb264871fe8eaf64866c4fa4ef27d93c5b492396dacba18855ffaec35d7a6015c84f20e10f0ad3525109e2b8700503c866a24b3451fd61c"
+    }
+  ]
+}

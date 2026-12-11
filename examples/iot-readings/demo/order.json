@@ -1,0 +1,32 @@
+{
+  "version": "arl-iot-order/1",
+  "window": {
+    "from": 1796083200,
+    "to": 1796086800
+  },
+  "devices": [
+    {
+      "device_id": "station-01",
+      "address": "0x018c03f84706b7ad8b51191310cff94bae50a47f",
+      "metric": "temp_c",
+      "min": -40,
+      "max": 85
+    },
+    {
+      "device_id": "station-02",
+      "address": "0x7d9536c1b16676716777daa076d425c962c2435c",
+      "metric": "temp_c",
+      "min": -40,
+      "max": 85
+    },
+    {
+      "device_id": "station-03",
+      "address": "0xb905c618d3ce2e5d715091be337ad80d0be30289",
+      "metric": "temp_c",
+      "min": -40,
+      "max": 85
+    }
+  ],
+  "min_readings": 10,
+  "max_gap_seconds": 600
+}
