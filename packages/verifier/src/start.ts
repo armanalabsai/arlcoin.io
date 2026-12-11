@@ -12,7 +12,6 @@ import {
   createWalletClient,
   formatEther,
   formatUnits,
-  http,
   isAddress,
   parseAbi,
   type Address,
@@ -21,7 +20,7 @@ import {
 import { privateKeyToAccount } from "viem/accounts";
 import { base, baseSepolia } from "viem/chains";
 
-import { checkChain } from "./chain.ts";
+import { checkChain, rpcTransport } from "./chain.ts";
 
 /** Base Mainnet: the ARL-escrow evaluator and the verification queue. */
 export const START_DEFAULTS = {
@@ -145,7 +144,7 @@ function dockerRunning(): Promise<boolean> {
 
 function clients(config: StartConfig, key: Hex) {
   const account = privateKeyToAccount(key);
-  const client = createPublicClient({ transport: http(config.rpc) });
+  const client = createPublicClient({ transport: rpcTransport(config.rpc) });
   return { account, client };
 }
 
@@ -185,7 +184,7 @@ async function stakeNow(config: StartConfig, key: Hex, amount: bigint): Promise<
   const { account, client } = clients(config, key);
   const id = await client.getChainId();
   const chain = id === base.id ? base : { ...baseSepolia, id };
-  const wallet = createWalletClient({ account, chain, transport: http(config.rpc) });
+  const wallet = createWalletClient({ account, chain, transport: rpcTransport(config.rpc) });
   const token = await client.readContract({
     address: config.evaluator,
     abi: stakeAbi,
@@ -221,7 +220,7 @@ export async function withdrawAll(
   const id = await client.getChainId();
   checkChain(id);
   const chain = id === base.id ? base : { ...baseSepolia, id };
-  const wallet = createWalletClient({ account, chain, transport: http(config.rpc) });
+  const wallet = createWalletClient({ account, chain, transport: rpcTransport(config.rpc) });
   const evaluator = { address: config.evaluator, abi: stakeAbi } as const;
   const [token, stake, locked] = await Promise.all([
     client.readContract({ ...evaluator, functionName: "stakeToken" }),
