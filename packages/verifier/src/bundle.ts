@@ -33,6 +33,8 @@ export interface EvidenceBundle {
   decided: (EventRef & { approved: boolean }) | null;
   finalized: (EventRef & { approved: boolean; voteHash: Hex }) | null;
   settlement: (EventRef & { outcome: "completed" | "rejected" }) | null;
+  /** The arbiter's ruling (Resolved), present only when the job was disputed and ruled. */
+  resolved?: (EventRef & { approved: boolean; overturned: boolean }) | null;
 }
 
 const ev = {
@@ -55,6 +57,9 @@ const ev = {
   ),
   finalized: parseAbiItem(
     "event Finalized(uint256 indexed jobId, bool approved, bytes32 voteHash)",
+  ),
+  resolved: parseAbiItem(
+    "event Resolved(uint256 indexed jobId, bool approved, bool overturned, bytes32 reason)",
   ),
 };
 
@@ -109,7 +114,7 @@ export async function buildBundle(
     }
     return out;
   };
-  const [sub, comp, rej, exp, votes, dec, fin] = await Promise.all([
+  const [sub, comp, rej, exp, votes, dec, fin, res] = await Promise.all([
     logs(jobs, ev.submitted),
     logs(jobs, ev.completed),
     logs(jobs, ev.rejected),
@@ -117,7 +122,9 @@ export async function buildBundle(
     logs(evaluator, ev.voted),
     logs(evaluator, ev.decided),
     logs(evaluator, ev.finalized),
+    logs(evaluator, ev.resolved),
   ]);
+  const lastRes = res.at(-1);
   const lastSub = sub.at(-1);
   const lastDec = dec.at(-1);
   const lastFin = fin.at(-1);
@@ -160,6 +167,16 @@ export async function buildBundle(
     settlement: settle
       ? { ...ref(settle), outcome: settle === comp.at(-1) ? "completed" : "rejected" }
       : null,
+    // Only when there was a ruling, so bundles of undisputed jobs keep their earlier shape.
+    ...(lastRes
+      ? {
+          resolved: {
+            ...ref(lastRes),
+            approved: lastRes.args.approved as boolean,
+            overturned: lastRes.args.overturned as boolean,
+          },
+        }
+      : {}),
   };
 }
 
@@ -193,6 +210,15 @@ export function checkBundle(b: EvidenceBundle): string[] {
   // emits Finalized (the same rule as checkEvidence in @arl/protocol).
   if (b.settlement?.outcome === "completed" && (!b.decided || !b.finalized))
     p.push("a completed settlement needs a decision and a finalization");
+  // Paying the provider against a rejected decision needs the arbiter's overturning ruling.
+  if (
+    b.decided?.approved === false &&
+    b.settlement?.outcome === "completed" &&
+    !(b.resolved?.overturned && b.resolved.approved)
+  )
+    p.push("a rejected decision was settled as completed without a ruling");
+  if (new Set(b.config.committee.map((a) => a.toLowerCase())).size !== b.config.committee.length)
+    p.push("the committee lists an address twice");
   if (b.finalized && b.settlement) {
     const expected = b.finalized.approved ? "completed" : "rejected";
     if (b.settlement.outcome !== expected)
@@ -216,8 +242,15 @@ export async function verifyBundle(
     JSON.stringify(x, (_k, v: unknown) =>
       typeof v === "string" && /^0x[0-9a-fA-F]*$/.test(v) ? v.toLowerCase() : v,
     );
-  for (const k of Object.keys(fresh) as (keyof EvidenceBundle)[]) {
-    if (norm(fresh[k]) !== norm(b[k])) problems.push(`${k} does not match the chain`);
+  // `resolved` is optional: a missing one and a null one both mean no ruling, and a ruling the
+  // chain does not have is reported like any other mismatch.
+  const keys = new Set<keyof EvidenceBundle>([
+    ...(Object.keys(fresh) as (keyof EvidenceBundle)[]),
+    "resolved",
+  ]);
+  for (const k of keys) {
+    if (norm(fresh[k] ?? null) !== norm(b[k] ?? null))
+      problems.push(`${k} does not match the chain`);
   }
   return problems;
 }

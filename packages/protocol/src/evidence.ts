@@ -31,6 +31,9 @@ export interface SettlementRecord {
   decided: (EventRef & { approved: boolean }) | null;
   finalized: (EventRef & { approved: boolean; voteHash: Hex }) | null;
   settlement: (EventRef & { outcome: "completed" | "rejected" }) | null;
+  /** The arbiter's ruling on a dispute (Resolved), when there was one. Optional for bundles built
+   * before it was recorded; absent means no ruling. */
+  resolved?: (EventRef & { approved: boolean; overturned: boolean }) | null;
 }
 
 export interface EvidenceV2 {
@@ -53,7 +56,7 @@ export interface EvidenceResult {
   outcome: "completed" | "rejected" | "pending";
   approvals: number;
   rejections: number;
-  /** The settlement differs from the committee's decision (a dispute was ruled). */
+  /** The arbiter's ruling on a dispute overturned the committee's decision (Resolved). */
   overturned: boolean;
 }
 
@@ -121,6 +124,12 @@ export function checkEvidence(raw: EvidenceV2): EvidenceResult {
   if (s.config.committee.length !== task.verification.committee_size) {
     throw new EvidenceError("on-chain committee size differs");
   }
+  // The contract never seats one address twice; a record that does would let one member count
+  // as two in the threshold arithmetic below.
+  const committee = new Set(s.config.committee.map((a) => a.toLowerCase()));
+  if (committee.size !== s.config.committee.length) {
+    throw new EvidenceError("duplicate committee member");
+  }
 
   // The submitted deliverable is this proof's.
   const deliverable = submittedDeliverable(proof);
@@ -130,7 +139,7 @@ export function checkEvidence(raw: EvidenceV2): EvidenceResult {
   }
 
   // Votes: committee members only, once each; approvals name the submitted deliverable.
-  const committee = new Set(s.config.committee.map((a) => a.toLowerCase()));
+  // Rejections are not bound to a deliverable: a rejecting member may name bytes32(0).
   const voted = new Set<string>();
   let approvals = 0;
   let rejections = 0;
@@ -167,8 +176,31 @@ export function checkEvidence(raw: EvidenceV2): EvidenceResult {
   if (s.finalized !== null && s.finalized.approved !== (s.settlement.outcome === "completed")) {
     throw new EvidenceError("finalization and settlement disagree");
   }
-  // A settlement that differs from the committee's decision can only come from a ruled dispute.
-  const overturned =
-    s.decided !== null && s.decided.approved !== (s.settlement.outcome === "completed");
+  // A settlement that differs from the committee's decision needs a reason the record shows.
+  // Paying the provider against a rejection is possible only through the arbiter overturning it
+  // (Resolved with approved and overturned). Refunding the client against an approval happens
+  // either through such a ruling or because the job was settled after its deadline, when the
+  // escrow can only go back to the client.
+  const resolved = s.resolved ?? null;
+  const completed = s.settlement.outcome === "completed";
+  if (resolved !== null && resolved.overturned && s.decided === null) {
+    throw new EvidenceError("a ruling overturned a decision the record does not show");
+  }
+  if (
+    resolved !== null &&
+    s.decided !== null &&
+    resolved.overturned !== (resolved.approved !== s.decided.approved)
+  ) {
+    throw new EvidenceError("the ruling's overturned flag does not match the decision");
+  }
+  if (s.decided !== null && !s.decided.approved && completed) {
+    if (resolved === null || !resolved.overturned || !resolved.approved) {
+      throw new EvidenceError("a rejected decision was settled as completed without a ruling");
+    }
+  }
+  if (resolved !== null && !resolved.approved && completed) {
+    throw new EvidenceError("the ruling rejected but the settlement completed");
+  }
+  const overturned = resolved !== null && resolved.overturned;
   return { outcome: s.settlement.outcome, approvals, rejections, overturned };
 }

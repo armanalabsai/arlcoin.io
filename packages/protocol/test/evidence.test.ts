@@ -48,6 +48,9 @@ describe("arl-evidence/2 vectors", () => {
     const decided = first.evidence.settlement.decided;
     assert.ok(decided);
     overturned.settlement.decided = { ...decided, approved: false };
+    // Without the arbiter's ruling the payout has nothing behind it.
+    assert.throws(() => checkEvidence(overturned), /without a ruling/);
+    overturned.settlement.resolved = { ...decided, approved: true, overturned: true };
     const r = checkEvidence(overturned);
     assert.equal(r.outcome, "completed");
     assert.equal(r.overturned, true);

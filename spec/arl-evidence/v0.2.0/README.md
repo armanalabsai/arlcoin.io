@@ -32,18 +32,30 @@ delivered, how it was judged and how the money moved.
    - the job's on-chain description is `arl-task:<task hash> <uri>`, its budget is the task's, and
      its `specHash`, tier, threshold and committee size are the task's;
    - the submitted deliverable is the proof's (`submittedDeliverable`);
+   - the committee lists each address once;
    - votes come only from the committee, once each, and every approval names the submitted
-     deliverable; a committee approval has at least the threshold of approvals;
-   - finalization and escrow settlement agree.
+     deliverable; a committee approval has at least the threshold of approvals, and a committee
+     rejection happens only once the threshold can no longer be reached;
+   - finalization and escrow settlement agree;
+   - a settlement that pays the provider against a rejected decision carries the arbiter's ruling
+     (`settlement.resolved`, from the evaluator's `Resolved` event) with `approved` and
+     `overturned` set, and a ruling's `overturned` flag matches the decision it ruled on.
+
+A rejecting vote is not bound to a deliverable: it may name `bytes32(0)` or the submitted
+deliverable, and a checker must accept either. Only approvals are compared with the submission.
 
 The result is the outcome (`completed`, `rejected` or `pending`), the number of approvals and
-rejections, and `overturned`: whether the settlement differs from the committee's decision, which
-only a ruled dispute can cause.
+rejections, and `overturned`: whether the arbiter's ruling on a dispute overturned the committee's
+decision. A settlement may also refund the client against an approval without any ruling when the
+job was settled after its deadline, when the escrow can only go back to the client.
 
 The vectors in [vectors.json](vectors.json) hold two valid bundles, `reexec-completed` (the
 committee approves and the provider is paid) and `reexec-rejected` (two of three members reject,
-the threshold can no longer be reached and the client is refunded), and invalid bundles that a
-checker must refuse.
+the threshold can no longer be reached and the client is refunded), `reexec-overturned` (the
+same rejection, overturned by the arbiter's ruling, and the provider paid), and invalid bundles
+that a checker must refuse, among them a payout against a rejection with no ruling, a ruling whose
+`overturned` flag contradicts the decision, a committee that lists one address twice and a
+rejection decided while the threshold was still reachable.
 
 Every vote is a call to the evaluator contract for one job id, by a committee member as
 `msg.sender`. A checker therefore binds a decision to `(chain id, escrow, job id, specHash,

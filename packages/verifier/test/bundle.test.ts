@@ -70,7 +70,14 @@ describe("evidence bundle consistency", () => {
     const overturned = good();
     overturned.votes = overturned.votes.map((v) => ({ ...v, approve: false }));
     overturned.decided = { ...r, approved: false };
+    // Paid against a rejection: only the arbiter's overturning ruling explains it.
+    assert.ok(checkBundle(overturned).some((p) => p.includes("without a ruling")));
+    overturned.resolved = { ...r, approved: true, overturned: true };
     assert.deepEqual(checkBundle(overturned), []);
+
+    const twice = good();
+    twice.config = { ...twice.config, committee: [A, B, A] };
+    assert.ok(checkBundle(twice).some((p) => p.includes("address twice")));
 
     const forged = good();
     forged.decided = { ...r, approved: false };
