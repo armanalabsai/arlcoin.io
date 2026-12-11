@@ -35,6 +35,7 @@ endpoints and the first answer wins. Requires Node.js 22 or later.
 | `arl_list_validators`    | Every validator that staked: stake, locked bonds, jobs accepted, votes and slashes             |
 | `arl_get_trust_graph`    | Every agent with a verified outcome, its score, and an edge per client and agent               |
 | `arl_check_evidence`  | Checks an `arl-evidence/2` package offline                                                         |
+| `arl_check_x402_payment` | Allow or deny one x402 payment: the seller's ARL record plus the agent's limits              |
 | `arl_prepare_job`     | Step 1: the unsigned `createJob` transaction for a task                                            |
 | `arl_prepare_funding` | Step 2: the unsigned `configure`, `setBudget`, `approve` and `fund` transactions for that job      |
 | `arl_request_verification` | Has the claim "the tests of this repository pass at this commit" checked by staked validators |
@@ -55,6 +56,34 @@ The same tools answer over HTTP at `https://arlcoin.io/api/v1` (`GET /policies`,
 The task format is specified in
 [spec/arl-task](https://github.com/armanalabsai/arlcoin.io/tree/main/spec/arl-task/v0.1.0). The same
 transactions are sent by `openTask` in [`arl-protocol-sdk`](https://www.npmjs.com/package/arl-protocol-sdk).
+
+## Check before an x402 payment
+
+`arl_check_x402_payment` asks [@arl/payment-guard](../payment-guard/README.md) whether to pay one
+x402 seller, and returns `allow` or `deny` with a reason `code` and a message for each. It does
+not pay, sign or hold a key. The agent pays afterwards with its own tools.
+
+Pass the seller's `accepts` entry (`network`, `payTo`, `amount` or `maxAmountRequired`, `asset`)
+and the agent's `limits`. The payment is allowed only when all of these hold:
+
+- The asset is one that `limits.assets` names. The default is USDC on Base,
+  `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`, the USDC address recorded in
+  `packages/protocol`. Any other asset, including ARL, is `unknown_asset`.
+- The network is one that `limits.networks` names. The default is Base (`eip155:8453`, and the alias
+  `base`). Another network is `wrong_network`, including a small amount the guard would still
+  allow because it has no record on that chain. `limits.anyEvmChain: true` also allows other
+  `eip155:` networks, which is the guard's own switch. Listing a network without that switch does
+  not make the guard look the seller up there.
+- The amount, in atomic units, is at most `limits.maxAmount`. A larger amount is `over_limit`,
+  including when the seller's verified score would pass.
+- The seller passes the payment guard: verified score at least `limits.minScoreBps` (default
+  7000), or, with no ARL record, no finished verified job, or a failed lookup, at most
+  `limits.maxUnknownAmount` (default 10000). A low score is `low_score`. Above that unknown
+  amount is `unknown_seller`. An optional `limits.proofRail` receipt is checked with the same
+  rules as the guard, and a failure is `proof_rail`. The tool never buys or fetches the receipt.
+
+`guardApproved` and `guardReason` are the payment guard's own decision. `decision` is `allow`
+only when that decision approves and the agent's limits pass too.
 
 ## Pair it with a token check
 

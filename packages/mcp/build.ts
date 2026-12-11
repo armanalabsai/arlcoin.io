@@ -1,5 +1,6 @@
-// Builds the npm package `arl-protocol-mcp` into dist/package: the server and the protocol
-// documents it uses (packages/protocol), compiled side by side, with a package.json and README.
+// Builds the npm package `arl-protocol-mcp` into dist/package: the server, the protocol
+// documents it uses (packages/protocol) and the payment guard it calls (packages/payment-guard),
+// compiled side by side, with a package.json and README.
 // Publish from that folder:
 //
 //   node build.ts && cd dist/package && npm publish --access public

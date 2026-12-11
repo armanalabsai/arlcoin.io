@@ -10,7 +10,7 @@ transaction**: what it prepares is unsigned, for the user's own wallet to sign.
 npx -y arl-protocol-mcp   # stdio MCP server, Base Mainnet, public RPCs by default
 ```
 
-The same 28 tools are also served over streamable HTTP at `https://arlcoin.io/mcp`, for frameworks
+The same 29 tools are also served over streamable HTTP at `https://arlcoin.io/mcp`, for frameworks
 that connect to a URL instead of starting a process. Set `ARL_RPC_URL` in the server's environment to use your own Base RPC. Framework APIs change
 between releases: the snippets below follow each project's current documentation, so check them
 against the version you install.

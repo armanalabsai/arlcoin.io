@@ -90,7 +90,7 @@ export const FAQ: readonly FaqEntry[] = [
   {
     question: "Can an agent check a payee, a receipt or a signed result before it pays?",
     answer:
-      "Yes. The ARL MCP server at arlcoin.io/mcp has read-only checks an agent can call before money moves: a payee check against a Proof Rail receipt, a FairSeal receipt checked against its root on Base, signed stamps, signed review verdicts and EpochRail signed responses, plus a release decision that tells an outside escrow whether to pay, refund, hold or wait from the ARL verdict. They need no key and send no transaction.",
+      "Yes. The ARL MCP server at arlcoin.io/mcp has read-only checks an agent can call before money moves: an x402 payment check that asks the ARL payment guard about the seller's verified score, the amount, the network and the asset, a payee check against a Proof Rail receipt, a FairSeal receipt checked against its root on Base, signed stamps, signed review verdicts and EpochRail signed responses, plus a release decision that tells an outside escrow whether to pay, refund, hold or wait from the ARL verdict. They need no key and send no transaction.",
   },
   {
     question: "How do I contact the team or delete my data?",
