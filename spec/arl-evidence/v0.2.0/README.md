@@ -40,6 +40,18 @@ The result is the outcome (`completed`, `rejected` or `pending`), the number of 
 rejections, and `overturned`: whether the settlement differs from the committee's decision, which
 only a ruled dispute can cause.
 
+The vectors in [vectors.json](vectors.json) hold two valid bundles, `reexec-completed` (the
+committee approves and the provider is paid) and `reexec-rejected` (two of three members reject,
+the threshold can no longer be reached and the client is refunded), and invalid bundles that a
+checker must refuse.
+
+Every vote is a call to the evaluator contract for one job id, by a committee member as
+`msg.sender`. A checker therefore binds a decision to `(chain id, escrow, job id, specHash,
+deliverable)` from chain state, not from a signed message that could be replayed on another job,
+and the settlement must agree with the committee's decision unless a ruled dispute overturned it.
+Distinct validator, client and provider addresses prove distinct keys, not distinct parties:
+independence rests on stake, slashing and the challenge window.
+
 ## What a valid bundle shows
 
 That a funded job was opened for exactly this task, the provider submitted exactly this proof, the
