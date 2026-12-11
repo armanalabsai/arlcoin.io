@@ -10,9 +10,13 @@
 //
 //   node scripts/base-seller-index.mjs [count=300]
 
+/* global fetch, AbortSignal */
+import { Buffer } from "node:buffer";
 import console from "node:console";
 import { writeFileSync } from "node:fs";
 import process from "node:process";
+import { setTimeout as sleep } from "node:timers/promises";
+import { URL } from "node:url";
 
 const COUNT = Number(process.argv[2] ?? 300);
 const UA = { "User-Agent": "arl-trust-index/1.0 (+https://arlcoin.io/sellers)" };
@@ -27,7 +31,7 @@ async function getJson(url, tries = 4) {
     } catch {
       // retry below
     }
-    await new Promise((ok) => setTimeout(ok, 2000 * (i + 1)));
+    await sleep(2000 * (i + 1));
   }
   throw new Error(`failed: ${url}`);
 }

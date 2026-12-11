@@ -9,7 +9,7 @@ import { FactList, PageShell } from "@/site/PageShell.tsx";
 
 const title = "x402 Services on Base, Checked · ARL Protocol";
 const description =
-  "The most used x402 services that settle on Base, each checked live: does it ask for payment on Base, to which wallet, and does that wallet have a verified ARL record.";
+  "The most used x402 services on Base, checked live: does each ask for payment on Base, to which wallet, and does that wallet have a verified ARL record.";
 
 export const metadata: Metadata = {
   title,
