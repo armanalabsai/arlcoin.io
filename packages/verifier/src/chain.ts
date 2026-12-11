@@ -7,6 +7,8 @@
 import process from "node:process";
 
 import {
+  fallback,
+  http,
   parseAbi,
   parseAbiItem,
   type Account,
@@ -24,6 +26,23 @@ export const ALLOWED_CHAINS = [8_453, 42_220, 56, 42_161, 10, 137, 84_532, 31_33
 // calldata of the transactions this tool sends on Base Mainnet so that Base counts them as ARL
 // activity. Contracts ignore the trailing bytes. ARL_BUILDER_ATTRIBUTION=off leaves it out.
 export const BUILDER_SUFFIX: Hex = "0x62635f3368376c753568300b0080218021802180218021802180218021";
+
+/**
+ * The transport for an RPC setting. A comma-separated list ("https://a,https://b") becomes a
+ * fallback transport that moves to the next endpoint when one fails or rate-limits, so a single
+ * public RPC going down does not stop a validator.
+ */
+export function rpcTransport(rpc: string): Transport {
+  const urls = rpc
+    .split(",")
+    .map((u) => u.trim())
+    .filter((u) => u !== "");
+  if (urls.length <= 1) return http(urls[0] ?? rpc);
+  return fallback(
+    urls.map((u) => http(u)),
+    { rank: false, retryCount: 2 },
+  );
+}
 
 export const builderSuffix = (chainId: number): Hex | undefined =>
   chainId === 8_453 && process.env.ARL_BUILDER_ATTRIBUTION !== "off" ? BUILDER_SUFFIX : undefined;

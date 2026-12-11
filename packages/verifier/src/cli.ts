@@ -74,7 +74,6 @@ import {
   createPublicClient,
   createWalletClient,
   formatUnits,
-  http,
   isAddress,
   isHex,
   type Chain,
@@ -84,7 +83,7 @@ import { arbitrum, base, baseSepolia, bsc, celo, optimism, polygon } from "viem/
 
 import { ATTESTATION_VERSION, VERDICT_TYPES, verdictDomain } from "@arl/protocol";
 
-import { builderSuffix, castVote, MemberState, readJob } from "./chain.ts";
+import { builderSuffix, castVote, MemberState, readJob, rpcTransport } from "./chain.ts";
 import { DockerRunner } from "./docker.ts";
 import {
   DEFAULT_PROVIDE_POLICY,
@@ -308,13 +307,13 @@ async function main(argv: readonly string[]): Promise<void> {
         fail((error as Error).message);
       }
       const account = privateKeyToAccount(key);
-      const client = createPublicClient({ transport: http(rpc) });
+      const client = createPublicClient({ transport: rpcTransport(rpc) });
       const chainId = await client.getChainId();
       const chain = chainFor(chainId);
       const wallet = createWalletClient({
         account,
         chain,
-        transport: http(rpc),
+        transport: rpcTransport(rpc),
         dataSuffix: builderSuffix(chain.id),
       });
       const jobId = BigInt(jobIdText);
@@ -384,12 +383,12 @@ async function main(argv: readonly string[]): Promise<void> {
         fail((error as Error).message);
       }
       const account = privateKeyToAccount(key);
-      const client = createPublicClient({ transport: http(rpc) });
+      const client = createPublicClient({ transport: rpcTransport(rpc) });
       const chain = chainFor(await client.getChainId());
       const wallet = createWalletClient({
         account,
         chain,
-        transport: http(rpc),
+        transport: rpcTransport(rpc),
         dataSuffix: builderSuffix(chain.id),
       });
       // A negative fromBlock counts back from the head ("-86400": the last two days on Base).
@@ -522,7 +521,7 @@ async function main(argv: readonly string[]): Promise<void> {
       ) {
         fail("usage: bundle <rpc> <evaluator> <jobId> <fromBlock>");
       }
-      const client = createPublicClient({ transport: http(rpc) });
+      const client = createPublicClient({ transport: rpcTransport(rpc) });
       const window = BigInt(process.env.ARL_LOG_WINDOW ?? "5000");
       print(await buildBundle(client, evaluator, BigInt(jobIdText), BigInt(fromText), window));
       return;
@@ -537,7 +536,7 @@ async function main(argv: readonly string[]): Promise<void> {
       )
         fail("usage: verify-bundle <rpc> <evidence.json> <fromBlock>");
       const bundle = JSON.parse(await readFile(path, "utf8")) as EvidenceBundle;
-      const client = createPublicClient({ transport: http(rpc) });
+      const client = createPublicClient({ transport: rpcTransport(rpc) });
       const window = BigInt(process.env.ARL_LOG_WINDOW ?? "5000");
       const problems = await verifyBundle(client, bundle, BigInt(fromText), window);
       print({ valid: problems.length === 0, problems });
@@ -611,12 +610,12 @@ async function main(argv: readonly string[]): Promise<void> {
         fail((error as Error).message.replace("ARL_VALIDATOR_KEY", "ARL_PROVIDER_KEY"));
       }
       const account = privateKeyToAccount(key);
-      const client = createPublicClient({ transport: http(rpc) });
+      const client = createPublicClient({ transport: rpcTransport(rpc) });
       const chain = chainFor(await client.getChainId());
       const wallet = createWalletClient({
         account,
         chain,
-        transport: http(rpc),
+        transport: rpcTransport(rpc),
         dataSuffix: builderSuffix(chain.id),
       });
       const head = await client.getBlockNumber({ cacheTime: 0 });
