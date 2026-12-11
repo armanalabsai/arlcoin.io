@@ -1,0 +1,37 @@
+{
+  "receipts": [
+    {
+      "receipt_id": "r-0001",
+      "terminal_id": "demo-pos-01",
+      "merchant": "ARL demo store",
+      "chain_id": 8453,
+      "asset": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+      "amount": "10000",
+      "tx_hash": "0xac267617728eb5edf5381e5afad461c1ab0aa6e9af0670f2c1a097dddd3656e0",
+      "ts": 1796862041,
+      "signature": "0x31648aa1d08bbde890b6d136824f34e8691c6a8ddb61355df2b6604c7115c5602a41b5e4c1deb804f79aefd87b21ba5d122579827be75703f4dc04585bc7dab01c"
+    },
+    {
+      "receipt_id": "r-0002",
+      "terminal_id": "demo-pos-01",
+      "merchant": "ARL demo store",
+      "chain_id": 8453,
+      "asset": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+      "amount": "10000",
+      "tx_hash": "0x1039ff0fedbd8ac910da6fa6720d69cfe77dd590dd6d81898ddc24e918c439fb",
+      "ts": 1796073509,
+      "signature": "0x1e253621da42e22da77da2261f7917adf2127ce797eccdbcf36f78051b3879db17c79b72bc510304035054c1ea3b6d9733e99d0e57d997e5c36a523f05a6d1301b"
+    },
+    {
+      "receipt_id": "r-0003",
+      "terminal_id": "demo-pos-01",
+      "merchant": "ARL demo store",
+      "chain_id": 8453,
+      "asset": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+      "amount": "10000",
+      "tx_hash": "0x4efef687fb0da905cb164684fcfbd2f822393d51f4e1c144278b52dc836e9e9f",
+      "ts": 1796060014,
+      "signature": "0x996e595d9af2dc1e6fda28b5f35f9529b7238b3a523629571619ab6733ebbbe742ab9d51c0498cd0ed156ba5e7760c268e1b1ff864bf62ad701626c618e748e11c"
+    }
+  ]
+}
