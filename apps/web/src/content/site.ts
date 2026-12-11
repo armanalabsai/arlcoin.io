@@ -69,6 +69,7 @@ export const SITE_PAGES = [
   "/proof",
   "/agent",
   "/agents",
+  "/sellers",
   "/explorer",
   "/open-source",
   "/education",
