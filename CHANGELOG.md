@@ -4,6 +4,10 @@ Notable changes to ARL Protocol, newest first. Dates are UTC. Every entry links 
 documents that back it. What is deployed on Base Mainnet is recorded in
 [docs/mainnet-services.md](docs/mainnet-services.md) and `contracts/deploy/`.
 
+## 2026-12-11
+
+- MCP: `arl_check_x402_payment` asks `@arl/payment-guard` whether to pay an x402 seller before the agent pays with its own tools. The seller's accepts entry and the agent's limits (amount, network, asset, score) come back as allow or deny with reason codes. The tool pays nothing and holds no key ([paymentGuard.ts](packages/mcp/src/paymentGuard.ts)).
+
 ## 2026-12-10
 
 - The transactions ARL prepares for a client (createJob, configure, setBudget, approve, fund: the MCP prepare tools and the protocol package) now carry ARL's Base Builder Code (ERC-8021) on Base Mainnet, like the app and the reference validator already do, so Base attributes job opening and funding to ARL ([attribution.ts](packages/protocol/src/attribution.ts)).
