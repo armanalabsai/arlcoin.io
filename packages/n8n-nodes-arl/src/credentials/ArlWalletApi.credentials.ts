@@ -26,7 +26,7 @@ export class ArlWalletApi implements ICredentialType {
       type: "string",
       default: "https://mainnet.base.org",
       description:
-        "A JSON-RPC endpoint; its chain is where the jobs run. Base Mainnet (ARL or USDC), or Celo, BNB Chain, Arbitrum, Optimism or Polygon (USDC).",
+        "A JSON-RPC endpoint; its chain is where the jobs run. Base Mainnet (ARL or USDC), or Celo, BNB Chain, Arbitrum, Optimism, Polygon or Ethereum (USDC).",
     },
   ];
 }

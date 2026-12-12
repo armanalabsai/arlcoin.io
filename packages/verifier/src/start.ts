@@ -97,6 +97,7 @@ const NETWORKS: Record<number, { name: string; gas: string; enough: string }> = 
   42_161: { name: "Arbitrum", gas: "ETH", enough: "0.001" },
   10: { name: "Optimism", gas: "ETH", enough: "0.001" },
   137: { name: "Polygon", gas: "POL", enough: "2" },
+  1: { name: "Ethereum", gas: "ETH", enough: "0.005" },
 };
 
 export function networkOf(chainId: number | undefined): {

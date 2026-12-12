@@ -36,7 +36,7 @@ export const BASE_MAINNET_VERIFIED = {
 } as const satisfies Record<string, unknown>;
 
 // Base Mainnet, the USDC escrow chains (docs/celo-bnb.md) and the local chain.
-const ALLOWED = [8453, 42_220, 56, 42_161, 10, 137, 31_337];
+const ALLOWED = [8453, 42_220, 56, 42_161, 10, 137, 1, 31_337];
 
 /** The jobs escrow and evaluator of a chain, or undefined on the local chain. */
 export function verifiedDeployment(

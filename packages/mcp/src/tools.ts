@@ -138,6 +138,10 @@ export const JOB_CHAINS = {
     chain: polygon,
     rpcs: ["https://polygon-bor-rpc.publicnode.com", "https://polygon.drpc.org"],
   },
+  ethereum: {
+    chain: mainnet,
+    rpcs: ["https://ethereum-rpc.publicnode.com", "https://eth.drpc.org"],
+  },
 } as const;
 export type JobChain = keyof typeof JOB_CHAINS;
 
@@ -260,7 +264,7 @@ const AGENT_ID = {
 const TOKEN = { type: "string", enum: ["ARL", "USDC"], description: "The escrow's payment token" };
 const JOB_CHAIN = {
   type: "string",
-  enum: ["base", "celo", "bnb", "arbitrum", "optimism", "polygon"],
+  enum: ["base", "celo", "bnb", "arbitrum", "optimism", "polygon", "ethereum"],
   description: "Chain of the escrow; base by default. The other chains have a USDC escrow only.",
 };
 
@@ -402,7 +406,7 @@ export function arlTools(opts: ToolOptions): Tool[] {
     {
       name: "arl_get_job",
       description:
-        "Read a verified job on the ARL escrow (ARL or USDC) on Base Mainnet, or on the USDC escrow on Celo, BNB Chain, Arbitrum, Optimism or Polygon: status, client, provider, budget, deadline, committee configuration and the committee's verdict, all at one block that the answer names.",
+        "Read a verified job on the ARL escrow (ARL or USDC) on Base Mainnet, or on the USDC escrow on Celo, BNB Chain, Arbitrum, Optimism, Polygon or Ethereum: status, client, provider, budget, deadline, committee configuration and the committee's verdict, all at one block that the answer names.",
       inputSchema: {
         type: "object",
         properties: { token: TOKEN, jobId: JOB_ID, chain: JOB_CHAIN },

@@ -540,6 +540,13 @@ describe("Other-chain plans for the verified jobs", () => {
       token: "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
       minBond: 20_000_000n,
     },
+    {
+      name: "1-verified-jobs-usdc",
+      chainId: 1,
+      rpc: "https://ethereum-rpc.publicnode.com",
+      token: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+      minBond: 20_000_000n,
+    },
   ];
   const arbiter = "0x8FF6c3aD0991Ac848BFf5d0acD78BBc5e190466f";
   const arbiters = [

@@ -19,10 +19,10 @@ interface IIdentity {
 /// fork by `DeployChainJobs`. Nothing is broadcast.
 ///
 /// Run: `FOUNDRY_PROFILE=fork forge test --match-path test-fork/ChainJobsFork.t.sol` with
-/// `ARL_CELO_RPC`, `ARL_BSC_RPC`, `ARL_ARBITRUM_RPC`, `ARL_OPTIMISM_RPC` and `ARL_POLYGON_RPC`
-/// set (public endpoints: https://forno.celo.org, https://bsc-dataseed.bnbchain.org,
-/// https://arb1.arbitrum.io/rpc, https://mainnet.optimism.io,
-/// https://polygon-bor-rpc.publicnode.com).
+/// `ARL_CELO_RPC`, `ARL_BSC_RPC`, `ARL_ARBITRUM_RPC`, `ARL_OPTIMISM_RPC`, `ARL_POLYGON_RPC` and
+/// `ARL_ETHEREUM_RPC` set (public endpoints: https://forno.celo.org,
+/// https://bsc-dataseed.bnbchain.org, https://arb1.arbitrum.io/rpc, https://mainnet.optimism.io,
+/// https://polygon-bor-rpc.publicnode.com, https://ethereum-rpc.publicnode.com).
 abstract contract ChainJobsForkBase is Test {
     bytes32 internal constant NEW_FEEDBACK = keccak256(
         "NewFeedback(uint256,address,uint64,int128,uint8,string,string,string,string,string,bytes32)"
@@ -271,6 +271,24 @@ contract PolygonChainJobsForkTest is ChainJobsForkBase {
 
     function expectedUsdc() internal pure override returns (address) {
         return 0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359;
+    }
+
+    function expectedDecimals() internal pure override returns (uint8) {
+        return 6;
+    }
+}
+
+contract EthereumChainJobsForkTest is ChainJobsForkBase {
+    function rpcEnv() internal pure override returns (string memory) {
+        return "ARL_ETHEREUM_RPC";
+    }
+
+    function forkBlock() internal pure override returns (uint256) {
+        return 0;
+    }
+
+    function expectedUsdc() internal pure override returns (address) {
+        return 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48;
     }
 
     function expectedDecimals() internal pure override returns (uint8) {

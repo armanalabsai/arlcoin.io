@@ -163,11 +163,11 @@ describe("chains", () => {
   it("picks the escrow from the RPC's chain: ARL or USDC on Base, USDC only elsewhere", () => {
     assert.equal(escrowFor(8453, "ARL"), ESCROWS.ARL);
     assert.equal(escrowFor(8453, "USDC"), ESCROWS.USDC);
-    for (const id of [42_220, 56, 42_161, 10, 137]) {
+    for (const id of [42_220, 56, 42_161, 10, 137, 1]) {
       assert.equal(escrowFor(id, "USDC"), USDC_CHAIN_ESCROW);
       assert.throws(() => escrowFor(id, "ARL"), /USDC only/);
     }
-    assert.throws(() => escrowFor(1, "USDC"), /chain 1/);
+    assert.throws(() => escrowFor(5, "USDC"), /chain 5/);
     const docs = readFileSync(
       join(dirname(fileURLToPath(import.meta.url)), "../../../docs/celo-bnb.md"),
       "utf8",

@@ -32,7 +32,7 @@
     {
       "id": "arl_get_job",
       "name": "arl_get_job",
-      "description": "Read a verified job on the ARL escrow (ARL or USDC) on Base Mainnet, or on the USDC escrow on Celo, BNB Chain, Arbitrum, Optimism or Polygon: status, client, provider, budget, deadline, committee configuration and the committee's verdict, all at one block that the answer names. Send a data part { \"skill\": \"arl_get_job\", \"arguments\": { ... } }.",
+      "description": "Read a verified job on the ARL escrow (ARL or USDC) on Base Mainnet, or on the USDC escrow on Celo, BNB Chain, Arbitrum, Optimism, Polygon or Ethereum: status, client, provider, budget, deadline, committee configuration and the committee's verdict, all at one block that the answer names. Send a data part { \"skill\": \"arl_get_job\", \"arguments\": { ... } }.",
       "tags": ["arl", "base", "escrow", "verification"]
     },
     {

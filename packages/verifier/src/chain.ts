@@ -20,7 +20,7 @@ import {
   type WalletClient,
 } from "viem";
 
-export const ALLOWED_CHAINS = [8_453, 42_220, 56, 42_161, 10, 137, 84_532, 31_337] as const;
+export const ALLOWED_CHAINS = [8_453, 42_220, 56, 42_161, 10, 137, 1, 84_532, 31_337] as const;
 
 // ERC-8021 attribution: ARL's Base Builder Code (the same one the app uses), appended to the
 // calldata of the transactions this tool sends on Base Mainnet so that Base counts them as ARL
@@ -54,7 +54,7 @@ export class ChainError extends Error {
 export function checkChain(chainId: number): void {
   if (!(ALLOWED_CHAINS as readonly number[]).includes(chainId)) {
     throw new ChainError(
-      `chain ${chainId} is not allowed (Base Mainnet, Celo, BNB Smart Chain, Arbitrum One, OP Mainnet, Polygon, Base Sepolia and local only)`,
+      `chain ${chainId} is not allowed (Base Mainnet, Celo, BNB Smart Chain, Arbitrum One, OP Mainnet, Polygon, Ethereum, Base Sepolia and local only)`,
     );
   }
 }

@@ -40,7 +40,7 @@ export function assertAllowedChain(chainId: number, nowMs: number = Date.now()):
 }
 
 /**
- * Celo, BNB Smart Chain, Arbitrum One, OP Mainnet and Polygon PoS run the same jobs escrow and
+ * Celo, BNB Smart Chain, Arbitrum One, OP Mainnet, Polygon PoS and Ethereum run the same jobs escrow and
  * verified evaluator, paid in USDC (contracts/script/DeployChainJobs.s.sol). Only the Deploy screen
  * targets them, to sign that deployment; the rest of the app stays on Base.
  */
@@ -49,6 +49,7 @@ export const BSC_CHAIN_ID = 56;
 export const ARBITRUM_CHAIN_ID = 42_161;
 export const OPTIMISM_CHAIN_ID = 10;
 export const POLYGON_CHAIN_ID = 137;
+export const ETHEREUM_CHAIN_ID = 1;
 
 /** Public endpoints of the chains the Deploy screen may sign for besides Base. */
 export const DEPLOY_CHAIN_RPCS: Readonly<Record<number, string>> = {
@@ -57,6 +58,7 @@ export const DEPLOY_CHAIN_RPCS: Readonly<Record<number, string>> = {
   [ARBITRUM_CHAIN_ID]: "https://arb1.arbitrum.io/rpc",
   [OPTIMISM_CHAIN_ID]: "https://mainnet.optimism.io",
   [POLYGON_CHAIN_ID]: "https://polygon-bor-rpc.publicnode.com",
+  [ETHEREUM_CHAIN_ID]: "https://ethereum-rpc.publicnode.com",
 };
 
 /** Throws unless the Deploy screen may sign a run file for `chainId` at `nowMs`. */

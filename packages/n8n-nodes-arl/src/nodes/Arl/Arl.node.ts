@@ -1,5 +1,5 @@
 // The ARL node for n8n: escrowed jobs on Base Mainnet, paid in ARL or USDC, and in USDC on Celo,
-// BNB Chain, Arbitrum, Optimism and Polygon (the chain of the credential's RPC). A workflow creates a
+// BNB Chain, Arbitrum, Optimism, Polygon and Ethereum (the chain of the credential's RPC). A workflow creates a
 // job, agrees the budget, funds it (the approval is automatic), hands in the work and settles it,
 // each as one operation; Open Task does all of it for an arl-task/1 task with a validator
 // committee. See packages/n8n-nodes-arl/README.md.
@@ -136,7 +136,7 @@ export class Arl implements INodeType {
           { name: "USDC", value: "USDC" },
         ],
         description:
-          "Which escrow holds the job: paid in ARL or in USDC. Off Base (Celo, BNB Chain, Arbitrum, Optimism, Polygon) only USDC.",
+          "Which escrow holds the job: paid in ARL or in USDC. Off Base (Celo, BNB Chain, Arbitrum, Optimism, Polygon, Ethereum) only USDC.",
         displayOptions: { show: { operation: ["create", ...withJobId] } },
       },
       {

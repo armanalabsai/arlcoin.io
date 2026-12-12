@@ -43,6 +43,7 @@ export const USDC_CHAINS: Readonly<Record<number, string>> = {
   42_161: "Arbitrum",
   10: "Optimism",
   137: "Polygon",
+  1: "Ethereum",
 };
 
 /** The escrow for `token` on `chainId`, or an error naming what the chain offers. */
@@ -51,7 +52,7 @@ export function escrowFor(chainId: number, token: Escrow): Address {
   const name = USDC_CHAINS[chainId];
   if (name === undefined)
     throw new ArlJobError(
-      `the RPC serves chain ${String(chainId)}: use Base Mainnet, Celo, BNB Chain, Arbitrum, Optimism or Polygon`,
+      `the RPC serves chain ${String(chainId)}: use Base Mainnet, Celo, BNB Chain, Arbitrum, Optimism, Polygon or Ethereum`,
     );
   if (token !== "USDC") throw new ArlJobError(`on ${name} the escrow is paid in USDC only`);
   return USDC_CHAIN_ESCROW;
@@ -145,7 +146,7 @@ async function checkChain(c: Clients): Promise<void> {
   const id = await c.publicClient.getChainId();
   if (id !== BASE_MAINNET_CHAIN_ID && USDC_CHAINS[id] === undefined)
     throw new ArlJobError(
-      `the RPC serves chain ${String(id)}: use Base Mainnet, Celo, BNB Chain, Arbitrum, Optimism or Polygon`,
+      `the RPC serves chain ${String(id)}: use Base Mainnet, Celo, BNB Chain, Arbitrum, Optimism, Polygon or Ethereum`,
     );
 }
 

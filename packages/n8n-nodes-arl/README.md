@@ -52,7 +52,7 @@ submission, and either completes (paying the provider) or rejects (refunding the
 | Paid in ARL     | `0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f` |
 | Paid in USDC    | `0xcF00D2Df276D179234A75582eCaa9185342A61B8` |
 
-Other chains: set the credential's RPC URL to Celo, BNB Chain, Arbitrum, Optimism or Polygon and the
+Other chains: set the credential's RPC URL to Celo, BNB Chain, Arbitrum, Optimism, Polygon or Ethereum and the
 node runs there, paid in that chain's USDC, on the escrow
 `0x9683B0DE06f52825E936367dCcf0A7f2aB2A005c` (the same address on each chain). Until that escrow is
 deployed on a chain, the node stops with "not deployed on … yet" before any transaction.

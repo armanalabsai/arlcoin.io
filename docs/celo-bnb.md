@@ -1,7 +1,7 @@
-# Other chains: Celo, BNB Chain, Arbitrum, Optimism and Polygon
+# Other chains: Celo, BNB Chain, Arbitrum, Optimism, Polygon and Ethereum
 
 The jobs escrow (`ARLJobs`, ERC-8183) and the verified evaluator (`ARLVerifiedEvaluator`) that run
-on Base Mainnet can also run on Celo, BNB Smart Chain, Arbitrum One, OP Mainnet and Polygon PoS,
+on Base Mainnet can also run on Celo, BNB Smart Chain, Arbitrum One, OP Mainnet, Polygon PoS and Ethereum,
 with the same code. On those chains a job is paid in the chain's USDC and validator bonds are in
 the same USDC; the ARL token stays on Base.
 
@@ -12,6 +12,7 @@ the same USDC; the ARL token stays on Base.
 | Arbitrum One (42161) | `0xaf88d065e77c8cC2239327C5EDb3A432268e5831` (Circle, 6 decimals) |
 | OP Mainnet (10)      | `0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85` (Circle, 6 decimals) |
 | Polygon PoS (137)    | `0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359` (Circle, 6 decimals) |
+| Ethereum (1)         | `0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48` (Circle, 6 decimals) |
 
 On every chain:
 
@@ -26,7 +27,7 @@ On every chain:
 ## Status
 
 Prepared, not deployed yet. The run files are `apps/dapp/public/plans/<chain id>-verified-jobs-usdc.json`
-(42220, 56, 42161, 10, 137): three transactions each from the deployer
+(42220, 56, 42161, 10, 137, 1): three transactions each from the deployer
 `0xe033104AE32fc7e13263B7AED577Ab20d6E47eAA` (the arbiter Safe, the escrow, the evaluator), signed
 on the app's Deploy screen. Planned addresses on every chain: escrow
 `0x9683B0DE06f52825E936367dCcf0A7f2aB2A005c`, evaluator
@@ -41,7 +42,7 @@ deployed yet it stops with "has no code on this chain". ARL tasks stay on Base.
 
 ## Clients and validators
 
-- MCP: `arl_get_job` takes `chain` (`celo`, `bnb`, `arbitrum`, `optimism`, `polygon`) with
+- MCP: `arl_get_job` takes `chain` (`celo`, `bnb`, `arbitrum`, `optimism`, `polygon`, `ethereum`) with
   `token: "USDC"`.
 - n8n: the node runs on the chain of the credential's RPC URL; off Base only the USDC escrow.
 - Validator: the same program, with `ARL_RPC` set to the chain's RPC and `ARL_EVALUATOR` to
@@ -62,6 +63,7 @@ FOUNDRY_PROFILE=fork ARL_CELO_RPC=https://forno.celo.org \
   ARL_ARBITRUM_RPC=https://arb1.arbitrum.io/rpc \
   ARL_OPTIMISM_RPC=https://mainnet.optimism.io \
   ARL_POLYGON_RPC=https://polygon-bor-rpc.publicnode.com \
+  ARL_ETHEREUM_RPC=https://ethereum-rpc.publicnode.com \
   forge test --match-path test-fork/ChainJobsFork.t.sol   # real USDC, registries and Safe contracts
 ```
 
