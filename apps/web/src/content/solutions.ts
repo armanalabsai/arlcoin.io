@@ -857,6 +857,81 @@ export const SOLUTIONS: readonly Solution[] = [
     appPath: "/verify/",
     appLabel: "Verify a commit",
   },
+  {
+    slug: "order-proof",
+    short: "Order proof",
+    keyword: "order proof",
+    title: "Order Proof: Verified Orders, Deliveries and Returns · ARL",
+    description:
+      "Order proof: the shop, the carrier and the warehouse each sign their step, so an empty-box return or a false not-received claim shows up at once.",
+    eyebrow: "For online shops and their buyers",
+    heading: "Order proof: who sent what, and what came back",
+    lead: "A buyer says the parcel never came. A return arrives with an empty box. Today it is one word against another. With order proof the shop, the carrier and the warehouse each sign their own step, and a check compares what came back with what was sent. The answer is one word: approve the refund, or hold it.",
+    sections: [
+      {
+        heading: "What the check catches",
+        items: [
+          "An empty or swapped box: the return weighs less than what was sent.",
+          "A different item: the serial number that came back is not the one that left.",
+          "A parcel that did arrive: the carrier's signed delivery contradicts a not-received claim.",
+          "A late return, or one in worse condition than the shop's rules allow.",
+          "An AI agent that bought more than its owner allowed: the order is outside the signed limit.",
+        ],
+      },
+      {
+        heading: "Fair to both sides",
+        body: "The same record protects the buyer. When the carrier never signed a delivery, the not-received claim is supported and the refund is approved. When the return matches what was sent, the refund is approved without an argument. Nobody can edit a step after it is signed, and each side can only sign its own.",
+      },
+      {
+        heading: "Nothing new for the buyer",
+        body: "The buyer installs nothing and creates no account. The shop connects its store once; the carrier and the warehouse keep scanning as they do today. Each order shows one colour and one word, and the signed record sits behind a single button for a bank, a marketplace or a court that asks for it.",
+      },
+    ],
+    steps: [
+      "The shop signs what it ships: item, serial number, weight.",
+      "The carrier signs the delivery, and later the return scan.",
+      "The warehouse signs what it received back.",
+      "The check compares the steps and answers: approve, wait or hold.",
+    ],
+    status: [
+      "The checker, the record format and a demo of four orders are open source and run today.",
+      "The check is deterministic: anyone can re-run it on the same record and get the same answer.",
+      "Connecting a store is open as a free pilot, Shopify and WooCommerce first: team@arlcoin.io.",
+    ],
+    faq: [
+      {
+        question: "Does the buyer need a wallet or an app?",
+        answer:
+          "No. The buyer does nothing new. The shop, the carrier and the warehouse sign their own steps in the background.",
+      },
+      {
+        question: "Who decides on the refund?",
+        answer:
+          "The shop does. The check gives it a clear answer and the evidence behind it, signed by parties other than the shop, so the decision holds up in a card dispute or a marketplace claim.",
+      },
+      {
+        question: "Does ARL sell anything or hold the money?",
+        answer:
+          "No. ARL is not a shop and takes no part in the sale or the payment. It is the verification layer: it checks the signed record and publishes the result.",
+      },
+      {
+        question: "Which platforms does it work with?",
+        answer:
+          "The record is the same for every platform, so one shop selling in several places keeps one proof per order. Store connections start with Shopify and WooCommerce.",
+      },
+    ],
+    links: [
+      {
+        label: "Order proof example and demo",
+        href: "https://github.com/armanalabsai/arlcoin.io/tree/main/examples/order-proof",
+        external: true,
+      },
+      { label: "Verification service", href: repo("docs/verification-service.md") },
+      { label: "Every step of a real check", href: "/proof" },
+    ],
+    appPath: "/verify/",
+    appLabel: "See a live check",
+  },
 ];
 
 export const SOLUTION_PATHS = SOLUTIONS.map((s) => `/${s.slug}` as const);
