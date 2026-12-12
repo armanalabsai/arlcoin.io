@@ -41,7 +41,7 @@ python -m pip install -r examples/langgraph-verified-job/requirements.txt
 ```
 
 The example pins `langgraph==1.3.2`, `langgraph-checkpoint-sqlite==3.2.0` and
-`arl-protocol==0.7.6`.
+`arl-protocol==0.7.6`, with `pytest==9.0.3` for its test command.
 
 ## Run the offline demo
 
