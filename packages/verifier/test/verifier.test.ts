@@ -520,8 +520,9 @@ describe("chain gate", () => {
     checkChain(42_161);
     checkChain(10);
     checkChain(137);
+    checkChain(1);
     assert.throws(() => {
-      checkChain(1);
+      checkChain(5);
     }, ChainError);
     assert.throws(() => {
       checkChain(100);
