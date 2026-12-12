@@ -6,6 +6,7 @@ import { decodeFunctionData, type Address, type PublicClient } from "viem";
 
 import {
   BASE_MAINNET_TASK_DEPLOYMENTS,
+  OTHER_CHAIN_TASK_DEPLOYMENTS,
   openTaskAbi,
   taskHash,
   parseTask,
@@ -206,6 +207,52 @@ describe("ARL tools", () => {
       jobId: "7",
     });
     assert.match(wrongChain.text, /chain 1/);
+  });
+
+  it("reads a USDC job on another chain, and says when that chain has no escrow yet", async () => {
+    const other = OTHER_CHAIN_TASK_DEPLOYMENTS[42_161];
+    assert.ok(other);
+    const arb = (code: string) =>
+      ({
+        ...fakeChain(
+          {
+            id: 7n,
+            client: CLIENT,
+            provider: PROVIDER,
+            evaluator: other.evaluator,
+            description: "x",
+            budget: 5n,
+            expiredAt: NOW,
+            status: 1,
+          },
+          42_161,
+        ),
+        getCode: () => Promise.resolve(code),
+      }) as unknown as PublicClient;
+    const base = fakeChain(null);
+    const live = await call(
+      arlTools({ chain: base, jobChains: { arbitrum: arb("0x6080") } }),
+      "arl_get_job",
+      { token: "USDC", jobId: "7", chain: "arbitrum" },
+    );
+    const j = live.json();
+    assert.equal(j.chainId, 42_161);
+    assert.equal(j.jobs, other.jobs);
+    assert.equal(j.verified, true);
+    assert.equal(base.reads.length, 0);
+    const notYet = await call(
+      arlTools({ chain: base, jobChains: { arbitrum: arb("0x") } }),
+      "arl_get_job",
+      { token: "USDC", jobId: "7", chain: "arbitrum" },
+    );
+    assert.equal(notYet.isError, true);
+    assert.match(notYet.text, /not deployed on arbitrum yet/);
+    const arlThere = await call(
+      arlTools({ chain: base, jobChains: { arbitrum: arb("0x6080") } }),
+      "arl_get_job",
+      { token: "ARL", jobId: "7", chain: "arbitrum" },
+    );
+    assert.match(arlThere.text, /USDC only/);
   });
 
   it("reads an agent's verified outcomes from both evaluators at one block", async () => {
