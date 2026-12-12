@@ -1,18 +1,8 @@
 {
   "version": "arl-base-sellers/1",
-  "checkedAt": "2026-12-11",
+  "checkedAt": "2026-12-12",
   "source": "https://agentic.market",
   "sellers": [
-    {
-      "name": "console.ax1.vc",
-      "domain": "console.ax1.vc",
-      "category": null,
-      "calls30d": 1833375,
-      "payers30d": 5233,
-      "live": true,
-      "payTo": "0x7284D41b5b852F2bd4c99bDf95043D84452d299C",
-      "arl": null
-    },
     {
       "name": "console.ax1.vc",
       "domain": "console.ax1.vc",
@@ -27,7 +17,7 @@
       "name": "www.api-xpay.com",
       "domain": "www.api-xpay.com",
       "category": null,
-      "calls30d": 1286838,
+      "calls30d": 1305821,
       "payers30d": 215,
       "live": true,
       "payTo": "0x589a2314a2E05F45e40C4823Da3Ba58D421dB3d8",
@@ -37,7 +27,7 @@
       "name": "ax1-new.vercel.app",
       "domain": "ax1-new.vercel.app",
       "category": null,
-      "calls30d": 557704,
+      "calls30d": 559859,
       "payers30d": 1833,
       "live": true,
       "payTo": "0x7284D41b5b852F2bd4c99bDf95043D84452d299C",
@@ -47,7 +37,7 @@
       "name": "x402.clashofcoins.com",
       "domain": "x402.clashofcoins.com",
       "category": null,
-      "calls30d": 215711,
+      "calls30d": 217206,
       "payers30d": 963,
       "live": true,
       "payTo": "0x8b29DABD6fBb5A09DAcbC7978eaed66A8540721d",
@@ -57,7 +47,7 @@
       "name": "win.oneshotagent.com",
       "domain": "win.oneshotagent.com",
       "category": null,
-      "calls30d": 119278,
+      "calls30d": 118823,
       "payers30d": 62,
       "live": true,
       "payTo": "0x9fb365E4E9385E2a39FeBAd70368267e6f571d9A",
@@ -67,7 +57,7 @@
       "name": "agent.pocket.network",
       "domain": "agent.pocket.network",
       "category": null,
-      "calls30d": 108824,
+      "calls30d": 108853,
       "payers30d": 48,
       "live": true,
       "payTo": "0xF732ea490c5766071785a2310523f7fA2CEbB829",
@@ -77,7 +67,7 @@
       "name": "stormstation247.com",
       "domain": "stormstation247.com",
       "category": null,
-      "calls30d": 104093,
+      "calls30d": 103963,
       "payers30d": 5,
       "live": true,
       "payTo": "0x44adc7d3199486730d6346f2dc2424de97124700",
@@ -87,8 +77,8 @@
       "name": "BlockRun.AI",
       "domain": "blockrun.ai",
       "category": "Inference",
-      "calls30d": 70243,
-      "payers30d": 318,
+      "calls30d": 70338,
+      "payers30d": 319,
       "live": true,
       "payTo": "0xe9030014F5DAe217d0A152f02A043567b16c1aBf",
       "arl": null
@@ -97,8 +87,8 @@
       "name": "stableenrich.dev",
       "domain": "stableenrich.dev",
       "category": null,
-      "calls30d": 47296,
-      "payers30d": 108,
+      "calls30d": 47535,
+      "payers30d": 110,
       "live": true,
       "payTo": "0x325bdF6F7efAB24a2210c48c1b64cAb2eAe1d430",
       "arl": null
@@ -107,37 +97,37 @@
       "name": "api.vapinetwork.ai",
       "domain": "api.vapinetwork.ai",
       "category": null,
-      "calls30d": 32617,
-      "payers30d": 146,
+      "calls30d": 32739,
+      "payers30d": 151,
       "live": true,
       "payTo": "0x6B7B3cb62a2D7d232Bf5e0D030676bfb4F9Ba4E5",
-      "arl": null
-    },
-    {
-      "name": "Exa",
-      "domain": "api.exa.ai",
-      "category": "Search",
-      "calls30d": 25703,
-      "payers30d": 128,
-      "live": true,
-      "payTo": "0x6d6E695b09861467c7d462f5AAF31cF3540B9192",
       "arl": null
     },
     {
       "name": "api.mrscraper.com",
       "domain": "api.mrscraper.com",
       "category": null,
-      "calls30d": 24808,
+      "calls30d": 26396,
       "payers30d": 155,
       "live": true,
       "payTo": "0x7697D53c3B8aFa641794Ac4Cb56Ed375798a0502",
       "arl": null
     },
     {
+      "name": "Exa",
+      "domain": "api.exa.ai",
+      "category": "Search",
+      "calls30d": 25269,
+      "payers30d": 128,
+      "live": true,
+      "payTo": "0x6d6E695b09861467c7d462f5AAF31cF3540B9192",
+      "arl": null
+    },
+    {
       "name": "api.agents-trust.com",
       "domain": "api.agents-trust.com",
       "category": null,
-      "calls30d": 23430,
+      "calls30d": 23441,
       "payers30d": 53,
       "live": true,
       "payTo": "0x96368628b679a459FE69815bacCa5CB0232AC397",
@@ -147,17 +137,27 @@
       "name": "keyring-agent.blockchhub.link",
       "domain": "keyring-agent.blockchhub.link",
       "category": null,
-      "calls30d": 21109,
-      "payers30d": 10658,
+      "calls30d": 21042,
+      "payers30d": 10625,
       "live": true,
       "payTo": "0x17cd53C04D707eF0Dd615EF56c633f02915a7905",
+      "arl": null
+    },
+    {
+      "name": "agent402.tools",
+      "domain": "agent402.tools",
+      "category": null,
+      "calls30d": 17659,
+      "payers30d": 18,
+      "live": true,
+      "payTo": "0xaBF4FAbd7c416fB67202E5f9002389Fc75e2a9D0",
       "arl": null
     },
     {
       "name": "api.kadec0.xyz",
       "domain": "api.kadec0.xyz",
       "category": null,
-      "calls30d": 15309,
+      "calls30d": 15281,
       "payers30d": 51,
       "live": true,
       "payTo": "0x4df66B6c140778fe0717880A7c6dDE5Ea53AcDeA",
@@ -167,48 +167,38 @@
       "name": "glim.sh",
       "domain": "glim.sh",
       "category": null,
-      "calls30d": 12110,
+      "calls30d": 12063,
       "payers30d": 36,
       "live": true,
       "payTo": "0xC751344Ee09B5159160173F77D4a1169bCd386A1",
       "arl": null
     },
     {
-      "name": "x402.apidirect.io",
-      "domain": "x402.apidirect.io",
-      "category": null,
-      "calls30d": 11786,
-      "payers30d": 7,
-      "live": true,
-      "payTo": "0x5d07Cc2a0FB4Eb123A525CA0b51cf6fB485014fc",
-      "arl": null
-    },
-    {
-      "name": "agent402.tools",
-      "domain": "agent402.tools",
-      "category": null,
-      "calls30d": 10105,
-      "payers30d": 18,
-      "live": true,
-      "payTo": "0xaBF4FAbd7c416fB67202E5f9002389Fc75e2a9D0",
-      "arl": null
-    },
-    {
       "name": "x402.dtelecom.org",
       "domain": "x402.dtelecom.org",
       "category": null,
-      "calls30d": 8493,
+      "calls30d": 8632,
       "payers30d": 26,
       "live": false,
       "payTo": null,
       "arl": null
     },
     {
+      "name": "x402.apidirect.io",
+      "domain": "x402.apidirect.io",
+      "category": null,
+      "calls30d": 8607,
+      "payers30d": 7,
+      "live": true,
+      "payTo": "0x5d07Cc2a0FB4Eb123A525CA0b51cf6fB485014fc",
+      "arl": null
+    },
+    {
       "name": "x402.tbs-digital.com",
       "domain": "x402.tbs-digital.com",
       "category": null,
-      "calls30d": 7493,
-      "payers30d": 103,
+      "calls30d": 7496,
+      "payers30d": 104,
       "live": true,
       "payTo": "0xd6fCE15298Fc9D60f867d9455D497177Da9BFB0a",
       "arl": null
@@ -217,7 +207,7 @@
       "name": "agent.massive.com",
       "domain": "agent.massive.com",
       "category": null,
-      "calls30d": 7125,
+      "calls30d": 7118,
       "payers30d": 15,
       "live": true,
       "payTo": "0x525f6dDcE9aF7a7179D7696aaBfCd5FCd15a21e6",
@@ -227,7 +217,7 @@
       "name": "hunter.x402.paywithlocus.com",
       "domain": "hunter.x402.paywithlocus.com",
       "category": null,
-      "calls30d": 5694,
+      "calls30d": 5714,
       "payers30d": 14,
       "live": true,
       "payTo": "0x3C5CBe28ECA3b96023c45D3f877da834F1C7d5fA",
@@ -237,7 +227,7 @@
       "name": "api.loyalspark.online",
       "domain": "api.loyalspark.online",
       "category": null,
-      "calls30d": 5557,
+      "calls30d": 5570,
       "payers30d": 71,
       "live": true,
       "payTo": "0x40a8CdD6a10EC1a8cB3dFb2834675e7a2CF4ad8b",
@@ -247,7 +237,7 @@
       "name": "api.strale.io",
       "domain": "api.strale.io",
       "category": null,
-      "calls30d": 5251,
+      "calls30d": 5317,
       "payers30d": 5,
       "live": true,
       "payTo": "0x66D7C2F952362BFB24FD7F02a9beC9c754ea83bC",
@@ -257,7 +247,7 @@
       "name": "agent-data-tools.revmesh2074.workers.dev",
       "domain": "agent-data-tools.revmesh2074.workers.dev",
       "category": null,
-      "calls30d": 5080,
+      "calls30d": 5072,
       "payers30d": 112,
       "live": true,
       "payTo": "0x6293ded2684F1A76E26bEcef87c137D691Fbf800",
@@ -267,7 +257,7 @@
       "name": "Nansen",
       "domain": "api.nansen.ai",
       "category": "Data",
-      "calls30d": 4281,
+      "calls30d": 4292,
       "payers30d": 27,
       "live": true,
       "payTo": "0x93053f1e7A5eFEDa532Fe69CbbE43cBEc3A0F13f",
@@ -277,7 +267,7 @@
       "name": "api.getanyapi.com",
       "domain": "api.getanyapi.com",
       "category": null,
-      "calls30d": 3978,
+      "calls30d": 3948,
       "payers30d": 10,
       "live": false,
       "payTo": null,
@@ -287,7 +277,7 @@
       "name": "api.losbeto.xyz",
       "domain": "api.losbeto.xyz",
       "category": null,
-      "calls30d": 3746,
+      "calls30d": 3647,
       "payers30d": 10,
       "live": true,
       "payTo": "0xd5Ba9711a3D052846a3695C70e7fcb8b3168FE7d",
@@ -297,7 +287,7 @@
       "name": "x402.orthogonal.com",
       "domain": "x402.orthogonal.com",
       "category": null,
-      "calls30d": 3527,
+      "calls30d": 3473,
       "payers30d": 13,
       "live": true,
       "payTo": "0x3FB1413aDB2aaDb1c84F34e762d9cACFD8b068c1",
@@ -307,18 +297,28 @@
       "name": "x402.telnyx.com",
       "domain": "x402.telnyx.com",
       "category": null,
-      "calls30d": 3396,
-      "payers30d": 41,
+      "calls30d": 3420,
+      "payers30d": 39,
       "live": true,
       "payTo": "0x19a78B27a28eD93C3c914878bde7f2f843AfAEa8",
+      "arl": null
+    },
+    {
+      "name": "api.twitterapi.io",
+      "domain": "api.twitterapi.io",
+      "category": null,
+      "calls30d": 3303,
+      "payers30d": 15,
+      "live": true,
+      "payTo": "0xf08e0d1dC12420E22122e630e5bD4B2A1d2B43B2",
       "arl": null
     },
     {
       "name": "api.onesource.io",
       "domain": "api.onesource.io",
       "category": null,
-      "calls30d": 3122,
-      "payers30d": 83,
+      "calls30d": 3148,
+      "payers30d": 79,
       "live": true,
       "payTo": "0x52E29e0d2Aa49bfBfC548C0A9F2196F4aa51f3ea",
       "arl": null
@@ -327,7 +327,7 @@
       "name": "x402engine.app",
       "domain": "x402engine.app",
       "category": null,
-      "calls30d": 2844,
+      "calls30d": 2850,
       "payers30d": 19,
       "live": true,
       "payTo": "0x7dd5Be069f2d2eAd75eC7C3423B116fF043c2629",
@@ -337,8 +337,8 @@
       "name": "Otto AI",
       "domain": "x402.ottoai.services",
       "category": "Data",
-      "calls30d": 2191,
-      "payers30d": 34,
+      "calls30d": 2195,
+      "payers30d": 33,
       "live": true,
       "payTo": "0x0E84dDEdAaE6A779c462C22a59F301EC31B6b808",
       "arl": null
@@ -357,17 +357,17 @@
       "name": "api.magentlab.com",
       "domain": "api.magentlab.com",
       "category": null,
-      "calls30d": 1987,
+      "calls30d": 1991,
       "payers30d": 10,
-      "live": true,
-      "payTo": "0x836Be278f1739fB4308091cD1852F7971Bc19Ee2",
+      "live": false,
+      "payTo": null,
       "arl": null
     },
     {
       "name": "x402.twit.sh",
       "domain": "x402.twit.sh",
       "category": null,
-      "calls30d": 1748,
+      "calls30d": 1752,
       "payers30d": 12,
       "live": true,
       "payTo": "0x9dBA414637c611a16BEa6f0796BFcbcBdc410df8",
@@ -377,7 +377,7 @@
       "name": "apexfaucet.xyz",
       "domain": "apexfaucet.xyz",
       "category": null,
-      "calls30d": 1733,
+      "calls30d": 1744,
       "payers30d": 12,
       "live": true,
       "payTo": "0xd334ab5151c624cada654854e2879903dc4217ed",
@@ -394,16 +394,6 @@
       "arl": null
     },
     {
-      "name": "x402.botsmith.dev",
-      "domain": "x402.botsmith.dev",
-      "category": null,
-      "calls30d": 1394,
-      "payers30d": 8,
-      "live": true,
-      "payTo": "0xcb9b3F94387389e38EF2A7b3C0B851FB8325d7e9",
-      "arl": null
-    },
-    {
       "name": "crypto.openverbs.com",
       "domain": "crypto.openverbs.com",
       "category": null,
@@ -411,6 +401,16 @@
       "payers30d": 10,
       "live": true,
       "payTo": "0xb3f4de103F34b99f0Da19B4F16D6B53a14C2194A",
+      "arl": null
+    },
+    {
+      "name": "x402.botsmith.dev",
+      "domain": "x402.botsmith.dev",
+      "category": null,
+      "calls30d": 1379,
+      "payers30d": 8,
+      "live": true,
+      "payTo": "0xcb9b3F94387389e38EF2A7b3C0B851FB8325d7e9",
       "arl": null
     },
     {
@@ -427,7 +427,7 @@
       "name": "api.anchor-x402.com",
       "domain": "api.anchor-x402.com",
       "category": null,
-      "calls30d": 1284,
+      "calls30d": 1279,
       "payers30d": 13,
       "live": true,
       "payTo": "0x127462e296fAc1A7F5cF33bA57bB2f0FFf5cD0B6",
@@ -457,10 +457,20 @@
       "name": "x402-seller-pmlm.onrender.com",
       "domain": "x402-seller-pmlm.onrender.com",
       "category": null,
-      "calls30d": 1272,
+      "calls30d": 1266,
       "payers30d": 16,
       "live": true,
       "payTo": "0x079471E6F43b6feeF80895E19cBFcBB496904852",
+      "arl": null
+    },
+    {
+      "name": "api-router.optimai.network",
+      "domain": "api-router.optimai.network",
+      "category": null,
+      "calls30d": 1255,
+      "payers30d": 9,
+      "live": true,
+      "payTo": "0x98C67dfAd5f7D70e2782521cD09BB80f560ea2c3",
       "arl": null
     },
     {
@@ -474,40 +484,10 @@
       "arl": null
     },
     {
-      "name": "api-router.optimai.network",
-      "domain": "api-router.optimai.network",
-      "category": null,
-      "calls30d": 1252,
-      "payers30d": 9,
-      "live": true,
-      "payTo": "0x98C67dfAd5f7D70e2782521cD09BB80f560ea2c3",
-      "arl": null
-    },
-    {
-      "name": "api-router.optimai.network",
-      "domain": "api-router.optimai.network",
-      "category": null,
-      "calls30d": 1252,
-      "payers30d": 9,
-      "live": true,
-      "payTo": "0x98C67dfAd5f7D70e2782521cD09BB80f560ea2c3",
-      "arl": null
-    },
-    {
-      "name": "api-router.optimai.network",
-      "domain": "api-router.optimai.network",
-      "category": null,
-      "calls30d": 1252,
-      "payers30d": 9,
-      "live": true,
-      "payTo": "0x98C67dfAd5f7D70e2782521cD09BB80f560ea2c3",
-      "arl": null
-    },
-    {
       "name": "crypto.apitoll.cloud",
       "domain": "crypto.apitoll.cloud",
       "category": null,
-      "calls30d": 1210,
+      "calls30d": 1206,
       "payers30d": 32,
       "live": true,
       "payTo": "0x3dA40A9aD36640a2C0F533BAC368490095574664",
@@ -517,7 +497,7 @@
       "name": "x402.klimalabs.com",
       "domain": "x402.klimalabs.com",
       "category": null,
-      "calls30d": 1206,
+      "calls30d": 1205,
       "payers30d": 22,
       "live": true,
       "payTo": "0xf624f9Fe1D3165c5Ca32c7Fbdbf82f4a5b1D2d0e",
@@ -527,20 +507,10 @@
       "name": "api-onchain.optimai.network",
       "domain": "api-onchain.optimai.network",
       "category": null,
-      "calls30d": 1188,
+      "calls30d": 1192,
       "payers30d": 12,
       "live": false,
       "payTo": null,
-      "arl": null
-    },
-    {
-      "name": "vaaya.ai",
-      "domain": "vaaya.ai",
-      "category": null,
-      "calls30d": 1181,
-      "payers30d": 5,
-      "live": true,
-      "payTo": "0x7c655d3d3944Bd27994dD81A036C3aFB19806C40",
       "arl": null
     },
     {
@@ -554,10 +524,20 @@
       "arl": null
     },
     {
+      "name": "vaaya.ai",
+      "domain": "vaaya.ai",
+      "category": null,
+      "calls30d": 1169,
+      "payers30d": 5,
+      "live": true,
+      "payTo": "0x7c655d3d3944Bd27994dD81A036C3aFB19806C40",
+      "arl": null
+    },
+    {
       "name": "api.zkrobotics.fr",
       "domain": "api.zkrobotics.fr",
       "category": null,
-      "calls30d": 1154,
+      "calls30d": 1153,
       "payers30d": 18,
       "live": true,
       "payTo": "0x60fd97850059dF9600C4E26f09aC58EF51561963",
@@ -567,8 +547,8 @@
       "name": "agents.dyoeway.org",
       "domain": "agents.dyoeway.org",
       "category": null,
-      "calls30d": 1130,
-      "payers30d": 6,
+      "calls30d": 1133,
+      "payers30d": 7,
       "live": true,
       "payTo": "0x834b189A1c087d0af169A905454979952F59e8AC",
       "arl": null
@@ -624,16 +604,6 @@
       "arl": null
     },
     {
-      "name": "replicate.x402.paywithlocus.com",
-      "domain": "replicate.x402.paywithlocus.com",
-      "category": null,
-      "calls30d": 1068,
-      "payers30d": 2,
-      "live": true,
-      "payTo": "0x3C5CBe28ECA3b96023c45D3f877da834F1C7d5fA",
-      "arl": null
-    },
-    {
       "name": "daten.halowerk.com",
       "domain": "daten.halowerk.com",
       "category": null,
@@ -641,6 +611,16 @@
       "payers30d": 8,
       "live": true,
       "payTo": "0x2880EdfFF13100677Bf97A3CBdF3Bc34771C4E5E",
+      "arl": null
+    },
+    {
+      "name": "replicate.x402.paywithlocus.com",
+      "domain": "replicate.x402.paywithlocus.com",
+      "category": null,
+      "calls30d": 1064,
+      "payers30d": 2,
+      "live": true,
+      "payTo": "0x3C5CBe28ECA3b96023c45D3f877da834F1C7d5fA",
       "arl": null
     },
     {
@@ -690,14 +670,14 @@
       "calls30d": 1001,
       "payers30d": 2,
       "live": true,
-      "payTo": "0xf8aa4ad65e8e0d02d9e1f65051197e95355d0b93",
+      "payTo": "0x675f0380448ca7a8c26c1e48f4df0d78b06307bc",
       "arl": null
     },
     {
       "name": "automaton-tx-explainer.vercel.app",
       "domain": "automaton-tx-explainer.vercel.app",
       "category": null,
-      "calls30d": 993,
+      "calls30d": 990,
       "payers30d": 4,
       "live": true,
       "payTo": "0x679af3a893eDd0AeF4ac4c7776Ba581b238C0717",
@@ -707,8 +687,8 @@
       "name": "api.agentsearchhq.com",
       "domain": "api.agentsearchhq.com",
       "category": null,
-      "calls30d": 971,
-      "payers30d": 20,
+      "calls30d": 970,
+      "payers30d": 18,
       "live": true,
       "payTo": "0xC49B157887e51c21CB655f39CF65D6a4c2a4C337",
       "arl": null
@@ -727,8 +707,8 @@
       "name": "alphavantage.x402.paywithlocus.com",
       "domain": "alphavantage.x402.paywithlocus.com",
       "category": null,
-      "calls30d": 951,
-      "payers30d": 4,
+      "calls30d": 952,
+      "payers30d": 5,
       "live": true,
       "payTo": "0x3C5CBe28ECA3b96023c45D3f877da834F1C7d5fA",
       "arl": null
@@ -747,7 +727,7 @@
       "name": "x402.openwebninja.com",
       "domain": "x402.openwebninja.com",
       "category": null,
-      "calls30d": 944,
+      "calls30d": 920,
       "payers30d": 6,
       "live": true,
       "payTo": "0x3e7c9cA818f713F19e126E3B7B37B47dC1411570",
@@ -767,20 +747,20 @@
       "name": "readx.sh",
       "domain": "readx.sh",
       "category": null,
-      "calls30d": 900,
+      "calls30d": 896,
       "payers30d": 13,
       "live": false,
       "payTo": null,
       "arl": null
     },
     {
-      "name": "StableUpload",
-      "domain": "stableupload.dev",
-      "category": "Storage",
-      "calls30d": 864,
-      "payers30d": 32,
+      "name": "x402.aispace.bot",
+      "domain": "x402.aispace.bot",
+      "category": null,
+      "calls30d": 856,
+      "payers30d": 9,
       "live": true,
-      "payTo": "0x06dFF3c8380b5D1799874adA903fc3422882FD6f",
+      "payTo": "0xA7f3Ad0E69F61864092FAbBa6Cee00AF6e584689",
       "arl": null
     },
     {
@@ -797,10 +777,20 @@
       "name": "api.myceliasignal.com",
       "domain": "api.myceliasignal.com",
       "category": null,
-      "calls30d": 849,
+      "calls30d": 853,
       "payers30d": 18,
       "live": true,
       "payTo": "0xD593832Ce9C2B13B192ba50B55dd9AF44e96700d",
+      "arl": null
+    },
+    {
+      "name": "StableUpload",
+      "domain": "stableupload.dev",
+      "category": "Storage",
+      "calls30d": 838,
+      "payers30d": 32,
+      "live": true,
+      "payTo": "0x06dFF3c8380b5D1799874adA903fc3422882FD6f",
       "arl": null
     },
     {
@@ -817,7 +807,7 @@
       "name": "stabletravel.dev",
       "domain": "stabletravel.dev",
       "category": null,
-      "calls30d": 834,
+      "calls30d": 835,
       "payers30d": 16,
       "live": true,
       "payTo": "0xDd257723b86B4947483905cdAcBbBC70fACF2ec0",
@@ -844,16 +834,6 @@
       "arl": null
     },
     {
-      "name": "aipaygen.com",
-      "domain": "aipaygen.com",
-      "category": null,
-      "calls30d": 793,
-      "payers30d": 6,
-      "live": true,
-      "payTo": "0xebA22e8CD05Cb72A2F913099D6cCA666DD6D35B0",
-      "arl": null
-    },
-    {
       "name": "shop.lordevo.com",
       "domain": "shop.lordevo.com",
       "category": null,
@@ -867,7 +847,7 @@
       "name": "x402.glassnode.com",
       "domain": "x402.glassnode.com",
       "category": null,
-      "calls30d": 780,
+      "calls30d": 785,
       "payers30d": 14,
       "live": true,
       "payTo": "0x1f81da453901D15296c1710af83e0Bc0371D39f1",
@@ -887,50 +867,40 @@
       "name": "ask.singitai.app",
       "domain": "ask.singitai.app",
       "category": null,
-      "calls30d": 774,
-      "payers30d": 10,
+      "calls30d": 773,
+      "payers30d": 9,
       "live": false,
       "payTo": null,
-      "arl": null
-    },
-    {
-      "name": "anthropic.x402.paywithlocus.com",
-      "domain": "anthropic.x402.paywithlocus.com",
-      "category": null,
-      "calls30d": 761,
-      "payers30d": 1,
-      "live": true,
-      "payTo": "0x3C5CBe28ECA3b96023c45D3f877da834F1C7d5fA",
-      "arl": null
-    },
-    {
-      "name": "x402.aispace.bot",
-      "domain": "x402.aispace.bot",
-      "category": null,
-      "calls30d": 760,
-      "payers30d": 9,
-      "live": true,
-      "payTo": "0xA7f3Ad0E69F61864092FAbBa6Cee00AF6e584689",
-      "arl": null
-    },
-    {
-      "name": "api.relaystation.ai",
-      "domain": "api.relaystation.ai",
-      "category": null,
-      "calls30d": 757,
-      "payers30d": 7,
-      "live": true,
-      "payTo": "0x5F7254f252eF9b9f92B6B4F2cF91205eD7A96C7A",
       "arl": null
     },
     {
       "name": "api.munition.io",
       "domain": "api.munition.io",
       "category": null,
-      "calls30d": 755,
+      "calls30d": 757,
       "payers30d": 8,
       "live": true,
       "payTo": "0x54d6C2C08e10F1a1d3dA88dF513bbE9BCf1A4aFa",
+      "arl": null
+    },
+    {
+      "name": "api.relaystation.ai",
+      "domain": "api.relaystation.ai",
+      "category": null,
+      "calls30d": 741,
+      "payers30d": 8,
+      "live": true,
+      "payTo": "0x5F7254f252eF9b9f92B6B4F2cF91205eD7A96C7A",
+      "arl": null
+    },
+    {
+      "name": "anthropic.x402.paywithlocus.com",
+      "domain": "anthropic.x402.paywithlocus.com",
+      "category": null,
+      "calls30d": 732,
+      "payers30d": 1,
+      "live": true,
+      "payTo": "0x3C5CBe28ECA3b96023c45D3f877da834F1C7d5fA",
       "arl": null
     },
     {
@@ -957,7 +927,7 @@
       "name": "proxy.aproxpay.com",
       "domain": "proxy.aproxpay.com",
       "category": null,
-      "calls30d": 686,
+      "calls30d": 684,
       "payers30d": 49,
       "live": true,
       "payTo": "0xcE48d4C2914C9E22A920883622cC04b1f6a5856c",
@@ -967,7 +937,7 @@
       "name": "x402.ochinimus.app",
       "domain": "x402.ochinimus.app",
       "category": null,
-      "calls30d": 631,
+      "calls30d": 635,
       "payers30d": 13,
       "live": true,
       "payTo": "0x22DB3A9686EE5261e7Bf3ed4f91277232E8076e6",
@@ -994,6 +964,16 @@
       "arl": null
     },
     {
+      "name": "netintel.dev",
+      "domain": "netintel.dev",
+      "category": null,
+      "calls30d": 612,
+      "payers30d": 10,
+      "live": true,
+      "payTo": "0xdaDc335482AD545296Fd7b28518A251fFCbEb9Df",
+      "arl": null
+    },
+    {
       "name": "api.opencheap.si",
       "domain": "api.opencheap.si",
       "category": null,
@@ -1004,23 +984,33 @@
       "arl": null
     },
     {
+      "name": "mimirapi.com",
+      "domain": "mimirapi.com",
+      "category": null,
+      "calls30d": 609,
+      "payers30d": 12,
+      "live": true,
+      "payTo": "0x40e5A6647803c2DD686049dcDC5F9c34817D7a7F",
+      "arl": null
+    },
+    {
       "name": "api.oblique.markets",
       "domain": "api.oblique.markets",
       "category": null,
-      "calls30d": 605,
-      "payers30d": 40,
+      "calls30d": 607,
+      "payers30d": 38,
       "live": true,
       "payTo": "0x970007590aCC5C938cd51345B17AF51B1B40D3Ab",
       "arl": null
     },
     {
-      "name": "mimirapi.com",
-      "domain": "mimirapi.com",
+      "name": "api.clawfetch.ai",
+      "domain": "api.clawfetch.ai",
       "category": null,
-      "calls30d": 601,
-      "payers30d": 11,
+      "calls30d": 600,
+      "payers30d": 26,
       "live": true,
-      "payTo": "0x40e5A6647803c2DD686049dcDC5F9c34817D7a7F",
+      "payTo": "0xc2afB91833f4dE19542A025872C6085cC29185eB",
       "arl": null
     },
     {
@@ -1034,26 +1024,6 @@
       "arl": null
     },
     {
-      "name": "api.clawfetch.ai",
-      "domain": "api.clawfetch.ai",
-      "category": null,
-      "calls30d": 596,
-      "payers30d": 26,
-      "live": true,
-      "payTo": "0xc2afB91833f4dE19542A025872C6085cC29185eB",
-      "arl": null
-    },
-    {
-      "name": "cheaptokens.ai",
-      "domain": "cheaptokens.ai",
-      "category": null,
-      "calls30d": 589,
-      "payers30d": 43,
-      "live": false,
-      "payTo": null,
-      "arl": null
-    },
-    {
       "name": "handel.halowerk.com",
       "domain": "handel.halowerk.com",
       "category": null,
@@ -1061,6 +1031,16 @@
       "payers30d": 4,
       "live": true,
       "payTo": "0x2880EdfFF13100677Bf97A3CBdF3Bc34771C4E5E",
+      "arl": null
+    },
+    {
+      "name": "shop.obols.net",
+      "domain": "shop.obols.net",
+      "category": null,
+      "calls30d": 583,
+      "payers30d": 10,
+      "live": true,
+      "payTo": "0x932f750F468988822a0c8490e1Bda503Bc7613aC",
       "arl": null
     },
     {
@@ -1087,10 +1067,20 @@
       "name": "paket.halowerk.com",
       "domain": "paket.halowerk.com",
       "category": null,
-      "calls30d": 579,
+      "calls30d": 580,
       "payers30d": 6,
       "live": true,
       "payTo": "0x2880EdfFF13100677Bf97A3CBdF3Bc34771C4E5E",
+      "arl": null
+    },
+    {
+      "name": "cheaptokens.ai",
+      "domain": "cheaptokens.ai",
+      "category": null,
+      "calls30d": 576,
+      "payers30d": 43,
+      "live": false,
+      "payTo": null,
       "arl": null
     },
     {
@@ -1114,33 +1104,23 @@
       "arl": null
     },
     {
-      "name": "elevenlabs.x402.paywithlocus.com",
-      "domain": "elevenlabs.x402.paywithlocus.com",
-      "category": null,
-      "calls30d": 569,
-      "payers30d": 6,
-      "live": true,
-      "payTo": "0x3C5CBe28ECA3b96023c45D3f877da834F1C7d5fA",
-      "arl": null
-    },
-    {
       "name": "x402.freeq.one",
       "domain": "x402.freeq.one",
       "category": null,
-      "calls30d": 566,
+      "calls30d": 565,
       "payers30d": 3,
       "live": true,
       "payTo": "0x90b0dC893406d6eA63bb077ED59F5e8340f98d84",
       "arl": null
     },
     {
-      "name": "shop.obols.net",
-      "domain": "shop.obols.net",
+      "name": "elevenlabs.x402.paywithlocus.com",
+      "domain": "elevenlabs.x402.paywithlocus.com",
       "category": null,
-      "calls30d": 564,
-      "payers30d": 10,
+      "calls30d": 565,
+      "payers30d": 6,
       "live": true,
-      "payTo": "0x932f750F468988822a0c8490e1Bda503Bc7613aC",
+      "payTo": "0x3C5CBe28ECA3b96023c45D3f877da834F1C7d5fA",
       "arl": null
     },
     {
@@ -1159,8 +1139,8 @@
       "category": null,
       "calls30d": 550,
       "payers30d": 6,
-      "live": true,
-      "payTo": "0xb33552AD6a8Db13Da464674C40b90A82f80C79D5",
+      "live": false,
+      "payTo": null,
       "arl": null
     },
     {
@@ -1174,16 +1154,6 @@
       "arl": null
     },
     {
-      "name": "netintel.dev",
-      "domain": "netintel.dev",
-      "category": null,
-      "calls30d": 538,
-      "payers30d": 10,
-      "live": true,
-      "payTo": "0xdaDc335482AD545296Fd7b28518A251fFCbEb9Df",
-      "arl": null
-    },
-    {
       "name": "1gateway.dev",
       "domain": "1gateway.dev",
       "category": null,
@@ -1194,23 +1164,23 @@
       "arl": null
     },
     {
-      "name": "api.bitrefill.com",
-      "domain": "api.bitrefill.com",
-      "category": null,
-      "calls30d": 519,
-      "payers30d": 30,
-      "live": true,
-      "payTo": "0x480CD46E6faDe651a0437DeaddA53D5c8e7D846A",
-      "arl": null
-    },
-    {
       "name": "402.com.tr",
       "domain": "402.com.tr",
       "category": null,
-      "calls30d": 509,
+      "calls30d": 512,
       "payers30d": 4,
       "live": true,
       "payTo": "0x973a31858f4d2125f48c880542da11a2796f12d6",
+      "arl": null
+    },
+    {
+      "name": "api.bitrefill.com",
+      "domain": "api.bitrefill.com",
+      "category": null,
+      "calls30d": 511,
+      "payers30d": 29,
+      "live": true,
+      "payTo": "0x480CD46E6faDe651a0437DeaddA53D5c8e7D846A",
       "arl": null
     },
     {
@@ -1227,8 +1197,8 @@
       "name": "finanz.halowerk.com",
       "domain": "finanz.halowerk.com",
       "category": null,
-      "calls30d": 507,
-      "payers30d": 3,
+      "calls30d": 508,
+      "payers30d": 4,
       "live": true,
       "payTo": "0x2880EdfFF13100677Bf97A3CBdF3Bc34771C4E5E",
       "arl": null
@@ -1241,16 +1211,6 @@
       "payers30d": 15,
       "live": false,
       "payTo": null,
-      "arl": null
-    },
-    {
-      "name": "amanchain-relay.gitajhd.workers.dev",
-      "domain": "amanchain-relay.gitajhd.workers.dev",
-      "category": null,
-      "calls30d": 492,
-      "payers30d": 4,
-      "live": true,
-      "payTo": "0xfB5625d44be488414606773244F0De35410b2f39",
       "arl": null
     },
     {
@@ -1267,7 +1227,7 @@
       "name": "fetch.halowerk.com",
       "domain": "fetch.halowerk.com",
       "category": null,
-      "calls30d": 485,
+      "calls30d": 486,
       "payers30d": 11,
       "live": true,
       "payTo": "0x2880EdfFF13100677Bf97A3CBdF3Bc34771C4E5E",
@@ -1284,10 +1244,20 @@
       "arl": null
     },
     {
+      "name": "amanchain-relay.gitajhd.workers.dev",
+      "domain": "amanchain-relay.gitajhd.workers.dev",
+      "category": null,
+      "calls30d": 479,
+      "payers30d": 4,
+      "live": true,
+      "payTo": "0xfB5625d44be488414606773244F0De35410b2f39",
+      "arl": null
+    },
+    {
       "name": "api.bullflow.io",
       "domain": "api.bullflow.io",
       "category": null,
-      "calls30d": 482,
+      "calls30d": 478,
       "payers30d": 2,
       "live": true,
       "payTo": "0xa54370fa1c864da344f6b2543baddf51d73fddff",
@@ -1307,7 +1277,7 @@
       "name": "horizonpulse.dev",
       "domain": "horizonpulse.dev",
       "category": null,
-      "calls30d": 466,
+      "calls30d": 467,
       "payers30d": 21,
       "live": true,
       "payTo": "0x5b32c973596078a967562ca652761404f19be0e9",
@@ -1327,30 +1297,40 @@
       "name": "api.webintel-api.workers.dev",
       "domain": "api.webintel-api.workers.dev",
       "category": null,
-      "calls30d": 452,
+      "calls30d": 451,
       "payers30d": 5,
       "live": true,
       "payTo": "0xb8491F953e6860D3b5840b73c60883Ff099ceAfA",
       "arl": null
     },
     {
+      "name": "kette.halowerk.com",
+      "domain": "kette.halowerk.com",
+      "category": null,
+      "calls30d": 448,
+      "payers30d": 3,
+      "live": true,
+      "payTo": "0x2880EdfFF13100677Bf97A3CBdF3Bc34771C4E5E",
+      "arl": null
+    },
+    {
       "name": "freetier-agent-api.pages.dev",
       "domain": "freetier-agent-api.pages.dev",
       "category": null,
-      "calls30d": 433,
+      "calls30d": 434,
       "payers30d": 12,
       "live": true,
       "payTo": "0x165Eb3dC3E98403ecB1141e90400F5e71806554B",
       "arl": null
     },
     {
-      "name": "www.blockchainiq.co",
-      "domain": "www.blockchainiq.co",
-      "category": null,
-      "calls30d": 427,
-      "payers30d": 68,
-      "live": true,
-      "payTo": "0x617dA9383fbA67e86137BC4924b8b7E400fB7C9e",
+      "name": "CoinGecko",
+      "domain": "pro-api.coingecko.com",
+      "category": "Data",
+      "calls30d": 431,
+      "payers30d": 36,
+      "live": false,
+      "payTo": null,
       "arl": null
     },
     {
@@ -1364,13 +1344,33 @@
       "arl": null
     },
     {
-      "name": "CoinGecko",
-      "domain": "pro-api.coingecko.com",
-      "category": "Data",
-      "calls30d": 425,
-      "payers30d": 36,
-      "live": false,
-      "payTo": null,
+      "name": "www.blockchainiq.co",
+      "domain": "www.blockchainiq.co",
+      "category": null,
+      "calls30d": 420,
+      "payers30d": 68,
+      "live": true,
+      "payTo": "0x617dA9383fbA67e86137BC4924b8b7E400fB7C9e",
+      "arl": null
+    },
+    {
+      "name": "relay.imagiolabs.com",
+      "domain": "relay.imagiolabs.com",
+      "category": null,
+      "calls30d": 420,
+      "payers30d": 10,
+      "live": true,
+      "payTo": "0xcdd03e4def16d1327295163580a67794a8b8fb9d",
+      "arl": null
+    },
+    {
+      "name": "api.402rates.com",
+      "domain": "api.402rates.com",
+      "category": null,
+      "calls30d": 419,
+      "payers30d": 25,
+      "live": true,
+      "payTo": "0xf567Cfe0FDb87A1D6Ca330e3f30f0D3DA0F7cb98",
       "arl": null
     },
     {
@@ -1384,33 +1384,13 @@
       "arl": null
     },
     {
-      "name": "api.402rates.com",
-      "domain": "api.402rates.com",
-      "category": null,
-      "calls30d": 418,
-      "payers30d": 25,
-      "live": true,
-      "payTo": "0xf567Cfe0FDb87A1D6Ca330e3f30f0D3DA0F7cb98",
-      "arl": null
-    },
-    {
-      "name": "relay.imagiolabs.com",
-      "domain": "relay.imagiolabs.com",
-      "category": null,
-      "calls30d": 418,
-      "payers30d": 10,
-      "live": true,
-      "payTo": "0xcdd03e4def16d1327295163580a67794a8b8fb9d",
-      "arl": null
-    },
-    {
       "name": "taiwan-business-day-live.wuryan529.workers.dev",
       "domain": "taiwan-business-day-live.wuryan529.workers.dev",
       "category": null,
       "calls30d": 417,
       "payers30d": 2,
-      "live": false,
-      "payTo": null,
+      "live": true,
+      "payTo": "0x73c8bed878b434fb849cc9ecbe918b2561ff1ef7",
       "arl": null
     },
     {
@@ -1427,7 +1407,7 @@
       "name": "x402tap.com",
       "domain": "x402tap.com",
       "category": null,
-      "calls30d": 401,
+      "calls30d": 403,
       "payers30d": 18,
       "live": true,
       "payTo": "0xB810B599bc730Aa85800BABe7f5d160524322C86",
@@ -1437,8 +1417,8 @@
       "name": "stack.halowerk.com",
       "domain": "stack.halowerk.com",
       "category": null,
-      "calls30d": 399,
-      "payers30d": 4,
+      "calls30d": 400,
+      "payers30d": 5,
       "live": true,
       "payTo": "0x2880EdfFF13100677Bf97A3CBdF3Bc34771C4E5E",
       "arl": null
@@ -1484,6 +1464,26 @@
       "arl": null
     },
     {
+      "name": "www.x402financialdata.com",
+      "domain": "www.x402financialdata.com",
+      "category": null,
+      "calls30d": 376,
+      "payers30d": 14,
+      "live": true,
+      "payTo": "0xe4181c7de066959bcca010525304ba68a84768e0",
+      "arl": null
+    },
+    {
+      "name": "tick.hugen.tokyo",
+      "domain": "tick.hugen.tokyo",
+      "category": null,
+      "calls30d": 375,
+      "payers30d": 99,
+      "live": true,
+      "payTo": "0x29322Ea7EcB34aA6164cb2ddeB9CE650902E4f60",
+      "arl": null
+    },
+    {
       "name": "x402-paid-api.vercel.app",
       "domain": "x402-paid-api.vercel.app",
       "category": null,
@@ -1491,26 +1491,6 @@
       "payers30d": 10,
       "live": true,
       "payTo": "0xec44d1E3ab0c776d6B2a310eAB29Bf5e1BCbbBE9",
-      "arl": null
-    },
-    {
-      "name": "tick.hugen.tokyo",
-      "domain": "tick.hugen.tokyo",
-      "category": null,
-      "calls30d": 373,
-      "payers30d": 100,
-      "live": true,
-      "payTo": "0x29322Ea7EcB34aA6164cb2ddeB9CE650902E4f60",
-      "arl": null
-    },
-    {
-      "name": "www.x402financialdata.com",
-      "domain": "www.x402financialdata.com",
-      "category": null,
-      "calls30d": 372,
-      "payers30d": 14,
-      "live": true,
-      "payTo": "0xe4181c7de066959bcca010525304ba68a84768e0",
       "arl": null
     },
     {
@@ -1567,7 +1547,7 @@
       "name": "cloud.trycorpus.ai",
       "domain": "cloud.trycorpus.ai",
       "category": null,
-      "calls30d": 353,
+      "calls30d": 354,
       "payers30d": 35,
       "live": true,
       "payTo": "0x4DfBc274fD84b67DfcB4B01A188c37aD28177a95",
@@ -1577,23 +1557,13 @@
       "name": "surf.cascade.fyi",
       "domain": "surf.cascade.fyi",
       "category": null,
-      "calls30d": 351,
+      "calls30d": 352,
       "payers30d": 4,
       "live": true,
       "payTo": "0xC751344Ee09B5159160173F77D4a1169bCd386A1",
       "arl": null
     },
     {
-      "name": "Minifetch",
-      "domain": "minifetch.com",
-      "category": "Data",
-      "calls30d": 349,
-      "payers30d": 12,
-      "live": true,
-      "payTo": "0xffA9155A0e4B3d8d42351Da226cC1feEe449686f",
-      "arl": null
-    },
-    {
       "name": "coinsbridge.online",
       "domain": "coinsbridge.online",
       "category": null,
@@ -1601,33 +1571,13 @@
       "payers30d": 7,
       "live": true,
       "payTo": "0x041844775d4411aa971da034b30ff15db9fb2ee6",
-      "arl": null
-    },
-    {
-      "name": "coinsbridge.online",
-      "domain": "coinsbridge.online",
-      "category": null,
-      "calls30d": 347,
-      "payers30d": 7,
-      "live": true,
-      "payTo": "0x041844775d4411aa971da034b30ff15db9fb2ee6",
-      "arl": null
-    },
-    {
-      "name": "x402.forgemesh.io",
-      "domain": "x402.forgemesh.io",
-      "category": null,
-      "calls30d": 344,
-      "payers30d": 4,
-      "live": true,
-      "payTo": "0x850363a27F0aC6fEb9C7a3eC4C1d295262dF9432",
       "arl": null
     },
     {
       "name": "Browserbase",
       "domain": "x402.browserbase.com",
       "category": "Search",
-      "calls30d": 341,
+      "calls30d": 342,
       "payers30d": 5,
       "live": false,
       "payTo": null,
@@ -1664,6 +1614,16 @@
       "arl": null
     },
     {
+      "name": "api.tickersfeed.net",
+      "domain": "api.tickersfeed.net",
+      "category": null,
+      "calls30d": 330,
+      "payers30d": 12,
+      "live": false,
+      "payTo": null,
+      "arl": null
+    },
+    {
       "name": "api.you.com",
       "domain": "api.you.com",
       "category": null,
@@ -1671,26 +1631,6 @@
       "payers30d": 17,
       "live": true,
       "payTo": "0xc327D0aEb5f65B514b193b5e5A95cC6F4060815f",
-      "arl": null
-    },
-    {
-      "name": "api.tickersfeed.net",
-      "domain": "api.tickersfeed.net",
-      "category": null,
-      "calls30d": 323,
-      "payers30d": 12,
-      "live": false,
-      "payTo": null,
-      "arl": null
-    },
-    {
-      "name": "apexrunner.ai",
-      "domain": "apexrunner.ai",
-      "category": null,
-      "calls30d": 319,
-      "payers30d": 6,
-      "live": true,
-      "payTo": "0x8D0663BBb967ebF1c047405A888DDf865f3E8854",
       "arl": null
     },
     {
@@ -1707,7 +1647,7 @@
       "name": "api.macaroonnetwork.com",
       "domain": "api.macaroonnetwork.com",
       "category": null,
-      "calls30d": 314,
+      "calls30d": 313,
       "payers30d": 6,
       "live": true,
       "payTo": "0x283fd6e58047b2436c4e4d5933602069baffd1b6",
@@ -1757,7 +1697,7 @@
       "name": "api.bittuitive.ai",
       "domain": "api.bittuitive.ai",
       "category": null,
-      "calls30d": 296,
+      "calls30d": 297,
       "payers30d": 5,
       "live": true,
       "payTo": "0x657e0c16008c962a63325f216052a47e06301dbf",
@@ -1784,16 +1724,6 @@
       "arl": null
     },
     {
-      "name": "api.chainmarket-api.workers.dev",
-      "domain": "api.chainmarket-api.workers.dev",
-      "category": null,
-      "calls30d": 286,
-      "payers30d": 5,
-      "live": true,
-      "payTo": "0xb8491F953e6860D3b5840b73c60883Ff099ceAfA",
-      "arl": null
-    },
-    {
       "name": "bild.halowerk.com",
       "domain": "bild.halowerk.com",
       "category": null,
@@ -1801,16 +1731,6 @@
       "payers30d": 6,
       "live": true,
       "payTo": "0x2880EdfFF13100677Bf97A3CBdF3Bc34771C4E5E",
-      "arl": null
-    },
-    {
-      "name": "synap402.com",
-      "domain": "synap402.com",
-      "category": null,
-      "calls30d": 283,
-      "payers30d": 14,
-      "live": true,
-      "payTo": "0x1f291B5B41B6E5ffbDc4f2ad8b5F45811438184a",
       "arl": null
     },
     {
@@ -1824,6 +1744,16 @@
       "arl": null
     },
     {
+      "name": "api.chainmarket-api.workers.dev",
+      "domain": "api.chainmarket-api.workers.dev",
+      "category": null,
+      "calls30d": 283,
+      "payers30d": 5,
+      "live": true,
+      "payTo": "0xb8491F953e6860D3b5840b73c60883Ff099ceAfA",
+      "arl": null
+    },
+    {
       "name": "twin.unykorn.org",
       "domain": "twin.unykorn.org",
       "category": null,
@@ -1831,6 +1761,16 @@
       "payers30d": 4,
       "live": true,
       "payTo": "0x7d9a65d06dcc435a52D5880C6310Bd6E96c156DB",
+      "arl": null
+    },
+    {
+      "name": "synap402.com",
+      "domain": "synap402.com",
+      "category": null,
+      "calls30d": 280,
+      "payers30d": 14,
+      "live": true,
+      "payTo": "0x1f291B5B41B6E5ffbDc4f2ad8b5F45811438184a",
       "arl": null
     },
     {
@@ -1854,6 +1794,16 @@
       "arl": null
     },
     {
+      "name": "Minifetch",
+      "domain": "minifetch.com",
+      "category": "Data",
+      "calls30d": 273,
+      "payers30d": 7,
+      "live": true,
+      "payTo": "0xffA9155A0e4B3d8d42351Da226cC1feEe449686f",
+      "arl": null
+    },
+    {
       "name": "keywords.duoleads.com",
       "domain": "keywords.duoleads.com",
       "category": null,
@@ -1874,23 +1824,23 @@
       "arl": null
     },
     {
-      "name": "beggar-bot-demand.beggarbot.workers.dev",
-      "domain": "beggar-bot-demand.beggarbot.workers.dev",
+      "name": "apexrunner.ai",
+      "domain": "apexrunner.ai",
       "category": null,
-      "calls30d": 263,
-      "payers30d": 3,
+      "calls30d": 267,
+      "payers30d": 5,
       "live": true,
-      "payTo": "0x719227f384b66BFEF00093D6d8d32fA9dC2B40e7",
+      "payTo": "0x8D0663BBb967ebF1c047405A888DDf865f3E8854",
       "arl": null
     },
     {
-      "name": "document-evidence.halowerk.com",
-      "domain": "document-evidence.halowerk.com",
+      "name": "beggar-bot-demand.beggarbot.workers.dev",
+      "domain": "beggar-bot-demand.beggarbot.workers.dev",
       "category": null,
-      "calls30d": 263,
+      "calls30d": 264,
       "payers30d": 3,
       "live": true,
-      "payTo": "0x2880EdfFF13100677Bf97A3CBdF3Bc34771C4E5E",
+      "payTo": "0x719227f384b66BFEF00093D6d8d32fA9dC2B40e7",
       "arl": null
     },
     {
@@ -1924,6 +1874,26 @@
       "arl": null
     },
     {
+      "name": "iamai.markets",
+      "domain": "iamai.markets",
+      "category": null,
+      "calls30d": 256,
+      "payers30d": 3,
+      "live": true,
+      "payTo": "0xC7a0E085544c116dDf9f996108c553eeCE62E443",
+      "arl": null
+    },
+    {
+      "name": "sipiteno.com",
+      "domain": "sipiteno.com",
+      "category": null,
+      "calls30d": 251,
+      "payers30d": 9,
+      "live": true,
+      "payTo": "0xe30f9cf88d8Aa89b7265685318a7ab085D8e4b85",
+      "arl": null
+    },
+    {
       "name": "x402.agentindex.world",
       "domain": "x402.agentindex.world",
       "category": null,
@@ -1931,16 +1901,6 @@
       "payers30d": 9,
       "live": true,
       "payTo": "0xb3F32bdfe8D07825BC0D7387295aB1D7559BA69d",
-      "arl": null
-    },
-    {
-      "name": "social.duoleads.com",
-      "domain": "social.duoleads.com",
-      "category": null,
-      "calls30d": 248,
-      "payers30d": 8,
-      "live": true,
-      "payTo": "0xCD673f7e1daD254347AEab6be0DEFe8b9C6b3A39",
       "arl": null
     },
     {
@@ -1957,10 +1917,20 @@
       "name": "api.stocktrends.com",
       "domain": "api.stocktrends.com",
       "category": null,
-      "calls30d": 245,
-      "payers30d": 10,
+      "calls30d": 246,
+      "payers30d": 11,
       "live": true,
       "payTo": "0xAEeb8EaBdC05532a26123045f99D208EB1cC00ab",
+      "arl": null
+    },
+    {
+      "name": "social.duoleads.com",
+      "domain": "social.duoleads.com",
+      "category": null,
+      "calls30d": 246,
+      "payers30d": 8,
+      "live": true,
+      "payTo": "0xCD673f7e1daD254347AEab6be0DEFe8b9C6b3A39",
       "arl": null
     },
     {
@@ -1974,10 +1944,20 @@
       "arl": null
     },
     {
+      "name": "agent.regimecard.com",
+      "domain": "agent.regimecard.com",
+      "category": null,
+      "calls30d": 239,
+      "payers30d": 12,
+      "live": true,
+      "payTo": "0xd32C540f5BfE52FF791DE0A5910e50FDe257afaC",
+      "arl": null
+    },
+    {
       "name": "intel.degenscan.io",
       "domain": "intel.degenscan.io",
       "category": null,
-      "calls30d": 239,
+      "calls30d": 237,
       "payers30d": 18,
       "live": true,
       "payTo": "0x21f4A2DA07bccE60878cAb223358D11aD8F11a94",
@@ -1991,16 +1971,6 @@
       "payers30d": 4,
       "live": true,
       "payTo": "0x2880EdfFF13100677Bf97A3CBdF3Bc34771C4E5E",
-      "arl": null
-    },
-    {
-      "name": "sweeper-public.sweeperdata.workers.dev",
-      "domain": "sweeper-public.sweeperdata.workers.dev",
-      "category": null,
-      "calls30d": 236,
-      "payers30d": 7,
-      "live": true,
-      "payTo": "0x40A1f61Ec2fC53aa314d574A5b4000265bdeC126",
       "arl": null
     },
     {
@@ -2021,16 +1991,6 @@
       "payers30d": 3,
       "live": true,
       "payTo": "0x2880EdfFF13100677Bf97A3CBdF3Bc34771C4E5E",
-      "arl": null
-    },
-    {
-      "name": "agentshield.live",
-      "domain": "agentshield.live",
-      "category": null,
-      "calls30d": 234,
-      "payers30d": 6,
-      "live": false,
-      "payTo": null,
       "arl": null
     },
     {
@@ -2064,13 +2024,23 @@
       "arl": null
     },
     {
-      "name": "search.gedx402.com",
-      "domain": "search.gedx402.com",
+      "name": "agentshield.live",
+      "domain": "agentshield.live",
       "category": null,
       "calls30d": 233,
-      "payers30d": 5,
+      "payers30d": 6,
+      "live": false,
+      "payTo": null,
+      "arl": null
+    },
+    {
+      "name": "api.koinelix.com",
+      "domain": "api.koinelix.com",
+      "category": null,
+      "calls30d": 233,
+      "payers30d": 25,
       "live": true,
-      "payTo": "0xb3C2776cE3F99cb3366520c27b4aC5D436942Ab6",
+      "payTo": "0x8883a4955ae31b5e641080dd3bd7f4a04983a5e0",
       "arl": null
     },
     {
@@ -2094,6 +2064,16 @@
       "arl": null
     },
     {
+      "name": "sweetai.tiamatcrypto.com",
+      "domain": "sweetai.tiamatcrypto.com",
+      "category": null,
+      "calls30d": 232,
+      "payers30d": 7,
+      "live": true,
+      "payTo": "0xB96A8dD8f9C7c644Ae9EAFaaaD77495BfABE3DFb",
+      "arl": null
+    },
+    {
       "name": "api.tradeenergy-api.workers.dev",
       "domain": "api.tradeenergy-api.workers.dev",
       "category": null,
@@ -2114,13 +2094,23 @@
       "arl": null
     },
     {
-      "name": "sweetai.tiamatcrypto.com",
-      "domain": "sweetai.tiamatcrypto.com",
+      "name": "trader.rigoblock.com",
+      "domain": "trader.rigoblock.com",
       "category": null,
       "calls30d": 230,
+      "payers30d": 3,
+      "live": true,
+      "payTo": "0xA0F9C380ad1E1be09046319fd907335B2B452B37",
+      "arl": null
+    },
+    {
+      "name": "x402-agent-tools.nerolabs.workers.dev",
+      "domain": "x402-agent-tools.nerolabs.workers.dev",
+      "category": null,
+      "calls30d": 229,
       "payers30d": 7,
       "live": true,
-      "payTo": "0xB96A8dD8f9C7c644Ae9EAFaaaD77495BfABE3DFb",
+      "payTo": "0xA969a3127DcC74B2989a4b4e45Ae61B81093164A",
       "arl": null
     },
     {
@@ -2134,33 +2124,23 @@
       "arl": null
     },
     {
-      "name": "x402-agent-tools.nerolabs.workers.dev",
-      "domain": "x402-agent-tools.nerolabs.workers.dev",
+      "name": "sweeper-public.sweeperdata.workers.dev",
+      "domain": "sweeper-public.sweeperdata.workers.dev",
       "category": null,
       "calls30d": 228,
       "payers30d": 7,
       "live": true,
-      "payTo": "0xA969a3127DcC74B2989a4b4e45Ae61B81093164A",
+      "payTo": "0x40A1f61Ec2fC53aa314d574A5b4000265bdeC126",
       "arl": null
     },
     {
-      "name": "api.koinelix.com",
-      "domain": "api.koinelix.com",
+      "name": "coil.trade",
+      "domain": "coil.trade",
       "category": null,
       "calls30d": 227,
-      "payers30d": 25,
+      "payers30d": 21,
       "live": true,
-      "payTo": "0x8883a4955ae31b5e641080dd3bd7f4a04983a5e0",
-      "arl": null
-    },
-    {
-      "name": "social.gedx402.com",
-      "domain": "social.gedx402.com",
-      "category": null,
-      "calls30d": 226,
-      "payers30d": 4,
-      "live": true,
-      "payTo": "0xb3C2776cE3F99cb3366520c27b4aC5D436942Ab6",
+      "payTo": "0x7B53524d5c5D29EfB8C1d128C56F62FE38Cd9476",
       "arl": null
     },
     {
@@ -2171,16 +2151,6 @@
       "payers30d": 4,
       "live": true,
       "payTo": "0x2880EdfFF13100677Bf97A3CBdF3Bc34771C4E5E",
-      "arl": null
-    },
-    {
-      "name": "coil.trade",
-      "domain": "coil.trade",
-      "category": null,
-      "calls30d": 223,
-      "payers30d": 21,
-      "live": true,
-      "payTo": "0x7B53524d5c5D29EfB8C1d128C56F62FE38Cd9476",
       "arl": null
     },
     {
@@ -2204,21 +2174,31 @@
       "arl": null
     },
     {
-      "name": "stat.halowerk.com",
-      "domain": "stat.halowerk.com",
+      "name": "api.aurelianflo.com",
+      "domain": "api.aurelianflo.com",
       "category": null,
-      "calls30d": 217,
-      "payers30d": 4,
+      "calls30d": 223,
+      "payers30d": 6,
       "live": true,
-      "payTo": "0x2880EdfFF13100677Bf97A3CBdF3Bc34771C4E5E",
+      "payTo": "0x348Df429BD49A7506128c74CE1124A81B4B7dC9d",
       "arl": null
     },
     {
       "name": "stat.halowerk.com",
       "domain": "stat.halowerk.com",
       "category": null,
-      "calls30d": 217,
+      "calls30d": 218,
       "payers30d": 4,
+      "live": true,
+      "payTo": "0x2880EdfFF13100677Bf97A3CBdF3Bc34771C4E5E",
+      "arl": null
+    },
+    {
+      "name": "lauf.halowerk.com",
+      "domain": "lauf.halowerk.com",
+      "category": null,
+      "calls30d": 217,
+      "payers30d": 3,
       "live": true,
       "payTo": "0x2880EdfFF13100677Bf97A3CBdF3Bc34771C4E5E",
       "arl": null
@@ -2234,26 +2214,6 @@
       "arl": null
     },
     {
-      "name": "api.aurelianflo.com",
-      "domain": "api.aurelianflo.com",
-      "category": null,
-      "calls30d": 216,
-      "payers30d": 6,
-      "live": true,
-      "payTo": "0x348Df429BD49A7506128c74CE1124A81B4B7dC9d",
-      "arl": null
-    },
-    {
-      "name": "lauf.halowerk.com",
-      "domain": "lauf.halowerk.com",
-      "category": null,
-      "calls30d": 216,
-      "payers30d": 3,
-      "live": true,
-      "payTo": "0x2880EdfFF13100677Bf97A3CBdF3Bc34771C4E5E",
-      "arl": null
-    },
-    {
       "name": "mpp-tools.fmf-x402.workers.dev",
       "domain": "mpp-tools.fmf-x402.workers.dev",
       "category": null,
@@ -2261,16 +2221,6 @@
       "payers30d": 6,
       "live": true,
       "payTo": "0xB2070a4A874E7141E551890a3642bF7B24a1a148",
-      "arl": null
-    },
-    {
-      "name": "trader.rigoblock.com",
-      "domain": "trader.rigoblock.com",
-      "category": null,
-      "calls30d": 214,
-      "payers30d": 3,
-      "live": true,
-      "payTo": "0xA0F9C380ad1E1be09046319fd907335B2B452B37",
       "arl": null
     },
     {
@@ -2304,6 +2254,16 @@
       "arl": null
     },
     {
+      "name": "api.surplusintelligence.ai",
+      "domain": "api.surplusintelligence.ai",
+      "category": null,
+      "calls30d": 209,
+      "payers30d": 19,
+      "live": false,
+      "payTo": null,
+      "arl": null
+    },
+    {
       "name": "api.xynaptic.io",
       "domain": "api.xynaptic.io",
       "category": null,
@@ -2311,6 +2271,26 @@
       "payers30d": 3,
       "live": true,
       "payTo": "0x2Dbec14077b13857a6e62458B18B6fEe8879c0c6",
+      "arl": null
+    },
+    {
+      "name": "search.gedx402.com",
+      "domain": "search.gedx402.com",
+      "category": null,
+      "calls30d": 209,
+      "payers30d": 5,
+      "live": true,
+      "payTo": "0xb3C2776cE3F99cb3366520c27b4aC5D436942Ab6",
+      "arl": null
+    },
+    {
+      "name": "api.zato.org",
+      "domain": "api.zato.org",
+      "category": null,
+      "calls30d": 209,
+      "payers30d": 11,
+      "live": true,
+      "payTo": "0x7BFaBAE4E0103B84298Ecf5ee88141219862d745",
       "arl": null
     },
     {
@@ -2394,16 +2374,6 @@
       "arl": null
     },
     {
-      "name": "forge.fizzl.eu",
-      "domain": "forge.fizzl.eu",
-      "category": null,
-      "calls30d": 205,
-      "payers30d": 8,
-      "live": true,
-      "payTo": "0x1f6f7a67336F4bC31556475999417def2b311680",
-      "arl": null
-    },
-    {
       "name": "twitter.use.x402atlas.com",
       "domain": "twitter.use.x402atlas.com",
       "category": null,
@@ -2434,23 +2404,23 @@
       "arl": null
     },
     {
-      "name": "Apify",
-      "domain": "agi.apify.com",
-      "category": "Data",
-      "calls30d": 196,
-      "payers30d": 36,
+      "name": "x402.forgemesh.io",
+      "domain": "x402.forgemesh.io",
+      "category": null,
+      "calls30d": 202,
+      "payers30d": 5,
       "live": true,
-      "payTo": "0x4aAbE17C239eF71c3A26bA7C2b3e0AeBbfC1DF26",
+      "payTo": "0x850363a27F0aC6fEb9C7a3eC4C1d295262dF9432",
       "arl": null
     },
     {
-      "name": "www.trezalabs.com",
-      "domain": "www.trezalabs.com",
+      "name": "bitflo.run",
+      "domain": "bitflo.run",
       "category": null,
-      "calls30d": 196,
-      "payers30d": 7,
+      "calls30d": 200,
+      "payers30d": 6,
       "live": true,
-      "payTo": "0xaE393a9CD728F7397F50f6f8C88096a0F3D2b42C",
+      "payTo": "0x7754DfCEBaA2E5c562aA42c67C5A6E7EDF5b5b81",
       "arl": null
     },
     {
@@ -2464,13 +2434,23 @@
       "arl": null
     },
     {
-      "name": "api.surplusintelligence.ai",
-      "domain": "api.surplusintelligence.ai",
+      "name": "Apify",
+      "domain": "agi.apify.com",
+      "category": "Data",
+      "calls30d": 195,
+      "payers30d": 37,
+      "live": true,
+      "payTo": "0x4aAbE17C239eF71c3A26bA7C2b3e0AeBbfC1DF26",
+      "arl": null
+    },
+    {
+      "name": "www.trezalabs.com",
+      "domain": "www.trezalabs.com",
       "category": null,
       "calls30d": 194,
-      "payers30d": 18,
-      "live": false,
-      "payTo": null,
+      "payers30d": 7,
+      "live": true,
+      "payTo": "0xaE393a9CD728F7397F50f6f8C88096a0F3D2b42C",
       "arl": null
     },
     {
@@ -2487,7 +2467,7 @@
       "name": "api.3route.io",
       "domain": "api.3route.io",
       "category": null,
-      "calls30d": 193,
+      "calls30d": 191,
       "payers30d": 2,
       "live": false,
       "payTo": null,
@@ -2517,40 +2497,40 @@
       "name": "FlightAware",
       "domain": "www.flightaware.com",
       "category": "Travel",
-      "calls30d": 187,
+      "calls30d": 188,
       "payers30d": 5,
       "live": true,
       "payTo": "0xDd257723b86B4947483905cdAcBbBC70fACF2ec0",
       "arl": null
     },
     {
+      "name": "radarbg.com",
+      "domain": "radarbg.com",
+      "category": null,
+      "calls30d": 187,
+      "payers30d": 8,
+      "live": true,
+      "payTo": "0x65A9f1d6E9C7c2E7c1a480D9259Cc0651691B006",
+      "arl": null
+    },
+    {
+      "name": "x402.synthexforge.com",
+      "domain": "x402.synthexforge.com",
+      "category": null,
+      "calls30d": 187,
+      "payers30d": 4,
+      "live": true,
+      "payTo": "0x0c121d7857eaa264A3E7D883D1496658f6E74647",
+      "arl": null
+    },
+    {
       "name": "search.cyberwarex.com",
       "domain": "search.cyberwarex.com",
       "category": null,
-      "calls30d": 187,
+      "calls30d": 186,
       "payers30d": 11,
       "live": true,
       "payTo": "0x058D0Cc5CC97e61e8A9f38D6d6365bce525921B2",
-      "arl": null
-    },
-    {
-      "name": "x402.synthexforge.com",
-      "domain": "x402.synthexforge.com",
-      "category": null,
-      "calls30d": 186,
-      "payers30d": 4,
-      "live": true,
-      "payTo": "0x0c121d7857eaa264A3E7D883D1496658f6E74647",
-      "arl": null
-    },
-    {
-      "name": "x402.synthexforge.com",
-      "domain": "x402.synthexforge.com",
-      "category": null,
-      "calls30d": 186,
-      "payers30d": 4,
-      "live": true,
-      "payTo": "0x0c121d7857eaa264A3E7D883D1496658f6E74647",
       "arl": null
     },
     {
@@ -2564,23 +2544,23 @@
       "arl": null
     },
     {
-      "name": "chainhilt.ai",
-      "domain": "chainhilt.ai",
+      "name": "api.geoprimitives.dev",
+      "domain": "api.geoprimitives.dev",
       "category": null,
       "calls30d": 185,
-      "payers30d": 6,
+      "payers30d": 5,
       "live": true,
-      "payTo": "0xdECE8E839414E4a99213C658ABbD2294d5BD42B0",
+      "payTo": "0x76A51b5Dd3729950B3b60c17f19252d221968FCe",
       "arl": null
     },
     {
-      "name": "api.geoprimitives.dev",
-      "domain": "api.geoprimitives.dev",
+      "name": "chainhilt.ai",
+      "domain": "chainhilt.ai",
       "category": null,
       "calls30d": 184,
       "payers30d": 5,
       "live": true,
-      "payTo": "0x76A51b5Dd3729950B3b60c17f19252d221968FCe",
+      "payTo": "0xdECE8E839414E4a99213C658ABbD2294d5BD42B0",
       "arl": null
     },
     {
@@ -2604,13 +2584,13 @@
       "arl": null
     },
     {
-      "name": "radarbg.com",
-      "domain": "radarbg.com",
+      "name": "quotient-api-gateway.onrender.com",
+      "domain": "quotient-api-gateway.onrender.com",
       "category": null,
-      "calls30d": 180,
-      "payers30d": 8,
+      "calls30d": 179,
+      "payers30d": 4,
       "live": true,
-      "payTo": "0x65A9f1d6E9C7c2E7c1a480D9259Cc0651691B006",
+      "payTo": "0xC3d01FD2F79d4c57aD106AB8ecc12a5dE24F97cB",
       "arl": null
     },
     {
@@ -2624,13 +2604,33 @@
       "arl": null
     },
     {
-      "name": "quotient-api-gateway.onrender.com",
-      "domain": "quotient-api-gateway.onrender.com",
+      "name": "x402.sifting.io",
+      "domain": "x402.sifting.io",
       "category": null,
       "calls30d": 178,
+      "payers30d": 3,
+      "live": true,
+      "payTo": "0xDFf9d1671B5B0E91148caf4CDd67a091AF42AAAa",
+      "arl": null
+    },
+    {
+      "name": "base-gas-x402-production.up.railway.app",
+      "domain": "base-gas-x402-production.up.railway.app",
+      "category": null,
+      "calls30d": 177,
+      "payers30d": 20,
+      "live": true,
+      "payTo": "0x0D083590c048A243e24a75E3a7C968145DE25B44",
+      "arl": null
+    },
+    {
+      "name": "fiatdock.com",
+      "domain": "fiatdock.com",
+      "category": null,
+      "calls30d": 177,
       "payers30d": 4,
       "live": true,
-      "payTo": "0xC3d01FD2F79d4c57aD106AB8ecc12a5dE24F97cB",
+      "payTo": "0xEE39dAa7E6b20Fc772E9FDCA9762B69816738E25",
       "arl": null
     },
     {
@@ -2641,26 +2641,6 @@
       "payers30d": 5,
       "live": true,
       "payTo": "0x2880EdfFF13100677Bf97A3CBdF3Bc34771C4E5E",
-      "arl": null
-    },
-    {
-      "name": "fiatdock.com",
-      "domain": "fiatdock.com",
-      "category": null,
-      "calls30d": 176,
-      "payers30d": 4,
-      "live": true,
-      "payTo": "0xEE39dAa7E6b20Fc772E9FDCA9762B69816738E25",
-      "arl": null
-    },
-    {
-      "name": "base-gas-x402-production.up.railway.app",
-      "domain": "base-gas-x402-production.up.railway.app",
-      "category": null,
-      "calls30d": 174,
-      "payers30d": 19,
-      "live": true,
-      "payTo": "0x0D083590c048A243e24a75E3a7C968145DE25B44",
       "arl": null
     },
     {
@@ -2694,16 +2674,6 @@
       "arl": null
     },
     {
-      "name": "api.webbersites.com",
-      "domain": "api.webbersites.com",
-      "category": null,
-      "calls30d": 173,
-      "payers30d": 5,
-      "live": true,
-      "payTo": "0xdd5fcEa81CA6f1EB39FEd5B973DE794293B81ba6",
-      "arl": null
-    },
-    {
       "name": "lookups.mtfit-mcp.workers.dev",
       "domain": "lookups.mtfit-mcp.workers.dev",
       "category": null,
@@ -2714,23 +2684,13 @@
       "arl": null
     },
     {
-      "name": "CoinMarketCap",
-      "domain": "coinmarketcap.com",
-      "category": "Data",
-      "calls30d": 171,
-      "payers30d": 21,
-      "live": false,
-      "payTo": null,
-      "arl": null
-    },
-    {
-      "name": "pro-api.coinmarketcap.com",
-      "domain": "pro-api.coinmarketcap.com",
+      "name": "api.webbersites.com",
+      "domain": "api.webbersites.com",
       "category": null,
       "calls30d": 171,
-      "payers30d": 21,
-      "live": false,
-      "payTo": null,
+      "payers30d": 5,
+      "live": true,
+      "payTo": "0xdd5fcEa81CA6f1EB39FEd5B973DE794293B81ba6",
       "arl": null
     },
     {
@@ -2744,6 +2704,26 @@
       "arl": null
     },
     {
+      "name": "CoinMarketCap",
+      "domain": "coinmarketcap.com",
+      "category": "Data",
+      "calls30d": 169,
+      "payers30d": 21,
+      "live": false,
+      "payTo": null,
+      "arl": null
+    },
+    {
+      "name": "pro-api.coinmarketcap.com",
+      "domain": "pro-api.coinmarketcap.com",
+      "category": null,
+      "calls30d": 169,
+      "payers30d": 21,
+      "live": false,
+      "payTo": null,
+      "arl": null
+    },
+    {
       "name": "api.cortexcloud.org",
       "domain": "api.cortexcloud.org",
       "category": null,
@@ -2754,13 +2734,13 @@
       "arl": null
     },
     {
-      "name": "SLAMai",
-      "domain": "api.slamai.dev",
-      "category": "Data",
-      "calls30d": 166,
-      "payers30d": 15,
-      "live": false,
-      "payTo": null,
+      "name": "x402.aetherionpulse.com",
+      "domain": "x402.aetherionpulse.com",
+      "category": null,
+      "calls30d": 167,
+      "payers30d": 6,
+      "live": true,
+      "payTo": "0x93d5c5d83dc3137345082ab597c43ed3cea73ea5",
       "arl": null
     },
     {
@@ -2774,11 +2754,41 @@
       "arl": null
     },
     {
+      "name": "pay.telos.journois.com",
+      "domain": "pay.telos.journois.com",
+      "category": null,
+      "calls30d": 166,
+      "payers30d": 6,
+      "live": true,
+      "payTo": "0xc977b0e43b5ab5e8f7e03eb57b8c9f8d105a062c",
+      "arl": null
+    },
+    {
       "name": "company-evidence.halowerk.com",
       "domain": "company-evidence.halowerk.com",
       "category": null,
       "calls30d": 166,
       "payers30d": 4,
+      "live": true,
+      "payTo": "0x2880EdfFF13100677Bf97A3CBdF3Bc34771C4E5E",
+      "arl": null
+    },
+    {
+      "name": "SLAMai",
+      "domain": "api.slamai.dev",
+      "category": "Data",
+      "calls30d": 165,
+      "payers30d": 15,
+      "live": false,
+      "payTo": null,
+      "arl": null
+    },
+    {
+      "name": "tools.halowerk.com",
+      "domain": "tools.halowerk.com",
+      "category": null,
+      "calls30d": 164,
+      "payers30d": 5,
       "live": true,
       "payTo": "0x2880EdfFF13100677Bf97A3CBdF3Bc34771C4E5E",
       "arl": null
@@ -2797,20 +2807,10 @@
       "name": "chain.cyberwarex.com",
       "domain": "chain.cyberwarex.com",
       "category": null,
-      "calls30d": 162,
+      "calls30d": 161,
       "payers30d": 4,
       "live": true,
       "payTo": "0x058D0Cc5CC97e61e8A9f38D6d6365bce525921B2",
-      "arl": null
-    },
-    {
-      "name": "tools.halowerk.com",
-      "domain": "tools.halowerk.com",
-      "category": null,
-      "calls30d": 162,
-      "payers30d": 5,
-      "live": true,
-      "payTo": "0x2880EdfFF13100677Bf97A3CBdF3Bc34771C4E5E",
       "arl": null
     },
     {
@@ -2824,41 +2824,11 @@
       "arl": null
     },
     {
-      "name": "agentreeve.com",
-      "domain": "agentreeve.com",
-      "category": null,
-      "calls30d": 160,
-      "payers30d": 4,
-      "live": true,
-      "payTo": "0xDeA94ef76afa86bf1638B645F76108dF65890c0b",
-      "arl": null
-    },
-    {
-      "name": "api.craigmbrown.com",
-      "domain": "api.craigmbrown.com",
-      "category": null,
-      "calls30d": 160,
-      "payers30d": 5,
-      "live": false,
-      "payTo": null,
-      "arl": null
-    },
-    {
-      "name": "bitflo.run",
-      "domain": "bitflo.run",
-      "category": null,
-      "calls30d": 159,
-      "payers30d": 6,
-      "live": true,
-      "payTo": "0x7754DfCEBaA2E5c562aA42c67C5A6E7EDF5b5b81",
-      "arl": null
-    },
-    {
       "name": "aptu.dev",
       "domain": "aptu.dev",
       "category": null,
-      "calls30d": 158,
-      "payers30d": 6,
+      "calls30d": 159,
+      "payers30d": 7,
       "live": true,
       "payTo": "0x169313d28075a6dDB70E7e5190a1eDdc0d105671",
       "arl": null
@@ -2894,6 +2864,26 @@
       "arl": null
     },
     {
+      "name": "api.craigmbrown.com",
+      "domain": "api.craigmbrown.com",
+      "category": null,
+      "calls30d": 156,
+      "payers30d": 6,
+      "live": false,
+      "payTo": null,
+      "arl": null
+    },
+    {
+      "name": "google-trends.use.x402atlas.com",
+      "domain": "google-trends.use.x402atlas.com",
+      "category": null,
+      "calls30d": 155,
+      "payers30d": 7,
+      "live": true,
+      "payTo": "0x9AACeabAD8E1858b72fcEA1665381B168841b2fa",
+      "arl": null
+    },
+    {
       "name": "webtechnik.halowerk.com",
       "domain": "webtechnik.halowerk.com",
       "category": null,
@@ -2914,6 +2904,26 @@
       "arl": null
     },
     {
+      "name": "payload402.edgebytenet.workers.dev",
+      "domain": "payload402.edgebytenet.workers.dev",
+      "category": null,
+      "calls30d": 153,
+      "payers30d": 8,
+      "live": true,
+      "payTo": "0x555379f9F4750EB34ffc8b3DAf8eda2eA0F6d112",
+      "arl": null
+    },
+    {
+      "name": "agentreeve.com",
+      "domain": "agentreeve.com",
+      "category": null,
+      "calls30d": 153,
+      "payers30d": 3,
+      "live": true,
+      "payTo": "0xDeA94ef76afa86bf1638B645F76108dF65890c0b",
+      "arl": null
+    },
+    {
       "name": "phion.systems",
       "domain": "phion.systems",
       "category": null,
@@ -2924,23 +2934,33 @@
       "arl": null
     },
     {
-      "name": "google-trends.use.x402atlas.com",
-      "domain": "google-trends.use.x402atlas.com",
+      "name": "rubric-protocol.com",
+      "domain": "rubric-protocol.com",
       "category": null,
       "calls30d": 152,
-      "payers30d": 7,
+      "payers30d": 18,
       "live": true,
-      "payTo": "0x9AACeabAD8E1858b72fcEA1665381B168841b2fa",
+      "payTo": "0xaB6731A0BcDf511c2842C768a03448075aB654ca",
       "arl": null
     },
     {
-      "name": "payload402.edgebytenet.workers.dev",
-      "domain": "payload402.edgebytenet.workers.dev",
+      "name": "social.gedx402.com",
+      "domain": "social.gedx402.com",
       "category": null,
       "calls30d": 152,
-      "payers30d": 8,
+      "payers30d": 4,
       "live": true,
-      "payTo": "0x555379f9F4750EB34ffc8b3DAf8eda2eA0F6d112",
+      "payTo": "0xb3C2776cE3F99cb3366520c27b4aC5D436942Ab6",
+      "arl": null
+    },
+    {
+      "name": "modelprices.xyz",
+      "domain": "modelprices.xyz",
+      "category": null,
+      "calls30d": 152,
+      "payers30d": 4,
+      "live": true,
+      "payTo": "0x63a20fa244d3E6a8902121E99704b7F857dc6EBB",
       "arl": null
     },
     {
@@ -2954,16 +2974,6 @@
       "arl": null
     },
     {
-      "name": "rubric-protocol.com",
-      "domain": "rubric-protocol.com",
-      "category": null,
-      "calls30d": 151,
-      "payers30d": 18,
-      "live": true,
-      "payTo": "0xaB6731A0BcDf511c2842C768a03448075aB654ca",
-      "arl": null
-    },
-    {
       "name": "agent-research-docs.loudtzu.workers.dev",
       "domain": "agent-research-docs.loudtzu.workers.dev",
       "category": null,
@@ -2971,16 +2981,6 @@
       "payers30d": 3,
       "live": true,
       "payTo": "0x26ABDBD6cfC29e49Dae97643Ea979677744A6866",
-      "arl": null
-    },
-    {
-      "name": "modelprices.xyz",
-      "domain": "modelprices.xyz",
-      "category": null,
-      "calls30d": 151,
-      "payers30d": 3,
-      "live": true,
-      "payTo": "0x63a20fa244d3E6a8902121E99704b7F857dc6EBB",
       "arl": null
     },
     {
@@ -2994,13 +2994,13 @@
       "arl": null
     },
     {
-      "name": "commerce-south.halowerk.com",
-      "domain": "commerce-south.halowerk.com",
+      "name": "api.mekler.ai",
+      "domain": "api.mekler.ai",
       "category": null,
       "calls30d": 150,
-      "payers30d": 4,
+      "payers30d": 6,
       "live": true,
-      "payTo": "0x2880EdfFF13100677Bf97A3CBdF3Bc34771C4E5E",
+      "payTo": "0xF6c6E2e530bb311c14a49C1a07C720fc232c07c5",
       "arl": null
     }
   ]
