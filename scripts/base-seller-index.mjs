@@ -131,11 +131,15 @@ async function pool(items, size, fn) {
   return out;
 }
 
-const services = (await allServices())
-  .filter((s) => (s.networks ?? []).includes("Base"))
-  .map((s) => ({ s, ...usage(s) }))
-  .sort((a, b) => b.calls - a.calls)
-  .slice(0, COUNT);
+// Agentic.Market can list one domain more than once; keep its busiest entry.
+const byDomain = new Map();
+for (const s of (await allServices()).filter((x) => (x.networks ?? []).includes("Base"))) {
+  const entry = { s, ...usage(s) };
+  const key = String(s.domain ?? "").toLowerCase();
+  const prev = byDomain.get(key);
+  if (!prev || entry.calls > prev.calls) byDomain.set(key, entry);
+}
+const services = [...byDomain.values()].sort((a, b) => b.calls - a.calls).slice(0, COUNT);
 
 const probes = await pool(services, 12, ({ s }) => probe(s));
 const wallets = [...new Set(probes.filter(Boolean).map((p) => p.payTo.toLowerCase()))];
