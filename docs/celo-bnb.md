@@ -10,7 +10,7 @@ the same USDC; the ARL token stays on Base.
 | Celo (42220)         | `0xcebA9300f2b948710d2653dD7B07f33A8B32118C` (Circle, 6 decimals) |
 | BNB Smart Chain (56) | `0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d` (Binance-Peg, 18)    |
 | Arbitrum One (42161) | `0xaf88d065e77c8cC2239327C5EDb3A432268e5831` (Circle, 6 decimals) |
-| OP Mainnet (10)      | `0x0b2C639c533813f4Aa9D7837cAf62653d097Ff85` (Circle, 6 decimals) |
+| OP Mainnet (10)      | `0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85` (Circle, 6 decimals) |
 | Polygon PoS (137)    | `0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359` (Circle, 6 decimals) |
 
 On every chain:
@@ -31,6 +31,13 @@ Prepared, not deployed yet. The run files are `apps/dapp/public/plans/<chain id>
 on the app's Deploy screen. Planned addresses on every chain: escrow
 `0x9683B0DE06f52825E936367dCcf0A7f2aB2A005c`, evaluator
 `0xF143953F828114cd0F96d1838976f359123b2A33`.
+
+## SDK
+
+`taskDeployment(chainId, "USDC")` in `@arl-protocol/protocol` returns the escrow and evaluator
+above for each of these chains, and `openTask` in the SDK accepts them. Before it sends anything it
+checks that the escrow, the evaluator and the token have code on the chain, so on a chain not
+deployed yet it stops with "has no code on this chain". ARL tasks stay on Base.
 
 ## Build and test
 

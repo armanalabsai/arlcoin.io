@@ -76,7 +76,7 @@ export async function openTask(
   const token = (task as { payment?: { token?: unknown } } | null)?.payment?.token;
   const known = token === "ARL" || token === "USDC" ? taskDeployment(chainId, token) : undefined;
   if (opts.deployment && known && opts.deployment.jobs.toLowerCase() !== known.jobs.toLowerCase()) {
-    throw new VerifiedJobError("on Base Mainnet the task opens on ARL's own escrow");
+    throw new VerifiedJobError("on this chain the task opens on ARL's own escrow");
   }
   const deployment = opts.deployment ?? known;
   const { timestamp } = await publicClient.getBlock();
