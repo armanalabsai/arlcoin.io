@@ -61,6 +61,16 @@ describe("nextStep", () => {
     assert.match((noGas as { message: string }).message, /ETH on Base .* to 0x1111/);
   });
 
+  it("names the chain and its gas token off Base", () => {
+    const noGas = nextStep({ ...ready, eth: 0n, chainId: 137 }, true);
+    assert.match((noGas as { message: string }).message, /POL on Polygon .* to 0x1111/);
+    const short = nextStep(
+      { ...ready, chainId: 42_161, stake: 0n, wallet: 0n, symbol: "USDC" },
+      true,
+    );
+    assert.match((short as { message: string }).message, /USDC on Arbitrum to 0x1111/);
+  });
+
   it("asks for exactly the ARL that is still missing", () => {
     const step = nextStep({ ...ready, stake: 30n * ARL, wallet: 20n * ARL }, true);
     assert.equal(step.kind, "wait");

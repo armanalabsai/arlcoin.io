@@ -39,6 +39,18 @@ above for each of these chains, and `openTask` in the SDK accepts them. Before i
 checks that the escrow, the evaluator and the token have code on the chain, so on a chain not
 deployed yet it stops with "has no code on this chain". ARL tasks stay on Base.
 
+## Clients and validators
+
+- MCP: `arl_get_job` takes `chain` (`celo`, `bnb`, `arbitrum`, `optimism`, `polygon`) with
+  `token: "USDC"`.
+- n8n: the node runs on the chain of the credential's RPC URL; off Base only the USDC escrow.
+- Validator: the same program, with `ARL_RPC` set to the chain's RPC and `ARL_EVALUATOR` to
+  `0xF143953F828114cd0F96d1838976f359123b2A33`. Its account needs the chain's gas token and at
+  least the 20 USDC bond floor in USDC on that chain; it stakes the USDC itself.
+
+Every client checks that the escrow has code on the chain before it sends anything, so on a chain
+not deployed yet it stops with a plain message.
+
 ## Build and test
 
 ```sh

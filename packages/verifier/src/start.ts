@@ -85,6 +85,32 @@ export interface ValidatorStatus {
   minBond: bigint;
   decimals: number;
   symbol: string;
+  /** The chain the validator runs on; Base when left out. */
+  chainId?: number;
+}
+
+/** The chain's name and gas token, for the operator's messages. */
+const NETWORKS: Record<number, { name: string; gas: string; enough: string }> = {
+  8_453: { name: "Base", gas: "ETH", enough: "0.001" },
+  42_220: { name: "Celo", gas: "CELO", enough: "2" },
+  56: { name: "BNB Chain", gas: "BNB", enough: "0.002" },
+  42_161: { name: "Arbitrum", gas: "ETH", enough: "0.001" },
+  10: { name: "Optimism", gas: "ETH", enough: "0.001" },
+  137: { name: "Polygon", gas: "POL", enough: "2" },
+};
+
+export function networkOf(chainId: number | undefined): {
+  name: string;
+  gas: string;
+  enough: string;
+} {
+  return (
+    NETWORKS[chainId ?? 8_453] ?? {
+      name: `chain ${String(chainId)}`,
+      gas: "gas",
+      enough: "a little",
+    }
+  );
 }
 
 export type NextStep =
@@ -93,13 +119,14 @@ export type NextStep =
 /** What the validator does next, and what the operator is told while it waits. */
 export function nextStep(s: ValidatorStatus, autoStake: boolean): NextStep {
   const amount = (v: bigint) => `${formatUnits(v, s.decimals)} ${s.symbol}`;
+  const net = networkOf(s.chainId);
   if (!s.docker) {
     return { kind: "wait", message: "Docker is not running. Start Docker and leave it on." };
   }
   if (s.eth === 0n) {
     return {
       kind: "wait",
-      message: `Send a little ETH on Base (0.001 is plenty) to ${s.address} for gas.`,
+      message: `Send a little ${net.gas} on ${net.name} (${net.enough} is plenty) to ${s.address} for gas.`,
     };
   }
   if (s.stake >= s.minBond) return { kind: "work" };
@@ -107,7 +134,7 @@ export function nextStep(s: ValidatorStatus, autoStake: boolean): NextStep {
   if (s.wallet < missing) {
     return {
       kind: "wait",
-      message: `Send at least ${amount(missing - s.wallet)} on Base to ${s.address}. It is staked for you.`,
+      message: `Send at least ${amount(missing - s.wallet)} on ${net.name} to ${s.address}. It is staked for you.`,
     };
   }
   if (!autoStake) {
@@ -150,7 +177,8 @@ function clients(config: StartConfig, key: Hex) {
 
 export async function readStatus(config: StartConfig, key: Hex): Promise<ValidatorStatus> {
   const { account, client } = clients(config, key);
-  checkChain(await client.getChainId());
+  const chainId = await client.getChainId();
+  checkChain(chainId);
   const evaluator = { address: config.evaluator, abi: stakeAbi } as const;
   const [token, minBond, stake, locked, eth, docker] = await Promise.all([
     client.readContract({ ...evaluator, functionName: "stakeToken" }),
@@ -176,6 +204,7 @@ export async function readStatus(config: StartConfig, key: Hex): Promise<Validat
     minBond,
     decimals,
     symbol,
+    chainId,
   };
 }
 
