@@ -41,6 +41,7 @@ import { getJobAudit } from "../../sdk/src/audit.ts";
 import { getAgentPassport, readAgentIdentity } from "../../sdk/src/passport.ts";
 import { getJobReceipt } from "../../sdk/src/receipt.ts";
 import { getValidators } from "../../sdk/src/validators.ts";
+import { orderProofTool } from "./orderProof.ts";
 import { partnerTools } from "./partnerChecks.ts";
 import { payeeTool } from "./payee.ts";
 import { x402PaymentTool } from "./paymentGuard.ts";
@@ -948,6 +949,7 @@ export function arlTools(opts: ToolOptions): Tool[] {
       ...(opts.apiBase !== undefined ? { apiBase: opts.apiBase } : {}),
     }),
     ...partnerTools(opts.chain),
+    orderProofTool(),
     {
       name: "arl_prepare_job",
       description:

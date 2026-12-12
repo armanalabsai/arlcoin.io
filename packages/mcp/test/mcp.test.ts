@@ -114,6 +114,7 @@ describe("MCP protocol", () => {
       "arl_check_signed_stamp",
       "arl_check_signed_verdict",
       "arl_check_epochrail_response",
+      "arl_check_order_proof",
       "arl_prepare_job",
       "arl_prepare_funding",
       "arl_request_verification",

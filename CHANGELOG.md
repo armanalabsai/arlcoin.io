@@ -4,6 +4,10 @@ Notable changes to ARL Protocol, newest first. Dates are UTC. Every entry links 
 documents that back it. What is deployed on Base Mainnet is recorded in
 [docs/mainnet-services.md](docs/mainnet-services.md) and `contracts/deploy/`.
 
+## 2026-12-12
+
+- MCP: `arl_check_order_proof` checks the signed record of online orders (`arl-order-proof/1`): every event against the registered key of the buyer, merchant, carrier or warehouse that wrote it, then whether the order was inside what the buyer allowed, whether it was delivered, whether a not-received claim is contradicted by the carrier's signed delivery, and whether a returned parcel matches the one sent (weight, serial number, condition, return window). It answers refund approve, waiting or hold with a reason for each finding, offline. Same rules and record format as [`examples/order-proof`](examples/order-proof); its demo record is the test fixture. Code: [`packages/mcp/src/orderProof.ts`](packages/mcp/src/orderProof.ts). Page: [arlcoin.io/order-proof](https://arlcoin.io/order-proof/).
+
 ## 2026-12-11
 
 - MCP: `arl_check_x402_payment` asks `@arl/payment-guard` whether to pay an x402 seller before the agent pays with its own tools. The seller's accepts entry and the agent's limits (amount, network, asset, score) come back as allow or deny with reason codes. The tool pays nothing and holds no key ([paymentGuard.ts](packages/mcp/src/paymentGuard.ts)).

@@ -74,3 +74,7 @@ condition is as good as the party that measured it, which is why each one is sig
 that did. Connecting a real shop, carrier or warehouse means having that system sign these
 events; the check stays the same. Signature recovery is shared with
 `examples/partners/fizzl-guard`.
+
+## From an agent
+
+The same check is a tool on the ARL MCP server (`https://arlcoin.io/mcp`): `arl_check_order_proof` takes the registry and the orders and returns the result above. It calls nobody and holds no key.
