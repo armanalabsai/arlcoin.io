@@ -11,7 +11,7 @@
   "dependencies": {
     "@arl/sdk": "0.4.3",
     "@arl/verifier": "0.1.0",
-    "viem": "2.56.9"
+    "viem": "2.58.10"
   },
   "scripts": {
     "test": "node --test \"test/**/*.test.ts\""

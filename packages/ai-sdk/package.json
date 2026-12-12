@@ -9,7 +9,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "viem": "2.56.9"
+    "viem": "2.58.10"
   },
   "peerDependencies": {
     "ai": ">=6.0.0"
