@@ -1,15 +1,16 @@
-// The ARL node for n8n: escrowed jobs on Base Mainnet, paid in ARL or USDC. A workflow creates a
+// The ARL node for n8n: escrowed jobs on Base Mainnet, paid in ARL or USDC, and in USDC on Celo,
+// BNB Chain, Arbitrum, Optimism and Polygon (the chain of the credential's RPC). A workflow creates a
 // job, agrees the budget, funds it (the approval is automatic), hands in the work and settles it,
 // each as one operation; Open Task does all of it for an arl-task/1 task with a validator
 // committee. See packages/n8n-nodes-arl/README.md.
 
 import { createPublicClient, createWalletClient, http, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { base } from "viem/chains";
+import { arbitrum, base, bsc, celo, optimism, polygon, type Chain } from "viem/chains";
 
 import {
   ArlJobError,
-  ESCROWS,
+  resolveEscrow,
   createJob,
   fundJob,
   getJob,
@@ -26,6 +27,15 @@ import type {
   INodeType,
   INodeTypeDescription,
 } from "../../n8n.ts";
+
+const CHAINS: Record<number, Chain> = {
+  [base.id]: base,
+  [celo.id]: celo,
+  [bsc.id]: bsc,
+  [arbitrum.id]: arbitrum,
+  [optimism.id]: optimism,
+  [polygon.id]: polygon,
+};
 
 const withJobId = [
   "setBudget",
@@ -125,7 +135,8 @@ export class Arl implements INodeType {
           { name: "ARL", value: "ARL" },
           { name: "USDC", value: "USDC" },
         ],
-        description: "Which escrow holds the job: paid in ARL or in USDC",
+        description:
+          "Which escrow holds the job: paid in ARL or in USDC. Off Base (Celo, BNB Chain, Arbitrum, Optimism, Polygon) only USDC.",
         displayOptions: { show: { operation: ["create", ...withJobId] } },
       },
       {
@@ -240,9 +251,12 @@ export class Arl implements INodeType {
     const rpcUrl = typeof creds.rpcUrl === "string" && creds.rpcUrl ? creds.rpcUrl : undefined;
     const account = privateKeyToAccount(key as Hex);
     const transport = http(rpcUrl ?? "https://mainnet.base.org");
+    // The credential's RPC picks the chain: Base, or one of the chains with a USDC escrow.
+    const chainId = await createPublicClient({ transport }).getChainId();
+    const chain: Chain = CHAINS[chainId] ?? base;
     const clients = {
-      publicClient: createPublicClient({ chain: base, transport }),
-      walletClient: createWalletClient({ account, chain: base, transport }),
+      publicClient: createPublicClient({ chain, transport }),
+      walletClient: createWalletClient({ account, chain, transport }),
     } as unknown as Clients;
 
     const out: INodeExecutionData[] = [];
@@ -253,7 +267,7 @@ export class Arl implements INodeType {
         const token =
           operation === "openTask" ? "ARL" : String(this.getNodeParameter("escrow", i, "ARL"));
         if (token !== "ARL" && token !== "USDC") throw new ArlJobError("unknown payment token");
-        const escrow = ESCROWS[token];
+        const escrow = () => resolveEscrow(clients, token);
         const param = (name: string) => String(this.getNodeParameter(name, i, ""));
         let json: Record<string, unknown>;
         if (operation === "openTask") {
@@ -264,7 +278,7 @@ export class Arl implements INodeType {
             committee: param("committee"),
           });
         } else if (operation === "create") {
-          json = await createJob(clients, escrow, {
+          json = await createJob(clients, await escrow(), {
             provider: param("provider"),
             evaluator: param("evaluator"),
             hoursUntilDeadline: Number(this.getNodeParameter("hours", i, 24)),
@@ -273,17 +287,18 @@ export class Arl implements INodeType {
         } else {
           const jobId = parseJobId(param("jobId"));
           if (operation === "setBudget")
-            json = await setBudget(clients, escrow, jobId, param("amount"));
-          else if (operation === "fund") json = await fundJob(clients, escrow, jobId);
+            json = await setBudget(clients, await escrow(), jobId, param("amount"));
+          else if (operation === "fund") json = await fundJob(clients, await escrow(), jobId);
           else if (operation === "submit")
-            json = await submitWork(clients, escrow, jobId, param("deliverable"));
+            json = await submitWork(clients, await escrow(), jobId, param("deliverable"));
           else if (
             operation === "complete" ||
             operation === "reject" ||
             operation === "claimRefund"
           )
-            json = await settleJob(clients, escrow, jobId, operation, param("reason"));
-          else if (operation === "get") json = { ...(await getJob(clients, escrow, jobId)) };
+            json = await settleJob(clients, await escrow(), jobId, operation, param("reason"));
+          else if (operation === "get")
+            json = { ...(await getJob(clients, await escrow(), jobId)) };
           else throw new ArlJobError(`unknown operation ${operation}`);
           if (operation !== "get") json = { jobId: jobId.toString(), ...json };
         }
