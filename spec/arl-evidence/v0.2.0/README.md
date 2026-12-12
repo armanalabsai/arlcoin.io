@@ -72,6 +72,14 @@ committee judged it under exactly this policy, and the escrow paid or refunded a
 judgments under the policy's rules. It does not prove that a non-deterministic result is
 semantically correct; that is what the policy, bonds and the challenge window are for.
 
+## Independent checker
+
+The vectors are also pinned and re-checked outside this repository: a zero-dependency Python
+checker with its own Keccak-256 and none of this repository's code reproduces all 18 vectors, in
+[babyblueviper1/preaction-governance-conformance](https://github.com/babyblueviper1/preaction-governance-conformance/tree/ef53f3ae64e341f24096cfa45a9d3aa6bfd2740b/examples/arl-evidence-v020).
+It covers the offline bindings and invariants of `arl-evidence/2`; it does not evaluate the on-chain
+check (`arl-verifier verify-bundle`).
+
 ## Storage
 
 Bundles are content: store them where tasks and proofs live (IPFS or HTTPS) and reference them by
