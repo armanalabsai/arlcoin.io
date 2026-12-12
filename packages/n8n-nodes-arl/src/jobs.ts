@@ -1,4 +1,5 @@
-// ARL escrowed jobs (ERC-8183) on Base Mainnet, in the few calls an n8n workflow needs: create a
+// ARL escrowed jobs (ERC-8183) on Base Mainnet, and in USDC on Celo, BNB Chain, Arbitrum, Optimism
+// and Polygon, in the few calls an n8n workflow needs: create a
 // job, agree a budget, fund it, hand in the work, and settle it (complete, reject or refund).
 // Amounts are plain numbers in token units ("10" is 10 ARL); approvals happen automatically.
 
@@ -30,6 +31,48 @@ export const ESCROWS = {
 export type Escrow = keyof typeof ESCROWS;
 
 export const BASE_MAINNET_CHAIN_ID = 8453;
+
+/**
+ * The USDC escrow on Celo, BNB Smart Chain, Arbitrum One, OP Mainnet and Polygon PoS: the same
+ * address on each (docs/celo-bnb.md). ARL jobs stay on Base.
+ */
+export const USDC_CHAIN_ESCROW: Address = "0x9683B0DE06f52825E936367dCcf0A7f2aB2A005c";
+export const USDC_CHAINS: Readonly<Record<number, string>> = {
+  42_220: "Celo",
+  56: "BNB Chain",
+  42_161: "Arbitrum",
+  10: "Optimism",
+  137: "Polygon",
+  1: "Ethereum",
+};
+
+/** The escrow for `token` on `chainId`, or an error naming what the chain offers. */
+export function escrowFor(chainId: number, token: Escrow): Address {
+  if (chainId === BASE_MAINNET_CHAIN_ID) return ESCROWS[token];
+  const name = USDC_CHAINS[chainId];
+  if (name === undefined)
+    throw new ArlJobError(
+      `the RPC serves chain ${String(chainId)}: use Base Mainnet, Celo, BNB Chain, Arbitrum, Optimism, Polygon or Ethereum`,
+    );
+  if (token !== "USDC") throw new ArlJobError(`on ${name} the escrow is paid in USDC only`);
+  return USDC_CHAIN_ESCROW;
+}
+
+/** The escrow for `token` on the RPC's chain, once it is known to have code there. */
+export async function resolveEscrow(
+  c: Pick<Clients, "publicClient">,
+  token: Escrow,
+): Promise<Address> {
+  const chainId = await c.publicClient.getChainId();
+  const escrow = escrowFor(chainId, token);
+  const code = await c.publicClient.getCode({ address: escrow });
+  if (code === undefined || code === "0x") {
+    throw new ArlJobError(
+      `ARL's escrow is not deployed on ${USDC_CHAINS[chainId] ?? "this chain"} yet`,
+    );
+  }
+  return escrow;
+}
 
 export const STATUS = ["Open", "Funded", "Submitted", "Completed", "Rejected", "Expired"] as const;
 
@@ -101,8 +144,10 @@ function sender(c: Clients): Address {
 
 async function checkChain(c: Clients): Promise<void> {
   const id = await c.publicClient.getChainId();
-  if (id !== BASE_MAINNET_CHAIN_ID)
-    throw new ArlJobError(`the RPC serves chain ${String(id)}, not Base Mainnet (8453)`);
+  if (id !== BASE_MAINNET_CHAIN_ID && USDC_CHAINS[id] === undefined)
+    throw new ArlJobError(
+      `the RPC serves chain ${String(id)}: use Base Mainnet, Celo, BNB Chain, Arbitrum, Optimism, Polygon or Ethereum`,
+    );
 }
 
 async function send(

@@ -13,9 +13,10 @@ import {
 import {ARLDeployPlan} from "./ARLDeployPlan.sol";
 import {CreateSafes, ISafe, ISafeProxyFactory} from "./CreateSafes.s.sol";
 
-/// @title Jobs escrow and verified evaluator on Celo, BNB Chain, Arbitrum, Optimism and Polygon
-/// @notice Celo (42220), BNB Smart Chain (56), Arbitrum One (42161), OP Mainnet (10) and Polygon
-/// PoS (137) only. Deploys the same
+/// @title Jobs escrow and verified evaluator on Celo, BNB Chain, Arbitrum, Optimism, Polygon and
+/// Ethereum
+/// @notice Celo (42220), BNB Smart Chain (56), Arbitrum One (42161), OP Mainnet (10), Polygon
+/// PoS (137) and Ethereum (1) only. Deploys the same
 /// `ARLJobs` (ERC-8183 escrow) and `ARLVerifiedEvaluator` code that runs on Base Mainnet, paid in
 /// the chain's USDC with validator bonds in the same USDC (ARL itself stays on Base). The arbiter
 /// is the same 2-of-3 Safe v1.5.0 as on Base, at the same address: when it has no code yet on
@@ -36,6 +37,7 @@ contract DeployChainJobs is Script {
     uint256 public constant ARBITRUM = 42_161;
     uint256 public constant OPTIMISM = 10;
     uint256 public constant POLYGON = 137;
+    uint256 public constant ETHEREUM = 1;
 
     /// @notice Circle's native USDC on Celo (6 decimals).
     address public constant CELO_USDC = 0xcebA9300f2b948710d2653dD7B07f33A8B32118C;
@@ -45,6 +47,8 @@ contract DeployChainJobs is Script {
     address public constant ARBITRUM_USDC = 0xaf88d065e77c8cC2239327C5EDb3A432268e5831;
     address public constant OPTIMISM_USDC = 0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85;
     address public constant POLYGON_USDC = 0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359;
+    /// @notice Circle's USDC on Ethereum (6 decimals).
+    address public constant ETHEREUM_USDC = 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48;
     /// @notice Canonical ERC-8004 registries, at the same addresses on Base and on every chain here.
     address public constant IDENTITY_REGISTRY = 0x8004A169FB4a3325136EB29fA0ceB6D2e539a432;
     address public constant REPUTATION_REGISTRY = 0x8004BAa17C55a88189AE136b182e5fdA19dE9b63;
@@ -75,6 +79,7 @@ contract DeployChainJobs is Script {
         if (block.chainid == ARBITRUM) return (ARBITRUM_USDC, 6);
         if (block.chainid == OPTIMISM) return (OPTIMISM_USDC, 6);
         if (block.chainid == POLYGON) return (POLYGON_USDC, 6);
+        if (block.chainid == ETHEREUM) return (ETHEREUM_USDC, 6);
         revert ChainNotAllowed(block.chainid);
     }
 

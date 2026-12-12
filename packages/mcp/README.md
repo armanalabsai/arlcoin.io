@@ -26,7 +26,7 @@ endpoints and the first answer wins. Requires Node.js 22 or later.
 | --------------------- | -------------------------------------------------------------------------------------------------- |
 | `arl_check_task`      | Validates an `arl-task/1` task and checks it against its `arl-policy/1` policy; returns its hashes |
 | `arl_list_policies`   | The built-in verification policies and their hashes                                                |
-| `arl_get_job`         | A job on the ARL or USDC escrow: status, budget, committee and verdict, at one named block         |
+| `arl_get_job`         | A job on the ARL or USDC escrow (USDC also on Celo, BNB, Arbitrum, OP, Polygon, Ethereum), at one named block |
 | `arl_get_agent_outcomes` | An agent's verified approvals and rejections, as both evaluators count them (`outcomesOf`)     |
 | `arl_get_job_audit`      | Every on-chain event of a job in order: who acted, when, in which transaction, with what hashes |
 | `arl_get_job_receipt`    | A finalized job's portable receipt and the unsigned EAS `attest` call that records it          |

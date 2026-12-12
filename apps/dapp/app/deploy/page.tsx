@@ -14,7 +14,7 @@ import {
   type Chain,
   type EIP1193Provider,
 } from "viem";
-import { arbitrum, base, bsc, celo, optimism, polygon } from "viem/chains";
+import { arbitrum, base, bsc, celo, mainnet, optimism, polygon } from "viem/chains";
 
 import { Facts, PageTitle, Stat } from "~~/components/arl/ui";
 import {
@@ -34,6 +34,7 @@ import {
   CELO_CHAIN_ID,
   OPTIMISM_CHAIN_ID,
   POLYGON_CHAIN_ID,
+  ETHEREUM_CHAIN_ID,
   localChain,
 } from "~~/lib/network";
 
@@ -49,6 +50,7 @@ const DEPLOY_CHAINS: Readonly<Record<number, Chain>> = {
   [ARBITRUM_CHAIN_ID]: arbitrum,
   [OPTIMISM_CHAIN_ID]: optimism,
   [POLYGON_CHAIN_ID]: polygon,
+  [ETHEREUM_CHAIN_ID]: mainnet,
 };
 
 const chainFor = (id: number): Chain =>

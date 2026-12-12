@@ -94,7 +94,7 @@ describe("task deployments", () => {
     const ids = Object.keys(OTHER_CHAIN_TASK_DEPLOYMENTS)
       .map(Number)
       .sort((a, b) => a - b);
-    assert.deepEqual(ids, [10, 56, 137, 42_161, 42_220]);
+    assert.deepEqual(ids, [1, 10, 56, 137, 42_161, 42_220]);
     for (const id of ids) {
       const d = OTHER_CHAIN_TASK_DEPLOYMENTS[id];
       assert.ok(d, String(id));

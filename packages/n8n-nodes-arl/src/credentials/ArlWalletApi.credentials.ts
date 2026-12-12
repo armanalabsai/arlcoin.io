@@ -18,14 +18,15 @@ export class ArlWalletApi implements ICredentialType {
       required: true,
       placeholder: "0x…",
       description:
-        "Private key of a dedicated wallet on Base Mainnet that pays gas and, for clients, the job budget. Never use a wallet that holds more than the workflow needs.",
+        "Private key of a dedicated wallet that pays gas and, for clients, the job budget. Never use a wallet that holds more than the workflow needs.",
     },
     {
       displayName: "RPC URL",
       name: "rpcUrl",
       type: "string",
       default: "https://mainnet.base.org",
-      description: "A Base Mainnet JSON-RPC endpoint",
+      description:
+        "A JSON-RPC endpoint; its chain is where the jobs run. Base Mainnet (ARL or USDC), or Celo, BNB Chain, Arbitrum, Optimism, Polygon or Ethereum (USDC).",
     },
   ];
 }

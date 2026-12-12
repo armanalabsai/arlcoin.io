@@ -613,6 +613,7 @@ const CHAIN_NAMES: Readonly<Record<number, string>> = {
   42_161: "Arbitrum One",
   10: "OP Mainnet",
   137: "Polygon",
+  1: "Ethereum",
 };
 
 /** Checks the connected wallet against a step just before it is sent. */

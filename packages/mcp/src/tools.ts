@@ -13,10 +13,11 @@ import {
   type Hex,
   type PublicClient,
 } from "viem";
-import { bsc, mainnet } from "viem/chains";
+import { arbitrum, bsc, celo, mainnet, optimism, polygon } from "viem/chains";
 
 import {
   BASE_MAINNET_TASK_DEPLOYMENTS,
+  OTHER_CHAIN_TASK_DEPLOYMENTS,
   BUILTIN_POLICIES,
   checkEvidence,
   checkTaskAgainstPolicy,
@@ -85,6 +86,8 @@ export interface ToolOptions {
    * by default; tests pass their own.
    */
   otherChains?: Partial<Record<OtherChain, PublicClient>>;
+  /** Readers for the chains with a USDC escrow besides Base, by name. Public RPCs by default. */
+  jobChains?: Partial<Record<JobChain, PublicClient>>;
   /**
    * Fetch and API base for `arl_check_x402_payment`. Default: global fetch and
    * https://arlcoin.io/api/v1. Tests pass their own so the tool never calls the live API.
@@ -115,6 +118,43 @@ export const OTHER_CHAINS = {
   },
 } as const;
 export type OtherChain = keyof typeof OTHER_CHAINS;
+
+/** Chains besides Base with an ARL escrow paid in USDC (docs/celo-bnb.md). */
+export const JOB_CHAINS = {
+  celo: { chain: celo, rpcs: ["https://forno.celo.org", "https://celo-rpc.publicnode.com"] },
+  bnb: {
+    chain: bsc,
+    rpcs: ["https://bsc-dataseed.bnbchain.org", "https://bsc-rpc.publicnode.com"],
+  },
+  arbitrum: {
+    chain: arbitrum,
+    rpcs: ["https://arb1.arbitrum.io/rpc", "https://arbitrum-one-rpc.publicnode.com"],
+  },
+  optimism: {
+    chain: optimism,
+    rpcs: ["https://mainnet.optimism.io", "https://optimism-rpc.publicnode.com"],
+  },
+  polygon: {
+    chain: polygon,
+    rpcs: ["https://polygon-bor-rpc.publicnode.com", "https://polygon.drpc.org"],
+  },
+  ethereum: {
+    chain: mainnet,
+    rpcs: ["https://ethereum-rpc.publicnode.com", "https://eth.drpc.org"],
+  },
+} as const;
+export type JobChain = keyof typeof JOB_CHAINS;
+
+function jobChainReader(opts: ToolOptions, name: JobChain): PublicClient {
+  const given = opts.jobChains?.[name];
+  if (given) return given;
+  const c = JOB_CHAINS[name];
+  // Celo brings its own transaction formatters; only reads are made, so the plain type is enough.
+  return createPublicClient({
+    chain: c.chain,
+    transport: fallback(c.rpcs.map((url) => http(url, { timeout: 4000, retryCount: 0 }))),
+  }) as unknown as PublicClient;
+}
 
 function otherChainReader(opts: ToolOptions, name: OtherChain): PublicClient {
   const given = opts.otherChains?.[name];
@@ -222,6 +262,11 @@ const AGENT_ID = {
   description: "ERC-8004 agent id, decimal",
 };
 const TOKEN = { type: "string", enum: ["ARL", "USDC"], description: "The escrow's payment token" };
+const JOB_CHAIN = {
+  type: "string",
+  enum: ["base", "celo", "bnb", "arbitrum", "optimism", "polygon", "ethereum"],
+  description: "Chain of the escrow; base by default. The other chains have a USDC escrow only.",
+};
 
 const OPEN_INPUT = {
   type: "object",
@@ -266,6 +311,32 @@ export function arlTools(opts: ToolOptions): Tool[] {
       throw new Error(`the RPC is on chain ${String(chainId)}, not ${String(deploymentChain)}`);
     }
     return { chainId, block: b.number, timestamp: b.timestamp };
+  }
+
+  /** The escrow, a reader and its head for `arl_get_job`: Base, or a USDC escrow elsewhere. */
+  async function jobChainHead(args: Record<string, unknown>) {
+    const name = args.chain ?? "base";
+    if (name === "base") {
+      const h = await head();
+      return { d: deployments[token(args.token)], reader: opts.chain, ...h };
+    }
+    if (typeof name !== "string" || !Object.hasOwn(JOB_CHAINS, name)) {
+      throw new ToolInputError(`chain must be one of base, ${Object.keys(JOB_CHAINS).join(", ")}`);
+    }
+    if (token(args.token) !== "USDC") {
+      throw new ToolInputError(`on ${name} the escrow is paid in USDC only`);
+    }
+    const reader = jobChainReader(opts, name as JobChain);
+    const [chainId, b] = await Promise.all([reader.getChainId(), reader.getBlock()]);
+    const d = OTHER_CHAIN_TASK_DEPLOYMENTS[chainId];
+    if (!d || d.chainId !== JOB_CHAINS[name as JobChain].chain.id) {
+      throw new Error(`the ${name} RPC is on chain ${String(chainId)}`);
+    }
+    const code = await reader.getCode({ address: d.jobs, blockNumber: b.number });
+    if (code === undefined || code === "0x") {
+      throw new ToolInputError(`ARL's escrow is not deployed on ${name} yet`);
+    }
+    return { d, reader, chainId, block: b.number, timestamp: b.timestamp };
   }
 
   function prepare(args: Record<string, unknown>, now: bigint) {
@@ -335,19 +406,18 @@ export function arlTools(opts: ToolOptions): Tool[] {
     {
       name: "arl_get_job",
       description:
-        "Read a verified job on the ARL escrow (ARL or USDC) on Base Mainnet: status, client, provider, budget, deadline, committee configuration and the committee's verdict, all at one block that the answer names.",
+        "Read a verified job on the ARL escrow (ARL or USDC) on Base Mainnet, or on the USDC escrow on Celo, BNB Chain, Arbitrum, Optimism, Polygon or Ethereum: status, client, provider, budget, deadline, committee configuration and the committee's verdict, all at one block that the answer names.",
       inputSchema: {
         type: "object",
-        properties: { token: TOKEN, jobId: JOB_ID },
+        properties: { token: TOKEN, jobId: JOB_ID, chain: JOB_CHAIN },
         required: ["token", "jobId"],
         additionalProperties: false,
       },
       async run(args) {
-        const d = deployments[token(args.token)];
         const id = jobId(args.jobId);
-        const { chainId, block } = await head();
+        const { d, reader, chainId, block } = await jobChainHead(args);
         const at = { blockNumber: block };
-        const job = (await opts.chain.readContract({
+        const job = (await reader.readContract({
           address: d.jobs,
           abi: readAbi,
           functionName: "getJob",
@@ -382,14 +452,14 @@ export function arlTools(opts: ToolOptions): Tool[] {
         };
         if (verified) {
           const [config, verdict] = await Promise.all([
-            opts.chain.readContract({
+            reader.readContract({
               address: d.evaluator,
               abi: readAbi,
               functionName: "getConfig",
               args: [id],
               ...at,
             }),
-            opts.chain.readContract({
+            reader.readContract({
               address: d.evaluator,
               abi: readAbi,
               functionName: "getVerdict",
