@@ -64,6 +64,10 @@ agent = create_react_agent(model, tools)  # model: any chat model LangChain supp
 answer = await agent.ainvoke({"messages": "Read ARL job 1 on the ARL escrow and its verdict."})
 ```
 
+For a checkpointed escrow workflow with human approval, recovery after an uncertain create, and a
+read-only verification path, see [the LangGraph verified-job example](../examples/langgraph-verified-job/README.md).
+Run its offline demo with `python examples/langgraph-verified-job/demo.py` from the repository root.
+
 Without Node.js, the Python package carries three read-only tools of its own (check an agent,
 check a job, list the validators) as LangChain tools:
 
