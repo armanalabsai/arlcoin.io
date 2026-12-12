@@ -144,6 +144,12 @@
       "tags": ["arl", "base", "escrow", "verification"]
     },
     {
+      "id": "arl_check_order_proof",
+      "name": "arl_check_order_proof",
+      "description": "Check the signed record of online orders (arl-order-proof/1) before a refund or a dispute answer. The buyer or the buyer's agent, the merchant, the carrier and the warehouse each sign their own events; pass the registry of their keys and the orders. For each order it checks every signature against the registered key and returns: whether the order was inside what the buyer allowed, whether it was delivered, whether a not-received claim is supported or contradicted by the carrier's signed delivery, and for a return whether the parcel that came back matches the one sent (weight, serial number, condition, return window), as refund approve, waiting or hold with a reason for each finding. Offline: it calls nobody, pays nothing and holds no key. Format and a demo: https://github.com/armanalabsai/arlcoin.io/tree/main/examples/order-proof Send a data part { \"skill\": \"arl_check_order_proof\", \"arguments\": { ... } }.",
+      "tags": ["arl", "base", "escrow", "verification"]
+    },
+    {
       "id": "arl_prepare_job",
       "name": "arl_prepare_job",
       "description": "Step 1 of opening a task as a verified job: validates the task against its policy and returns the unsigned createJob transaction for the user's own wallet (the client) to sign and send on Base Mainnet. Read the jobId from the JobCreated event of its receipt, then call arl_prepare_funding. Send a data part { \"skill\": \"arl_prepare_job\", \"arguments\": { ... } }.",
