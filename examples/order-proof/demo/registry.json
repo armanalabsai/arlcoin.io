@@ -1,0 +1,25 @@
+{
+  "version": "arl-order-registry/1",
+  "parties": [
+    {
+      "party_id": "buyer-agent-1",
+      "role": "buyer",
+      "signer": "0xf05606dbdd3e64c15f89a33c83deaeb08d12ad81"
+    },
+    {
+      "party_id": "shop-1",
+      "role": "merchant",
+      "signer": "0x8c6f1a69358a37f6b396b02c4d5d262a28ace9a8"
+    },
+    {
+      "party_id": "carrier-1",
+      "role": "carrier",
+      "signer": "0xe2566381c7c278f55db0566765f587421939026d"
+    },
+    {
+      "party_id": "warehouse-1",
+      "role": "warehouse",
+      "signer": "0x8c1a6b6383a97c8dae82137e00b021de2c4bc866"
+    }
+  ]
+}

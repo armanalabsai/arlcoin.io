@@ -1,0 +1,307 @@
+{
+  "version": "arl-order-proof/1",
+  "orders": [
+    {
+      "order_id": "A-1001",
+      "events": [
+        {
+          "type": "mandate",
+          "order_id": "A-1001",
+          "party_id": "buyer-agent-1",
+          "ts": 1796000000,
+          "data": {
+            "sku": "HEADPHONES-X2",
+            "max_qty": 1,
+            "max_price": "129990000",
+            "currency": "USDC"
+          },
+          "signature": "0x846e89c83bb6eadd9d0143c1e88248cc6007ea0cec41aeeea9f7a5a6edeac2b51f477bdfde0f4765c685ca335856d996776a0e82d1dab2e86c3e92dc298462631b"
+        },
+        {
+          "type": "order",
+          "order_id": "A-1001",
+          "party_id": "shop-1",
+          "ts": 1796000060,
+          "data": {
+            "sku": "HEADPHONES-X2",
+            "qty": 1,
+            "price": "124500000",
+            "currency": "USDC",
+            "return_days": 14
+          },
+          "signature": "0x70700e9d062b9471e601b487cbe8d19df4ce28a3121c1aac8344f5e4735eb1fc1d77d2185773671b2c2bf143bdbfcf38ac407de3d59b9071e117e281d06c89431b"
+        },
+        {
+          "type": "shipped",
+          "order_id": "A-1001",
+          "party_id": "shop-1",
+          "ts": 1796018000,
+          "data": {
+            "tracking": "TRK-A-1001",
+            "serial": "SN-48211",
+            "weight_g": 612,
+            "photo_sha256": "dbebe81ba9a8260888173a310191a4d01e51aafafa6c075872178d87d4b98646"
+          },
+          "signature": "0xcc1d2381587bb1542d494da4d235ccfcb13f7185d5ae3bc5e42d4686322a6bc1459c8abd6a99694c069be56b04dc1eda9214de0d0fef3cf61c2fd31ea6b9719c1b"
+        },
+        {
+          "type": "delivered",
+          "order_id": "A-1001",
+          "party_id": "carrier-1",
+          "ts": 1796172800,
+          "data": {
+            "tracking": "TRK-A-1001",
+            "weight_g": 616
+          },
+          "signature": "0xfe3de43ddc91a2a0a04dd93b6decbbe1d1fd60d6ba53f0e60b16d7912c785227369b35cf5f07c2816efd196b393519c33ea4c10d708c8eceb40466fc2dbcb8541c"
+        }
+      ]
+    },
+    {
+      "order_id": "A-1002",
+      "events": [
+        {
+          "type": "mandate",
+          "order_id": "A-1002",
+          "party_id": "buyer-agent-1",
+          "ts": 1796000000,
+          "data": {
+            "sku": "HEADPHONES-X2",
+            "max_qty": 1,
+            "max_price": "129990000",
+            "currency": "USDC"
+          },
+          "signature": "0x8642ceb88058c92e73d073be1b0cda261334cd054f2100bc843b444f9683b9d725220f0c5a74da6db4a3391e61300d7427c29a700b12c80f38c9d4ccf62c47261b"
+        },
+        {
+          "type": "order",
+          "order_id": "A-1002",
+          "party_id": "shop-1",
+          "ts": 1796000060,
+          "data": {
+            "sku": "HEADPHONES-X2",
+            "qty": 1,
+            "price": "124500000",
+            "currency": "USDC",
+            "return_days": 14
+          },
+          "signature": "0x78b2be21519b15343199b32412c66f4321f85fcedeb17a4d49ab31858d0e9593352fdd8e1b39001826f22f53ce7a2a678c18c81b9df885dcb59dde80f2d6048f1b"
+        },
+        {
+          "type": "shipped",
+          "order_id": "A-1002",
+          "party_id": "shop-1",
+          "ts": 1796018000,
+          "data": {
+            "tracking": "TRK-A-1002",
+            "serial": "SN-48212",
+            "weight_g": 612,
+            "photo_sha256": "7408bdd27ce5a46074ee8bdba7ea27db11c3400ba4a9ad3252cc8f81983d5d76"
+          },
+          "signature": "0x43813b6d7e842bd55c4c5bfe37bf802def71a0559ea1f0feca7552f1c56a2c8138c165f5dde525a7ad01a79c97c4cdc6c9dc349376285755f4700ee94cc09b861b"
+        },
+        {
+          "type": "delivered",
+          "order_id": "A-1002",
+          "party_id": "carrier-1",
+          "ts": 1796172800,
+          "data": {
+            "tracking": "TRK-A-1002",
+            "weight_g": 616
+          },
+          "signature": "0x2c865c8cd63debb419352f5b781bb2b7c4ed0d4b1a7126096a1e4f1e2cf43e966bb5cf5239737832ab03aa4676451adca673335a4a098a873b18d2d91ce1c6da1b"
+        },
+        {
+          "type": "return_request",
+          "order_id": "A-1002",
+          "party_id": "buyer-agent-1",
+          "ts": 1796432000,
+          "data": {
+            "reason": "not as expected"
+          },
+          "signature": "0xf3aeed0e4df1259bb219648f655f6b8ce1d2c72a94262f74acd296aa4c9cbed07d83fd91a7e7c474e10e47154bc1f30bee67c4dc8da46bf2a5f7af94743874641b"
+        },
+        {
+          "type": "return_scan",
+          "order_id": "A-1002",
+          "party_id": "carrier-1",
+          "ts": 1796518400,
+          "data": {
+            "tracking": "RET-A-1002",
+            "weight_g": 609
+          },
+          "signature": "0xc0caa138180166fb454cfb292afe3e0f7f310963937b99a772e866669660b627501dc70cc6675f796ed7025cb53093de29dac804a31257bb5fb48a59facf8b981c"
+        },
+        {
+          "type": "return_intake",
+          "order_id": "A-1002",
+          "party_id": "warehouse-1",
+          "ts": 1796691200,
+          "data": {
+            "serial": "SN-48212",
+            "weight_g": 610,
+            "condition": "unused",
+            "photo_sha256": "3e02a54f825f43e8a81299305748ac703cc53bf2c580073e3493ce92a58e9725"
+          },
+          "signature": "0xcf4715d870adf19158ff007f096cbefacf39baa6d2a65867c0cea75a0249abc22ca8339390b68d98c1c827add5e4707f7a7501fd51a65b2fad8802aa1ac43e101c"
+        }
+      ]
+    },
+    {
+      "order_id": "A-1003",
+      "events": [
+        {
+          "type": "mandate",
+          "order_id": "A-1003",
+          "party_id": "buyer-agent-1",
+          "ts": 1796000000,
+          "data": {
+            "sku": "HEADPHONES-X2",
+            "max_qty": 1,
+            "max_price": "129990000",
+            "currency": "USDC"
+          },
+          "signature": "0xaa260afac7a231f324605ccb8308c22521148a42a15da6706177246cf9afc7df451bf7916d5274bf4df6482635c39a4f94b72fe095c55e0b395f77e7b983e2111b"
+        },
+        {
+          "type": "order",
+          "order_id": "A-1003",
+          "party_id": "shop-1",
+          "ts": 1796000060,
+          "data": {
+            "sku": "HEADPHONES-X2",
+            "qty": 1,
+            "price": "124500000",
+            "currency": "USDC",
+            "return_days": 14
+          },
+          "signature": "0x41c45dbf466bbdb4bc3c57ec06a0f7d8ed7ff3cc6a706faed8cf11d31866494b1360c72024c425448cbd1ae85a46108851b72849f21ddaf9512a90292dc42adb1b"
+        },
+        {
+          "type": "shipped",
+          "order_id": "A-1003",
+          "party_id": "shop-1",
+          "ts": 1796018000,
+          "data": {
+            "tracking": "TRK-A-1003",
+            "serial": "SN-48213",
+            "weight_g": 612,
+            "photo_sha256": "bc0a4730da1f79ed39a6fbea9a1f189489820593abd770a014f2706ba60e2fa5"
+          },
+          "signature": "0x8b5b629db6e708d7208ffd2b81f16c620784a718c0d2595a257c8644f9294064357a64171f9c276b6a1f74b15ad0c65dd1ea528ed6ce4087b674c26b3cd0c1a71c"
+        },
+        {
+          "type": "delivered",
+          "order_id": "A-1003",
+          "party_id": "carrier-1",
+          "ts": 1796172800,
+          "data": {
+            "tracking": "TRK-A-1003",
+            "weight_g": 616
+          },
+          "signature": "0x823fb6544364077bf7ea0f31ef5ee345b747c0baaee5b039a05596d0a5d24fd22446aca2dc18a5cedfaa68f796b9e06fc8cb101580dd27fc97df64076da86d5e1b"
+        },
+        {
+          "type": "return_request",
+          "order_id": "A-1003",
+          "party_id": "buyer-agent-1",
+          "ts": 1796432000,
+          "data": {
+            "reason": "not as expected"
+          },
+          "signature": "0x0029cc4d6454cb18bb6842e54a690e43f5fbebdbf5c469ef9fde8052c4e593e94d2542238fc4c95b24e58272bf32197f23fe460d909433fbbe7c2234fce4671f1b"
+        },
+        {
+          "type": "return_scan",
+          "order_id": "A-1003",
+          "party_id": "carrier-1",
+          "ts": 1796518400,
+          "data": {
+            "tracking": "RET-A-1003",
+            "weight_g": 141
+          },
+          "signature": "0x7c371f89bca6e37f16cb06546a8364fd755e726fd815eaebdc1805eb5c07b9813a57772c83618d6a9509025c099649b2f6068b2ce680b45a70756dde482e0aff1c"
+        },
+        {
+          "type": "return_intake",
+          "order_id": "A-1003",
+          "party_id": "warehouse-1",
+          "ts": 1796691200,
+          "data": {
+            "serial": "SN-48213",
+            "weight_g": 140,
+            "condition": "unused",
+            "photo_sha256": "fe08b848ae6a139c371fa9d1f29ad05a8bbd16bce654b59c8e05019a11d2eaf1"
+          },
+          "signature": "0xba3115d33ac261026b3d805aff66deb2e814fb91478ed285ce54a78fd197d8b71682bad715e91a383f49f53ed4a0a75711f8efb9630a0b6518ad27a636b280761c"
+        }
+      ]
+    },
+    {
+      "order_id": "A-1004",
+      "events": [
+        {
+          "type": "mandate",
+          "order_id": "A-1004",
+          "party_id": "buyer-agent-1",
+          "ts": 1796000000,
+          "data": {
+            "sku": "HEADPHONES-X2",
+            "max_qty": 1,
+            "max_price": "129990000",
+            "currency": "USDC"
+          },
+          "signature": "0x0ea3cc5de4f76fa99c22b164c15db4f80e70a547794b520a312486915439eea84732b519b8df72e13a89b45a25d36b3d55377effe0c4efa1451aadedce83797f1b"
+        },
+        {
+          "type": "order",
+          "order_id": "A-1004",
+          "party_id": "shop-1",
+          "ts": 1796000060,
+          "data": {
+            "sku": "HEADPHONES-X2",
+            "qty": 1,
+            "price": "124500000",
+            "currency": "USDC",
+            "return_days": 14
+          },
+          "signature": "0x0ebc0565f2dbf9d646b7920583d13b5cf1683178015f64f04c455026de7701035a300c6a61887196d47259f73a99bcdaebb0232c83ced5aa705c992e3ecb3ef81b"
+        },
+        {
+          "type": "shipped",
+          "order_id": "A-1004",
+          "party_id": "shop-1",
+          "ts": 1796018000,
+          "data": {
+            "tracking": "TRK-A-1004",
+            "serial": "SN-48214",
+            "weight_g": 612,
+            "photo_sha256": "aeaa530cf1b3b278547315a3e6d3b7ebe49dd5d789d8105a9f001c6dc602eb03"
+          },
+          "signature": "0x842d6c4915b2c4e2518f9297b5c483647d23f1e912fe2c08c77ee461a324198606284af524746f4a24b12941de53ce25db3f65f6ec0596a0e7a791ef4e471b5e1b"
+        },
+        {
+          "type": "delivered",
+          "order_id": "A-1004",
+          "party_id": "carrier-1",
+          "ts": 1796172800,
+          "data": {
+            "tracking": "TRK-A-1004",
+            "weight_g": 616
+          },
+          "signature": "0x351325a01de9d1c4d497ab7bda1b1da4a6370fe6c4bf982c88273c6d47327d085b1a94e94e0580efcca2917558336d4e72009ee148e8f1d3598b9cfc004f97081b"
+        },
+        {
+          "type": "claim",
+          "order_id": "A-1004",
+          "party_id": "buyer-agent-1",
+          "ts": 1796345600,
+          "data": {
+            "kind": "not_received"
+          },
+          "signature": "0x2d08404928c02e6b93dcb34ba183e95a8171fbbad57678db502bfdb7315003b1791b00713f7f74660f986b6233ee8b5cc8bafe0b463498fc9cbd32e51aea23861b"
+        }
+      ]
+    }
+  ]
+}
