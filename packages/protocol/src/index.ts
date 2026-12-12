@@ -59,6 +59,7 @@ export { EVIDENCE_VERSION, EvidenceError, checkEvidence } from "./evidence.ts";
 export type { EvidenceResult, EvidenceV2, SettlementRecord } from "./evidence.ts";
 export {
   BASE_MAINNET_TASK_DEPLOYMENTS,
+  OTHER_CHAIN_TASK_DEPLOYMENTS,
   taskDeployment,
   type TaskDeployment,
 } from "./deployments.ts";

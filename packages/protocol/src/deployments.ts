@@ -1,5 +1,6 @@
 // Where an arl-task/1 task is opened: the jobs escrow and verified evaluator for each payment token
-// on Base Mainnet (docs/mainnet-services.md). One place to change when the escrows are redeployed.
+// on Base Mainnet (docs/mainnet-services.md), and the USDC escrow on the other chains
+// (docs/celo-bnb.md). One place to change when the escrows are redeployed.
 
 import type { Address } from "viem";
 
@@ -37,7 +38,33 @@ export const BASE_MAINNET_TASK_DEPLOYMENTS: Record<Token, TaskDeployment> = {
   },
 };
 
-/** The deployment a task paid in `token` uses on `chainId`, or undefined (local chains). */
+/** Same escrow and evaluator addresses on every other chain: one deployer, nonces 1 and 2. */
+const OTHER_CHAIN_JOBS: Address = "0x9683B0DE06f52825E936367dCcf0A7f2aB2A005c";
+const OTHER_CHAIN_EVALUATOR: Address = "0xF143953F828114cd0F96d1838976f359123b2A33";
+
+const usdcOn = (chainId: number, token: Address): TaskDeployment => ({
+  chainId,
+  token,
+  jobs: OTHER_CHAIN_JOBS,
+  evaluator: OTHER_CHAIN_EVALUATOR,
+  arbiter: ARBITER_SAFE,
+});
+
+/**
+ * Celo, BNB Smart Chain, Arbitrum One, OP Mainnet and Polygon PoS: paid in the chain's USDC (ARL
+ * stays on Base), from the run files in apps/dapp/public/plans. A client checks that the escrow has
+ * code before it sends anything, so a chain not deployed yet fails before any transaction.
+ */
+export const OTHER_CHAIN_TASK_DEPLOYMENTS: Readonly<Record<number, TaskDeployment>> = {
+  42_220: usdcOn(42_220, "0xcebA9300f2b948710d2653dD7B07f33A8B32118C"),
+  56: usdcOn(56, "0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d"),
+  42_161: usdcOn(42_161, "0xaf88d065e77c8cC2239327C5EDb3A432268e5831"),
+  10: usdcOn(10, "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85"),
+  137: usdcOn(137, "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359"),
+};
+
+/** The deployment a task paid in `token` uses on `chainId`, or undefined (local chains, or ARL off Base). */
 export function taskDeployment(chainId: number, token: Token): TaskDeployment | undefined {
-  return chainId === 8453 ? BASE_MAINNET_TASK_DEPLOYMENTS[token] : undefined;
+  if (chainId === 8453) return BASE_MAINNET_TASK_DEPLOYMENTS[token];
+  return token === "USDC" ? OTHER_CHAIN_TASK_DEPLOYMENTS[chainId] : undefined;
 }

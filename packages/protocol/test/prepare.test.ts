@@ -9,6 +9,7 @@ import {
   ARL_BUILDER_SUFFIX,
   withBuilderCode,
   BASE_MAINNET_TASK_DEPLOYMENTS,
+  OTHER_CHAIN_TASK_DEPLOYMENTS,
   BUILTIN_POLICIES,
   PolicyError,
   TaskError,
@@ -86,6 +87,32 @@ describe("task deployments", () => {
     }
     assert.equal(taskDeployment(8453, "USDC"), BASE_MAINNET_TASK_DEPLOYMENTS.USDC);
     assert.equal(taskDeployment(31_337, "ARL"), undefined);
+  });
+
+  it("pair USDC with the same escrow and evaluator on the other chains, never ARL", () => {
+    const docs = readFileSync(new URL("../../../docs/celo-bnb.md", import.meta.url), "utf8");
+    const ids = Object.keys(OTHER_CHAIN_TASK_DEPLOYMENTS)
+      .map(Number)
+      .sort((a, b) => a - b);
+    assert.deepEqual(ids, [10, 56, 137, 42_161, 42_220]);
+    for (const id of ids) {
+      const d = OTHER_CHAIN_TASK_DEPLOYMENTS[id];
+      assert.ok(d, String(id));
+      assert.equal(d.chainId, id);
+      assert.equal(taskDeployment(id, "USDC"), d);
+      assert.equal(taskDeployment(id, "ARL"), undefined);
+      for (const a of [d.token, d.jobs, d.evaluator, d.arbiter]) assert.ok(docs.includes(a), a);
+      const plan = JSON.parse(
+        readFileSync(
+          new URL(`../../../apps/dapp/public/plans/${id}-verified-jobs-usdc.json`, import.meta.url),
+          "utf8",
+        ),
+      ) as { transactions: { contractName?: string; contractAddress?: string }[] };
+      const at = (name: string) =>
+        plan.transactions.find((t) => t.contractName === name)?.contractAddress?.toLowerCase();
+      assert.equal(at("ARLJobs"), d.jobs.toLowerCase());
+      assert.equal(at("ARLVerifiedEvaluator"), d.evaluator.toLowerCase());
+    }
   });
 });
 
