@@ -11,7 +11,9 @@ npx -y arl-protocol-mcp   # stdio MCP server, Base Mainnet, public RPCs by defau
 ```
 
 The same 30 tools are also served over streamable HTTP at `https://arlcoin.io/mcp`, for frameworks
-that connect to a URL instead of starting a process. Set `ARL_RPC_URL` in the server's environment to use your own Base RPC. Framework APIs change
+that connect to a URL instead of starting a process. The published npm package and the hosted
+server are checked against each other on every pull request; the section below says which tools
+each one carries today. Set `ARL_RPC_URL` in the server's environment to use your own Base RPC. Framework APIs change
 between releases: the snippets below follow each project's current documentation, so check them
 against the version you install.
 
@@ -24,6 +26,35 @@ against the version you install.
   }
 }
 ```
+
+## The npm package, the hosted server and the parity check
+
+`npx -y arl-protocol-mcp` and `https://arlcoin.io/mcp` are meant to serve the same tools, and one
+command proves it:
+
+```bash
+npm run check:mcp-parity     # the same command CI runs; node packages/mcp/tool-parity.ts also works
+```
+
+It reads three tool lists and compares two of them with the third: the tools this repository
+builds, the tools the package published to npm serves (it downloads the latest version with `npx`
+and asks it for `tools/list`, the way an agent does), and the tools the hosted server returns. It
+fails with the name of every tool that differs, and says what to do about it. `--source=local` or
+`--source=published` checks one side only, and `--hosted=<url>` points it at another deployment.
+
+A tool can land in this repository before the npm release that carries it, so the published
+package is allowed to lag: the tools it does not serve yet are listed in
+[`packages/mcp/tool-parity-allowlist.json`](../packages/mcp/tool-parity-allowlist.json), one entry
+with one line saying why. The check fails when an entry no longer applies, so the list empties
+itself as releases land instead of hiding the next gap.
+
+At the 0.2.5 release the npm package serves 21 of the 30 tools. The nine it does not serve yet are
+`arl_check_payee`, `arl_check_signed_stamp`, `arl_check_signed_verdict`, `arl_check_order_proof`,
+`arl_check_fairseal_receipt`, `arl_check_epochrail_response`, `arl_check_x402_payment`,
+`arl_get_agent_elsewhere` and `arl_release_decision`; the allowlist file is the authoritative list.
+All nine are served by the hosted server today, so connect to `https://arlcoin.io/mcp` (streamable
+HTTP, nothing to install) to use them before the next npm release, or install from this repository
+with `npm ci && node packages/mcp/src/cli.ts`.
 
 ## OpenAI Agents SDK (Python)
 

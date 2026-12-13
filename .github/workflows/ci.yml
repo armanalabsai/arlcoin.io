@@ -35,6 +35,28 @@ jobs:
       - run: node scripts/audit.mjs
       - run: node scripts/check-zod.mjs
 
+  # The tools `npx arl-protocol-mcp` serves and the tools the hosted server serves must be the
+  # same list. The published package is checked as well as this repository, because a release
+  # that never happened leaves this repository correct while npx keeps serving the older list.
+  # It reads the hosted server and the npm registry, so this job needs the network.
+  mcp-parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: MCP tool parity (the npm package and this repository against the hosted server)
+        run: npm run check:mcp-parity
+
   python:
     runs-on: ubuntu-latest
     timeout-minutes: 10

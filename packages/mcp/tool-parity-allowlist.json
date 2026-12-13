@@ -1,0 +1,47 @@
+[
+  {
+    "tool": "arl_check_epochrail_response",
+    "absentFrom": ["published"],
+    "reason": "EpochRail signed response check, in packages/mcp after the 0.2.5 release; goes away with the next npm publish."
+  },
+  {
+    "tool": "arl_check_fairseal_receipt",
+    "absentFrom": ["published"],
+    "reason": "FairSeal notarize receipt check, in packages/mcp after the 0.2.5 release; goes away with the next npm publish."
+  },
+  {
+    "tool": "arl_check_order_proof",
+    "absentFrom": ["published"],
+    "reason": "Signed online-order record check, in packages/mcp after the 0.2.5 release; goes away with the next npm publish."
+  },
+  {
+    "tool": "arl_check_payee",
+    "absentFrom": ["published"],
+    "reason": "Proof Rail payee-check receipt check, in packages/mcp after the 0.2.5 release; goes away with the next npm publish."
+  },
+  {
+    "tool": "arl_check_signed_stamp",
+    "absentFrom": ["published"],
+    "reason": "Outside checker's signed stamp check, in packages/mcp after the 0.2.5 release; goes away with the next npm publish."
+  },
+  {
+    "tool": "arl_check_signed_verdict",
+    "absentFrom": ["published"],
+    "reason": "Reviewer's signed verdict check, in packages/mcp after the 0.2.5 release; goes away with the next npm publish."
+  },
+  {
+    "tool": "arl_check_x402_payment",
+    "absentFrom": ["published"],
+    "reason": "x402 payment check, bundled with packages/payment-guard; goes away with the next npm publish."
+  },
+  {
+    "tool": "arl_get_agent_elsewhere",
+    "absentFrom": ["published"],
+    "reason": "Reads an agent's record on the other chains, in packages/mcp after the 0.2.5 release; goes away with the next npm publish."
+  },
+  {
+    "tool": "arl_release_decision",
+    "absentFrom": ["published"],
+    "reason": "Release decision helper for a job's funds, in packages/mcp after the 0.2.5 release; goes away with the next npm publish."
+  }
+]
