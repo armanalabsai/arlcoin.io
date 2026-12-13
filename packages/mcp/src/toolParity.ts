@@ -144,7 +144,7 @@ export function formatParityResult(result: ParityResult, labels: ParityLabels): 
   return lines.join("\n");
 }
 
-/** True when every problem of the result is a parity failure (not an infrastructure one). */
+/** True when the two lists match and no allowlist entry has gone stale. */
 export function parityPassed(result: ParityResult): boolean {
   return result.problems.length === 0;
 }

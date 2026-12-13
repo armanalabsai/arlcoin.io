@@ -111,6 +111,15 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/** A short description of a thrown value, for a message a maintainer reads in a CI log. */
+function describe(value: unknown): string {
+  if (value instanceof Error) {
+    const code = (value as { code?: unknown }).code;
+    return typeof code === "string" ? `${value.message} [${code}]` : value.message;
+  }
+  return String(value);
+}
+
 /** The tool names in a tools/list result, with the shape checked rather than assumed. */
 function namesFromToolsList(value: unknown, where: string): string[] {
   if (!isRecord(value) || !isRecord(value.result) || !Array.isArray(value.result.tools)) {
@@ -149,15 +158,26 @@ async function withRetries<T>(what: string, attempts: number, run: () => Promise
 /** The tool list the hosted server returns, over streamable HTTP, without keeping a session. */
 async function hostedToolNames(url: string, timeoutMs: number): Promise<string[]> {
   const call = async (body: unknown): Promise<unknown> => {
-    const response = await fetch(url, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        accept: "application/json, text/event-stream",
-      },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(timeoutMs),
-    });
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          accept: "application/json, text/event-stream",
+        },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+    } catch (error) {
+      // A refused connection, a DNS failure and a timeout all surface as "fetch failed"; the
+      // cause is what tells them apart, and a CI log without it is a support ticket.
+      const cause = (error as { cause?: unknown }).cause;
+      throw new Error(
+        `cannot reach ${url}: ${describe(error)}${cause === undefined ? "" : ` (${describe(cause)})`}`,
+        { cause: error },
+      );
+    }
     if (!response.ok) throw new Error(`${url} answered HTTP ${String(response.status)}`);
     const text = await response.text();
     try {
