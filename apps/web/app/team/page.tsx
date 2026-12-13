@@ -84,7 +84,9 @@ export default function TeamPage() {
         </ul>
         <p className="text-[15px] leading-[1.6] text-fg-muted">
           Each role starts with a small paid trial task, scoped in writing. All work is remote and
-          async. Paid in ARL, with a longer-term allocation for people who stay. Apply at{" "}
+          async. Paid in ARL, with a longer-term allocation for people who stay. Core team members
+          are presented on this page with their bio, photo, background and links, a public reference
+          for their future work. Apply at{" "}
           <a href={`mailto:${TEAM_EMAIL}`} className={link}>
             {TEAM_EMAIL}
           </a>{" "}

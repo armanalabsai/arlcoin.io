@@ -245,6 +245,8 @@ Remote contributors, anywhere in the world:
 
 Each starts with a small paid trial task, scoped in writing. All work goes through pull requests
 and CI, fully async. Paid per task in ARL, with a longer-term allocation for people who stay.
+Core team members are presented on the [team page](https://arlcoin.io/team/) with their bio, photo,
+background and links, a public reference for their future work.
 Apply at [team@arlcoin.io](mailto:team@arlcoin.io) with your GitHub, LinkedIn and one piece of
 work you are proud of. Details:
 [the hiring post](https://dev.to/armanalabs_b86b3803a4445c/were-hiring-solidity-and-integration-developers-for-arl-protocol-remote-paid-trial-task-e5h).
