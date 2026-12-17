@@ -109,6 +109,8 @@ def _answer(body: dict, key: str, kind: type) -> dict:
     """An Agent API answer is used only when it names its block and carries what was asked for."""
     if not isinstance(body, dict) or not str(body.get("block", "")).isdigit() or not isinstance(body.get(key), kind):
         raise ArlError(f"the API did not return {key}")
+    if kind is list and not all(isinstance(entry, dict) for entry in body[key]):
+        raise ArlError(f"the API returned {key} that are not objects")
     return body
 
 

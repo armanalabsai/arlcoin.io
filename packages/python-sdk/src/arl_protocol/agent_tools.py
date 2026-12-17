@@ -9,13 +9,14 @@ transaction, so an agent can be given them without being given a wallet.
         print(tool.name, "-", tool.description)
     print(arl_tools()[0].run(agent_id=1221687))      # a JSON string
 
-For LangChain, CrewAI and Microsoft Agent Framework the same tools come ready made:
+For LangChain, CrewAI, Microsoft Agent Framework and Pydantic AI the same tools come ready made:
 
-    from arl_protocol.agent_tools import agent_framework_tools, crewai_tools, langchain_tools
+    from arl_protocol.agent_tools import agent_framework_tools, crewai_tools, langchain_tools, pydantic_ai_tools
 
     tools = langchain_tools()        # needs `pip install "arl-protocol[langchain]"`
     tools = crewai_tools()           # needs `pip install "arl-protocol[crewai]"`
     tools = agent_framework_tools()  # needs `pip install "arl-protocol[agent-framework]"`
+    tools = pydantic_ai_tools()      # needs `pip install "arl-protocol[pydantic-ai]"`
 
 Every answer names the Base Mainnet block it was read at. An agent's name and description are
 written by its owner: the tools return them under `stated_by_owner`, apart from the verified
@@ -26,6 +27,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from http.client import HTTPException
 from typing import Any, Callable
 
 from .client import ArlError
@@ -65,6 +67,18 @@ def _guarded(function: Callable[..., Any]) -> Callable[..., str]:
     return run
 
 
+def _readable(get: Get) -> Get:
+    """No connection, a timeout, or an answer that is cut off or not JSON becomes an ArlError."""
+
+    def read(url: str) -> dict:
+        try:
+            return get(url)
+        except (OSError, HTTPException, ValueError) as error:
+            raise ArlError(f"the Agent API could not be read: {error}") from error
+
+    return read
+
+
 def _integer(value: Any, name: str) -> int:
     """Models often send numbers as text; a whole number in either form is accepted."""
     if isinstance(value, bool):
@@ -72,12 +86,16 @@ def _integer(value: Any, name: str) -> int:
     if isinstance(value, int):
         return value
     if isinstance(value, str) and value.strip().isdigit():
-        return int(value.strip())
+        try:
+            return int(value.strip())
+        except ValueError:  # a digit such as "²", or more digits than Python converts
+            pass
     raise ArlError(f"{name} must be a whole number")
 
 
 def arl_tools(*, api_url: str = AGENT_API, get: Get = http_get) -> list[ArlTool]:
     """The ARL tools, independent of any agent framework."""
+    get = _readable(get)
 
     def check_agent(agent_id: Any) -> dict:
         passport = agent_passport(_integer(agent_id, "agent_id"), api_url=api_url, get=get)
@@ -278,3 +296,25 @@ def agent_framework_tools(*, api_url: str = AGENT_API, get: Get = http_get) -> l
         FunctionTool(name=tool.name, description=tool.description, func=tool.run, input_model=tool.parameters)
         for tool in arl_tools(api_url=api_url, get=get)
     ]
+
+
+def pydantic_ai_tools(*, api_url: str = AGENT_API, get: Get = http_get) -> list:
+    """The ARL tools as Pydantic AI tools (`pydantic_ai.Tool`); pass the list as an agent's `tools`."""
+    try:
+        from pydantic import TypeAdapter
+        from pydantic_ai import Tool
+    except ImportError as error:  # pragma: no cover - exercised only without the extra
+        raise ArlError('Pydantic AI is not installed: pip install "arl-protocol[pydantic-ai]"') from error
+    made = []
+    for tool in arl_tools(api_url=api_url, get=get):
+        wrapped = Tool.from_schema(
+            function=tool.run,
+            name=tool.name,
+            description=tool.description,
+            json_schema=tool.parameters,
+        )
+        # from_schema accepts any JSON as arguments, and a list or a number would end the agent run.
+        # With this check Pydantic AI asks the model to try again, as it does for broken JSON.
+        wrapped.function_schema.validator = TypeAdapter(dict).validator
+        made.append(wrapped)
+    return made

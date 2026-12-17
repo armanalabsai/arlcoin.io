@@ -165,7 +165,7 @@ The message and the signature are the same as in the TypeScript SDK (`serveOnStr
 end on a local fork of Base Mainnet against the live contract
 ([test_compute_stream_fork.py](tests/test_compute_stream_fork.py)).
 
-## Give an AI agent ARL tools (LangChain, CrewAI, Microsoft Agent Framework)
+## Give an AI agent ARL tools (LangChain, CrewAI, Microsoft Agent Framework, Pydantic AI)
 
 Three read-only tools let an agent check a counterparty and a job before it trusts or pays. They
 read the Agent API, need no key and send no transaction, so an agent can have them without having
@@ -203,6 +203,19 @@ buyer = Agent(
 from arl_protocol import agent_framework_tools
 
 tools = agent_framework_tools()    # agent_framework.FunctionTool objects: Agent(client, tools=tools)
+```
+
+```python
+# pip install "arl-protocol[pydantic-ai]" "pydantic-ai-slim[openai]"   (or the extra of your model provider)
+from pydantic_ai import Agent
+from arl_protocol import pydantic_ai_tools
+
+agent = Agent(
+    "openai:gpt-5",                # any model Pydantic AI supports; this one reads OPENAI_API_KEY
+    instructions="Check an agent's verified ARL record before you recommend hiring it.",
+    tools=pydantic_ai_tools(),     # pydantic_ai.Tool objects
+)
+print(agent.run_sync("Should I hire agent 1221687?").output)
 ```
 
 ### As a Fetch.ai uAgent (Agentverse, ASI:One)

@@ -1,14 +1,25 @@
-"""agent_tools: the ARL tools an AI agent is given, alone and as LangChain and CrewAI tools.
+"""agent_tools: the ARL tools an AI agent is given, alone and as tools of each agent framework.
 
-No network: the Agent API is replaced by `fake_get`. The LangChain and CrewAI tests run where the
-framework is installed and are skipped elsewhere.
+No network: the Agent API is replaced by `fake_get`. The test of a framework runs where the
+framework is installed and is skipped elsewhere.
 """
 
 import json
+import sys
+from http.client import IncompleteRead
+from urllib.error import URLError
 
 import pytest
 
-from arl_protocol import ArlError, ArlTool, agent_framework_tools, arl_tools, crewai_tools, langchain_tools
+from arl_protocol import (
+    ArlError,
+    ArlTool,
+    agent_framework_tools,
+    arl_tools,
+    crewai_tools,
+    langchain_tools,
+    pydantic_ai_tools,
+)
 
 PASSPORT = {
     "block": "60506423",
@@ -102,6 +113,7 @@ def test_a_number_sent_as_text_is_accepted_and_anything_else_is_an_answer_not_a_
     assert json.loads(check(agent_id="1221687"))["agent_id"] == "1221687"
     assert "whole number" in json.loads(check(agent_id="twelve"))["error"]
     assert "whole number" in json.loads(check(agent_id=True))["error"]
+    assert "whole number" in json.loads(check(agent_id="²"))["error"]
     assert "wrong arguments" in json.loads(check())["error"]
 
 
@@ -140,6 +152,32 @@ def test_an_api_refusal_is_returned_as_an_error_the_model_can_read():
 
     answer = json.loads(tool("arl_list_validators", refusing).run())
     assert answer == {"error": "the history is being read, ask again in a few seconds"}
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [URLError("no route to host"), TimeoutError("timed out"), IncompleteRead(b"{", 9), ValueError("not JSON")],
+)
+def test_an_api_that_cannot_be_read_is_an_answer_not_a_crash(failure):
+    def failing(url):
+        raise failure
+
+    answer = json.loads(tool("arl_list_validators", failing).run())
+    assert answer == {"error": f"the Agent API could not be read: {failure}"}
+
+
+@pytest.mark.parametrize(
+    ("name", "arguments", "key"),
+    [
+        ("arl_check_agent", {"agent_id": 1}, "outcomes"),
+        ("arl_check_job", {"job_id": 1}, "entries"),
+        ("arl_list_validators", {}, "validators"),
+    ],
+)
+def test_a_malformed_api_entry_is_an_answer_not_a_crash(name, arguments, key):
+    body = {"block": "1", "registered": True, key: [None]}
+    answer = json.loads(tool(name, lambda url: body).run(**arguments))
+    assert answer == {"error": f"the API returned {key} that are not objects"}
 
 
 def test_list_validators():
@@ -194,3 +232,81 @@ def test_agent_framework_tools_run_through_the_framework():
     assert call("arl_list_validators")["count"] == 1
     # The schema the model sees names the argument and requires it.
     assert tools["arl_check_job"].parameters()["required"] == ["job_id"]
+
+
+def run_pydantic_ai(get, name, arguments):
+    """One agent run without a model: it calls the tool once and answers with what the tool returned."""
+    from pydantic_ai import Agent
+    from pydantic_ai.messages import ModelResponse, TextPart, ToolCallPart
+    from pydantic_ai.models.function import FunctionModel
+
+    def model(messages, info):
+        last = messages[-1].parts[-1]
+        if last.part_kind == "tool-return":
+            return ModelResponse(parts=[TextPart(last.content)])
+        return ModelResponse(parts=[ToolCallPart(name, arguments)])
+
+    agent = Agent(FunctionModel(model), tools=pydantic_ai_tools(get=get))
+    return json.loads(agent.run_sync("Check it.").output)
+
+
+def test_pydantic_ai_tools_keep_the_names_descriptions_and_schemas():
+    pytest.importorskip("pydantic_ai")
+    made = [t.tool_def for t in pydantic_ai_tools(get=fake_get())]
+    assert [(t.name, t.description, t.parameters_json_schema) for t in made] == [
+        (t.name, t.description, t.parameters) for t in arl_tools(get=fake_get())
+    ]
+
+
+def test_pydantic_ai_tools_run_through_an_agent():
+    pytest.importorskip("pydantic_ai")
+    get = fake_get(trail("JobCreated", "JobFunded", "JobSubmitted", "Decided", "PaymentReleased"))
+    assert run_pydantic_ai(get, "arl_check_agent", {"agent_id": 1221687})["registered"] is True
+    assert "approved and paid" in run_pydantic_ai(get, "arl_check_job", {"job_id": 4, "token": "USDC"})["outcome"]
+    assert run_pydantic_ai(get, "arl_list_validators", {})["count"] == 1
+    assert get.asked == [
+        "https://arlcoin.io/api/v1/agents/1221687",
+        "https://arlcoin.io/api/v1/jobs/USDC/4/audit",
+        "https://arlcoin.io/api/v1/validators",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("name", "arguments", "expected"),
+    [
+        ("arl_check_agent", {"agent_id": "twelve"}, "whole number"),
+        ("arl_check_agent", {}, "wrong arguments"),
+        ("arl_check_job", {"job_id": 1, "token": "DOGE"}, "token must be"),
+        ("arl_list_validators", {"page": 2}, "wrong arguments"),
+    ],
+)
+def test_pydantic_ai_agent_reads_a_bad_argument_as_an_error(name, arguments, expected):
+    pytest.importorskip("pydantic_ai")
+    get = fake_get()
+    assert expected in run_pydantic_ai(get, name, arguments)["error"]
+    assert get.asked == []
+
+
+@pytest.mark.parametrize("arguments", ["[1]", "42", '"hello"'])
+def test_pydantic_ai_asks_again_when_the_arguments_are_not_an_object(arguments):
+    pytest.importorskip("pydantic_ai")
+    from pydantic_ai import Agent
+    from pydantic_ai.messages import ModelResponse, TextPart, ToolCallPart
+    from pydantic_ai.models.function import FunctionModel
+
+    def model(messages, info):
+        last = messages[-1].parts[-1]
+        if last.part_kind == "user-prompt":
+            return ModelResponse(parts=[ToolCallPart("arl_check_agent", arguments)])
+        return ModelResponse(parts=[TextPart(str(last.content))])
+
+    get = fake_get()
+    agent = Agent(FunctionModel(model), tools=pydantic_ai_tools(get=get))
+    assert "dict_type" in agent.run_sync("Check it.").output
+    assert get.asked == []
+
+
+def test_pydantic_ai_tools_name_the_extra_when_it_is_missing(monkeypatch):
+    monkeypatch.setitem(sys.modules, "pydantic_ai", None)
+    with pytest.raises(ArlError, match=r"arl-protocol\[pydantic-ai\]"):
+        pydantic_ai_tools()

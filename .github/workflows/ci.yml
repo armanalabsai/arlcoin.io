@@ -75,7 +75,7 @@ jobs:
       - name: Python package (arl_protocol)
         working-directory: packages/python-sdk
         run: |
-          pip install ".[langchain,agent-framework]" pytest
+          pip install ".[langchain,agent-framework,pydantic-ai]" pytest
           python -m pytest -q tests
 
   contracts:
