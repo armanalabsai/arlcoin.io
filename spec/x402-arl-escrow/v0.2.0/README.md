@@ -1,5 +1,7 @@
 # x402 scheme `arl-escrow`, v0.2.0
 
+> Superseded by [v0.3.0](../v0.3.0/README.md): in v0.2.0 the public job id alone redeems a job.
+
 Status: **released**, 2026-11-20. This is the wire format the ARL TypeScript SDK speaks
 (`payVerified` on the paying side, `payOnProof` on the selling side) against the contracts live on
 Base Mainnet. The earlier draft, [v0.2.0-draft/flow.md](../v0.2.0-draft/flow.md), keeps the

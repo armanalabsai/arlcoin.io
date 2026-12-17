@@ -13,7 +13,6 @@ import { ProtocolIndex } from "./ProtocolIndex.tsx";
 import { LiveStatus } from "@/site/LiveStatus.tsx";
 import { HomeLink } from "@/site/HomeLink.tsx";
 import { scrollPageTo } from "@/site/SmoothScroll.tsx";
-import { SiteLinks } from "@/site/SiteLinks.tsx";
 import type { RingEntry } from "./RingCard.tsx";
 import { useCoreRoute } from "./useCoreRoute.ts";
 
@@ -22,7 +21,8 @@ import { useCoreRoute } from "./useCoreRoute.ts";
  * (the layers around the Core), a layer (its cards around the Core) and a
  * card's detail surface. What is shown is derived from the URL alone.
  */
-export function InteractiveCore() {
+/** `actions` is the header's right side (search, Open app, menu), rendered on the server. */
+export function InteractiveCore({ actions }: { actions: React.ReactNode }) {
   const { route, navigate, openCard, closeCard } = useCoreRoute();
   const { layer, card } = route;
   const origin = useRef<DOMRect | null>(null);
@@ -125,7 +125,7 @@ export function InteractiveCore() {
             onSelect={(id) => navigate(pathFor(id))}
             className="hidden md:block"
           />
-          <SiteLinks />
+          {actions}
         </div>
       </header>
 

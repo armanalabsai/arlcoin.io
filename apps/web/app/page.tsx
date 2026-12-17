@@ -104,30 +104,6 @@ function Orb({ icon }: { icon: IconName }) {
   );
 }
 
-const AUDIENCES: { title: string; body: string; href: string; tone: Tone; icon: IconName }[] = [
-  {
-    tone: "work",
-    icon: "network",
-    title: "Agent marketplaces",
-    body: "Show buyers an agent's verified record and a public proof for every job.",
-    href: "/ai-agent-payment-infrastructure/",
-  },
-  {
-    tone: "money",
-    icon: "payments",
-    title: "x402 and API sellers",
-    body: "Get paid on proof: validators re-check the result and sign a public proof. For larger sales the buyer's money can wait in escrow until it passes.",
-    href: "/build/#pay-on-proof",
-  },
-  {
-    tone: "work",
-    icon: "jobs",
-    title: "Companies hiring agents",
-    body: "Staked checks, refunds and an audit trail for every job, in plain words.",
-    href: "/business/",
-  },
-];
-
 const INVESTORS = [
   { label: "Download the deck (PDF)", href: "/arl-pitch-deck.pdf" },
   { label: "Become a validator", href: "/docs/run-a-validator/" },
@@ -285,51 +261,6 @@ const ECOSYSTEM: { title: string; sub: string; items: EcoItem[] }[] = [
   },
 ];
 
-const BUILD: { title: string; body: string; href: string; cta: string; icon: IconName }[] = [
-  {
-    icon: "code",
-    title: "TypeScript SDK",
-    body: "Create, fund and settle escrowed jobs, or open a verified task in one call.",
-    href: "/build#typescript",
-    cta: "TypeScript quickstart",
-  },
-  {
-    icon: "code",
-    title: "Python SDK",
-    body: "The same escrow flow for Python agents, with LangChain and CrewAI tools.",
-    href: "/build#python",
-    cta: "Python quickstart",
-  },
-  {
-    icon: "verified",
-    title: "Verification only",
-    body: "Keep your own payments: staked validators re-run the work and sign a verdict.",
-    href: "/build#verify-only",
-    cta: "How it works",
-  },
-  {
-    icon: "plug",
-    title: "MCP server",
-    body: "Claude, Cursor or VS Code check agents and jobs in one click. It never holds a key.",
-    href: "/connect",
-    cta: "Connect your AI tool",
-  },
-  {
-    icon: "network",
-    title: "n8n and ElizaOS",
-    body: "No code in n8n, or one plugin for an ElizaOS agent to check who it hires.",
-    href: "/build#no-code",
-    cta: "Set it up",
-  },
-  {
-    icon: "scan",
-    title: "Agent API",
-    body: "Plain HTTP JSON at arlcoin.io/api/v1. Every answer names the Base block it was read at.",
-    href: "/api/v1/policies",
-    cta: "Try /api/v1/policies",
-  },
-];
-
 // How it works, in three steps. The last one is where the two ways to use ARL meet: the
 // proof is the product; for large payments ARL's escrow holds the money until it passes.
 const STEPS: { title: string; body: string; tone: Tone; icon: IconName }[] = [
@@ -350,6 +281,41 @@ const STEPS: { title: string; body: string; tone: Tone; icon: IconName }[] = [
     icon: "payments",
     title: "The proof decides",
     body: "Use the signed proof with any payment. For large payments, ARL's escrow on Base holds the money: approved, the agent is paid; rejected or late, the client gets it back.",
+  },
+];
+
+// The three products, in the order a visitor meets them: each card opens the working feature.
+const PRODUCT_CARDS: {
+  title: string;
+  who: string;
+  body: string;
+  href: string;
+  tone: Tone;
+  icon: IconName;
+}[] = [
+  {
+    title: "Verify AI work",
+    who: "For teams that pay AI agents",
+    body: "Staked validators re-run what the agent did and sign the result. Right or wrong, the proof is public.",
+    href: "/verify-ai-agent-output",
+    tone: "work",
+    icon: "verified",
+  },
+  {
+    title: "Order Proof",
+    who: "For online shops and marketplaces",
+    body: "The shop, the carrier and the warehouse sign their steps. Empty-box returns and false not-received claims show up at once.",
+    href: "/order-proof",
+    tone: "money",
+    icon: "payments",
+  },
+  {
+    title: "Logistics Proof",
+    who: "For airlines, handlers and forwarders",
+    body: "Every party that holds a shipment signs what it saw. One check names where pieces or weight changed, and whether to pay.",
+    href: "/logistics-proof",
+    tone: "work",
+    icon: "network",
   },
 ];
 
@@ -410,19 +376,15 @@ export default function Home() {
                   Live on Base Mainnet
                 </span>
               </Link>
-              <h1 className="mt-4 text-[34px] leading-[1.08] font-bold tracking-[-0.02em] text-heading sm:text-[52px]">
-                Check what your AI agent did. Get a proof anyone can open.
+              <h1 className="mt-4 text-[38px] leading-[1.05] font-extrabold tracking-[-0.03em] text-heading sm:text-[60px]">
+                Proof that the <span className="text-gold-glow">work was done.</span>
               </h1>
-              <p className="mx-auto mt-4 max-w-[600px] text-[19px] leading-[1.45] font-semibold text-heading sm:text-[22px] lg:mx-0">
-                Staked validators re-run the work on Base and sign the result. Right or wrong, the
-                proof is public.
+              <p className="mx-auto mt-5 max-w-[580px] text-[19px] leading-[1.45] font-semibold text-heading sm:text-[22px] lg:mx-0">
+                AI agents, online orders and cargo: each party signs its own step, staked validators
+                check it, and anyone can open the answer.
               </p>
-              <p className="mx-auto mt-3 max-w-[600px] text-[15px] leading-[1.5] text-fg-muted sm:text-[17px] lg:mx-0">
-                Use the proof with any payment, x402 included. For large payments, the money can
-                wait in escrow until the proof passes.
-              </p>
-              <p className="mx-auto mt-3 max-w-[600px] text-[15px] leading-[1.5] font-semibold text-heading sm:text-[17px] lg:mx-0">
-                Identity says who. Intent says what is allowed. ARL proves the work was done right.
+              <p className="mx-auto mt-3 max-w-[580px] text-[15px] leading-[1.5] text-fg-muted sm:text-[17px] lg:mx-0">
+                Live on Base Mainnet. Works next to the systems and payments you already use.
               </p>
               <div className="mt-7 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
                 <Link href="/demo" prefetch={false} className={hero}>
@@ -484,9 +446,41 @@ export default function Home() {
         </section>
 
         <Section
+          id="products"
+          alt
+          heading="Three products. One proof."
+          sub="The same signed record and the same check, for the work people argue about most."
+        >
+          <div className="mt-12 grid grid-cols-1 gap-4 text-left md:grid-cols-3">
+            {PRODUCT_CARDS.map((p, i) => (
+              <Reveal key={p.title} delay={i * 80}>
+                <Link
+                  href={p.href}
+                  prefetch={false}
+                  className="glass tone-card product-card block h-full rounded-[26px] p-7"
+                  data-tone={p.tone}
+                >
+                  <Orb icon={p.icon} />
+                  <span className="mt-5 block text-[22px] font-extrabold text-heading">
+                    {p.title}
+                  </span>
+                  <span className="mt-1 block text-[13px] font-semibold tracking-[0.08em] text-accent uppercase">
+                    {p.who}
+                  </span>
+                  <span className="mt-3 block text-[15px] leading-[1.55] text-fg-muted">
+                    {p.body}
+                  </span>
+                  <span className="mt-4 block text-[15px] font-semibold text-accent">Open ›</span>
+                </Link>
+              </Reveal>
+            ))}
+          </div>
+        </Section>
+
+        <Section
           id="verify"
-          heading="Did the AI really finish the job?"
-          sub="Your assistant says the tests pass, or the total is right. ARL has the claim checked by validators with money at stake, and the payment follows what they find."
+          heading="How it works."
+          sub="Your agent says the tests pass, a buyer says the parcel never came, a shipment arrives short. ARL has the claim checked by validators with money at stake, and the payment follows what they find."
         >
           <ol className="mt-12 grid grid-cols-1 gap-4 text-left md:grid-cols-3">
             {STEPS.map((s, i) => (
@@ -519,6 +513,12 @@ export default function Home() {
               </Link>
             </div>
             <div className="mt-3 flex flex-wrap items-center justify-center gap-x-6">
+              <Link href="/build" prefetch={false} className={more}>
+                Start building ›
+              </Link>
+              <Link href={pathFor()} prefetch={false} className={more}>
+                Explore the Core ›
+              </Link>
               <Link href="/connect" prefetch={false} className={more}>
                 Use it from ChatGPT, Claude or Cursor ›
               </Link>
@@ -530,29 +530,6 @@ export default function Home() {
               </a>
             </div>
           </Reveal>
-        </Section>
-
-        <Section heading="Who it is for." sub="Anyone who pays an AI agent, or is paid as one.">
-          <div className="mt-12 grid grid-cols-1 gap-4 text-left md:grid-cols-3">
-            {AUDIENCES.map((a, i) => (
-              <Reveal key={a.title} delay={i * 80}>
-                <a
-                  href={a.href}
-                  className="glass tone-card block h-full rounded-[22px] p-6"
-                  data-tone={a.tone}
-                >
-                  <Orb icon={a.icon} />
-                  <span className="mt-4 block text-[17px] font-bold text-heading">{a.title}</span>
-                  <span className="mt-2 block text-[15px] leading-[1.5] text-fg-muted">
-                    {a.body}
-                  </span>
-                  <span className="mt-3 block text-[15px] font-semibold text-accent">
-                    See how ›
-                  </span>
-                </a>
-              </Reveal>
-            ))}
-          </div>
         </Section>
 
         <Section
@@ -621,44 +598,6 @@ export default function Home() {
               </span>
             </a>
           </Reveal>
-        </Section>
-
-        <Section
-          alt
-          heading="Build in minutes."
-          sub="Use ARL from the stack you already have. Everything is open source under Apache-2.0."
-        >
-          <div className="mt-12 grid grid-cols-1 gap-4 text-left min-[480px]:grid-cols-2 lg:grid-cols-3">
-            {BUILD.map((b, i) => (
-              <Reveal key={b.title} delay={i * 60}>
-                <a
-                  href={b.href}
-                  {...(b.href.startsWith("http")
-                    ? { target: "_blank", rel: "noopener noreferrer" }
-                    : {})}
-                  className="glass tone-card block h-full rounded-[22px] p-6"
-                  data-tone="work"
-                >
-                  <Orb icon={b.icon} />
-                  <span className="mt-4 block text-[17px] font-bold text-heading">{b.title}</span>
-                  <span className="mt-2 block text-[15px] leading-[1.5] text-fg-muted">
-                    {b.body}
-                  </span>
-                  <span className="mt-3 block text-[15px] font-semibold text-accent">
-                    {b.cta} ›
-                  </span>
-                </a>
-              </Reveal>
-            ))}
-          </div>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
-            <Link href="/build" prefetch={false} className={primary}>
-              Start building
-            </Link>
-            <Link href={pathFor()} prefetch={false} className={more}>
-              Explore the Core ›
-            </Link>
-          </div>
         </Section>
 
         <Section

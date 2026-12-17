@@ -1,0 +1,410 @@
+{
+  "version": "arl-handover-proof/1",
+  "records": [
+    {
+      "record_id": "C-2001",
+      "profile": "air_cargo",
+      "events": [
+        {
+          "step": "tendered",
+          "record_id": "C-2001",
+          "party_id": "shipper-1",
+          "ts": 1796000000,
+          "data": {
+            "ref": "AWB-C-2001",
+            "condition": "ok",
+            "pieces": 4,
+            "weight_g": 182400
+          },
+          "signature": "0x179a707005f3bbbe0aedfe8695e736155823d63e1dc1182a7680fce6f42aee943e5e52a0c41876012d54dab93b70a0d2134f113d94671f68b52f609ad23706ac1c"
+        },
+        {
+          "step": "accepted",
+          "record_id": "C-2001",
+          "party_id": "ground-origin-1",
+          "ts": 1796021600,
+          "data": {
+            "ref": "AWB-C-2001",
+            "condition": "ok",
+            "pieces": 4,
+            "weight_g": 182400
+          },
+          "signature": "0x32c07718a04ea09967218cf36198aca15cd93c74ec3e6fa347625deb11415f5305453ec657506a1be890e1edf5bd3848c2d6ea69682ec3e4e3baca32ac3203651c"
+        },
+        {
+          "step": "uplifted",
+          "record_id": "C-2001",
+          "party_id": "airline-1",
+          "ts": 1796043200,
+          "data": {
+            "ref": "AWB-C-2001",
+            "condition": "ok",
+            "pieces": 4,
+            "weight_g": 182400
+          },
+          "signature": "0x49af492535d212dd3ca368ef3192fda722ebfc9aceaa4c43e6e3f32653826b6900e24ffba4b517ef64998006fcc2fe8267168562aca1fd95113264f20631200f1c"
+        },
+        {
+          "step": "arrived",
+          "record_id": "C-2001",
+          "party_id": "ground-destination-1",
+          "ts": 1796064800,
+          "data": {
+            "ref": "AWB-C-2001",
+            "condition": "ok",
+            "pieces": 4,
+            "weight_g": 182400
+          },
+          "signature": "0xd77e22c70c480f042b9aa9fc7588645059180ea9c5e79d2f2e7d129f54744cb03bcc5b9a0bf6da37de9b54196746f827ad1fe52e0cfe6de11d8f3acf954bbcfe1b"
+        },
+        {
+          "step": "received",
+          "record_id": "C-2001",
+          "party_id": "consignee-1",
+          "ts": 1796086400,
+          "data": {
+            "ref": "AWB-C-2001",
+            "condition": "ok",
+            "pieces": 4,
+            "weight_g": 182400
+          },
+          "signature": "0x337c953c11c74838755f8d98e22c9504de877e02401c9250e1ddde25f6933cd60e4b2c2a02e962ed2d874aff373c37327b081dc5135bc784b7df1e9065c5bb461c"
+        }
+      ]
+    },
+    {
+      "record_id": "C-2002",
+      "profile": "air_cargo",
+      "events": [
+        {
+          "step": "tendered",
+          "record_id": "C-2002",
+          "party_id": "shipper-1",
+          "ts": 1796000000,
+          "data": {
+            "ref": "AWB-C-2002",
+            "condition": "ok",
+            "pieces": 4,
+            "weight_g": 182400
+          },
+          "signature": "0x6d2597b3e86dda17b4265a2c8eee4e0e6fc40be5e69ad8c97f41ed8fb706b54a53eeba314dc41243fa839e61c6471aaecdbf17c22c18e77cb326e79962bad2281c"
+        },
+        {
+          "step": "accepted",
+          "record_id": "C-2002",
+          "party_id": "ground-origin-1",
+          "ts": 1796021600,
+          "data": {
+            "ref": "AWB-C-2002",
+            "condition": "ok",
+            "pieces": 4,
+            "weight_g": 182400
+          },
+          "signature": "0xb006ecfd76459c355a92ea7f64877108826b41c5ac8300ddaa20ebc696b426f6413fe0bad9110b7ad74a7ec479c63a428e7b065586dc98ee599b315d566152f21b"
+        },
+        {
+          "step": "uplifted",
+          "record_id": "C-2002",
+          "party_id": "airline-1",
+          "ts": 1796043200,
+          "data": {
+            "ref": "AWB-C-2002",
+            "condition": "ok",
+            "pieces": 4,
+            "weight_g": 182400
+          },
+          "signature": "0x19397c00df17e41eadd8d1beeebfa619f64841bab9daa8b6cb77e555c22e68f931d2c5730b12709209a85fef141b49e5ae067cb697b213c335fadfcc4296f3c81b"
+        },
+        {
+          "step": "arrived",
+          "record_id": "C-2002",
+          "party_id": "ground-destination-1",
+          "ts": 1796064800,
+          "data": {
+            "ref": "AWB-C-2002",
+            "condition": "ok",
+            "pieces": 3,
+            "weight_g": 136900
+          },
+          "signature": "0x62be086b22bcedd551cf69275e180deae67308bd44a4d953556dc752a3f685f650eb81be9b54d67d4dcb88682a6dc9a7ff0d8510d8dc7e18df6d193e9ff5512c1c"
+        },
+        {
+          "step": "received",
+          "record_id": "C-2002",
+          "party_id": "consignee-1",
+          "ts": 1796086400,
+          "data": {
+            "ref": "AWB-C-2002",
+            "condition": "ok",
+            "pieces": 3,
+            "weight_g": 136800
+          },
+          "signature": "0xe316daa5ec09670c24264ddf351cec951b86d80bb67cca2aede191f84346149c314e0f8da0e35fcb7a3b47f7372664c952fd62519d975be7641bd1534386f7b61b"
+        },
+        {
+          "step": "claim",
+          "record_id": "C-2002",
+          "party_id": "consignee-1",
+          "ts": 1796172800,
+          "data": {
+            "kind": "shortage"
+          },
+          "signature": "0x6d2c605641fe767125090f4a236dbc4ee6804c1f2d03575cf8909c558e6d84a02c0f6c3737dfa08ca21ad48ec6326d3b294d68770f329000bfd1e2b03a69808a1c"
+        }
+      ]
+    },
+    {
+      "record_id": "C-2003",
+      "profile": "air_cargo",
+      "events": [
+        {
+          "step": "tendered",
+          "record_id": "C-2003",
+          "party_id": "shipper-1",
+          "ts": 1796000000,
+          "data": {
+            "ref": "AWB-C-2003",
+            "condition": "ok",
+            "pieces": 4,
+            "weight_g": 182400
+          },
+          "signature": "0xfa294418cfaac0e9e572afb675dc5d7b8b9249ebae27f12789e1a969ebb4bbb768cb384eae7d6716f41253414dfb9662b92cb6a3e29e49361c29ce1b85ea710a1c"
+        },
+        {
+          "step": "accepted",
+          "record_id": "C-2003",
+          "party_id": "ground-origin-1",
+          "ts": 1796021600,
+          "data": {
+            "ref": "AWB-C-2003",
+            "condition": "ok",
+            "pieces": 4,
+            "weight_g": 182400
+          },
+          "signature": "0x8db9414a368ed08f4e54223bc56a3de7212a4ef0b2b4d094bd4ce81ea904dcdc0784a37bce78ae392321650d7deacb3d1c9d61172991e9bcd9532248d588ffae1c"
+        },
+        {
+          "step": "uplifted",
+          "record_id": "C-2003",
+          "party_id": "airline-1",
+          "ts": 1796043200,
+          "data": {
+            "ref": "AWB-C-2003",
+            "condition": "ok",
+            "pieces": 4,
+            "weight_g": 182400
+          },
+          "signature": "0x4b4bc5ccbc444ba1a48da0f26abd0fd0a97f0c570cae2092780d45d871e6e99f30980630b6be19ad4551800a0b681d9b9cce0697b6a02f69b86b7f62db1ec6881c"
+        },
+        {
+          "step": "arrived",
+          "record_id": "C-2003",
+          "party_id": "ground-destination-1",
+          "ts": 1796064800,
+          "data": {
+            "ref": "AWB-C-2003",
+            "condition": "ok",
+            "pieces": 4,
+            "weight_g": 182400
+          },
+          "signature": "0x289d25b2d499a942db03c4a7a91eb052c271c340f7a549b2a7a5594ab0c2818c1a7a1c616e4b4f23d3024492d8ef61156b1ae4baed9be4cc0b4ca720153520341c"
+        },
+        {
+          "step": "received",
+          "record_id": "C-2003",
+          "party_id": "consignee-1",
+          "ts": 1796086400,
+          "data": {
+            "ref": "AWB-C-2003",
+            "condition": "ok",
+            "pieces": 4,
+            "weight_g": 182400
+          },
+          "signature": "0x1e1ee58b3306fc5e1c09c58f67b9f81eed058d52ac40aa116cb38e2f2b9c31301722b3ebc33912258ed92ce4f5f352b5b3af0677fcb43c548dcd6e60358d915a1b"
+        },
+        {
+          "step": "claim",
+          "record_id": "C-2003",
+          "party_id": "consignee-1",
+          "ts": 1796172800,
+          "data": {
+            "kind": "loss"
+          },
+          "signature": "0x84550bdc21bede8411ed929454485627553479c179798af5cc9209e0ac5a7bd7231c5c03581e83120a20864d81f6c0e18574588eda934973c73168bfb622e0071b"
+        }
+      ]
+    },
+    {
+      "record_id": "R-3001",
+      "profile": "rental",
+      "events": [
+        {
+          "step": "handed_out",
+          "record_id": "R-3001",
+          "party_id": "rental-shop-1",
+          "ts": 1796000000,
+          "data": {
+            "ref": "ASSET-R-3001",
+            "pieces": 1,
+            "serial": "CAM-77410",
+            "meter": 18240,
+            "condition": "ok",
+            "photo_sha256": "a16de3ba5da190204ab58873ab7e7e99ffbb17ff8ad27eda937f8f472dc69aba"
+          },
+          "signature": "0xa9288b2bee7286a29955e74837c39f96489364bd922c37e0e0c3dd7e0926c938097f8c3f319b6ed7483e27187ddd7dbc7cde4fb01c5cc650915a4c82c3ccce691b"
+        },
+        {
+          "step": "taken",
+          "record_id": "R-3001",
+          "party_id": "renter-1",
+          "ts": 1796003600,
+          "data": {
+            "ref": "ASSET-R-3001",
+            "pieces": 1,
+            "serial": "CAM-77410",
+            "meter": 18240,
+            "condition": "ok"
+          },
+          "signature": "0xc3091dd7d15195456d9f57ddb161d6811485b19e76955437d050e413fd200a3b1b20b263b189eb62ddf8813d7c6d14c4f33be659558cf86b1fa95b3e51e795771c"
+        },
+        {
+          "step": "returned",
+          "record_id": "R-3001",
+          "party_id": "renter-1",
+          "ts": 1796259200,
+          "data": {
+            "ref": "ASSET-R-3001",
+            "pieces": 1,
+            "serial": "CAM-77410",
+            "meter": 19105,
+            "condition": "ok"
+          },
+          "signature": "0x96a2e875d406c17da40540beafbce2e0097236956f60a3a13d01b14aad710e0219d7c7b1cb0785a2fd3585fa51ac58fc4f87205b712eea94efaf83cf4b195c7a1c"
+        },
+        {
+          "step": "taken_back",
+          "record_id": "R-3001",
+          "party_id": "rental-shop-1",
+          "ts": 1796262800,
+          "data": {
+            "ref": "ASSET-R-3001",
+            "pieces": 1,
+            "serial": "CAM-77410",
+            "meter": 19105,
+            "condition": "ok",
+            "photo_sha256": "878b8fe98b08988f5737665cf56d707457c1a3d0489b4a8722a6518f08a08c67"
+          },
+          "signature": "0xf58c3cac3a56e98ede6781212727fa6a08f4f9042c514d1ebf73e2292e53b34c6016e733930340d36c4ecef086788d3419abaf30a9a1fe5627621e7e620c40161b"
+        }
+      ]
+    },
+    {
+      "record_id": "R-3002",
+      "profile": "rental",
+      "events": [
+        {
+          "step": "handed_out",
+          "record_id": "R-3002",
+          "party_id": "rental-shop-1",
+          "ts": 1796000000,
+          "data": {
+            "ref": "ASSET-R-3002",
+            "pieces": 1,
+            "serial": "CAM-77410",
+            "meter": 18240,
+            "condition": "ok",
+            "photo_sha256": "503cb52833837c79a0dbd399e1753dd1e1949e2a6fc5381ff5c5a23eda1eeff0"
+          },
+          "signature": "0x72118dbee78e3df0024ab14da5a1875cf1074e5540c2a0700391707359a1aae41e229fa1b2327a0e7f707e7c30027456b815402ee2c449cbb459aa1a3cd168081c"
+        },
+        {
+          "step": "taken",
+          "record_id": "R-3002",
+          "party_id": "renter-1",
+          "ts": 1796003600,
+          "data": {
+            "ref": "ASSET-R-3002",
+            "pieces": 1,
+            "serial": "CAM-77410",
+            "meter": 18240,
+            "condition": "ok"
+          },
+          "signature": "0xfe1214a065987845a4f8b692beacc488d420a82d40686c58531997f8ad24cbb7075da040c0293572afa886013d3adf0f2f040ee02435c7c0b76d13c3719b99231c"
+        },
+        {
+          "step": "returned",
+          "record_id": "R-3002",
+          "party_id": "renter-1",
+          "ts": 1796259200,
+          "data": {
+            "ref": "ASSET-R-3002",
+            "pieces": 1,
+            "serial": "CAM-77410",
+            "meter": 19105,
+            "condition": "ok"
+          },
+          "signature": "0xfb2df29a097ad049eac03f82b320db89270f80e318f01393541f6862bf793db422f9df310ffe7f2082ddfbc76a0c86040f33c5923832df15b2b4e2a4e2d1a1da1b"
+        },
+        {
+          "step": "taken_back",
+          "record_id": "R-3002",
+          "party_id": "rental-shop-1",
+          "ts": 1796262800,
+          "data": {
+            "ref": "ASSET-R-3002",
+            "pieces": 1,
+            "serial": "CAM-77410",
+            "meter": 19105,
+            "condition": "damaged",
+            "photo_sha256": "ad7243207a18d8b3e983cc6d16cf52faa2a965f4be6f2bf8f191d87f0dc0bdc6"
+          },
+          "signature": "0x9ad084d73fe807d4395dc928e0823f51f5192d98e1485777ec4ef740f8d337824f6261f593a9a7221a6ad5df76e9c7ca6d7ed867d6686faac4ddfd13cb0e460b1b"
+        }
+      ]
+    },
+    {
+      "record_id": "I-4001",
+      "profile": "insured_item",
+      "events": [
+        {
+          "step": "declared",
+          "record_id": "I-4001",
+          "party_id": "policyholder-1",
+          "ts": 1796000000,
+          "data": {
+            "ref": "POLICY-88-ITEM-2",
+            "pieces": 1,
+            "serial": "W-551203",
+            "condition": "ok",
+            "photo_sha256": "254af6b218e7bb3b785706d136d5a4e407dfe49d2296589a31df20ea43e07106"
+          },
+          "signature": "0x094658eadf11452c89e0b9549ca960cd490ac52712001ae2e5d5df6bd8e3dd69594d2b2b4ea10a9c7f5af087e879bc45a7acfb57aae60275a0e0eb27029b2e921c"
+        },
+        {
+          "step": "inspected",
+          "record_id": "I-4001",
+          "party_id": "assessor-1",
+          "ts": 1799456000,
+          "data": {
+            "ref": "POLICY-88-ITEM-2",
+            "pieces": 1,
+            "serial": "W-990001",
+            "condition": "damaged",
+            "photo_sha256": "971d3f6e9c2d98d509f84e4f493f4c9c1dc7114d473a9ee8ca54c0435cdbea2f"
+          },
+          "signature": "0xd706ac90727a0e111a384a038322f9e338e8eda0db8d16844d364cc7ba972b2950e2a1a67ab7a8026bedaec715cf7740f23a4f4ced08ba12871b1acbca252c0c1b"
+        },
+        {
+          "step": "claim",
+          "record_id": "I-4001",
+          "party_id": "policyholder-1",
+          "ts": 1799542400,
+          "data": {
+            "kind": "damage"
+          },
+          "signature": "0x1ba684ed78fce37e49cece66232c1b1db35666a167f4b23b2747c4f538e6100b3020c155625f5b6e6d262864d101f2abfacd742220081bdf135c7ff9d00f8d441c"
+        }
+      ]
+    }
+  ]
+}

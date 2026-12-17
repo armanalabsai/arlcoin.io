@@ -94,3 +94,10 @@ def test_ap2_cart_in_the_a2a_x402_spec_shape():
     }
     d = check_ap2_cart(spec_cart, get=fake_get())
     assert d.approve and d.amount == 120_000_000 and d.network == "base"
+
+
+def test_ap2_cart_refuses_an_amount_that_is_not_plain_digits():
+    # Security report 2026-12-13: hex or padded amounts used to be read as 0.
+    for amount in ["0x10000000000000", "20000 ", "-1", "1e9", ""]:
+        bad = {"network": "eip155:8453", "payTo": NONE, "amount": amount}
+        assert not check_ap2_cart(cart(bad), get=fake_get()).approve, amount

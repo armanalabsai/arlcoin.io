@@ -48,8 +48,11 @@ and token named in a plain sentence ("What is the status of ARL job 5?").
 | `ARL_RPC_URL`     | The Base Mainnet RPC the job actions read                     | `https://mainnet.base.org` |
 | `ARL_ALLOW_SPEND` | Set to `true` to offer `ARL_OPEN_TASK`                        | off                        |
 | `EVM_PRIVATE_KEY` | The agent's own wallet, used only by `ARL_OPEN_TASK` to sign  | none                       |
+| `ARL_MAX_BUDGET`  | Highest budget of one job, in token base units; required to open a job | none (opening refused) |
+| `ARL_ALLOWED_PROVIDERS` | Optional comma-separated list of providers the agent may pay | any provider            |
 
-`ARL_OPEN_TASK` is not offered to the agent until its operator sets `ARL_ALLOW_SPEND=true`. It
+`ARL_OPEN_TASK` is not offered to the agent until its operator sets `ARL_ALLOW_SPEND=true`, and it
+sends nothing above `ARL_MAX_BUDGET` or to a provider outside `ARL_ALLOWED_PROVIDERS`. It
 validates the task before anything is sent, then signs exactly the transactions the
 [MCP server](../mcp), the SDK and the Agent API (`https://arlcoin.io/api/v1`) prepare; the funding
 step checks that the new job is this task's job before any money moves. The wallet needs the

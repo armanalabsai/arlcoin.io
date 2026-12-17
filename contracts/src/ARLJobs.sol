@@ -32,7 +32,11 @@ import {ReentrancyGuardTransient} from "@openzeppelin/contracts/utils/Reentrancy
 /// - the same holds for the provider: when the token refuses the payment at completion, the job
 ///   still completes, the payment stays here as `unpaidOf` and the provider takes it later with
 ///   `claimPaymentTo` (security report 2026-11-26). So a refused provider can never block the
-///   evaluator that completes the job.
+///   evaluator that completes the job;
+/// - the refund works the same way: when the token refuses the client at `claimRefund`, the job
+///   still expires, the refund stays here as `refundOwedOf` and the client takes it with
+///   `claimRefundTo` (review of 2026-12-13). So a refused client never makes `claimRefund` revert
+///   for a keeper or the evaluator.
 /// @dev The payment token is immutable; every function that moves tokens is `nonReentrant` and
 /// updates state before the transfer.
 contract ARLJobs is ReentrancyGuardTransient {
@@ -74,6 +78,9 @@ contract ARLJobs is ReentrancyGuardTransient {
     /// @notice Payment of a completed job that the token refused to deliver to the provider,
     /// claimable by the provider with `claimPaymentTo`.
     mapping(uint256 jobId => uint256) public unpaidOf;
+    /// @notice Refund of an expired job that the token refused to deliver to the client,
+    /// claimable by the client with `claimRefundTo`.
+    mapping(uint256 jobId => uint256) public refundOwedOf;
 
     event JobCreated(
         uint256 indexed jobId,
@@ -93,6 +100,7 @@ contract ARLJobs is ReentrancyGuardTransient {
     event PaymentReleased(uint256 indexed jobId, address indexed provider, uint256 amount);
     event Refunded(uint256 indexed jobId, address indexed client, uint256 amount);
     event PaymentDeferred(uint256 indexed jobId, address indexed provider, uint256 amount);
+    event RefundDeferred(uint256 indexed jobId, address indexed client, uint256 amount);
 
     error InvalidJob();
     error WrongStatus();
@@ -260,21 +268,39 @@ contract ARLJobs is ReentrancyGuardTransient {
     }
 
     /// @notice Anyone, once a Funded or Submitted job has expired: returns the escrow to the
-    /// client. Nothing can block it.
+    /// client. If the token refuses the client, the job still expires and the refund waits in
+    /// `refundOwedOf` for `claimRefundTo`. As in `complete`, an error of the token without a
+    /// message or with a four-byte custom error is not a refusal and reverts.
     function claimRefund(uint256 jobId) external nonReentrant {
         Job storage job = _expire(jobId);
-        _refund(jobId, job.client, job.budget);
+        address client = job.client;
+        uint256 amount = job.budget;
+        if (_tryPay(client, amount)) {
+            emit Refunded(jobId, client, amount);
+        } else {
+            refundOwedOf[jobId] = amount;
+            emit RefundDeferred(jobId, client, amount);
+        }
     }
 
-    /// @notice The client only, once a Funded or Submitted job has expired: returns the escrow to
-    /// `recipient` instead of the client. For a client the token refuses to pay, which would make
-    /// claimRefund revert.
+    /// @notice The client only, once a Funded or Submitted job has expired, or once `claimRefund`
+    /// left the refund owed: returns the escrow to `recipient` instead of the client, for a client
+    /// the token refuses to pay.
     function claimRefundTo(uint256 jobId, address recipient) external nonReentrant {
         // Security report 2026-11-27: the escrow itself as recipient would strand the budget.
         if (recipient == address(0) || recipient == address(this)) revert ZeroAddress();
-        Job storage job = _expire(jobId);
+        Job storage job = _job(jobId);
         if (msg.sender != job.client) revert Unauthorized();
-        _refund(jobId, recipient, job.budget);
+        uint256 amount;
+        if (job.status == JobStatus.Expired) {
+            // A refund the token refused at `claimRefund`.
+            amount = refundOwedOf[jobId];
+            if (amount == 0) revert NothingToClaim();
+            refundOwedOf[jobId] = 0;
+        } else {
+            amount = _expire(jobId).budget;
+        }
+        _refund(jobId, recipient, amount);
     }
 
     // ---------------------------------------------------------------- views

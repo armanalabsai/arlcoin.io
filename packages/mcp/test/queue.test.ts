@@ -7,6 +7,10 @@ import {
   ATTESTATION_VERSION,
   BASE_MAINNET_TASK_DEPLOYMENTS,
   VERDICT_TYPES,
+  pqKeyBindingMessage,
+  pqKeygen,
+  pqSignDigest,
+  verdictDigest,
   verdictDomain,
 } from "../../protocol/src/index.ts";
 import {
@@ -60,6 +64,36 @@ async function signed(over: { requestId?: `0x${string}`; deliverable?: `0x${stri
 }
 
 describe("verification request queue", () => {
+  it("keeps a verdict's post-quantum signature and refuses one that does not verify", async () => {
+    const store = memoryStore();
+    await handleQueue(
+      call("POST", "/api/v1/requests", { requestId: H(1), spec: SPEC, deliverable: H(3) }),
+      store,
+      NOW,
+    );
+    const key = pqKeygen(new Uint8Array(32).fill(3));
+    const s = await signed();
+    const digest = verdictDigest(8453, EVAL, { ...s.verdict, issuedAt: BigInt(NOW) });
+    const pq = {
+      publicKey: key.publicKey,
+      signature: pqSignDigest(key.secretKey, digest),
+      binding: await validator.signMessage({
+        message: pqKeyBindingMessage(validator.address, key.publicKey),
+      }),
+    };
+    const post = async (b: unknown) =>
+      handleQueue(call("POST", `/api/v1/requests/${H(1)}/signatures`, b), store, NOW);
+    const other = pqKeygen(new Uint8Array(32).fill(4));
+    const forged = await post({ ...s, pq: { ...pq, publicKey: other.publicKey } });
+    assert.equal(forged.status, 400);
+    assert.match(await forged.text(), /post-quantum/);
+    assert.equal((await post({ ...s, pq })).status, 200);
+    const read = (await (
+      await handleQueue(call("GET", `/api/v1/requests/${H(1)}`), store, NOW)
+    ).json()) as { signatures: { pq?: { publicKey: string } }[] };
+    assert.equal(read.signatures[0]?.pq?.publicKey, key.publicKey);
+  });
+
   it("opens a request, lists it, takes a signature and returns it", async () => {
     const store = memoryStore();
     const opened = await handleQueue(

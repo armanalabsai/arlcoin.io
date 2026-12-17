@@ -161,9 +161,10 @@ function Invoke-ArlValidator {
       Set-Content -Path (Join-Path $App "package.json") -Encoding ascii -Value '{ "name": "arl-validator", "private": true, "type": "module" }'
       # The one dependency, at the version the verifier is tested with.
       $viem = (Get-Content (Join-Path $App "packages\verifier\package.json") -Raw | ConvertFrom-Json).dependencies.viem
+      $pq = (Get-Content (Join-Path $App "packages\protocol\package.json") -Raw | ConvertFrom-Json).dependencies."@noble/post-quantum"
       Remove-Item $tmp -Recurse -Force
       Push-Location $App
-      try { & cmd /c "npm install viem@$viem --save-exact --no-audit --no-fund --loglevel=error" } finally { Pop-Location }
+      try { & cmd /c "npm install viem@$viem @noble/post-quantum@$pq --save-exact --no-audit --no-fund --loglevel=error" } finally { Pop-Location }
       $installed = ($LASTEXITCODE -eq 0)
       if ($installed) {
         New-Item -ItemType Directory -Force -Path (Join-Path $App "node_modules\@arl") | Out-Null

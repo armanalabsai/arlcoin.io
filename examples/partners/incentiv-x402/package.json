@@ -1,0 +1,16 @@
+{
+  "name": "arl-incentiv-x402-example",
+  "version": "0.1.0",
+  "author": "Alazdg <team@arlcoin.io>",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@incentiv/x402": "0.2.1",
+    "@x402/core": "2.32.0",
+    "@x402/hono": "2.32.0",
+    "hono": "4.13.18"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

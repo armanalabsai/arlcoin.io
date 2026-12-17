@@ -29,6 +29,17 @@ export function resultHash(result: ResultManifest): Hex {
   return canonicalHash(result);
 }
 
+/**
+ * The hash `expected_output_hash` is compared with: the result without its `spec_hash`.
+ * Security report 2026-12-13: comparing with the full result hash could never match, because the
+ * spec that carries `expected_output_hash` is itself hashed into `spec_hash`.
+ */
+export function outputHash(result: ResultManifest): Hex {
+  const rest: Partial<ResultManifest> = { ...result };
+  delete rest.spec_hash;
+  return canonicalHash(rest);
+}
+
 export interface Acceptance {
   ok: boolean;
   reason: string;
@@ -40,7 +51,7 @@ export function acceptance(spec: ReexecSpec, result: ResultManifest): Acceptance
   if (spec.expected_exit_code !== undefined && result.exit_code !== spec.expected_exit_code) {
     return { ok: false, reason: `exit code ${result.exit_code} != ${spec.expected_exit_code}` };
   }
-  if (spec.expected_output_hash !== undefined && resultHash(result) !== spec.expected_output_hash) {
+  if (spec.expected_output_hash !== undefined && outputHash(result) !== spec.expected_output_hash) {
     return { ok: false, reason: "result hash differs from expected_output_hash" };
   }
   return { ok: true, reason: "accepted" };

@@ -20,7 +20,7 @@ test("the landing page leads to the developer guide and the Core", async ({ page
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "Check what your AI agent did. Get a proof anyone can open.",
+      name: "Proof that the work was done.",
     }),
   ).toBeVisible();
   await expect(page.getByRole("main").getByRole("link", { name: "Try a real check" })).toHaveCount(
@@ -46,13 +46,12 @@ test("the landing page leads with the product: the token in the menu, and every 
   await banner.getByRole("button", { name: "Menu" }).click();
   await expect(banner.getByRole("link", { name: "Token" })).toHaveCount(1);
   await expect(page.getByRole("main").locator("video")).toHaveCount(1);
-  // The developer cards open the feature on this site, not a code or package page.
-  const build = page.locator("section", {
-    has: page.getByRole("heading", { name: "Build in minutes." }),
-  });
-  for (const href of await build
-    .locator("a")
-    .evaluateAll((as) => as.map((a) => a.getAttribute("href") ?? "")))
+  // The three product cards open the working feature on this site.
+  const products = page.locator("section#products a");
+  await expect(products).toHaveCount(3);
+  for (const href of await products.evaluateAll((as) =>
+    as.map((a) => a.getAttribute("href") ?? ""),
+  ))
     expect(href.startsWith("/"), href).toBe(true);
 });
 

@@ -594,8 +594,6 @@ contract ARLJobsTest is ARLTestBase {
         vm.expectRevert("denied");
         denyJobs.reject(id, REASON, "");
         vm.warp(block.timestamp + 1 days);
-        vm.expectRevert("denied");
-        denyJobs.claimRefund(id);
 
         // ...but the client takes the escrow to another address.
         address fresh = makeAddr("fresh");
@@ -606,6 +604,43 @@ contract ARLJobsTest is ARLTestBase {
         assertEq(deny.balanceOf(fresh), BUDGET);
         assertEq(deny.balanceOf(address(denyJobs)), 0);
         assertEq(uint256(denyJobs.getJob(id).status), uint256(ARLJobs.JobStatus.Expired));
+    }
+
+    /// Review of 2026-12-13: claimRefund for a refused client expires the job and leaves the
+    /// refund owed, so a keeper's or the evaluator's call never reverts.
+    function test_claimRefundForADeniedClientDefersTheRefund() public {
+        DenyListToken deny = new DenyListToken();
+        ARLJobs denyJobs = new ARLJobs(IERC20(address(deny)));
+        deny.transfer(client, BUDGET);
+        vm.startPrank(client);
+        deny.approve(address(denyJobs), BUDGET);
+        uint256 id =
+            denyJobs.createJob(provider, evaluator, block.timestamp + 1 days, "job", address(0));
+        denyJobs.setBudget(id, BUDGET, "");
+        denyJobs.fund(id, BUDGET, "");
+        vm.stopPrank();
+        deny.deny(client);
+        vm.warp(block.timestamp + 1 days);
+
+        vm.expectEmit(address(denyJobs));
+        emit ARLJobs.RefundDeferred(id, client, BUDGET);
+        vm.prank(makeAddr("keeper"));
+        denyJobs.claimRefund(id);
+        assertEq(uint256(denyJobs.getJob(id).status), uint256(ARLJobs.JobStatus.Expired));
+        assertEq(denyJobs.refundOwedOf(id), BUDGET);
+
+        // Only the client takes it, once, to another address.
+        address fresh = makeAddr("fresh");
+        vm.prank(provider);
+        vm.expectRevert(ARLJobs.Unauthorized.selector);
+        denyJobs.claimRefundTo(id, fresh);
+        vm.prank(client);
+        denyJobs.claimRefundTo(id, fresh);
+        assertEq(deny.balanceOf(fresh), BUDGET);
+        assertEq(denyJobs.refundOwedOf(id), 0);
+        vm.prank(client);
+        vm.expectRevert(ARLJobs.NothingToClaim.selector);
+        denyJobs.claimRefundTo(id, fresh);
     }
 
     function test_deniedProviderTakesThePaymentToAnotherAddress() public {
@@ -686,7 +721,7 @@ contract ARLJobsTest is ARLTestBase {
         jobs.claimRefundTo(id, fresh);
         assertEq(token.balanceOf(fresh), BUDGET);
         vm.prank(client);
-        vm.expectRevert(ARLJobs.WrongStatus.selector);
+        vm.expectRevert(ARLJobs.NothingToClaim.selector);
         jobs.claimRefundTo(id, fresh); // once only
         vm.expectRevert(ARLJobs.WrongStatus.selector);
         jobs.claimRefund(id);

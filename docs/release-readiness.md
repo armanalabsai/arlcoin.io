@@ -5,7 +5,7 @@
 > [mainnet-services.md](mainnet-services.md).
 
 Prepared 2026-10-05 (state below as of that date). **Update 2026-10-24:** ARL is deployed on Base
-Mainnet (token `0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4`) and the four Uniswap v3 pools hold 5,000,000 ARL; see
+Mainnet (token `0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4`) and the Uniswap v3 pools opened with 5,000,000 ARL (two pools, 2,850,000 ARL, since 2026-11-28); see
 [mainnet-plan.md](mainnet-plan.md).
 
 ## 1. Current state (read-only checks, Base Sepolia block 47,690,188)

@@ -47,6 +47,7 @@ export interface INodeExecutionData {
 }
 
 export interface IExecuteFunctions {
+  getNode?(): { type: string };
   getInputData(): INodeExecutionData[];
   getNodeParameter(name: string, itemIndex: number, fallback?: NodeParameterValue): unknown;
   getCredentials(name: string): Promise<Record<string, unknown>>;

@@ -17,7 +17,21 @@ import {
   d1ClassroomStore,
   handleClassroom,
 } from "../../../packages/mcp/src/classroom.ts";
+import { arlForUsdc, poolTick } from "../../../packages/mcp/src/arlPrice.ts";
+import {
+  PAID_CHECK_PATH,
+  checkFeeFromEnv,
+  d1PaidCheckStore,
+  freeKeysFromEnv,
+  handlePaidCheck,
+} from "../../../packages/mcp/src/paidChecks.ts";
 import { envQueue, stakeReader } from "../../../packages/mcp/src/queueEnv.ts";
+import {
+  REWARDS_PATH,
+  d1RewardSources,
+  handleValidatorRewards,
+  teamValidatorsFromEnv,
+} from "../../../packages/mcp/src/validatorRewards.ts";
 import {
   PRESENCE_PATH,
   d1PresenceStore,
@@ -128,6 +142,47 @@ export function onRequest({ request, env }) {
       origin: "https://arlcoin.io",
       queue: d1Store(env.VERIFICATION_DB),
       ...(env.EDU_ADMIN_TOKEN ? { adminToken: env.EDU_ADMIN_TOKEN } : {}),
+    });
+  }
+  // The validators' 5% of fee income (packages/mcp/src/validatorRewards.ts): a public monthly
+  // report. TEAM_VALIDATORS lists the team's validator addresses, which take no share.
+  if (REWARDS_PATH.test(new URL(request.url).pathname)) {
+    if (!env.VERIFICATION_DB) {
+      return new Response(JSON.stringify({ error: "the report is not configured" }), {
+        status: 503,
+        headers: { "content-type": "application/json; charset=utf-8" },
+      });
+    }
+    const base = (v) => (/^[0-9]{1,12}$/.test(v ?? "") ? BigInt(v) : 0n);
+    return handleValidatorRewards(request, d1RewardSources(env.VERIFICATION_DB), {
+      usdcPerRecord: base(env.CHECK_FEE_USDC_PER_RECORD) || 10_000n,
+      requestFeeUsdc: base(env.FEE_USDC),
+      exclude: teamValidatorsFromEnv(env.TEAM_VALIDATORS),
+      tick: () => poolTick(chain),
+    });
+  }
+  // Paid record checks (packages/mcp/src/paidChecks.ts): one cent per order or shipment once
+  // FEE_RECIPIENT and CHECK_FEE_USDC_PER_RECORD are set; free until then. PILOT_KEYS holds the
+  // SHA-256 of the keys that check free.
+  if (PAID_CHECK_PATH.test(new URL(request.url).pathname)) {
+    const fee = checkFeeFromEnv(env);
+    return handlePaidCheck(request, {
+      ...(fee ? { fee } : {}),
+      freeKeyHashes: freeKeysFromEnv(env.PILOT_KEYS),
+      readTransfers,
+      // ARL is priced live from the ARL/USDC pool: CHECK_FEE_ARL_USDC_PER_RECORD is the USDC
+      // value per record (8000 = 0.008 USDC), ARL_PRICE_CAP_USD the most ARL is valued at.
+      ...(/^[0-9]{1,12}$/.test(env.CHECK_FEE_ARL_USDC_PER_RECORD ?? "")
+        ? {
+            arlPerRecordNow: async () =>
+              arlForUsdc(
+                BigInt(env.CHECK_FEE_ARL_USDC_PER_RECORD),
+                await poolTick(chain),
+                Number(env.ARL_PRICE_CAP_USD) > 0 ? Number(env.ARL_PRICE_CAP_USD) : undefined,
+              ),
+          }
+        : {}),
+      ...(env.VERIFICATION_DB ? { store: d1PaidCheckStore(env.VERIFICATION_DB) } : {}),
     });
   }
   if (QUEUE_PATH.test(new URL(request.url).pathname)) {

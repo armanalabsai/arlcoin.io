@@ -3,28 +3,28 @@
 /*
  * ARL colour
  *
- * Midnight navy behind everything and champagne gold as the one accent: buttons, links, figures,
+ * Night navy behind everything (palette A, 2026-12-17) and champagne gold as the one accent: buttons, links, figures,
  * the Core and focus. Headings are white, running text a pearl off-white, notes a pearl greige.
  * Every text tone keeps at least 4.5:1 contrast on the page colour and on every glass surface
  * (palette D, measured 2026-11-29: 32 of 32 pairs pass WCAG AA).
  */
 @theme {
-  --color-page: #0a1226;
-  --color-surface-1: #0f1a33;
-  --color-surface-2: #13203d;
-  --color-surface-3: #1a2a4d;
+  --color-page: #070b1a;
+  --color-surface-1: #0e1630;
+  --color-surface-2: #121c3a;
+  --color-surface-3: #192648;
   --color-line: rgb(255 255 255 / 0.1);
   --color-line-strong: rgb(255 255 255 / 0.18);
   --color-heading: #ffffff;
-  --color-fg: #efe9df;
+  --color-fg: #f5f1ea;
   --color-fg-muted: #c9bfb2;
   --color-fg-subtle: #c4baad;
   /* Ice blue: live and proof signals only, told apart from the gold even with colour blindness. */
   --color-live: #6cc6ff;
 
   /* Champagne gold: the single accent. Text on a gold fill is midnight navy. */
-  --color-accent: #e0c189;
-  --color-accent-strong: #efd9ab;
+  --color-accent: #e6c88f;
+  --color-accent-strong: #f3dcaa;
   --color-accent-edge: rgb(217 183 122 / 0.5);
   --color-accent-soft: rgb(217 183 122 / 0.14);
   --color-accent-faint: rgb(217 183 122 / 0.06);
@@ -59,8 +59,8 @@
     min-height: 100dvh;
     /* Midnight navy with a faint pearl and gold sheen; fixed so it does not scroll. */
     background:
-      radial-gradient(1200px 700px at 50% -10%, rgb(217 183 122 / 0.1), transparent 60%),
-      radial-gradient(900px 600px at 100% 100%, rgb(194 182 167 / 0.06), transparent 60%),
+      radial-gradient(1100px 650px at 12% -12%, rgb(230 200 143 / 0.16), transparent 60%),
+      radial-gradient(900px 650px at 100% 110%, rgb(108 198 255 / 0.12), transparent 60%),
       var(--color-page);
     background-attachment: fixed;
     font-family: var(--font-sans);
@@ -95,14 +95,14 @@
    * amber edge.
    */
   .material-bar {
-    background: rgb(8 16 40 / 0.55);
+    background: rgb(7 11 26 / 0.55);
     -webkit-backdrop-filter: blur(20px) saturate(1.6);
     backdrop-filter: blur(20px) saturate(1.6);
     box-shadow: inset 0 -1px 0 rgb(255 255 255 / 0.05);
   }
 
   .material-surface {
-    background: rgb(14 24 54 / 0.72);
+    background: rgb(14 22 48 / 0.72);
     -webkit-backdrop-filter: blur(36px) saturate(1.7);
     backdrop-filter: blur(36px) saturate(1.7);
     box-shadow:
@@ -1259,7 +1259,7 @@ a.glass:active {
    on top and midnight-navy text. Every stop keeps the text at 6.4:1 or more (white text on the
    old 50-60% tint measured 4.0:1). */
 .glass-tint {
-  color: #0a1226;
+  color: #070b1a;
   text-shadow: 0 1px 0 rgb(255 255 255 / 0.25);
   background: linear-gradient(
     180deg,
@@ -1752,7 +1752,7 @@ html.lenis body {
 .menu-item:hover,
 .menu-item:focus-visible {
   outline: none;
-  background: linear-gradient(180deg, #f2deb2, #e0c189 55%, #cfa96a);
+  background: linear-gradient(180deg, #f3dcaa, #e6c88f 55%, #d9b46f);
   border-color: #3ddc84;
   box-shadow:
     0 0 10px rgb(224 193 137 / 0.75),
@@ -1762,7 +1762,7 @@ html.lenis body {
 }
 .menu-item:hover span,
 .menu-item:focus-visible span {
-  color: #0a1226;
+  color: #070b1a;
 }
 @keyframes menu-item-pulse {
   0%,
@@ -1804,7 +1804,7 @@ html.lenis body {
   right: 0;
   bottom: 9px;
   height: 1px;
-  background: linear-gradient(90deg, transparent, #e0c189, transparent);
+  background: linear-gradient(90deg, transparent, #e6c88f, transparent);
   opacity: 0;
   transition: opacity 0.2s ease;
 }
@@ -1816,4 +1816,101 @@ html.lenis body {
 .nav-pearl:hover::after,
 .nav-pearl:focus-visible::after {
   opacity: 1;
+}
+
+/*
+ * Site search (Ctrl+K). The panel is the heaviest glass (material-surface) over a dimmed, blurred
+ * page; the chosen row takes the soft champagne tint of the selected glass pill, so it reads at
+ * a glance without the menu's pulse. Text keeps the palette's 4.5:1 contrast on every row.
+ */
+.search-overlay {
+  background: rgb(3 7 20 / 0.55);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation: search-fade 160ms var(--ease-out-quint);
+}
+.search-panel {
+  animation: search-rise 220ms var(--ease-out-quint);
+}
+@media (min-width: 640px) {
+  .search-panel {
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.16),
+      0 0 0 1px rgb(217 183 122 / 0.14),
+      0 40px 90px rgb(0 0 0 / 0.6),
+      0 0 60px -20px rgb(224 193 137 / 0.35);
+  }
+}
+.search-item {
+  border: 1px solid transparent;
+  transition:
+    background 140ms,
+    border-color 140ms;
+}
+.search-item[data-active] {
+  background: linear-gradient(180deg, rgb(217 183 122 / 0.24), rgb(206 170 108 / 0.14));
+  border-color: rgb(217 183 122 / 0.5);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18);
+}
+.search-enter {
+  color: transparent;
+}
+.search-item[data-active] .search-enter {
+  color: var(--color-accent);
+}
+.search-box {
+  transition:
+    background-color 200ms,
+    border-color 200ms,
+    box-shadow 200ms;
+}
+.search-box:hover {
+  border-color: rgb(217 183 122 / 0.5);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.25),
+    0 10px 30px -12px rgb(224 193 137 / 0.5);
+}
+@keyframes search-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes search-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .search-overlay,
+  .search-panel {
+    animation: none;
+  }
+}
+
+/* Palette A (2026-12-17): the gold words of a headline catch light, and product cards glow on hover. */
+.text-gold-glow {
+  background: linear-gradient(90deg, #f3dcaa, #e6c88f 55%, #d9b46f);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 24px rgb(230 200 143 / 0.28));
+}
+.product-card {
+  transition:
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+.product-card:hover,
+.product-card:focus-visible {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.28),
+    0 24px 60px -24px rgb(0 0 0 / 0.65),
+    0 0 48px -12px rgb(230 200 143 / 0.45);
+}
+.nav-group > summary::-webkit-details-marker {
+  display: none;
+}
+.nav-menu {
+  background: rgb(10 16 36 / 0.96);
 }

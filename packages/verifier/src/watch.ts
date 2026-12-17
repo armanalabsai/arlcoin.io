@@ -39,7 +39,7 @@ import {
   type ModelJudge,
   type SourceFetcher,
 } from "./research.ts";
-import { parseSpec, specHash, type ReexecSpec } from "./spec.ts";
+import { parseSpecText, specHash, type ReexecSpec } from "./spec.ts";
 import { decide, type Decision, type ExecuteOptions } from "./verify.ts";
 
 /** Largest spec document accepted, in bytes. */
@@ -166,7 +166,7 @@ export async function fetchSpec(uri: string, fetcher: Pick<Fetcher, "file">): Pr
   if (!/^(https|ipfs):\/\//.test(uri)) throw new Error(`spec URI must be https or ipfs: ${uri}`);
   const body = await fetcher.file(uri);
   if (body.length > MAX_SPEC_BYTES) throw new Error(`spec at ${uri} is too large`);
-  return parseSpec(JSON.parse(body.toString("utf8")) as unknown);
+  return parseSpecText(body.toString("utf8"));
 }
 
 /** An arl-task/1 job's description: `arl-task:<task hash> <task URI>` (spec/arl-task/v0.1.0). */

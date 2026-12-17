@@ -129,7 +129,15 @@ def check_ap2_cart(cart_mandate: Any, **options: Any) -> PayeeDecision:
     last: PayeeDecision | None = None
     for r in found:
         raw = r.get("amount", r.get("maxAmountRequired", "0"))
-        amount = int(raw) if str(raw).isdigit() else 0
+        # Security report 2026-12-13: an amount that is not plain ASCII digits (hex, padding)
+        # used to be read as 0 and passed the unknown-seller limit; it is refused instead.
+        if isinstance(raw, int) and not isinstance(raw, bool) and raw >= 0:
+            raw = str(raw)
+        if not (isinstance(raw, str) and raw.isascii() and raw.isdigit() and len(raw) <= 78):
+            return PayeeDecision(str(r.get("payTo", "")), str(r.get("network", "")), 0, False,
+                                 None, None, "the amount is not plain decimal digits, so it is refused",
+                                 None)
+        amount = int(raw)
         last = check_payee(str(r.get("network", "")), str(r.get("payTo", "")), amount, **options)
         if not last.approve:
             return last

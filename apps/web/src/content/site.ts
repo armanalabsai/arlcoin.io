@@ -61,6 +61,7 @@ export const SITE_PAGES = [
   "/build",
   "/connect",
   "/business",
+  "/pricing",
   "/buy",
   "/faq",
   "/docs",

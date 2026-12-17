@@ -41,7 +41,7 @@ guaranteed listing.
 | ---------------- | --------------------------------------------------------------------------------------------------------- |
 | Contract address | The verified Base Mainnet deployment manifest                                                             |
 | Block explorer   | `https://basescan.org/token/<ARL token>`                                                                  |
-| Pool links       | `https://app.uniswap.org/explore/pools/base/<pool>` for each of the four pools                            |
+| Pool links       | `https://app.uniswap.org/explore/pools/base/<pool>` for the two open pools (ARL/USDC, ARL/USDT)           |
 | Supply API       | `node packages/deploy/src/supply-config-cli.ts <manifest.json> apps/web/api/supply-config.json`, redeploy |
 
 ## Gaps

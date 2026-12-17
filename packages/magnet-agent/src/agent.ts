@@ -18,7 +18,7 @@ import {
   type VerifiedClients,
 } from "@arl/sdk";
 // The spec module only (not the package index, which also loads the Docker runner): Worker-safe.
-import { parseSpec, specHash } from "../../verifier/src/spec.ts";
+import { parseSpecText, specHash } from "../../verifier/src/spec.ts";
 import { getAddress, parseAbi, type Address, type PublicClient } from "viem";
 
 import { emptyHistory, syncHistory, type History } from "./history.ts";
@@ -256,7 +256,7 @@ export async function runOnce(clients: VerifiedClients, opts: RunOptions): Promi
   if (hires.length === 0) return report;
 
   const specText = await (await fetch(SPEC_URI)).text();
-  const hash = specHash(parseSpec(JSON.parse(specText)));
+  const hash = specHash(parseSpecText(specText));
   // The evaluator refuses a bond below its minimum (100 ARL on Base Mainnet); read it, never guess.
   const minBond = await publicClient.readContract({
     address: evaluator,

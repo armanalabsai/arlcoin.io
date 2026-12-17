@@ -39,8 +39,10 @@ answers. The agent, score, validator and verdict actions read the ARL Agent API
 (`https://arlcoin.io/api/v1`; pass `{ api }` to use another) and send nothing. `arl_open_task`
 validates the task before anything is sent, then signs through the wallet provider exactly the
 transactions the MCP server, the SDK and the Agent API (`https://arlcoin.io/api/v1`) prepare. The
-funding step checks that the new job is this task's job before any money moves. The package
-never holds a key.
+funding step checks that the new job is this task's job before any money moves. It needs
+`spendLimits: { maxBudget, providers? }` (the highest budget per job, in base units, and optionally
+the providers it may pay) and sends nothing without them or outside them. The package never holds
+a key.
 
 The wallet needs the task's budget in its payment token (ARL or USDC) and a little ETH for gas.
 After the job is funded, the provider approves the committee and the validators check the work.

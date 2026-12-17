@@ -12,13 +12,13 @@ export function BackdropLogo() {
       <svg viewBox="0 0 400 400" className="backdrop-logo-rings">
         <defs>
           <radialGradient id="backdrop-glow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="rgb(217 183 122)" stopOpacity="0.38" />
-            <stop offset="55%" stopColor="rgb(217 183 122)" stopOpacity="0.08" />
-            <stop offset="100%" stopColor="rgb(217 183 122)" stopOpacity="0" />
+            <stop offset="0%" stopColor="rgb(230 200 143)" stopOpacity="0.38" />
+            <stop offset="55%" stopColor="rgb(230 200 143)" stopOpacity="0.08" />
+            <stop offset="100%" stopColor="rgb(230 200 143)" stopOpacity="0" />
           </radialGradient>
           <linearGradient id="backdrop-gold" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stopColor="#f3e3bf" />
-            <stop offset="50%" stopColor="#d9b77a" />
+            <stop offset="50%" stopColor="#e6c88f" />
             <stop offset="100%" stopColor="#a8834a" />
           </linearGradient>
         </defs>
@@ -37,7 +37,7 @@ export function BackdropLogo() {
               y1="12"
               x2="200"
               y2={i % 5 === 0 ? 26 : 19}
-              stroke="#d9b77a"
+              stroke="#e6c88f"
               strokeWidth={i % 5 === 0 ? 2.4 : 1.2}
               strokeLinecap="round"
               opacity={i % 5 === 0 ? 0.9 : 0.45}
@@ -56,9 +56,9 @@ export function BackdropLogo() {
             strokeDasharray="2 9"
             opacity="0.7"
           />
-          <circle cx="200" cy="40" r="5" fill="#efd9ab" />
-          <circle cx="338.6" cy="280" r="3.5" fill="#d9b77a" />
-          <circle cx="61.4" cy="280" r="3.5" fill="#d9b77a" />
+          <circle cx="200" cy="40" r="5" fill="#f3dcaa" />
+          <circle cx="338.6" cy="280" r="3.5" fill="#e6c88f" />
+          <circle cx="61.4" cy="280" r="3.5" fill="#e6c88f" />
         </g>
         <circle
           cx="200"

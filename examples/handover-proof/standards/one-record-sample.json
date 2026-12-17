@@ -1,0 +1,35 @@
+[
+  {
+    "@type": "cargo:LogisticsEvent",
+    "cargo:eventCode": { "cargo:code": "DEP" },
+    "cargo:eventDate": "2026-12-17T18:00:00Z",
+    "cargo:eventLocation": { "cargo:locationCode": "IST" },
+    "cargo:eventFor": {
+      "cargo:waybillNumber": "AWB-020-12345675",
+      "cargo:pieceCount": 4,
+      "cargo:totalGrossWeight": { "cargo:numericalValue": 182.4, "cargo:unit": "KGM" }
+    }
+  },
+  {
+    "@type": "cargo:LogisticsEvent",
+    "cargo:eventCode": { "cargo:code": "RCF" },
+    "cargo:eventDate": "2026-12-18T02:00:00Z",
+    "cargo:eventLocation": { "cargo:locationCode": "FRA" },
+    "cargo:eventFor": {
+      "cargo:waybillNumber": "AWB-020-12345675",
+      "cargo:pieceCount": 4,
+      "cargo:totalGrossWeight": { "cargo:numericalValue": 182.3, "cargo:unit": "KGM" }
+    }
+  },
+  {
+    "@type": "cargo:LogisticsEvent",
+    "cargo:eventCode": { "cargo:code": "DLV" },
+    "cargo:eventDate": "2026-12-18T09:00:00Z",
+    "cargo:eventLocation": { "cargo:locationCode": "FRA" },
+    "cargo:eventFor": {
+      "cargo:waybillNumber": "AWB-020-12345675",
+      "cargo:pieceCount": 4,
+      "cargo:totalGrossWeight": { "cargo:numericalValue": 182.3, "cargo:unit": "KGM" }
+    }
+  }
+]

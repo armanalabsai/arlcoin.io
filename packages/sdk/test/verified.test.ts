@@ -64,7 +64,8 @@ describe("defaultWindows", () => {
   it("keeps the old one-hour windows where the evaluator allows them", () => {
     const w = defaultWindows(600n, {});
     assert.equal(w.challengeWindow, 3_600n);
-    assert.equal(w.expiresIn, 3_600n + 7_200n + 86_400n);
+    // Plus the work margin a provider needs to accept and submit (security report 2026-12-13).
+    assert.equal(w.expiresIn, 3_600n + 7_200n + 86_400n + 900n);
   });
 
   it("keeps values the caller gives", () => {

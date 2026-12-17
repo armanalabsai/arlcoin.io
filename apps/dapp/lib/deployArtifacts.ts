@@ -123,8 +123,8 @@ export const DEPLOY_ARTIFACTS = {
     ],
   },
   ARLJobs: {
-    creationHash: "0x5a67a965e6029b491be1f287e9aa77555ba183022ff6525f678e26a455693df1",
-    creationSize: 6816,
+    creationHash: "0xb2b5c96ea7dc3cc08404f23bafdeed9d7057f5552cee03dace00cc0ed079911c",
+    creationSize: 7128,
     constructorInputs: [
       {
         name: "paymentToken_",

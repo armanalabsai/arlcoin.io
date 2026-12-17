@@ -234,10 +234,11 @@ try {
           headers: { "X-ARL-Job": response.headers.get("X-ARL-Job") ?? "" },
         }),
       )
-    ).status !== 409
+    ).status === 200
   )
     throw new Error("a job must pay for one run only");
-  lap("a second request for the same job was refused (409)");
+  // Without the client's signature the job id alone is refused (402); the client itself gets 409.
+  lap("a second request for the same job was refused");
 
   // --- The committee: unattended validators ---------------------------------------------------
   const states = new Map<string, WatchState>();

@@ -60,7 +60,7 @@ const QUESTIONS = [
   },
   {
     q: "What does it cost?",
-    a: "The budget you set, and the small network cost of a transaction on Base. The escrow and the checkers take no fee from the budget today.",
+    a: "The budget you set, the small network cost of a transaction on Base, and the verification price on arlcoin.io/pricing: one percent of the job, at least five cents. The first two pilots are free.",
   },
   {
     q: "Is our data public?",

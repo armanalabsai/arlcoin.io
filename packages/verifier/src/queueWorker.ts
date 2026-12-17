@@ -6,7 +6,15 @@
 
 import type { Address, Hex, LocalAccount } from "viem";
 
-import { ATTESTATION_VERSION, VERDICT_TYPES, verdictDomain } from "@arl/protocol";
+import {
+  ATTESTATION_VERSION,
+  VERDICT_TYPES,
+  pqSignDigest,
+  verdictDigest,
+  verdictDomain,
+} from "@arl/protocol";
+
+import type { ValidatorPqKey } from "./pqKey.ts";
 
 import { parseSpec, specHash, type ReexecSpec } from "./spec.ts";
 
@@ -33,7 +41,10 @@ export interface QueueStepResult {
   log: string[];
 }
 
-/** Signs one verdict as arl-attestation/1 JSON (issuedAt as a decimal string). */
+/**
+ * Signs one verdict as arl-attestation/1 JSON (issuedAt as a decimal string); with `pq`, also with
+ * the validator's ML-DSA-87 key (arl-pq/1) over the same digest.
+ */
 export async function signVerdict(
   account: LocalAccount,
   chainId: number,
@@ -46,6 +57,7 @@ export async function signVerdict(
     evidence: Hex;
     issuedAt: bigint;
   },
+  pq?: ValidatorPqKey,
 ) {
   const signature = await account.signTypedData({
     domain: verdictDomain(chainId, evaluator),
@@ -60,6 +72,15 @@ export async function signVerdict(
     verdict: { ...verdict, issuedAt: verdict.issuedAt.toString() },
     signer: account.address,
     signature,
+    ...(pq
+      ? {
+          pq: {
+            publicKey: pq.key.publicKey,
+            signature: pqSignDigest(pq.key.secretKey, verdictDigest(chainId, evaluator, verdict)),
+            binding: pq.binding,
+          },
+        }
+      : {}),
   };
 }
 
@@ -68,6 +89,8 @@ export async function queueStep(opts: {
   api: string;
   /** Signs the verdicts; not needed in observe mode. */
   account?: LocalAccount | undefined;
+  /** The validator's arl-pq/1 key: each verdict is then also signed post-quantum. */
+  pq?: ValidatorPqKey | undefined;
   /** Only requests for these evaluators are taken (the ones this validator stakes on); null takes all. */
   evaluators: readonly Address[] | null;
   /** Re-run and log only: sign nothing, post nothing. */
@@ -119,14 +142,20 @@ export async function queueStep(opts: {
       );
       continue;
     }
-    const signed = await signVerdict(opts.account, 8453, r.evaluator, {
-      requestId: r.requestId,
-      specHash: hash,
-      deliverable: r.deliverable,
-      approve: decision.approve,
-      evidence: decision.evidence,
-      issuedAt: now(),
-    });
+    const signed = await signVerdict(
+      opts.account,
+      8453,
+      r.evaluator,
+      {
+        requestId: r.requestId,
+        specHash: hash,
+        deliverable: r.deliverable,
+        approve: decision.approve,
+        evidence: decision.evidence,
+        issuedAt: now(),
+      },
+      opts.pq,
+    );
     const posted = await f(`${opts.api}/requests/${r.requestId}/signatures`, {
       method: "POST",
       headers: { "content-type": "application/json" },

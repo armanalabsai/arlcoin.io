@@ -102,6 +102,20 @@ describe("onchainTerms", () => {
     }
   });
 
+  it("refuses a provider that is the evaluator and a deadline at the exact floor (report 2026-12-13)", () => {
+    assert.throws(() => onchainTerms(task, { ...base, provider: EVALUATOR }), /evaluator/);
+    const v = task.verification;
+    const floorHours = (v.vote_window_seconds + 2 * v.challenge_window_seconds) / 3600;
+    const tight = { ...task, payment: { ...task.payment, deadline_hours: Math.ceil(floorHours) } };
+    assert.throws(() => onchainTerms(tight, base), /no time to configure/);
+  });
+
+  it("refuses a bond floor above uint96 (report 2026-12-13)", () => {
+    const raw = structuredClone(first.task) as { verification: { bond_floor: string } };
+    raw.verification.bond_floor = (2n ** 96n).toString();
+    assert.throws(() => parseTask(raw), /uint96/);
+  });
+
   it("keeps the on-chain description within ARLJobs.MAX_DESCRIPTION", () => {
     assert.throws(() => jobDescription(task, `https://example.com/${"a".repeat(1100)}`), TaskError);
     assert.throws(() => jobDescription(task, "http://example.com/task.json"), TaskError);

@@ -16,6 +16,12 @@ import {
   type Hex,
 } from "viem";
 
+import {
+  checkPostQuantumProof,
+  parsePostQuantumProof,
+  type PostQuantumProof,
+} from "./postQuantum.ts";
+
 export const ATTESTATION_VERSION = "arl-attestation/1";
 
 export const VERDICT_TYPES = {
@@ -52,6 +58,8 @@ export interface SignedVerdict {
   verdict: Verdict;
   signer: Address;
   signature: Hex;
+  /** Optional arl-pq/1 proof: an ML-DSA-87 signature over the same digest (postQuantum.ts). */
+  pq?: PostQuantumProof;
 }
 
 export class AttestationError extends Error {
@@ -107,6 +115,12 @@ export function parseSignedVerdict(value: unknown): SignedVerdict {
           ? BigInt(m.issuedAt)
           : null;
   if (issuedAt === null || issuedAt >= 2n ** 64n) throw new AttestationError("bad issuedAt");
+  let pq: PostQuantumProof | undefined;
+  if (v.pq !== undefined) {
+    const parsed = parsePostQuantumProof(v.pq);
+    if (parsed === null) throw new AttestationError("bad post-quantum proof");
+    pq = parsed;
+  }
   return {
     version: ATTESTATION_VERSION,
     chainId: v.chainId,
@@ -121,6 +135,7 @@ export function parseSignedVerdict(value: unknown): SignedVerdict {
       evidence: m.evidence as Hex,
       issuedAt,
     },
+    ...(pq ? { pq } : {}),
   };
 }
 
@@ -140,6 +155,12 @@ export async function checkSignature(s: SignedVerdict): Promise<boolean> {
   }
 }
 
+/** True when the verdict carries an arl-pq/1 proof that verifies for its signer and digest. */
+export async function checkPostQuantum(s: SignedVerdict): Promise<boolean> {
+  if (!s.pq) return false;
+  return checkPostQuantumProof(s.pq, s.signer, verdictDigest(s.chainId, s.evaluator, s.verdict));
+}
+
 /** Reads a validator's free stake (stake minus locked bonds) on the evaluator. */
 export type StakeReader = (evaluator: Address, validator: Address) => Promise<bigint>;
 
@@ -155,6 +176,11 @@ export interface VerdictRules {
   minStake: bigint;
   /** Oldest accepted signature, unix seconds; older ones are ignored. */
   notBefore?: bigint;
+  /**
+   * Count only signatures that also carry a valid arl-pq/1 (ML-DSA-87) proof: the verdict then
+   * stays sound after elliptic-curve signatures can be forged.
+   */
+  requirePostQuantum?: boolean;
 }
 
 export interface VerdictDecision {
@@ -162,6 +188,8 @@ export interface VerdictDecision {
   outcome: "approved" | "rejected" | "undecided";
   approvals: Address[];
   rejections: Address[];
+  /** The counted signers whose vote also carries a valid post-quantum (ML-DSA-87) signature. */
+  postQuantum: Address[];
   /** Signatures that did not count, with the reason. */
   ignored: { signer: string; reason: string }[];
 }
@@ -181,7 +209,7 @@ export async function decideVerdict(
     throw new AttestationError("threshold must be at least 1");
   }
   const ignored: VerdictDecision["ignored"] = [];
-  const votes = new Map<string, { signer: Address; approve: boolean }>();
+  const votes = new Map<string, { signer: Address; approve: boolean; pq: boolean }>();
   const conflicted = new Set<string>();
   for (const raw of signed) {
     let s: SignedVerdict;
@@ -213,15 +241,26 @@ export async function decideVerdict(
       ignored.push({ signer: s.signer, reason: "bad signature" });
       continue;
     }
+    // A post-quantum part that does not verify voids the vote: it is never just dropped.
+    const pq = s.pq !== undefined && (await checkPostQuantum(s));
+    if (s.pq !== undefined && !pq) {
+      ignored.push({ signer: s.signer, reason: "bad post-quantum signature" });
+      continue;
+    }
+    if (rules.requirePostQuantum === true && !pq) {
+      ignored.push({ signer: s.signer, reason: "no post-quantum signature" });
+      continue;
+    }
     const prior = votes.get(key);
     if (prior && prior.approve !== s.verdict.approve) {
       conflicted.add(key);
       continue;
     }
-    votes.set(key, { signer: s.signer, approve: s.verdict.approve });
+    votes.set(key, { signer: s.signer, approve: s.verdict.approve, pq: (prior?.pq ?? true) && pq });
   }
   const approvals: Address[] = [];
   const rejections: Address[] = [];
+  const postQuantum: Address[] = [];
   for (const [key, v] of votes) {
     if (conflicted.has(key)) {
       ignored.push({ signer: v.signer, reason: "signed both ways" });
@@ -233,9 +272,10 @@ export async function decideVerdict(
       continue;
     }
     (v.approve ? approvals : rejections).push(v.signer);
+    if (v.pq) postQuantum.push(v.signer);
   }
   const a = approvals.length >= rules.threshold;
   const r = rejections.length >= rules.threshold;
   const outcome = a && !r ? "approved" : r && !a ? "rejected" : "undecided";
-  return { outcome, approvals, rejections, ignored };
+  return { outcome, approvals, rejections, postQuantum, ignored };
 }

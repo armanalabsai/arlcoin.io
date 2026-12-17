@@ -1,0 +1,46 @@
+{
+  "@context": ["https://ref.gs1.org/standards/epcis/2.0.0/epcis-context.jsonld"],
+  "type": "EPCISDocument",
+  "schemaVersion": "2.0",
+  "creationDate": "2026-12-17T06:00:00Z",
+  "epcisBody": {
+    "eventList": [
+      {
+        "type": "ObjectEvent",
+        "eventTime": "2026-12-17T06:00:00Z",
+        "eventTimeZoneOffset": "+00:00",
+        "action": "OBSERVE",
+        "bizStep": "shipping",
+        "disposition": "in_transit",
+        "readPoint": { "id": "urn:epc:id:sgln:4012345.00001.0" },
+        "quantityList": [{ "epcClass": "urn:epc:class:lgtin:4012345.012345.C5001", "quantity": 4 }],
+        "bizTransactionList": [{ "type": "bol", "bizTransaction": "AWB-020-12345675" }],
+        "sensorElementList": [
+          { "sensorReport": [{ "type": "gs1:MT-Mass", "value": 182.4, "uom": "KGM" }] }
+        ]
+      },
+      {
+        "type": "ObjectEvent",
+        "eventTime": "2026-12-17T12:00:00Z",
+        "eventTimeZoneOffset": "+00:00",
+        "action": "OBSERVE",
+        "bizStep": "accepting",
+        "disposition": "in_progress",
+        "readPoint": { "id": "urn:epc:id:sgln:4098765.00010.0" },
+        "quantityList": [{ "epcClass": "urn:epc:class:lgtin:4012345.012345.C5001", "quantity": 4 }],
+        "bizTransactionList": [{ "type": "bol", "bizTransaction": "AWB-020-12345675" }],
+        "sensorElementList": [
+          { "sensorReport": [{ "type": "gs1:MT-Mass", "value": 182.5, "uom": "KGM" }] }
+        ]
+      },
+      {
+        "type": "ObjectEvent",
+        "eventTime": "2026-12-17T13:00:00Z",
+        "action": "OBSERVE",
+        "bizStep": "inspecting",
+        "readPoint": { "id": "urn:epc:id:sgln:4098765.00010.0" },
+        "quantityList": [{ "epcClass": "urn:epc:class:lgtin:4012345.012345.C5001", "quantity": 4 }]
+      }
+    ]
+  }
+}

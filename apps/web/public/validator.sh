@@ -62,9 +62,11 @@ mkdir -p "$app.new/packages/verifier" "$app.new/packages/protocol"
 cp -R "$tmp/code/packages/verifier/src" "$tmp/code/packages/verifier/package.json" "$app.new/packages/verifier/"
 cp -R "$tmp/code/packages/protocol/src" "$tmp/code/packages/protocol/package.json" "$app.new/packages/protocol/"
 printf '%s\n' '{ "name": "arl-validator", "private": true, "type": "module" }' >"$app.new/package.json"
-# The one dependency, at the version the verifier is tested with.
+# The dependencies, at the versions the verifier is tested with: viem, and the ML-DSA library of
+# the post-quantum verdict signatures (docs/post-quantum.md).
 viem="$(node -p "require('$app.new/packages/verifier/package.json').dependencies.viem")"
-(cd "$app.new" && npm install "viem@$viem" --save-exact --no-audit --no-fund --loglevel=error)
+pq="$(node -p "require('$app.new/packages/protocol/package.json').dependencies['@noble/post-quantum']")"
+(cd "$app.new" && npm install "viem@$viem" "@noble/post-quantum@$pq" --save-exact --no-audit --no-fund --loglevel=error)
 mkdir -p "$app.new/node_modules/@arl"
 ln -s ../../packages/protocol "$app.new/node_modules/@arl/protocol"
 

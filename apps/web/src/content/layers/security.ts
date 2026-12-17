@@ -57,6 +57,10 @@ export const security: Layer = {
       links: [
         { label: "Bug bounty", href: repoDoc("docs/bug-bounty.md") },
         { label: "Security review report", href: "/docs/security-review" },
+        {
+          label: "Third-party review 2026-12-13",
+          href: repoDoc("docs/audit-2026-12-13-remediation.md"),
+        },
       ],
     },
     {

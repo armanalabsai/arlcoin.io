@@ -47,6 +47,18 @@ const withJobId = [
   "get",
 ] as const;
 
+/** Operations that move money or decide a job; never offered to an AI agent as a tool. */
+const MONEY_OPERATIONS = new Set([
+  "openTask",
+  "create",
+  "setBudget",
+  "fund",
+  "submit",
+  "complete",
+  "reject",
+  "claimRefund",
+]);
+
 export class Arl implements INodeType {
   description: INodeTypeDescription = {
     displayName: "ARL",
@@ -246,6 +258,15 @@ export class Arl implements INodeType {
   };
 
   async execute(this: IExecuteFunctions): Promise<INodeExecutionData[][]> {
+    // Security report 2026-12-13: as an AI agent's tool, a message could make the node fund,
+    // complete or reject a job. An agent tool may only read; a workflow runs the money steps.
+    if (this.getNode?.().type.endsWith("Tool")) {
+      for (let i = 0; i < this.getInputData().length; i++) {
+        const op = String(this.getNodeParameter("operation", i, ""));
+        if (MONEY_OPERATIONS.has(op))
+          throw new ArlJobError(`${op} is not available to an AI agent: run it in a workflow step`);
+      }
+    }
     const creds = await this.getCredentials("arlWalletApi");
     const key = typeof creds.privateKey === "string" ? creds.privateKey.trim() : "";
     const rpcUrl = typeof creds.rpcUrl === "string" && creds.rpcUrl ? creds.rpcUrl : undefined;

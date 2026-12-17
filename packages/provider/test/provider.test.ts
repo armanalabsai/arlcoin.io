@@ -27,6 +27,7 @@ import {
   MAX_RUN_SECONDS,
   ProviderError,
   billedSeconds,
+  containerArgs,
   createProviderServer,
   runProcess,
   type ComputeJob,
@@ -500,5 +501,20 @@ describe("usage receipts", () => {
     assert.equal(out.settlement.success, false);
     assert.match(out.settlement.errorReason ?? "", /arl_receipt/);
     assert.equal(out.stdout.length, 0);
+  });
+});
+
+describe("docker jobs end with their container (security report 2026-12-13)", () => {
+  it("names a docker run so the timeout can kill the container", () => {
+    const r = containerArgs({ command: "docker", args: ["run", "--rm", "-i", "busybox", "sh"] });
+    assert.ok(r.container?.startsWith("arl-job-"));
+    assert.deepEqual(r.args.slice(0, 3), ["run", "--name", r.container]);
+    assert.deepEqual(r.args.slice(3), ["--rm", "-i", "busybox", "sh"]);
+  });
+
+  it("leaves other commands and named containers alone", () => {
+    assert.equal(containerArgs({ command: "python3", args: ["run"] }).container, undefined);
+    const named = { command: "docker", args: ["run", "--name", "mine", "busybox"] };
+    assert.equal(containerArgs(named).container, undefined);
   });
 });

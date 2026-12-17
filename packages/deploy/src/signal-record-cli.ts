@@ -30,6 +30,8 @@ import {
   type Hex,
 } from "viem";
 
+import { proveCreates } from "./provenCreates.ts";
+
 const LIBRARIES = ["RelationsLib", "ZKTranscriptLib"] as const;
 
 const [runPath, rpc, outPath] = process.argv.slice(2);
@@ -68,6 +70,7 @@ if (chainId !== 8453) {
 }
 
 const txs = run.transactions ?? [];
+await proveCreates(client, txs, check);
 const created = (name: string) => {
   const t = txs.find((x) => x.transactionType === "CREATE" && x.contractName === name);
   return t?.contractAddress ? getAddress(t.contractAddress) : undefined;

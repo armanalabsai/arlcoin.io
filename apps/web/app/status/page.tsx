@@ -5,6 +5,7 @@ import { OG_IMAGE } from "@/content/site.ts";
 import { JsonLd } from "@/site/JsonLd.tsx";
 import { NetworkStatus } from "@/site/NetworkStatus.tsx";
 import { FactList, PageShell } from "@/site/PageShell.tsx";
+import { UptimeHistory } from "@/site/UptimeHistory.tsx";
 
 const title = "Network status · ARL Protocol";
 const description =
@@ -30,6 +31,8 @@ export default function StatusPage() {
       <JsonLd data={breadcrumbJsonLd([["Network status", "/status"]])} />
 
       <NetworkStatus />
+
+      <UptimeHistory />
 
       <FactList
         title="How to read this page"

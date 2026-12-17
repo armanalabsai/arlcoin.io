@@ -4,6 +4,27 @@ Notable changes to ARL Protocol, newest first. Dates are UTC. Every entry links 
 documents that back it. What is deployed on Base Mainnet is recorded in
 [docs/mainnet-services.md](docs/mainnet-services.md) and `contracts/deploy/`.
 
+## 2026-12-17
+
+- Validators: 5% of fee income each month goes to the validators who checked work, by verdicts signed, paid in ARL; public report at `GET /api/v1/validators/rewards?month=YYYY-MM` ([validatorRewards.ts](packages/mcp/src/validatorRewards.ts), D1 migration `db/verification/0010_validator_share.sql`).
+- Post-quantum verdicts ([arl-pq/1](docs/post-quantum.md)): validators also sign every verdict with an ML-DSA-87 key (FIPS 204, NIST category 5) bound to their address; the queue refuses a post-quantum signature that does not verify, the verdict check reports `postQuantum`, and `checkVerdict(..., { requirePostQuantum: true })` counts only validators who signed both ways.
+- Pricing: arlcoin.io/pricing (one cent per verified record, 1% on agent jobs, 20% less in ARL) and paid record checks at `POST /api/v1/checks/order-proof` and `/api/v1/checks/handover`, free until `FEE_RECIPIENT` and `CHECK_FEE_USDC_PER_RECORD` are set; pilot keys check free (D1 migration `db/verification/0009_paid_checks.sql`).
+
+- Logistics: [Logistics Evidence Standard v1](docs/logistics-evidence-standard.md); handover records from Cargo-IMP FSU, IATA ONE Record and GS1 EPCIS 2.0 events ([`examples/handover-proof/standards`](examples/handover-proof/standards)); settlement decision release, hold or wait ([`settle.mjs`](examples/handover-proof/settle.mjs)); the example tests run in CI.
+- MCP: `arl_check_handover` checks a signed chain of custody (`arl-handover-proof/1`) and, with terms per record, returns the settlement decision; the server now offers 32 tools.
+- Status: [/api/uptime](https://arlcoin.io/api/uptime) and the Uptime record on [/status](https://arlcoin.io/status): the share of Uptime runs that passed over 7, 30 and 90 days.
+
+## 2026-12-14
+
+- Security fixes from the bug bounty report of 2026-12-13 (tooling; no contract changes, no funds affected):
+  - x402 `arl-escrow` [v0.3.0](spec/x402-arl-escrow/v0.3.0/README.md): the job's client signs the job id (`X-ARL-Job-Signature`), so the public job id alone no longer redeems a job; the served-job record is one atomic claim; `payVerified` signs, `payOnProof` (TypeScript and Python) checks.
+  - The payment guard (TypeScript and Python) refuses an amount that is not plain decimal digits instead of reading it as zero.
+  - The verifier compares `expected_output_hash` with the output hash (the result without `spec_hash`), which a correct run can match; spec text with fraction or exponent numbers is refused.
+  - `payVerified` pins ARL's escrow and evaluator on every allowed chain; a job must leave 15 minutes of work time beyond the evaluation windows.
+  - The jobs, services and signal record tools prove every contract address from the sender, the nonce and the chain's receipt; the deploy screen shows full addresses and never puts a file name in the copy-paste command.
+  - `ARLJobs`: a refund the token refuses at `claimRefund` is kept as `refundOwedOf` for the client's `claimRefundTo`, so `claimRefund` never reverts for a refused client. Applies to the new escrows of Celo, BNB Chain, Arbitrum, Optimism, Polygon and Ethereum, whose plans are rebuilt at the same addresses; the Base escrows keep their code.
+  - AgentKit and ElizaOS open a job only within spend limits (`spendLimits` / `ARL_MAX_BUDGET`, optional provider list); the n8n node refuses money operations when it runs as an AI agent tool; job preparation refuses a provider that is the evaluator, a bond floor above uint96 and a deadline at the exact floor; the compute provider kills a timed-out job's container.
+
 ## 2026-12-13
 
 - Crovia Trust pilot (job 9) written up: two staked validators re-ran Crovia's own verifier offline on a pinned TACET proof and trust root, both approved, and the escrow paid the provider 147 ARL on Base Mainnet. Crovia reproduced the check and its hashes match the job record. See [docs/frameworks.md](docs/frameworks.md) and [examples/partners/crovia-tacet](examples/partners/crovia-tacet).

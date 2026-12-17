@@ -133,6 +133,12 @@ function oneOf<T extends string>(v: unknown, values: readonly T[], what: string)
   return v as T;
 }
 
+/** The evaluator stores a bond in a uint96 (security report 2026-12-13). */
+function uint96(v: string, what: string): string {
+  if (BigInt(v) >= 2n ** 96n) throw new TaskError(`${what} exceeds uint96`);
+  return v;
+}
+
 function amount(v: unknown, what: string, positive: boolean): string {
   if (typeof v !== "string" || !DIGITS.test(v)) {
     throw new TaskError(`${what} must be a decimal string of base units`);
@@ -244,7 +250,10 @@ function verification(v: unknown, cls: WorkloadClass): Verification {
       BOUNDS.challengeWindowSeconds,
       "verification.challenge_window_seconds",
     ),
-    bond_floor: amount(v.bond_floor, "verification.bond_floor", true),
+    bond_floor: uint96(
+      amount(v.bond_floor, "verification.bond_floor", true),
+      "verification.bond_floor",
+    ),
   };
 }
 
@@ -400,6 +409,21 @@ export function onchainTerms(
   const lower = (a: string) => a.toLowerCase();
   if (opts.committee.length !== task.verification.committee_size) {
     throw new TaskError("committee size differs from the task");
+  }
+  // Security report 2026-12-13: a deadline exactly at the evaluator's floor passes in its own
+  // block, but configure in a later block reverts; leave an hour for creating, configuring and
+  // funding the job.
+  const floor =
+    task.verification.vote_window_seconds + 2 * task.verification.challenge_window_seconds + 3600;
+  if (task.payment.deadline_hours * 3600 < floor) {
+    throw new TaskError(
+      `payment.deadline_hours leaves no time to configure the job: at least ${String(Math.ceil(floor / 3600))} hours`,
+    );
+  }
+  // Security report 2026-12-13: a provider that is the evaluator can never have its committee
+  // approved, so the funded job would wait for its deadline.
+  if (lower(opts.provider) === lower(opts.evaluator)) {
+    throw new TaskError("the provider cannot be the evaluator");
   }
   const seen = new Set<string>();
   for (const m of opts.committee) {

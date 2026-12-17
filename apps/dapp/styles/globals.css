@@ -8,24 +8,24 @@
   name: "arl";
   default: true;
   color-scheme: dark;
-  --color-base-100: #0a1226;
-  --color-base-200: #0f1a33;
-  --color-base-300: #1a2a4d;
-  --color-base-content: #efe9df;
-  --color-primary: #d9b77a;
-  --color-primary-content: #0a1226;
-  --color-secondary: #13203d;
-  --color-secondary-content: #efe9df;
-  --color-accent: #efd9ab;
-  --color-accent-content: #0a1226;
-  --color-neutral: #1a2a4d;
-  --color-neutral-content: #efe9df;
+  --color-base-100: #070b1a;
+  --color-base-200: #0e1630;
+  --color-base-300: #192648;
+  --color-base-content: #f5f1ea;
+  --color-primary: #e6c88f;
+  --color-primary-content: #070b1a;
+  --color-secondary: #121c3a;
+  --color-secondary-content: #f5f1ea;
+  --color-accent: #f3dcaa;
+  --color-accent-content: #070b1a;
+  --color-neutral: #192648;
+  --color-neutral-content: #f5f1ea;
   --color-info: #7aa7ff;
-  --color-info-content: #0a1226;
+  --color-info-content: #070b1a;
   --color-success: #4cc38a;
   --color-success-content: #04140c;
-  --color-warning: #efd9ab;
-  --color-warning-content: #0a1226;
+  --color-warning: #f3dcaa;
+  --color-warning-content: #070b1a;
   --color-error: #f87171;
   --color-error-content: #1d0404;
   --radius-selector: 0.5rem;
@@ -46,7 +46,10 @@
 /* The base colour lives on <html>; <body> stays transparent so the nucleus field, which sits
    behind the content, is not painted over. */
 html {
-  background: #030817;
+  background:
+    radial-gradient(1100px 650px at 12% -12%, rgb(230 200 143 / 0.14), transparent 60%),
+    radial-gradient(900px 650px at 100% 110%, rgb(108 198 255 / 0.1), transparent 60%), #070b1a;
+  background-attachment: fixed;
   /* A compact scale: every rem-based size (text, spacing, controls) follows it. */
   font-size: 93.75%; /* 15px at the default 16px, and it still follows the reader's text size */
 }
@@ -143,7 +146,7 @@ body {
 
 .glass-field:focus,
 .glass-field:focus-within {
-  border-color: rgb(217 183 122 / 0.6);
+  border-color: rgb(230 200 143 / 0.6);
   outline: none;
 }
 
@@ -176,7 +179,7 @@ body {
 .btn.btn-primary {
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.45),
-    0 8px 22px -10px rgb(217 183 122 / 0.7);
+    0 8px 22px -10px rgb(230 200 143 / 0.7);
 }
 
 .btn.btn-primary:disabled {
@@ -201,7 +204,7 @@ body {
     background: #0c1634;
   }
   .glass-bar {
-    background: #0a1226;
+    background: #070b1a;
   }
 }
 
@@ -215,7 +218,7 @@ body {
     backdrop-filter: none;
   }
   .glass-bar {
-    background: #0a1226;
+    background: #070b1a;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -321,9 +324,9 @@ h3 {
  * keeps its contrast.
  */
 .nav-card {
-  --tone: #d9b77a;
-  --tone-soft: rgb(217 183 122 / 0.1);
-  --tone-ring: rgb(217 183 122 / 0.32);
+  --tone: #e6c88f;
+  --tone-soft: rgb(230 200 143 / 0.1);
+  --tone-ring: rgb(230 200 143 / 0.32);
   position: relative;
   isolation: isolate;
   display: flex;
@@ -491,29 +494,29 @@ h3 {
   place-items: center;
   width: 40px;
   height: 40px;
-  border: 1px solid rgb(217 183 122 / 0.32);
+  border: 1px solid rgb(230 200 143 / 0.32);
   border-radius: 9999px;
   background: radial-gradient(
     90% 90% at 30% 25%,
     rgb(255 255 255 / 0.2),
-    rgb(217 183 122 / 0.08) 62%
+    rgb(230 200 143 / 0.08) 62%
   );
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.3),
-    0 0 12px -5px rgb(217 183 122 / 0.6);
+    0 0 12px -5px rgb(230 200 143 / 0.6);
   cursor: pointer;
 }
 .menu-orb svg {
   width: 20px;
   height: 20px;
   fill: none;
-  stroke: #efd9ab;
+  stroke: #f3dcaa;
   stroke-width: 1.7;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 .menu-orb:focus-visible {
-  outline: 2px solid #d9b77a;
+  outline: 2px solid #e6c88f;
   outline-offset: 2px;
 }
 
@@ -545,8 +548,8 @@ h3 {
   font-weight: 800;
   line-height: 1.08;
   letter-spacing: -0.03em;
-  color: #efd9ab;
-  background: linear-gradient(180deg, #ffffff 25%, #efd9ab 105%);
+  color: #f3dcaa;
+  background: linear-gradient(180deg, #ffffff 25%, #f3dcaa 105%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -561,8 +564,8 @@ h3 {
   width: 7rem;
   height: 1px;
   margin: 0 auto 1.5rem;
-  background: linear-gradient(90deg, transparent, #d9b77a, transparent);
-  box-shadow: 0 0 12px rgb(217 183 122 / 0.5);
+  background: linear-gradient(90deg, transparent, #e6c88f, transparent);
+  box-shadow: 0 0 12px rgb(230 200 143 / 0.5);
 }
 .slogan::after {
   margin: 1.5rem auto 0;

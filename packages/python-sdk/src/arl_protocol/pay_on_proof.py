@@ -10,7 +10,8 @@ per job, and submits the deliverable as soon as enough committee members have ac
 
     @app.post("/run")                       # FastAPI; any framework works the same way
     async def run(request: Request):
-        r = paid.handle(request.headers.get("x-arl-job"), lambda job: do_the_work(job))
+        r = paid.handle(request.headers.get("x-arl-job"), lambda job: do_the_work(job),
+                        request.headers.get("x-arl-job-signature"))
         return Response(r.body, r.status, r.headers)
 
 ``do_the_work`` returns ``(body, deliverable)``: the response body and the 32-byte hash the
@@ -32,7 +33,15 @@ from .client import BASE_MAINNET_CHAIN_ID, DEFAULT_RPC, ESCROWS, EVALUATORS, Arl
 
 SCHEME = "arl-escrow"
 JOB_HEADER = "X-ARL-Job"
+#: The job's client signs the job id (EIP-191), so the public job id alone cannot redeem the job
+#: (security report 2026-12-13; scheme arl-escrow v0.3.0).
+JOB_SIGNATURE_HEADER = "X-ARL-Job-Signature"
 DELIVERABLE_HEADER = "X-ARL-Deliverable"
+
+
+def redeem_message(chain_id: int, jobs: str, job_id: int) -> str:
+    """The message the job's client signs: ``arl-escrow redeem <chain id>:<escrow>:<job id>``."""
+    return f"arl-escrow redeem {chain_id}:{jobs.lower()}:{job_id}"
 
 # ARLJobs.JobStatus.Funded
 _FUNDED = 1
@@ -42,6 +51,12 @@ _ABSENT = 5
 
 _HEX32 = re.compile(r"^0x[0-9a-fA-F]{64}$")
 _HEADER = re.compile(r"^(\d+):(0x[0-9a-fA-F]{40}):(\d+)$")
+_SIGNATURE = re.compile(r"^0x[0-9a-fA-F]{130,}$")
+_ERC1271_ABI = [{
+    "name": "isValidSignature", "type": "function", "stateMutability": "view",
+    "inputs": [{"name": "hash", "type": "bytes32"}, {"name": "signature", "type": "bytes"}],
+    "outputs": [{"name": "", "type": "bytes4"}],
+}]
 
 _JOB_TUPLE = {
     "name": "",
@@ -335,11 +350,36 @@ class PayOnProof:
     def _key(self, job_id: int) -> str:
         return f"eip155:{self.offer.chain_id}:{self.offer.jobs}:{job_id}".lower()
 
+    def verify_job_client(self, client: str, message: str, signature: str) -> bool:
+        """Whether ``signature`` is the job client's EIP-191 signature of ``message``: an account
+        key, or a contract wallet that accepts it (ERC-1271)."""
+        from eth_account import Account
+        from eth_account.messages import encode_defunct
+
+        signable = encode_defunct(text=message)
+        try:
+            if Account.recover_message(signable, signature=signature).lower() == client.lower():
+                return True
+        except Exception:
+            pass
+        try:
+            digest = Web3.keccak(b"\x19Ethereum Signed Message:\n" + str(len(message.encode())).encode()
+                                 + message.encode())
+            wallet = self.w3.eth.contract(address=Web3.to_checksum_address(client), abi=_ERC1271_ABI)
+            magic = wallet.functions.isValidSignature(digest, bytes.fromhex(signature[2:])).call()
+            return bytes(magic) == bytes.fromhex("1626ba7e")
+        except Exception:
+            return False
+
     def handle(
-        self, job_header: str | None, work: Callable[[PaidJob], tuple[Any, str]]
+        self,
+        job_header: str | None,
+        work: Callable[[PaidJob], tuple[Any, str]],
+        job_signature: str | None = None,
     ) -> PaidResponse:
         """Serves one request. ``work(job)`` returns ``(body, deliverable)`` and runs at most once
-        per job. ``body`` may be bytes, a string, or anything JSON can encode."""
+        per job. ``body`` may be bytes, a string, or anything JSON can encode. ``job_signature`` is
+        the ``X-ARL-Job-Signature`` header: only the job's client may redeem the job."""
         offer_body = self.offer.body()
         if not job_header:
             return _json(402, offer_body)
@@ -353,6 +393,13 @@ class PayOnProof:
             return _json(402, {**offer_body, "error": str(error).split("\n")[0]})
         except Exception:  # an RPC or library error stays on the server
             return _json(402, {**offer_body, "error": "could not check the job"})
+
+        # The job id is public on chain: only its client may redeem it (security report 2026-12-13).
+        message = redeem_message(self.offer.chain_id, self.offer.jobs, job.job_id)
+        if not (job_signature and _SIGNATURE.match(job_signature)
+                and self.verify_job_client(job.client, message, job_signature)):
+            return _json(402, {**offer_body,
+                               "error": f"{JOB_SIGNATURE_HEADER} must be the job client's signature of the job"})
 
         # One run per job: recorded before the work, released only if the work never started.
         key = self._key(job.job_id)

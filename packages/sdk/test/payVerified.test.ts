@@ -5,6 +5,7 @@ import {
   BASE_MAINNET_VERIFIED,
   ESCROW_SCHEME,
   parseEscrowOffer,
+  pinnedDeployments,
   verifiedDeployment,
 } from "../src/index.ts";
 
@@ -61,5 +62,14 @@ describe("arl-escrow offers", () => {
     assert.equal(verifiedDeployment(8453)?.jobs, BASE_MAINNET_VERIFIED.jobs);
     assert.equal(verifiedDeployment(84_532), undefined);
     assert.equal(verifiedDeployment(31_337), undefined);
+  });
+
+  it("pins an escrow on every allowed chain, so a 402 cannot name its own (report 2026-12-13)", () => {
+    for (const chain of [8453, 42_220, 56, 42_161, 10, 137, 1]) {
+      const pinned = pinnedDeployments(chain);
+      assert.ok(pinned && pinned.length > 0, String(chain));
+    }
+    assert.deepEqual(pinnedDeployments(84_532), []);
+    assert.equal(pinnedDeployments(31_337), undefined);
   });
 });

@@ -1,0 +1,15 @@
+{
+  "standard": "one-record",
+  "record_id": "C-5001",
+  "paths": {
+    "ref": "eventFor.waybillNumber",
+    "pieces": "eventFor.pieceCount",
+    "weight_kg": "eventFor.totalGrossWeight",
+    "condition": "eventFor.condition"
+  },
+  "steps": [
+    { "match": { "eventCode": "DEP" }, "step": "uplifted", "party_id": "airline-1" },
+    { "match": { "eventCode": "RCF" }, "step": "arrived", "party_id": "ground-destination-1" },
+    { "match": { "eventCode": "DLV" }, "step": "received", "party_id": "consignee-1" }
+  ]
+}

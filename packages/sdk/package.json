@@ -9,6 +9,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
+    "@noble/post-quantum": "0.8.0",
     "viem": "2.56.9"
   },
   "scripts": {

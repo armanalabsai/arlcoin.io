@@ -263,6 +263,17 @@ function walletFrom(runtime: ElizaRuntime): ArlWalletProvider {
       return signer.sendTransaction({ account: from, chain: base, ...tx });
     },
     waitForTransactionReceipt: (hash) => publicClient().waitForTransactionReceipt({ hash }),
+    // ARL_MAX_BUDGET (base units per job) is required to open a job; ARL_ALLOWED_PROVIDERS is an
+    // optional comma-separated list (security report 2026-12-13).
+    spendLimits: () => {
+      const max = setting("ARL_MAX_BUDGET");
+      if (max === undefined || !/^[0-9]+$/.test(max)) return undefined;
+      const providers = setting("ARL_ALLOWED_PROVIDERS")
+        ?.split(",")
+        .map((p) => p.trim())
+        .filter((p) => p !== "");
+      return { maxBudget: BigInt(max), ...(providers?.length ? { providers } : {}) };
+    },
   };
 }
 

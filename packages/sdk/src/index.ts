@@ -43,6 +43,7 @@ export {
   openVerifiedJob,
   defaultWindows,
   verifiedEvaluatorAbi,
+  pinnedDeployments,
   verifiedDeployment,
   verifiedJobsAbi,
   walletAccount,
@@ -53,9 +54,11 @@ export {
 export {
   ESCROW_SCHEME,
   JOB_HEADER,
+  JOB_SIGNATURE_HEADER,
   fundVerifiedJob,
   parseEscrowOffer,
   payVerified,
+  redeemMessage,
   type EscrowOffer,
   type PayVerifiedOptions,
 } from "./payVerified.ts";
@@ -80,6 +83,7 @@ export {
   expressPayOnProof,
   memoryUsedJobs,
   payOnProof,
+  verifyJobClient,
   type PayOnProofConfig,
   type PayOnProofDeps,
   type PayOnProofHandler,

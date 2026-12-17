@@ -718,6 +718,7 @@ export function verificationTools(opts: VerifyOptions): Tool[] {
                     ? CODE_MEANING[status]
                     : "A custom request: the outcome says whether the validators' re-run produced the stated deliverable.",
           approvals: decision.approvals,
+          postQuantum: decision.postQuantum,
           rejections: decision.rejections,
           ignored: decision.ignored.length,
           threshold,

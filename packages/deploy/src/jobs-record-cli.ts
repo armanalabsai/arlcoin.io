@@ -20,6 +20,8 @@ import process from "node:process";
 
 import { createPublicClient, getAddress, http, parseAbi, type Address } from "viem";
 
+import { proveCreates } from "./provenCreates.ts";
+
 const ARL_TOKEN: Address = "0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4";
 const USDC: Address = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
 const IDENTITY: Address = "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432";
@@ -65,6 +67,7 @@ if (chainId !== 8453) {
 }
 
 const created = (run.transactions ?? []).filter((t) => t.transactionType === "CREATE");
+await proveCreates(client, created, check);
 const find = (name: string) => {
   const t = created.find((x) => x.contractName === name);
   return t?.contractAddress ? getAddress(t.contractAddress) : undefined;

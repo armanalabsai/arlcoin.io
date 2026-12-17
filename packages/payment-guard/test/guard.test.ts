@@ -54,6 +54,16 @@ describe("ARL payment guard", () => {
     assert.equal(d.scoreBps, 4000);
   });
 
+  it("refuses an amount that is not plain decimal digits (security report 2026-12-13)", async () => {
+    const { fetchFn } = fakeApi();
+    for (const amount of ["0x10000000000000", "0X10", "20000 ", " 5", "-1", "1e9", "", "+5"]) {
+      const d = await checkPayee(req(NONE, amount), { fetch: fetchFn, maxUnknownAmount: 0n });
+      assert.equal(d.approve, false, amount);
+      const g = await checkPayee(req(GOOD, amount), { fetch: fetchFn });
+      assert.equal(g.approve, false, amount);
+    }
+  });
+
   it("pays an unknown seller only up to the small limit", async () => {
     const { fetchFn } = fakeApi();
     assert.equal((await checkPayee(req(NONE, "10000"), { fetch: fetchFn })).approve, true);

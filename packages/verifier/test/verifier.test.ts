@@ -27,7 +27,9 @@ import {
   gitCheckout,
   networkFetcher,
   parseSpec,
+  parseSpecText,
   RESULT_VERSION,
+  outputHash,
   resultHash,
   sha256,
   SpecError,
@@ -224,7 +226,11 @@ describe("result", () => {
     assert.equal(acceptance(spec(), { ...r, timed_out: true, exit_code: null }).ok, false);
     assert.equal(acceptance(spec({ expected_exit_code: 1 }), r).ok, false);
     assert.equal(acceptance(spec({ expected_output_hash: `0x${"0".repeat(64)}` }), r).ok, false);
-    assert.equal(acceptance(spec({ expected_output_hash: resultHash(r) }), r).ok, true);
+    assert.equal(acceptance(spec({ expected_output_hash: outputHash(r) }), r).ok, true);
+    // Security report 2026-12-13: the expected hash must still match once it is in the spec,
+    // whatever spec_hash the result carries.
+    const withField = { ...r, spec_hash: `0x${"e".repeat(64)}` as const };
+    assert.equal(acceptance(spec({ expected_output_hash: outputHash(r) }), withField).ok, true);
   });
 });
 
@@ -534,3 +540,12 @@ describe("chain gate", () => {
 // Cross-checked independently: Python json.dumps(sort_keys=True, separators=(",", ":"),
 // ensure_ascii=False) of the same spec, hashed with Foundry's `cast keccak`.
 const SPEC_VECTOR = "0xbe6be4554f5411cd3ae6069caf03c96e2764a21e2b08a851fc6b83279a1f7690";
+
+describe("spec text (security report 2026-12-13)", () => {
+  it("refuses numbers with a fraction or an exponent, which JSON.parse would silently round", () => {
+    const text = (limits: string) =>
+      `{"version":"arl-reexec/1","limits":${limits},"note":"1.0 in a string is fine"}`;
+    assert.throws(() => parseSpecText(text('{"seconds":1.0}')), /integers/);
+    assert.throws(() => parseSpecText(text('{"seconds":1e3}')), /integers/);
+  });
+});

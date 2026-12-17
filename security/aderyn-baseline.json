@@ -51,7 +51,7 @@
     "unchecked-return src/ARLWorkCertificate.sol:100",
     "unchecked-return src/ARLWorkCertificate.sol:94",
     "unsafe-casting src/ARLWorkCertificate.sol:82",
-    "unsafe-erc20-operation src/ARLJobs.sol:317",
+    "unsafe-erc20-operation src/ARLJobs.sol:343",
     "unsafe-oz-erc721-mint src/ARLWorkCertificate.sol:88"
   ]
 }

@@ -215,6 +215,18 @@ running:
   `payOnProof` lists its committee in its offer, so a seller can simply add you;
 - a committee holds up to seven validators, and a job needs a strict majority of at least two.
 
+## A share of every fee
+
+5% of what ARL earns from fees each calendar month (UTC) goes to the validators who checked work
+that month: paid record checks, invoiced records and paid verification requests. Each validator's
+part follows the verdicts it signed in the queue that month (every one from a signer with at least
+100 ARL staked on the evaluator). The team's own validators take no part. It is paid once a month
+in ARL at the ARL/USDC pool price, from the Treasury.
+
+The month so far is public, per validator:
+[`/api/v1/validators/rewards?month=2026-12`](https://arlcoin.io/api/v1/validators/rewards?month=2026-12)
+([validatorRewards.ts](../packages/mcp/src/validatorRewards.ts)).
+
 ## Reward for the first independent validators
 
 The contract pays validators nothing, so for the first independent operators the project does:

@@ -120,6 +120,12 @@
       "tags": ["arl", "base", "escrow", "verification"]
     },
     {
+      "id": "arl_check_mpp_payment",
+      "name": "arl_check_mpp_payment",
+      "description": "Check an MPP payment before signing. Pass the resolved challenge (network, recipient, atomic amount and token address) and caller limits. Uses arlMppAuthorize to check the seller's Base record. Returns allow or deny, reasons and a proof link when available. Never pays or signs. Send a data part { \"skill\": \"arl_check_mpp_payment\", \"arguments\": { ... } }.",
+      "tags": ["arl", "base", "escrow", "verification"]
+    },
+    {
       "id": "arl_check_fairseal_receipt",
       "name": "arl_check_fairseal_receipt",
       "description": "Check a FairSeal notarize receipt (https://fairseal.io) before relying on the input it covers: recomputes the leaf SHA256(receipt_id || payload_hash), folds the Merkle path to merkle_root, and (by default) reads FairSeal's anchor contract on Base to confirm that root is anchored for the receipt's batch. Optionally compares payload_hash with the hash you expect. The receipt proves existence and integrity of the payload hash at a verifiable time, not randomness. Does not call FairSeal. Send a data part { \"skill\": \"arl_check_fairseal_receipt\", \"arguments\": { ... } }.",
@@ -147,6 +153,12 @@
       "id": "arl_check_order_proof",
       "name": "arl_check_order_proof",
       "description": "Check the signed record of online orders (arl-order-proof/1) before a refund or a dispute answer. The buyer or the buyer's agent, the merchant, the carrier and the warehouse each sign their own events; pass the registry of their keys and the orders. For each order it checks every signature against the registered key and returns: whether the order was inside what the buyer allowed, whether it was delivered, whether a not-received claim is supported or contradicted by the carrier's signed delivery, and for a return whether the parcel that came back matches the one sent (weight, serial number, condition, return window), as refund approve, waiting or hold with a reason for each finding. Offline: it calls nobody, pays nothing and holds no key. Format and a demo: https://github.com/armanalabsai/arlcoin.io/tree/main/examples/order-proof Send a data part { \"skill\": \"arl_check_order_proof\", \"arguments\": { ... } }.",
+      "tags": ["arl", "base", "escrow", "verification"]
+    },
+    {
+      "id": "arl_check_handover",
+      "name": "arl_check_handover",
+      "description": "Check a signed chain of custody (arl-handover-proof/1) before a claim answer or a payment that waits on delivery: air cargo (tendered, accepted, uplifted, arrived, received), rentals, insured items, or a profile the file defines. Each party signs its own step (reference, pieces, weight, serial, meter, condition); pass the registry of their keys and the records, and optionally terms per record_id ({ release_on, deliver_by, late_after_hours, hold_on }). For each record it checks every signature against the registered key and the order of the steps, and returns the last step reached, where the pieces, weight, serial, reference or condition changed and between which two roles, whether a loss, shortage or damage claim is supported or contradicted, and with terms a settlement decision: release, hold (with the two roles liable) or wait. Records can be built from Cargo-IMP FSU, IATA ONE Record or GS1 EPCIS 2.0 events with the adapters in the repository. Offline: it calls nobody, pays nothing and holds no key. Format, adapters and a demo: https://github.com/armanalabsai/arlcoin.io/tree/main/examples/handover-proof Send a data part { \"skill\": \"arl_check_handover\", \"arguments\": { ... } }.",
       "tags": ["arl", "base", "escrow", "verification"]
     },
     {

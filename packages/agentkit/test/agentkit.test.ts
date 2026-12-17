@@ -90,7 +90,8 @@ function fakeWallet(opts: { lag?: number; revertStep?: number } = {}) {
   return { wallet, sent };
 }
 
-const actions = arlActions(fakeZod, { retryDelayMs: 1 });
+const LIMITS = { maxBudget: 10n ** 30n };
+const actions = arlActions(fakeZod, { retryDelayMs: 1, spendLimits: LIMITS });
 const action = (name: string) => {
   const a = actions.find((x) => x.name === name);
   assert.ok(a, name);
@@ -260,6 +261,7 @@ describe("arl_open_task with the optional Proof Rail payee check", () => {
   const gated = (r: unknown) =>
     arlActions(fakeZod, {
       retryDelayMs: 1,
+      spendLimits: LIMITS,
       proofRail: { receipt: () => Promise.resolve(r), now },
     }).find((a) => a.name === "arl_open_task");
 
@@ -283,5 +285,36 @@ describe("arl_open_task with the optional Proof Rail payee check", () => {
       /not this wallet/,
     );
     assert.equal(sent.length, 0);
+  });
+});
+
+describe("arl_open_task spend limits (security report 2026-12-13)", () => {
+  const open = (spendLimits?: { maxBudget: bigint; providers?: string[] }) =>
+    arlActions(fakeZod, { retryDelayMs: 1, ...(spendLimits ? { spendLimits } : {}) }).find(
+      (a) => a.name === "arl_open_task",
+    );
+  const budget = BigInt((task as { payment: { budget: string } }).payment.budget);
+
+  it("sends nothing without limits, above the budget limit or to another provider", async () => {
+    const { wallet, sent } = fakeWallet();
+    await assert.rejects(open()?.invoke(wallet, args) ?? Promise.resolve(), /spend limits/);
+    await assert.rejects(
+      open({ maxBudget: budget - 1n })?.invoke(wallet, args) ?? Promise.resolve(),
+      /above the limit/,
+    );
+    await assert.rejects(
+      open({
+        maxBudget: budget,
+        providers: ["0x0000000000000000000000000000000000000001"],
+      })?.invoke(wallet, args) ?? Promise.resolve(),
+      /not an allowed provider/,
+    );
+    assert.equal(sent.length, 0);
+  });
+
+  it("opens the job within the limits", async () => {
+    const { wallet, sent } = fakeWallet();
+    await open({ maxBudget: budget, providers: [PROVIDER] })?.invoke(wallet, args);
+    assert.equal(sent.length, 5);
   });
 });

@@ -77,9 +77,10 @@ Every answer comes from the chain through the Agent API and names the block it w
 ## Pay on proof: sell a service and be paid after it is checked
 
 `PayOnProof` turns an endpoint into a service paid through a verified job
-([x402 arl-escrow](../../spec/x402-arl-escrow/v0.2.0/README.md)). A caller without a job gets
+([x402 arl-escrow](../../spec/x402-arl-escrow/v0.3.0/README.md)). A caller without a job gets
 `402` with your terms; it opens and funds a job that matches them and calls again with the
-`X-ARL-Job` header. Your code runs once per job, and the payment reaches you only after a
+`X-ARL-Job` header and the `X-ARL-Job-Signature` of the job's client (only the payer can redeem
+the job). Your code runs once per job, and the payment reaches you only after a
 committee of staked validators has checked the result.
 
 ```python
@@ -104,7 +105,7 @@ async def run(request: Request):
     def work(job):                                     # job.job_id, job.client
         result = do_the_work()
         return result, deliverable_hash(result)        # body, and the 32-byte hash to be checked
-    r = paid.handle(request.headers.get("x-arl-job"), work)
+    r = paid.handle(request.headers.get("x-arl-job"), work, request.headers.get("x-arl-job-signature"))
     return Response(r.body, r.status, r.headers)
 ```
 

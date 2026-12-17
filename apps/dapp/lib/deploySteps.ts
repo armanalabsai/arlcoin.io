@@ -425,7 +425,9 @@ function checkTokenRecipients(args: readonly unknown[], from: Address, index: nu
   }
 }
 
-const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
+// Security report 2026-12-13: addresses were shown as 6…4, which a vanity address with the same
+// eight characters passes. The owner now compares every address in full.
+const short = (a: string) => a;
 const date = (s: unknown) => new Date(Number(s) * 1000).toISOString().slice(0, 10);
 
 /** What a step does, in one or two plain sentences, shown before it is signed. */
@@ -523,6 +525,8 @@ export function recordCommand(
   kind: "safes" | "arl" | "jobs" | "services" | "arbiter" | "signal" | "certificate";
   command: string;
 } {
+  // Security report 2026-12-13: the path goes into a command the owner pastes into a shell.
+  if (!/^[A-Za-z0-9_./\\:<> -]+$/.test(runFile)) fail("the run file path holds shell characters");
   const rpc =
     run.chainId === LOCAL_CHAIN_ID
       ? "<local-rpc-url> --local-anvil"

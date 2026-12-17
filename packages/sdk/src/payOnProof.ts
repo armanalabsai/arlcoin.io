@@ -19,7 +19,7 @@
 // the deliverable, and the deliverable is submitted on chain as soon as enough committee members
 // have accepted the job.
 
-import type { Hex } from "viem";
+import { getAddress, recoverMessageAddress, type Address, type Hex } from "viem";
 
 import {
   approveCommittee,
@@ -29,7 +29,13 @@ import {
   waitForAcceptance,
   type EscrowOfferInput,
 } from "./escrowProvider.ts";
-import { JOB_HEADER, parseEscrowOffer, type EscrowOffer } from "./payVerified.ts";
+import {
+  JOB_HEADER,
+  JOB_SIGNATURE_HEADER,
+  parseEscrowOffer,
+  redeemMessage,
+  type EscrowOffer,
+} from "./payVerified.ts";
 import { VerifiedJobError, type VerifiedClients } from "./verified.ts";
 
 /** Header with the deliverable the service submits for the job. */
@@ -57,10 +63,37 @@ export interface UsedJobs {
   has(key: string): boolean | Promise<boolean>;
   add(key: string): void | Promise<void>;
   delete(key: string): void | Promise<void>;
+  /**
+   * Records the key and answers true only if it was not there, in one step. A shared store should
+   * implement it (an insert that fails on a duplicate key): with only `has` and `add`, two requests
+   * that arrive together can both pass (security report 2026-12-13).
+   */
+  claim?(key: string): boolean | Promise<boolean>;
+}
+
+/** Whether `signature` is the job client's signature of `message` (EOA or ERC-1271 contract). */
+export async function verifyJobClient(
+  publicClient: VerifiedClients["publicClient"],
+  client: Address,
+  message: string,
+  signature: Hex,
+): Promise<boolean> {
+  try {
+    const signer = await recoverMessageAddress({ message, signature });
+    if (getAddress(signer) === getAddress(client)) return true;
+  } catch {
+    // Not a plain EOA signature: a contract wallet may still accept it (ERC-1271).
+  }
+  try {
+    return await publicClient.verifyMessage({ address: client, message, signature });
+  } catch {
+    return false;
+  }
 }
 
 export interface PayOnProofDeps {
   checkFundedJob: typeof checkFundedJob;
+  verifyJobClient: typeof verifyJobClient;
   approveCommittee: typeof approveCommittee;
   waitForAcceptance: typeof waitForAcceptance;
   submitDeliverable: typeof submitDeliverable;
@@ -96,6 +129,11 @@ export function memoryUsedJobs(): UsedJobs {
     add: (k) => {
       used.add(k);
     },
+    claim: (k) => {
+      if (used.has(k)) return false;
+      used.add(k);
+      return true;
+    },
     delete: (k) => {
       used.delete(k);
     },
@@ -125,6 +163,7 @@ export function payOnProof(
   const used = config.usedJobs ?? memoryUsedJobs();
   const deps: PayOnProofDeps = {
     checkFundedJob,
+    verifyJobClient,
     approveCommittee,
     waitForAcceptance,
     submitDeliverable,
@@ -142,10 +181,32 @@ export function payOnProof(
       return json(402, { ...offerBody, error: publicReason(e, "could not check the job") });
     }
 
+    // The job id is public on chain: only its client may redeem it (security report 2026-12-13).
+    const signature = request.headers.get(JOB_SIGNATURE_HEADER) ?? "";
+    const chainNumber = Number(offer.network.split(":")[1]);
+    if (
+      !/^0x[0-9a-fA-F]{130,}$/.test(signature) ||
+      !(await deps.verifyJobClient(
+        config.clients.publicClient,
+        job.client,
+        redeemMessage(chainNumber, offer.jobs, job.jobId),
+        signature as Hex,
+      ))
+    ) {
+      return json(402, {
+        ...offerBody,
+        error: `${JOB_SIGNATURE_HEADER} must be the job client's signature of the job`,
+      });
+    }
+
     // One run per job: recorded before the work, released only if the work never started.
     const key = `${offer.network}:${offer.jobs}:${job.jobId.toString()}`.toLowerCase();
-    if (await used.has(key)) return json(409, { error: "this job was already served" });
-    await used.add(key);
+    if (used.claim) {
+      if (!(await used.claim(key))) return json(409, { error: "this job was already served" });
+    } else {
+      if (await used.has(key)) return json(409, { error: "this job was already served" });
+      await used.add(key);
+    }
 
     try {
       await deps.approveCommittee(config.clients, offer, job.jobId);

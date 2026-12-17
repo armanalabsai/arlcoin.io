@@ -80,3 +80,40 @@ jobs:
             console.log(`staking rewards until ${new Date(finish * 1000).toISOString()}`);
             if (finish - now < 3 * 86400) { console.log("::error::staking rewards end within 3 days; fund the next period from the Community Safe"); process.exit(1); }
           ' "$block" "$finish"
+
+  # Keeps the result of each run in the uptime log (release `uptime-log`, asset uptime-log.json),
+  # which arlcoin.io/api/uptime and the status page read. Only this job may write, and only to
+  # that release.
+  record:
+    needs: check
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency:
+      group: uptime-record
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            apps/web/src/content/uptime.ts
+            scripts/uptime-record.mjs
+            .nvmrc
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Append this run to the uptime log
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.check.result }}
+        run: |
+          set -eu
+          gh release view uptime-log >/dev/null 2>&1 || gh release create uptime-log \
+            --title "Uptime log" --prerelease --latest=false \
+            --notes "Machine-written: one line per run of the Uptime workflow (passed or not). arlcoin.io/api/uptime reads it. Not a software release."
+          gh release download uptime-log --pattern uptime-log.json --dir . --clobber || true
+          node scripts/uptime-record.mjs uptime-log.json "$RESULT"
+          if [ -f uptime-log.json ]; then gh release upload uptime-log uptime-log.json --clobber; fi

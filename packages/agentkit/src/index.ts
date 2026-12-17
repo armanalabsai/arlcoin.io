@@ -29,6 +29,19 @@ export interface ArlWalletProvider {
   sendTransaction(tx: { to: Address; data: Hex; value?: bigint }): Promise<Hex>;
   waitForTransactionReceipt(hash: Hex): Promise<unknown>;
   getPublicClient(): unknown;
+  /** Limits the wallet's owner set for arl_open_task; overrides ArlActionOptions.spendLimits. */
+  spendLimits?(): SpendLimits | undefined;
+}
+
+/**
+ * What arl_open_task may spend (security report 2026-12-13: one message could fund an arbitrary
+ * provider with the whole balance). Without limits the action sends nothing.
+ */
+export interface SpendLimits {
+  /** Highest budget of one job, in the token's base units. */
+  maxBudget: bigint;
+  /** Providers the wallet may pay; any provider when not set. */
+  providers?: readonly string[];
 }
 
 /** One action, in the shape AgentKit's customActionProvider takes. */
@@ -69,6 +82,8 @@ export interface ArlActionOptions {
    * payee only: whether a current public record proves control of the address. The receipt is
    * bought from Proof Rail (x402); nothing here pays for it.
    */
+  /** Required for arl_open_task: the highest budget per job and, optionally, the providers. */
+  spendLimits?: SpendLimits;
   proofRail?: {
     receipt: (wallet: string) => Promise<unknown>;
     /** Oldest receipt to accept, in hours. Default 24. */
@@ -230,6 +245,38 @@ export function arlActions(z: Zod, opts: ArlActionOptions = {}): ArlAction[] {
       policy: policy(),
     }),
     async invoke(walletProvider, args) {
+      const limits = walletProvider.spendLimits?.() ?? opts.spendLimits;
+      if (!limits) {
+        throw new ArlActionError(
+          "arl_open_task needs spend limits (a maximum budget per job); nothing was sent",
+        );
+      }
+      const payment = (args.task as { payment?: { budget?: unknown } } | undefined)?.payment;
+      let budget: bigint;
+      try {
+        const raw = payment?.budget;
+        if (typeof raw !== "string" && typeof raw !== "number" && typeof raw !== "bigint") {
+          throw new Error("no budget");
+        }
+        budget = BigInt(raw);
+      } catch {
+        throw new ArlActionError(
+          "the task's payment.budget is not a whole number; nothing was sent",
+        );
+      }
+      if (budget > limits.maxBudget) {
+        throw new ArlActionError(
+          `the budget ${budget.toString()} is above the limit of ${limits.maxBudget.toString()}; nothing was sent`,
+        );
+      }
+      if (
+        limits.providers &&
+        !limits.providers.some((p) => p.toLowerCase() === String(args.provider).toLowerCase())
+      ) {
+        throw new ArlActionError(
+          `${String(args.provider)} is not an allowed provider; nothing was sent`,
+        );
+      }
       const input = { ...args, client: walletProvider.getAddress() };
       // Validates the task and its policy; throws before anything is sent.
       const prepared = (await run(walletProvider, "arl_prepare_job", input)) as {

@@ -207,6 +207,13 @@ describe("published plans", () => {
 });
 
 describe("after signing", () => {
+  it("never puts a crafted file name into the shell command (report 2026-12-13)", () => {
+    const local = parse(load("DeployARL"));
+    assert.throws(() => recordCommand(local, "DeployARL.json;touch /tmp/x;#"));
+    assert.throws(() => recordCommand(local, "a$(id).json"));
+    assert.doesNotThrow(() => recordCommand(local, "<path to the run file>"));
+  });
+
   it("points to the verified-record tool; Safe addresses come only from its record", () => {
     const local = parse(load("DeployARL"));
     assert.match(recordCommand(local, "x.json").command, /--local-anvil/);

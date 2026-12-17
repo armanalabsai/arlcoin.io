@@ -8,6 +8,7 @@
 // for example `docker run --rm --network none …`.
 
 import { spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { performance } from "node:perf_hooks";
 
 export interface ComputeJob {
@@ -43,10 +44,25 @@ export class JobStartError extends Error {
   override name = "JobStartError";
 }
 
+/**
+ * Security report 2026-12-13: killing `docker run` stops only the CLI and the container keeps
+ * running after the paid time. A `docker run` job gets a name of its own, and the timeout kills
+ * that container as well.
+ */
+export function containerArgs(job: ComputeJob): { args: string[]; container?: string } {
+  const isDocker = /(^|[\\/])docker(\.exe)?$/.test(job.command);
+  const runAt = job.args.indexOf("run");
+  if (!isDocker || runAt !== 0 || job.args.some((a) => a === "--name" || a.startsWith("--name=")))
+    return { args: [...job.args] };
+  const container = `arl-job-${randomUUID()}`;
+  return { args: ["run", "--name", container, ...job.args.slice(1)], container };
+}
+
 export const runProcess: Runner = (job, input, limits) =>
   new Promise((resolve, reject) => {
     const started = performance.now();
-    const child = spawn(job.command, [...job.args], {
+    const { args, container } = containerArgs(job);
+    const child = spawn(job.command, args, {
       cwd: job.cwd,
       env: {},
       shell: false,
@@ -70,6 +86,13 @@ export const runProcess: Runner = (job, input, limits) =>
     const timer = setTimeout(() => {
       timedOut = true;
       child.kill("SIGKILL");
+      if (container)
+        spawn(job.command, ["kill", container], { stdio: "ignore", shell: false }).on(
+          "error",
+          () => {
+            // The container may already be gone.
+          },
+        );
     }, limits.seconds * 1000);
 
     child.on("error", (error) => {

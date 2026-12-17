@@ -944,6 +944,81 @@ export const SOLUTIONS: readonly Solution[] = [
     appPath: "/verify/",
     appLabel: "See a live check",
   },
+  {
+    slug: "logistics-proof",
+    short: "Logistics proof",
+    keyword: "logistics proof",
+    title: "Logistics Proof: Signed Air Cargo Handovers · ARL",
+    description:
+      "Logistics proof: every party that holds a shipment signs what it saw, and one check shows where pieces, weight or condition changed.",
+    eyebrow: "For airlines, handlers, forwarders and their customers",
+    heading: "Logistics proof: who handed what to whom",
+    lead: "Four pieces leave Istanbul, three arrive in Dubai. Today the shipper, the handler, the airline and the delivery agent each point at the next one. With logistics proof every party that holds the shipment signs what it saw, from the events its own system already sends, and one check names the two parties between which something changed.",
+    sections: [
+      {
+        heading: "What the check answers",
+        items: [
+          "Did every step come from the party registered for it, in the right order.",
+          "Between which two parties did the pieces, the weight, the reference or the condition change.",
+          "Is a loss, shortage or damage claim supported or contradicted by what was signed.",
+          "Should a payment that waits on delivery be released, held or wait, including late delivery against the agreed time.",
+        ],
+      },
+      {
+        heading: "Nothing to replace",
+        body: "ARL is not another logistics system and not another standard. It reads what a company already produces: Cargo-IMP FSU status messages (RCS, DEP, RCF, DLV), IATA ONE Record logistics events and GS1 EPCIS 2.0 events. A mapping file says which event is which step and which party signs it. The party keeps its own signing key; ARL never holds it.",
+      },
+      {
+        heading: "No token needed",
+        body: "A company does not need to hold ARL to produce or check records. The check is deterministic and runs anywhere; publishing a result on Base Mainnet and validator review are optional.",
+      },
+    ],
+    steps: [
+      "The shipper and the origin handler sign tender and acceptance: pieces, weight, condition.",
+      "The airline signs the uplift; the destination handler signs the arrival.",
+      "The consignee or delivery agent signs the receipt.",
+      "The check compares the steps and answers: no finding, or where the state changed, and release, hold or wait.",
+    ],
+    status: [
+      "The record format, the check and the settlement decision are open source, tested in CI and run today.",
+      "Readers for Cargo-IMP FSU, IATA ONE Record and GS1 EPCIS 2.0 turn existing events into the steps to sign.",
+      "AI agents run the same check as a tool, arl_check_handover, on the ARL MCP server.",
+      "Live connections to a company's own systems are set up per pilot; a 90-day Istanbul to Dubai pilot is open, free for the first two partners: team@arlcoin.io.",
+    ],
+    faq: [
+      {
+        question: "Do we have to change our systems?",
+        answer:
+          "No. The pilot reads the messages your systems already send. Each party adds one signature with its own key; nothing else changes.",
+      },
+      {
+        question: "Who sees the records?",
+        answer:
+          "The parties of the shipment. Only a hash of the record set and the check result is published, and only when you choose to anchor it on Base.",
+      },
+      {
+        question: "Does ARL hold the money?",
+        answer:
+          "No. The settlement decision says release, hold or wait; the payment stays with your bank, escrow or payment system.",
+      },
+      {
+        question: "Which kinds of handover does it cover?",
+        answer:
+          "Air cargo is built in, with rentals and insured items. Another chain of custody, such as cold chain, is a profile in the records file, without code changes.",
+      },
+    ],
+    links: [
+      { label: "Logistics Evidence Standard", href: repo("docs/logistics-evidence-standard.md") },
+      {
+        label: "Handover proof example, adapters and demo",
+        href: "https://github.com/armanalabsai/arlcoin.io/tree/main/examples/handover-proof",
+        external: true,
+      },
+      { label: "Every step of a real check", href: "/proof" },
+    ],
+    appPath: "/verify/",
+    appLabel: "See a live check",
+  },
 ];
 
 export const SOLUTION_PATHS = SOLUTIONS.map((s) => `/${s.slug}` as const);

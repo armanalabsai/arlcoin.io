@@ -187,3 +187,31 @@ describe("chains", () => {
     assert.equal(await resolveEscrow(on("0x6080"), "USDC"), USDC_CHAIN_ESCROW);
   });
 });
+
+describe("the node as an AI agent tool (security report 2026-12-13)", () => {
+  const ctx = (type: string, operation: string) =>
+    ({
+      getNode: () => ({ type }),
+      getInputData: () => [{ json: {} }],
+      getNodeParameter: (name: string) => (name === "operation" ? operation : ""),
+      getCredentials: () => Promise.reject(new Error("credentials were read")),
+      continueOnFail: () => false,
+    }) as never;
+
+  it("refuses every money operation before it reads the wallet", async () => {
+    for (const op of ["fund", "complete", "reject", "openTask", "setBudget", "create"]) {
+      await assert.rejects(
+        new Arl().execute.call(ctx("n8n-nodes-arl.arlTool", op)),
+        /not available to an AI agent/,
+        op,
+      );
+    }
+  });
+
+  it("leaves the same operations to an ordinary workflow step", async () => {
+    await assert.rejects(
+      new Arl().execute.call(ctx("n8n-nodes-arl.arl", "fund")),
+      /credentials were read/,
+    );
+  });
+});

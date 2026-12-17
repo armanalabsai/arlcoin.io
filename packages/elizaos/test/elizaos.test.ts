@@ -88,7 +88,12 @@ function setup() {
     asked.push(url);
     return Promise.resolve(new Response(JSON.stringify({ registered: true, score: 9100 })));
   }) as typeof fetch;
-  const plugin = createArlPlugin({ wallet: () => wallet, fetch: fetchFn, retryDelayMs: 1 });
+  const plugin = createArlPlugin({
+    wallet: () => wallet,
+    fetch: fetchFn,
+    retryDelayMs: 1,
+    spendLimits: { maxBudget: 10n ** 30n },
+  });
   const action = (name: string) => {
     const a = plugin.actions.find((x) => x.name === name);
     assert.ok(a, name);

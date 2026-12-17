@@ -66,13 +66,13 @@ email on the arlcoin.io domain.
 ## CoinGecko: listing request
 
 CoinGecko → Request Form → "Add a new coin". Use the facts table, the long description, the
-512×512 logo, the circulating supply API, the four pools as markets, the security review link and
+512×512 logo, the circulating supply API, the two open pools (ARL/USDC, ARL/USDT) as markets, the security review link and
 the source code link. Contact email: team@arlcoin.io.
 
 ## CoinMarketCap: listing request
 
 CoinMarketCap → Request → "Add cryptoasset". Use the same facts, the long description, the
-512×512 logo, the circulating supply API (CoinMarketCap reads a plain number), the four pools as
+512×512 logo, the circulating supply API (CoinMarketCap reads a plain number), the two open pools as
 market pairs, and team@arlcoin.io as the project email.
 
 ## Status (2026-11-01)

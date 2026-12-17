@@ -62,6 +62,13 @@ export const DOCS: readonly DocEntry[] = [
       "Every confirmed finding from researchers outside the ARL team, its severity and the version that fixed it.",
   },
   {
+    slug: "review-2026-12-13",
+    source: "docs/audit-2026-12-13-remediation.md",
+    title: "Third-party review of 2026-12-13: remediation",
+    description:
+      "The twelve findings of the independent review of 2026-12-13 and the fix for each, in the SDKs, agent plugins, deploy tools and escrow.",
+  },
+  {
     slug: "run-a-validator",
     source: "docs/run-a-validator.md",
     title: "Run an ARL validator and earn",
@@ -181,6 +188,13 @@ export const DOCS: readonly DocEntry[] = [
       "The ARL Agent API: read-only JSON over HTTP for AI agents, every answer read at a named Base block, no key needed.",
   },
   {
+    slug: "logistics-evidence-standard",
+    source: "docs/logistics-evidence-standard.md",
+    title: "Logistics Evidence Standard",
+    description:
+      "How ARL turns logistics events a company already sends (Cargo-IMP FSU, ONE Record, EPCIS 2.0) into signed handovers, a check and a settlement decision.",
+  },
+  {
     slug: "verification-service",
     source: "docs/verification-service.md",
     title: "Verification without escrow",
@@ -208,6 +222,13 @@ export const DOCS: readonly DocEntry[] = [
     title: "ARL in your agent framework",
     description:
       "Use ARL from LangChain, CrewAI, the OpenAI Agents SDK, ElizaOS, MCP clients and n8n, with copy-paste examples.",
+  },
+  {
+    slug: "check-before-paying",
+    source: "docs/guides/check-before-paying.md",
+    title: "Check before paying in five minutes",
+    description:
+      "Check an x402 or MPP seller's verified record on Base before your agent signs a payment, over MCP or with the TypeScript hooks. No wallet key needed.",
   },
   {
     slug: "reputation-readers",
@@ -252,7 +273,7 @@ export const DOCS: readonly DocEntry[] = [
   },
   {
     slug: "x402-arl-escrow",
-    source: "spec/x402-arl-escrow/v0.2.0/README.md",
+    source: "spec/x402-arl-escrow/v0.3.0/README.md",
     title: "x402 scheme arl-escrow",
     description:
       "The x402 payment scheme that pays an HTTP service through a verified ARL job: the buyer pays only for work that checks out.",

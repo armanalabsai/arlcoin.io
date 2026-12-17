@@ -144,7 +144,7 @@ export const technology: Layer = {
             heading: "Live",
             items: [
               "Staking contract: stake ARL, earn ARL from a funded pool over fixed periods. Adapted from the Synthetix staking rewards contract (MIT). No owner, minting or upgrade; one funding role, the Community & Staking holder, which cannot touch staked tokens. Deployed on Base Mainnet on 12 November 2026 with 180-day reward periods; the first period (300,000 ARL) runs since 16 November 2026",
-              "The official Uniswap v3 pools on Base, opened with 5,000,000 ARL from the Liquidity allocation",
+              "The official Uniswap v3 pools on Base, opened with 5,000,000 ARL; since 28 November 2026 two pools (ARL/USDC, ARL/USDT) hold 2,850,000 ARL",
             ],
           },
         ],

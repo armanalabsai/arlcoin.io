@@ -77,6 +77,7 @@ export {
   ATTESTATION_VERSION,
   AttestationError,
   VERDICT_TYPES,
+  checkPostQuantum,
   checkSignature,
   decideVerdict,
   parseSignedVerdict,
@@ -100,3 +101,15 @@ export {
   type DrawCandidate,
   type DrawInputs,
 } from "./committee.ts";
+export {
+  POST_QUANTUM_VERSION,
+  PQ_PUBLIC_KEY_BYTES,
+  PQ_SIGNATURE_BYTES,
+  checkPostQuantumProof,
+  parsePostQuantumProof,
+  pqKeyBindingMessage,
+  pqKeyFingerprint,
+  pqKeygen,
+  pqSignDigest,
+} from "./postQuantum.ts";
+export type { PostQuantumKey, PostQuantumProof } from "./postQuantum.ts";

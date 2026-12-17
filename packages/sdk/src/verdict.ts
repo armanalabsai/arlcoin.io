@@ -30,6 +30,11 @@ export interface CheckVerdictOptions {
   token?: "ARL" | "USDC";
   /** A client; default a public Base Mainnet endpoint. */
   client?: ReadClient;
+  /**
+   * Count only validators who also signed with their arl-pq/1 (ML-DSA-87) key, so the decision
+   * stays sound once elliptic-curve signatures can be forged. Default false.
+   */
+  requirePostQuantum?: boolean;
 }
 
 export async function checkVerdict(
@@ -51,6 +56,7 @@ export async function checkVerdict(
       deliverable: o.deliverable,
       threshold: o.threshold ?? 2,
       minStake: o.minStake ?? 100n * 10n ** 18n,
+      ...(o.requirePostQuantum === true ? { requirePostQuantum: true } : {}),
     },
     async (ev, validator) => {
       const [staked, locked] = await Promise.all([

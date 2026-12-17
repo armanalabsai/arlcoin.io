@@ -1,4 +1,4 @@
-// The service side of an arl-escrow payment (spec/x402-arl-escrow, v0.2.0 draft): build the 402
+// The service side of an arl-escrow payment (spec/x402-arl-escrow, v0.3.0): build the 402
 // offer, check the job a client funded before doing the work, approve the committee and submit
 // the deliverable.
 //

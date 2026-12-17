@@ -18,6 +18,7 @@ import { EVALUATOR_V6_ARTIFACTS } from "../fixtures/deploy/evaluatorV6Artifacts.
 import { EVALUATOR_V7_ARTIFACTS } from "../fixtures/deploy/evaluatorV7Artifacts.ts";
 import { EVALUATOR_V8_ARTIFACTS } from "../fixtures/deploy/evaluatorV8Artifacts.ts";
 import { JOBS_V2_ARTIFACTS } from "../fixtures/deploy/jobsV2Artifacts.ts";
+import { JOBS_V4_ARTIFACTS } from "../fixtures/deploy/jobsV4Artifacts.ts";
 import { JOBS_V3_ARTIFACTS } from "../fixtures/deploy/jobsV3Artifacts.ts";
 import { RELEASE_ARTIFACTS } from "../fixtures/deploy/releaseArtifacts.ts";
 import { SIGNAL_ARTIFACTS, SIGNAL_ZK_ARTIFACTS } from "../fixtures/deploy/signalArtifacts.ts";
@@ -286,7 +287,9 @@ describe("Base Mainnet plans for the verified jobs", () => {
     });
   }
   // ARL escrow v4 and USDC escrow v5, each with its evaluator v9 (reports of 2026-11-27: configure
-  // after funding, the escrow refused as refund or payment recipient). The current build accepts them.
+  // after funding, the escrow refused as refund or payment recipient). Executed; since the escrow
+  // change of the 2026-12-13 review the current build refuses them, and the tests read them
+  // against the build they were made from.
   const current = [
     {
       name: "8453-verified-jobs-arl-v4",
@@ -305,7 +308,8 @@ describe("Base Mainnet plans for the verified jobs", () => {
   ];
   for (const p of current) {
     it(`creates ${p.name}: escrow at nonce ${String(p.nonce)} and its evaluator`, () => {
-      const run = afterTge(() => parseRun(plan(p.name)));
+      assert.throws(() => afterTge(() => parseRun(plan(p.name))), /ARLJobs code|code too short/);
+      const run = afterTge(() => parseRun(plan(p.name), JOBS_V4_ARTIFACTS));
       const [jobs, evaluator] = run.steps;
       assert.equal(run.steps.length, 2);
       assert.equal(jobs?.kind, "create");
@@ -412,7 +416,10 @@ describe("Base Mainnet plan for the anonymous signals", () => {
     assert.equal(String(signal.args[0]), verifier.address);
 
     assert.match(describeStep(library).detail, /CREATE2 deployer/);
-    assert.match(describeStep(verifier).detail, /0xb3d0…E96b and 0xA7c9…F368/);
+    assert.match(
+      describeStep(verifier).detail,
+      /0xb3d0[0-9a-fA-F]{32}E96b and 0xA7c9[0-9a-fA-F]{32}F368/,
+    );
     assert.match(describeStep(signal).detail, /no owner and holds no tokens/);
     const record = recordCommand(run, "x.json");
     assert.equal(record.kind, "signal");

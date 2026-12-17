@@ -27,7 +27,7 @@ function isExternal(href: string) {
 
 function Button({ item, primary }: { item: ConnectLink; primary: boolean }) {
   const className = primary
-    ? "inline-flex items-center rounded-full bg-accent px-5 py-2.5 text-[15px] font-semibold text-[#0a1226] shadow-[0_0_14px_rgb(217_183_122/0.45)] hover:brightness-110"
+    ? "inline-flex items-center rounded-full bg-accent px-5 py-2.5 text-[15px] font-semibold text-[#070b1a] shadow-[0_0_14px_rgb(217_183_122/0.45)] hover:brightness-110"
     : "inline-flex items-center rounded-full border border-line px-5 py-2.5 text-[15px] font-semibold text-heading hover:border-accent";
   // A page of this site goes through the router; an app link (cursor:, vscode:) opens the app.
   if (!isExternal(item.href) && !item.href.startsWith("/.well-known")) {

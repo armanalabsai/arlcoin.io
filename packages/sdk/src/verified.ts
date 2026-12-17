@@ -38,6 +38,32 @@ export const BASE_MAINNET_VERIFIED = {
 // Base Mainnet, the USDC escrow chains (docs/celo-bnb.md) and the local chain.
 const ALLOWED = [8453, 42_220, 56, 42_161, 10, 137, 1, 31_337];
 
+/** The escrow and evaluator every chain but Base uses (USDC; deployer nonces 1 and 2). */
+const OTHER_CHAIN_PAIR = {
+  jobs: "0x9683B0DE06f52825E936367dCcf0A7f2aB2A005c",
+  evaluator: "0xF143953F828114cd0F96d1838976f359123b2A33",
+} as const;
+
+/**
+ * Every escrow and evaluator pair a client may pay into on `chainId`, or undefined on the local
+ * chain only. Security report 2026-12-13: only Base was pinned, so on the other allowed chains a
+ * client funded whatever escrow a 402 answer named.
+ */
+export function pinnedDeployments(
+  chainId: number,
+): readonly { jobs: Address; evaluator: Address }[] | undefined {
+  if (chainId === 31_337) return undefined;
+  if (chainId === BASE_MAINNET_VERIFIED.chainId)
+    return [
+      BASE_MAINNET_VERIFIED,
+      {
+        jobs: "0xcF00D2Df276D179234A75582eCaa9185342A61B8",
+        evaluator: "0x5341Eb853d864B4E9968C855CCcB778a7B1EB0B3",
+      },
+    ];
+  return ALLOWED.includes(chainId) ? [OTHER_CHAIN_PAIR] : [];
+}
+
 /** The jobs escrow and evaluator of a chain, or undefined on the local chain. */
 export function verifiedDeployment(
   chainId: number,
@@ -126,10 +152,18 @@ const deadlineAbi = parseAbi([
  * enforces this itself from the fixed release on; this check also protects jobs on evaluators
  * deployed before it. Call it before funding (client) and before doing the work (provider).
  */
+/**
+ * Time a job must have beyond the evaluation windows when a provider starts the work: accepting,
+ * working and submitting take blocks of their own (security report 2026-12-13: a job at the exact
+ * floor passed in its own block, then every accept reverted ExpiryTooSoon).
+ */
+export const WORK_MARGIN_SECONDS = 900n;
+
 export async function checkEvaluationFits(
   publicClient: PublicClient,
   jobs: Address,
   jobId: bigint,
+  marginSeconds = WORK_MARGIN_SECONDS,
 ): Promise<void> {
   const job = await publicClient.readContract({
     address: jobs,
@@ -145,9 +179,9 @@ export async function checkEvaluationFits(
   });
   const { timestamp } = await publicClient.getBlock();
   const needed = cfg.voteWindow + 2n * cfg.challengeWindow;
-  if (timestamp + needed > job.expiredAt)
+  if (timestamp + needed + marginSeconds > job.expiredAt)
     throw new VerifiedJobError(
-      `job ${jobId.toString()}: too late, the evaluation needs ${needed.toString()} s before the deadline`,
+      `job ${jobId.toString()}: too late, the evaluation needs ${(needed + marginSeconds).toString()} s before the deadline`,
     );
 }
 
@@ -192,7 +226,7 @@ export function defaultWindows(
   const voteWindow = p.voteWindow ?? 3_600n;
   const challengeWindow =
     p.challengeWindow ?? (minChallengeWindow > 3_600n ? minChallengeWindow : 3_600n);
-  const needed = voteWindow + 2n * challengeWindow + ACCEPT_SLACK;
+  const needed = voteWindow + 2n * challengeWindow + ACCEPT_SLACK + WORK_MARGIN_SECONDS;
   const expiresIn = p.expiresIn ?? (needed > 86_400n ? needed : 86_400n);
   return { voteWindow, challengeWindow, expiresIn };
 }

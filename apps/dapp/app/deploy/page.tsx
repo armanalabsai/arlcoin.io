@@ -101,7 +101,9 @@ export default function DeployPage() {
     if (!file) return;
     try {
       setRun(parseRun(JSON.parse(await file.text()) as unknown));
-      setSource(`<path to ${file.name}>`);
+      // Security report 2026-12-13: the file name went into the copy-paste command unquoted, so a
+      // crafted name ran shell commands. The command now names a fixed placeholder only.
+      setSource("<path to the run file>");
     } catch (e) {
       setError(e instanceof Error ? e.message : "unreadable file");
     }
@@ -237,7 +239,10 @@ function Signer({ run, source }: { run: DeployRun; source: string }) {
       </h2>
       <Facts inset>
         <Stat label="Network" value={<span className="text-sm font-normal">{chain.name}</span>} />
-        <Stat label="Prepared for" value={<span className="font-mono text-xs">{run.from}</span>} />
+        <Stat
+          label="Prepared for"
+          value={<span className="font-mono text-xs break-all">{run.from}</span>}
+        />
         <Stat label="Transactions" value={String(run.steps.length)} />
       </Facts>
       <div className="flex flex-wrap gap-2">
@@ -251,7 +256,7 @@ function Signer({ run, source }: { run: DeployRun; source: string }) {
             Connect wallet
           </button>
         ) : (
-          <span className="font-mono text-xs" data-testid="deploy-account">
+          <span className="font-mono text-xs break-all" data-testid="deploy-account">
             {account}
           </span>
         )}
@@ -283,7 +288,7 @@ function Signer({ run, source }: { run: DeployRun; source: string }) {
               data-testid={`deploy-step-${String(step.index + 1)}`}
             >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <span className="font-semibold">
+                <span className="min-w-0 font-semibold [overflow-wrap:anywhere]">
                   {String(step.index + 1)}. {title}
                 </span>
                 <span
@@ -299,7 +304,7 @@ function Signer({ run, source }: { run: DeployRun; source: string }) {
                         : "Waiting"}
                 </span>
               </div>
-              <p className="mt-1 text-sm text-muted">{detail}</p>
+              <p className="mt-1 text-sm text-muted [overflow-wrap:anywhere]">{detail}</p>
               {s?.kind === "sent" ? (
                 <p className="mt-1 font-mono text-xs break-all">{s.hash}</p>
               ) : null}

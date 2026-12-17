@@ -5,7 +5,10 @@ import json
 import pytest
 
 from arl_protocol import ArlError, MemoryUsedJobs, Offer, PaidJob, PayOnProof
-from arl_protocol.pay_on_proof import DELIVERABLE_HEADER, JOB_HEADER
+from eth_account import Account
+from eth_account.messages import encode_defunct
+
+from arl_protocol.pay_on_proof import DELIVERABLE_HEADER, JOB_HEADER, redeem_message
 
 # Anvil development account 1 (a public test key).
 KEY = "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d"
@@ -14,6 +17,10 @@ COMMITTEE = [f"0x{i:040x}" for i in (11, 12, 13)]
 SPEC = "0x" + "5a" * 32
 DELIVERABLE = "0x" + "d1" * 32
 HEADER = "8453:0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f:7"
+# Anvil development account 2 (a public test key) is the job's client.
+CLIENT = Account.from_key("0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a")
+SIG = CLIENT.sign_message(encode_defunct(text=redeem_message(
+    8453, "0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f", 7))).signature.to_0x_hex()
 
 
 def offer(**changes):
@@ -39,7 +46,7 @@ class Offline(PayOnProof):
         self.calls.append("check")
         if not self.funded:
             raise ArlError("job 7: not funded\nand a detail that stays on the server")
-        return PaidJob(7, "0x00000000000000000000000000000000000000C1")
+        return PaidJob(7, CLIENT.address)
 
     def approve_committee(self, job_id):
         self.calls.append("approve")
@@ -98,7 +105,7 @@ def test_without_a_job_the_answer_is_402_with_the_terms_and_no_work():
 
 def test_a_job_that_does_not_match_is_402_with_the_first_line_of_the_reason():
     paid = Offline(funded=False)
-    answer = paid.handle(HEADER, lambda job: pytest.fail("worked without payment"))
+    answer = paid.handle(HEADER, lambda job: pytest.fail("worked without payment"), SIG)
     body = json.loads(answer.body)
     assert answer.status == 402 and body["error"] == "job 7: not funded"
     assert paid.calls == ["check"]
@@ -112,14 +119,14 @@ def test_a_funded_job_is_served_once_and_the_deliverable_is_submitted_after_acce
         seen.append(job)
         return {"ok": True}, DELIVERABLE
 
-    answer = paid.handle(HEADER, work)
+    answer = paid.handle(HEADER, work, SIG)
     assert answer.status == 200 and json.loads(answer.body) == {"ok": True}
     assert answer.headers[JOB_HEADER] == HEADER and answer.headers[DELIVERABLE_HEADER] == DELIVERABLE
-    assert seen == [PaidJob(7, "0x00000000000000000000000000000000000000C1")]
+    assert seen == [PaidJob(7, CLIENT.address)]
     # The committee is approved before the work; the deliverable waits for acceptance.
     assert paid.calls == ["check", "approve", "wait", f"submit {DELIVERABLE}"]
 
-    again = paid.handle(HEADER, work)
+    again = paid.handle(HEADER, work, SIG)
     assert again.status == 409 and len(seen) == 1
     # The second request is refused without another chain read.
     assert paid.calls == ["check", "approve", "wait", f"submit {DELIVERABLE}"]
@@ -127,21 +134,21 @@ def test_a_funded_job_is_served_once_and_the_deliverable_is_submitted_after_acce
 
 def test_a_failed_approval_releases_the_job_so_the_caller_can_try_again():
     paid = Offline(approve_fails=True)
-    answer = paid.handle(HEADER, lambda job: pytest.fail("worked before approval"))
+    answer = paid.handle(HEADER, lambda job: pytest.fail("worked before approval"), SIG)
     assert answer.status == 503
     paid.approve_fails = False
-    assert paid.handle(HEADER, lambda job: ("done", DELIVERABLE)).status == 200
+    assert paid.handle(HEADER, lambda job: ("done", DELIVERABLE), SIG).status == 200
 
 
 def test_work_must_return_a_32_byte_deliverable():
     with pytest.raises(ArlError):
-        Offline().handle(HEADER, lambda job: ("done", "0x1234"))
+        Offline().handle(HEADER, lambda job: ("done", "0x1234"), SIG)
 
 
 def test_bodies_keep_their_type():
-    text = Offline().handle(HEADER, lambda job: ("plain", DELIVERABLE))
+    text = Offline().handle(HEADER, lambda job: ("plain", DELIVERABLE), SIG)
     assert text.body == b"plain" and text.headers["content-type"].startswith("text/plain")
-    raw = Offline().handle(HEADER, lambda job: (b"\x00\x01", DELIVERABLE))
+    raw = Offline().handle(HEADER, lambda job: (b"\x00\x01", DELIVERABLE), SIG)
     assert raw.body == b"\x00\x01" and "content-type" not in raw.headers
 
 
@@ -153,11 +160,21 @@ def test_a_failed_submission_is_reported_and_does_not_break_the_answer():
             raise ArlError("job 7: 1 of 2 members accepted")
 
     paid = NoQuorum(on_error=lambda error, job_id: errors.append((str(error), job_id)))
-    assert paid.handle(HEADER, lambda job: ("done", DELIVERABLE)).status == 200
+    assert paid.handle(HEADER, lambda job: ("done", DELIVERABLE), SIG).status == 200
     assert errors == [("job 7: 1 of 2 members accepted", 7)]
 
 
 def test_a_shared_store_refuses_a_job_served_by_another_instance():
     store = MemoryUsedJobs()
-    assert Offline(used_jobs=store).handle(HEADER, lambda job: ("a", DELIVERABLE)).status == 200
-    assert Offline(used_jobs=store).handle(HEADER, lambda job: ("b", DELIVERABLE)).status == 409
+    assert Offline(used_jobs=store).handle(HEADER, lambda job: ("a", DELIVERABLE), SIG).status == 200
+    assert Offline(used_jobs=store).handle(HEADER, lambda job: ("b", DELIVERABLE), SIG).status == 409
+
+
+def test_the_public_job_id_alone_does_not_redeem_the_job():
+    # Security report 2026-12-13: anyone can read the job id on chain.
+    paid = Offline()
+    assert paid.handle(HEADER, lambda job: pytest.fail("served a stranger")).status == 402
+    stranger = Account.create().sign_message(encode_defunct(text=redeem_message(
+        8453, "0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f", 7))).signature.to_0x_hex()
+    assert paid.handle(HEADER, lambda job: pytest.fail("served a stranger"), stranger).status == 402
+    assert paid.handle(HEADER, lambda job: ("done", DELIVERABLE), SIG).status == 200

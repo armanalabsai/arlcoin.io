@@ -139,7 +139,7 @@ export function AgentNetwork() {
             </g>
           ))}
           <circle className="agent-net-halo" cx={CX} cy={CY} r="96" fill="url(#agent-net-core)" />
-          <circle cx={CX} cy={CY} r="54" fill="#0a1226" stroke="#f2c56b" strokeWidth="1.5" />
+          <circle cx={CX} cy={CY} r="54" fill="#070b1a" stroke="#f2c56b" strokeWidth="1.5" />
           <image href="/arl-mark.svg" x={CX - 38} y={CY - 38} width="76" height="76" />
         </g>
         {NODES.map((n, i) => (

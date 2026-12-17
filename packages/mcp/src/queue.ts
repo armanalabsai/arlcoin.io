@@ -38,6 +38,7 @@ import type { Address, Hex } from "viem";
 import {
   AttestationError,
   BASE_MAINNET_TASK_DEPLOYMENTS,
+  checkPostQuantum,
   checkSignature,
   parseSignedVerdict,
 } from "../../protocol/src/index.ts";
@@ -501,6 +502,8 @@ async function addSignature(
   }
   if (!(await checkSignature(signed)))
     throw new QueueError(400, "the signature does not match the signer");
+  if (signed.pq !== undefined && !(await checkPostQuantum(signed)))
+    throw new QueueError(400, "the post-quantum (arl-pq/1) signature does not verify");
   const signer = signed.signer.toLowerCase() as Address;
   if (o.readStake) {
     let staked: bigint;

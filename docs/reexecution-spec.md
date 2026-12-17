@@ -36,7 +36,7 @@ A JSON object with exactly these fields (unknown fields are refused):
 | `outputs[]`            | Files the job writes under `/out`; only these, and the exit status, form the result                       |
 | `limits`               | `{seconds: 1–3600, memory_mb: 64–65536, cpus: 1–64}`                                                      |
 | `expected_exit_code`   | Optional: accept only this exit code (for example `0`: all tests must pass)                               |
-| `expected_output_hash` | Optional: accept only this result hash (a reproduction of a known result)                                 |
+| `expected_output_hash` | Optional: accept only this output hash, the result hash without `spec_hash` (a known result reproduced)   |
 | `verifier_digest`      | Digest of the verifier build that checks the job                                                          |
 
 Paths are relative, without `.` or `..` segments; input paths must not overlap.

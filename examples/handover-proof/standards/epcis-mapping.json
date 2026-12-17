@@ -1,0 +1,12 @@
+{
+  "standard": "epcis",
+  "record_id": "C-5001",
+  "steps": [
+    { "match": { "bizStep": "shipping" }, "step": "tendered", "party_id": "shipper-1" },
+    {
+      "match": { "bizStep": "accepting", "readPoint": "urn:epc:id:sgln:4098765.00010.0" },
+      "step": "accepted",
+      "party_id": "ground-origin-1"
+    }
+  ]
+}

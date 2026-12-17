@@ -10,6 +10,63 @@ import { LiveStatus } from "./LiveStatus.tsx";
 import { HomeLink } from "./HomeLink.tsx";
 import { SiteLinks } from "./SiteLinks.tsx";
 
+interface NavItem {
+  readonly label: string;
+  readonly href: string;
+  readonly note?: string;
+}
+
+/** The three products, first in the header: each opens the page of a working feature. */
+export const PRODUCTS: readonly NavItem[] = [
+  { label: "Verify AI work", href: "/verify-ai-agent-output", note: "Staked validators re-run it" },
+  { label: "Order Proof", href: "/order-proof", note: "Refunds: approve or hold" },
+  { label: "Logistics Proof", href: "/logistics-proof", note: "Who handed what to whom" },
+];
+const MAIN: readonly NavItem[] = [
+  { label: "Developers", href: "/build" },
+  { label: "Explorer", href: "/explorer" },
+  { label: "Status", href: "/status" },
+  { label: "Pricing", href: "/pricing" },
+];
+/** For investors and partners: what is built, how it is secured, where it goes, who builds it. */
+const COMPANY: readonly NavItem[] = [
+  ...LAYERS.filter((l) => l.id !== "token").map((l) => ({ label: l.title, href: pathFor(l.id) })),
+  { label: "Team", href: "/team" },
+  { label: "About", href: "/about" },
+  { label: "Docs", href: "/docs" },
+];
+
+/** A header group that opens on click or keyboard, without script. */
+function NavGroup({ label, items }: { label: string; items: readonly NavItem[] }) {
+  return (
+    <details className="nav-group group relative">
+      <summary className="nav-pearl inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5">
+        {label}
+        <span
+          aria-hidden="true"
+          className="text-[11px] opacity-70 transition-transform group-open:rotate-180"
+        >
+          ▾
+        </span>
+      </summary>
+      <ul className="material-surface nav-menu absolute top-full left-1/2 z-40 mt-2 w-[260px] -translate-x-1/2 rounded-[18px] border border-line p-2">
+        {items.map((i) => (
+          <li key={i.href}>
+            <Link
+              href={i.href}
+              prefetch={false}
+              className="flex min-h-11 flex-col justify-center rounded-[12px] px-3 py-2 hover:bg-accent-faint"
+            >
+              <span className="text-[14px] font-semibold text-heading">{i.label}</span>
+              {i.note && <span className="text-[12px] text-fg-muted">{i.note}</span>}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
 /** Header of the landing page and the standalone pages: brand, the layers, and the actions. */
 export function SiteHeader({ current }: { current?: "contact" | "faq" | "about" }) {
   return (
@@ -19,46 +76,24 @@ export function SiteHeader({ current }: { current?: "contact" | "faq" | "about" 
           <HomeLink />
           <LiveStatus />
         </div>
-        <nav aria-label="Layers" className="hidden lg:block">
-          <ul className="flex items-center gap-8 text-[15px] font-medium tracking-[0.01em] xl:gap-10">
-            {/* Token sits in the header menu beside Open app, so this list shows the product layers. */}
-            {LAYERS.filter((l) => l.id !== "token").map((l) => (
-              <li key={l.id}>
+        <nav aria-label="Main" className="hidden xl:block">
+          <ul className="flex items-center gap-7 text-[15px] font-medium tracking-[0.01em] xl:gap-9">
+            <li>
+              <NavGroup label="Products" items={PRODUCTS} />
+            </li>
+            {MAIN.map((m) => (
+              <li key={m.href}>
                 <Link
-                  href={pathFor(l.id)}
+                  href={m.href}
                   prefetch={false}
                   className="nav-pearl inline-flex min-h-11 items-center"
                 >
-                  {l.title}
+                  {m.label}
                 </Link>
               </li>
             ))}
             <li>
-              <Link
-                href="/build"
-                prefetch={false}
-                className="nav-pearl inline-flex min-h-11 items-center"
-              >
-                Build
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/docs"
-                prefetch={false}
-                className="nav-pearl inline-flex min-h-11 items-center"
-              >
-                Docs
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/team"
-                prefetch={false}
-                className="nav-pearl inline-flex min-h-11 items-center"
-              >
-                Team
-              </Link>
+              <NavGroup label="Company" items={COMPANY} />
             </li>
           </ul>
         </nav>
@@ -70,10 +105,27 @@ export function SiteHeader({ current }: { current?: "contact" | "faq" | "about" 
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-line px-4 py-8 sm:px-6">
-      <div className="mx-auto flex max-w-[1320px] flex-col gap-2 text-[12px] leading-[1.6] text-fg-subtle">
-        <UseCaseLinks />
-        <FooterLinks />
+    <footer className="border-t border-line px-4 py-10 sm:px-6">
+      <div className="mx-auto grid max-w-[1320px] gap-8 text-[12px] leading-[1.6] text-fg-subtle lg:grid-cols-[1fr_1.4fr_1.4fr]">
+        <div className="flex flex-col gap-2">
+          <span className="text-[15px] font-bold text-heading">ARL Protocol</span>
+          <p className="max-w-[300px] text-[13px] text-fg-muted">
+            The verification layer: proof that the work was done, for AI agents, online orders and
+            logistics. Open source, on Base.
+          </p>
+        </div>
+        <div className="flex flex-col gap-1">
+          <span className="text-[11px] font-semibold tracking-[0.14em] text-accent uppercase">
+            Use cases
+          </span>
+          <UseCaseLinks />
+        </div>
+        <div className="flex flex-col gap-1">
+          <span className="text-[11px] font-semibold tracking-[0.14em] text-accent uppercase">
+            Site and community
+          </span>
+          <FooterLinks />
+        </div>
       </div>
     </footer>
   );
@@ -126,6 +178,9 @@ export function FooterLinks() {
       </Link>
       <Link href="/explorer" prefetch={false} className={link}>
         Trust Explorer
+      </Link>
+      <Link href="/sellers" prefetch={false} className={link}>
+        x402 services
       </Link>
       <Link href="/hire" prefetch={false} className={link}>
         Hire the agent

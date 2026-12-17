@@ -1,11 +1,16 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
+import { privateKeyToAccount } from "viem/accounts";
+
 import {
   DELIVERABLE_HEADER,
   JOB_HEADER,
+  JOB_SIGNATURE_HEADER,
   expressPayOnProof,
   payOnProof,
+  redeemMessage,
+  verifyJobClient,
   type PayOnProofConfig,
   type PayOnProofDeps,
   type VerifiedClients,
@@ -17,6 +22,7 @@ const CLIENT = "0x00000000000000000000000000000000000000bb";
 const DELIVERABLE = `0x${"ab".repeat(32)}` as const;
 const JOBS = "0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f";
 const HEADER = `8453:${JOBS}:7`;
+const CLIENT_SIG = `0x${"cd".repeat(65)}` as const;
 
 const clients = { publicClient: {}, walletClient: {} } as unknown as VerifiedClients;
 
@@ -28,6 +34,12 @@ function setup(over: Partial<PayOnProofDeps> = {}, extra: Partial<PayOnProofConf
       calls.push("check");
       return Promise.resolve({ jobId: 7n, client: CLIENT });
     },
+    verifyJobClient: (_p, client, message, signature) =>
+      Promise.resolve(
+        client === CLIENT &&
+          message === `arl-escrow redeem 8453:${JOBS.toLowerCase()}:7` &&
+          signature === CLIENT_SIG,
+      ),
     approveCommittee: () => {
       calls.push("approve");
       return Promise.resolve("0x01" as const);
@@ -82,10 +94,12 @@ function setup(over: Partial<PayOnProofDeps> = {}, extra: Partial<PayOnProofConf
   };
 }
 
-const req = (header?: string) =>
+const req = (header?: string, signature: string | null = CLIENT_SIG) =>
   new Request("https://service.example/run", {
     method: "POST",
-    headers: header ? { [JOB_HEADER]: header } : {},
+    headers: header
+      ? { [JOB_HEADER]: header, ...(signature ? { [JOB_SIGNATURE_HEADER]: signature } : {}) }
+      : {},
     body: "{}",
   });
 
@@ -141,6 +155,26 @@ describe("pay-on-proof", () => {
     assert.equal((await s.handle(req(HEADER))).status, 200);
     const again = await s.handle(req(HEADER));
     assert.equal(again.status, 409);
+    assert.equal(s.runs(), 1);
+  });
+
+  it("serves only the job's client: the public job id alone is not enough (report 2026-12-13)", async () => {
+    const s = setup();
+    const none = await s.handle(req(HEADER, null));
+    assert.equal(none.status, 402);
+    assert.match(((await none.json()) as { error: string }).error, /signature/);
+    const other = await s.handle(req(HEADER, `0x${"ee".repeat(65)}`));
+    assert.equal(other.status, 402);
+    assert.equal(s.runs(), 0);
+    // The payer can still redeem after the refused attempts.
+    assert.equal((await s.handle(req(HEADER))).status, 200);
+    assert.equal(s.runs(), 1);
+  });
+
+  it("runs the work once when two requests for one job arrive together (report 2026-12-13)", async () => {
+    const s = setup();
+    const [a, b] = await Promise.all([s.handle(req(HEADER)), s.handle(req(HEADER))]);
+    assert.deepEqual([a.status, b.status].sort(), [200, 409]);
     assert.equal(s.runs(), 1);
   });
 
@@ -221,5 +255,18 @@ describe("pay-on-proof", () => {
     assert.equal(out.status, 402);
     assert.equal(out.headers["content-type"], "application/json");
     assert.match(out.body?.toString() ?? "", /arl-escrow/);
+  });
+
+  it("checks a real EOA signature of the redeem message without the network", async () => {
+    const account = privateKeyToAccount(`0x${"42".repeat(32)}`);
+    const message = redeemMessage(8453, JOBS, 7n);
+    const signature = await account.signMessage({ message });
+    const offline = {
+      verifyMessage: () => Promise.reject(new Error("no network")),
+    } as unknown as VerifiedClients["publicClient"];
+    assert.equal(await verifyJobClient(offline, account.address, message, signature), true);
+    assert.equal(await verifyJobClient(offline, CLIENT, message, signature), false);
+    const otherJob = redeemMessage(8453, JOBS, 8n);
+    assert.equal(await verifyJobClient(offline, account.address, otherJob, signature), false);
   });
 });

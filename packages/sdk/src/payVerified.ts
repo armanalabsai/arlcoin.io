@@ -1,4 +1,4 @@
-// Pay for an HTTP service through a verified job (spec/x402-arl-escrow, v0.2.0 draft).
+// Pay for an HTTP service through a verified job (spec/x402-arl-escrow, v0.3.0).
 //
 //   const { response, jobId } = await payVerified(clients, "https://service.example/run", {
 //     maxBudget: parseUnits("100", 18) });
@@ -15,7 +15,7 @@ import {
   checkEvaluationFits,
   checkVerifiedChain,
   openVerifiedJob,
-  verifiedDeployment,
+  pinnedDeployments,
   walletAccount,
   type VerifiedClients,
 } from "./verified.ts";
@@ -23,6 +23,16 @@ import {
 export const ESCROW_SCHEME = "arl-escrow";
 /** Header of the repeated request: `<chainId>:<jobs>:<jobId>`. */
 export const JOB_HEADER = "X-ARL-Job";
+/**
+ * The job's client signs the job id (EIP-191) so a service can tell the payer from anyone else who
+ * read the public job id on chain (security report 2026-12-13). Scheme arl-escrow v0.3.0.
+ */
+export const JOB_SIGNATURE_HEADER = "X-ARL-Job-Signature";
+
+/** The message the job's client signs: `arl-escrow redeem <chain id>:<escrow>:<job id>`. */
+export function redeemMessage(chainId: number, jobs: Address, jobId: bigint): string {
+  return `arl-escrow redeem ${String(chainId)}:${getAddress(jobs).toLowerCase()}:${jobId.toString()}`;
+}
 
 /** The `arl-escrow` offer in a 402 response (`accepts[]` entry). */
 export interface EscrowOffer {
@@ -176,8 +186,13 @@ export async function payVerified(
     throw new VerifiedJobError(
       `the offer is for ${offer.network}, the client is on chain ${String(chainId)}`,
     );
-  const known = verifiedDeployment(chainId);
-  if (known && (known.jobs !== offer.jobs || known.evaluator !== offer.evaluator))
+  const pinned = pinnedDeployments(chainId);
+  if (
+    pinned !== undefined &&
+    !pinned.some(
+      (d) => getAddress(d.jobs) === offer.jobs && getAddress(d.evaluator) === offer.evaluator,
+    )
+  )
     throw new VerifiedJobError("the offer names another escrow or evaluator than ARL's deployment");
   if (offer.budget <= 0n || offer.budget > options.maxBudget)
     throw new VerifiedJobError("the offer's budget is zero or above maxBudget");
@@ -199,6 +214,13 @@ export async function payVerified(
 
   const headers = new Headers(options.init?.headers);
   headers.set(JOB_HEADER, `${String(chainId)}:${offer.jobs}:${jobId.toString()}`);
+  headers.set(
+    JOB_SIGNATURE_HEADER,
+    await clients.walletClient.signMessage({
+      account: walletAccount(clients.walletClient),
+      message: redeemMessage(chainId, offer.jobs, jobId),
+    }),
+  );
   const response = await fetchFn(url, { ...options.init, headers });
   return { response, jobId };
 }

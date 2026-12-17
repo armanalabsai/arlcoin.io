@@ -1,0 +1,50 @@
+{
+  "version": "arl-handover-registry/1",
+  "parties": [
+    {
+      "party_id": "shipper-1",
+      "role": "shipper",
+      "signer": "0x6182a0fed3aac2198b22a0a56e734009fc01fed6"
+    },
+    {
+      "party_id": "ground-origin-1",
+      "role": "handler_origin",
+      "signer": "0x592b01400e88dbed93023d7389773667a6b9a6cc"
+    },
+    {
+      "party_id": "airline-1",
+      "role": "carrier",
+      "signer": "0xd3093bb0c032fdaa86996abf0abe2fa89a2b24b4"
+    },
+    {
+      "party_id": "ground-destination-1",
+      "role": "handler_destination",
+      "signer": "0x272e0f1dd1b95ed688b59771fcd98e6b9032a2eb"
+    },
+    {
+      "party_id": "consignee-1",
+      "role": "consignee",
+      "signer": "0x5c068d3f929b8736e124ad7bf3fd26d49ff5033d"
+    },
+    {
+      "party_id": "rental-shop-1",
+      "role": "owner",
+      "signer": "0x514efbec9a4fedddf5b72ba78f5ac4aee3cbaa1e"
+    },
+    {
+      "party_id": "renter-1",
+      "role": "renter",
+      "signer": "0xdec226fa468eef17bcfe6358cb8f2f4172421121"
+    },
+    {
+      "party_id": "policyholder-1",
+      "role": "policyholder",
+      "signer": "0x796fdd9d28c88c59f9aa0fdb278666c5f705c6ca"
+    },
+    {
+      "party_id": "assessor-1",
+      "role": "assessor",
+      "signer": "0x6f7dca157493ef9cc36ed6ef01950b2ab8fee561"
+    }
+  ]
+}

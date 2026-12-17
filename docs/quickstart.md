@@ -35,7 +35,7 @@ it in the pinned busybox container instead. CI runs the quickstart on every chan
 
 The same local chain, with the job opened over HTTP instead of by hand: a service wraps its handler
 in `payOnProof`, and a caller pays for one request with `payVerified`
-([x402 arl-escrow](../spec/x402-arl-escrow/v0.2.0/README.md)).
+([x402 arl-escrow](../spec/x402-arl-escrow/v0.3.0/README.md)).
 
 ```sh
 npm run pay-on-proof -w @arl/verifier

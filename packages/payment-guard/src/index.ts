@@ -121,9 +121,12 @@ async function withProofRail(d: ArlDecision, opts: ArlGuardOptions): Promise<Arl
 
 const BASE = "eip155:8453";
 
-function amountOf(r: PaymentRequirementLike): bigint {
+// Security report 2026-12-13: an amount that is not plain decimal digits (hex, padding, signs)
+// was read as 0 and so passed the unknown-seller limit, while settlement reads it with BigInt.
+// Such an amount is now refused outright instead of guessed.
+function amountOf(r: PaymentRequirementLike): bigint | null {
   const raw = r.amount ?? r.maxAmountRequired ?? "0";
-  return /^[0-9]+$/.test(raw) ? BigInt(raw) : 0n;
+  return typeof raw === "string" && /^[0-9]{1,78}$/.test(raw) ? BigInt(raw) : null;
 }
 
 function covered(network: string, anyEvm: boolean): boolean {
@@ -154,7 +157,20 @@ async function arlRecordDecision(
   const f = opts.fetch ?? fetch;
   const min = opts.minScoreBps ?? 7000;
   const maxUnknown = opts.maxUnknownAmount ?? 10000n;
-  const amount = amountOf(r);
+  const parsed = amountOf(r);
+  if (parsed === null) {
+    return {
+      payTo: r.payTo,
+      network: r.network,
+      amount: 0n,
+      approve: false,
+      scoreBps: null,
+      agentId: null,
+      proof: null,
+      reason: "the amount is not plain decimal digits, so it is refused",
+    };
+  }
+  const amount = parsed;
   const base = { payTo: r.payTo, network: r.network, amount };
   const unknown = (reason: string): ArlDecision => ({
     ...base,
