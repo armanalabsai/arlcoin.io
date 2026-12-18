@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@noble/post-quantum": "0.8.0",
-    "viem": "2.56.9"
+    "viem": "2.58.13"
   },
   "scripts": {
     "test": "node --test \"test/**/*.test.ts\""
