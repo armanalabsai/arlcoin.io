@@ -79,7 +79,9 @@ export function planHires(
     const owner = key(l.owner);
     const payTo = key(l.payTo);
     // One listing per owner per run, and never a team wallet on either side of the listing.
-    if (seen.has(owner) || blocked.has(owner) || blocked.has(payTo)) continue;
+    // Security report 2026-12-14 (L-04): the payee counts as well, so two owners that share one
+    // payout wallet are not both hired in the same run.
+    if (seen.has(owner) || seen.has(payTo) || blocked.has(owner) || blocked.has(payTo)) continue;
     if ((perOwner.get(owner) ?? 0) >= caps.maxJobsPerOwner) continue;
     if ((perOwner.get(payTo) ?? 0) >= caps.maxJobsPerOwner) continue;
     const budget = l.unitPrice < caps.maxBudget ? l.unitPrice : caps.maxBudget;
@@ -87,6 +89,7 @@ export function planHires(
     if (budget > left) break;
     hires.push({ listing: l, budget });
     seen.add(owner);
+    seen.add(payTo);
     left -= budget;
     today += 1;
   }

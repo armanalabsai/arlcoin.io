@@ -218,7 +218,12 @@ try {
   const { response, jobId } = await payVerified(
     { publicClient, walletClient: wallet(client) },
     "https://service.example/run",
-    { maxBudget: PRICE, fetch: toService, init: { method: "POST", body: "{}" } },
+    {
+      maxBudget: PRICE,
+      validators: validators.map((v) => v.address),
+      fetch: toService,
+      init: { method: "POST", body: "{}" },
+    },
   );
   if (!response.ok || jobId === undefined) throw new Error(`service answered ${response.status}`);
   if (calls.join() !== "402,200") throw new Error(`expected 402 then 200, got ${calls.join()}`);

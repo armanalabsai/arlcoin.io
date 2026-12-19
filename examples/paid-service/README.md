@@ -47,7 +47,9 @@ const { response, jobId } = await payVerified(clients, "http://localhost:8787/",
 console.log(jobId, await response.json()); // { summary: "passed=3 failed=0" }
 ```
 
-`payVerified` reads the terms, opens and funds a job that matches them and asks again. The service
+`payVerified` reads the terms, opens and funds a job that matches them and asks again. It funds a
+job only when every validator the service names is one the caller accepts: on Base, by default, the
+validators running now; pass `validators` to name your own. The service
 checks the job on chain, approves the validators, does the work, answers, and submits the result's
 hash. The validators re-run `spec.json`; after the challenge window the escrow pays the service.
 If the validators get another result, or the service never delivers, the caller gets the budget

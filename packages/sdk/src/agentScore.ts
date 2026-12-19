@@ -292,6 +292,7 @@ async function agentOutcomes(client: PublicClient, history: History, agentId: bi
       protocolLogs.filter((l) => isAddressEqual(l.address, address as Address));
     const logs = of(e.evaluator);
     const approvedTx = new Map<string, bigint>();
+    const finalizedBlock = new Map<bigint, bigint>();
     for (const l of logs) {
       const a = l.args as Record<string, unknown>;
       const jobId = a.jobId as bigint;
@@ -304,6 +305,7 @@ async function agentOutcomes(client: PublicClient, history: History, agentId: bi
           approvedTx.set(l.transactionHash, jobId);
           break;
         case "Finalized":
+          finalizedBlock.set(jobId, l.blockNumber);
           ev.finalized.push({
             jobId,
             voteHash: a.voteHash as Hex,
@@ -328,6 +330,12 @@ async function agentOutcomes(client: PublicClient, history: History, agentId: bi
     evaluators.push(ev);
 
     const mine = ev.configured.filter((c) => c.providerAgentId === agentId).map((c) => c.jobId);
+    // The settlement time of this agent's jobs, for a settlement the registry kept no record of.
+    for (const f of ev.finalized) {
+      const block = finalizedBlock.get(f.jobId);
+      if (block !== undefined && mine.includes(f.jobId))
+        f.timestamp = await blockTime(client, block);
+    }
     const expiredBlock = new Map<bigint, bigint>();
     for (const l of of(e.escrow)) {
       const id = (l.args as { jobId?: bigint }).jobId;

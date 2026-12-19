@@ -37,6 +37,11 @@ const jobCreated = parseAbiItem(
   "event JobCreated(uint256 indexed jobId, address indexed client, address indexed provider, address evaluator, uint256 expiredAt, address hook)",
 );
 
+// Security report 2026-12-14 (M-06): a job created without a provider and given one later.
+const providerSet = parseAbiItem(
+  "event ProviderSet(uint256 indexed jobId, address indexed provider)",
+);
+
 const jobsAbi = parseAbi([
   "struct Job { uint256 id; address client; address provider; address evaluator; string description; uint256 budget; uint256 expiredAt; uint8 status; address hook; }",
   "function getJob(uint256 jobId) view returns (Job)",
@@ -51,6 +56,7 @@ const evaluatorAbi = parseAbi([
   "function getVerdict(uint256 jobId) view returns (Verdict)",
   "function voteOf(uint256 jobId, address validator) view returns (uint8)",
   "function approveCommittee(uint256 jobId)",
+  "function startVoting(uint256 jobId)",
 ]);
 
 const ZERO_HASH = `0x${"00".repeat(32)}`;
@@ -184,6 +190,26 @@ async function discover(deps: ProvideDeps, state: ProvideState, me: Address, job
       )
         found.add(l.args.jobId.toString());
     }
+    // Jobs given this provider after creation; whether they name this evaluator is read from
+    // the job itself.
+    const assigned = await deps.client.getLogs({
+      address: jobs,
+      event: providerSet,
+      args: { provider: me },
+      fromBlock: from,
+      toBlock: to,
+    });
+    for (const l of assigned) {
+      if (l.args.jobId === undefined) continue;
+      const job = await deps.client.readContract({
+        address: jobs,
+        abi: jobsAbi,
+        functionName: "getJob",
+        args: [l.args.jobId],
+      });
+      if (job.evaluator.toLowerCase() === deps.evaluator.toLowerCase())
+        found.add(l.args.jobId.toString());
+    }
     from = to + 1n;
   }
   return { fromBlock: head + 1n, jobs: [...found] };
@@ -269,6 +295,26 @@ export async function provideStep(deps: ProvideDeps, state: ProvideState): Promi
         continue;
       }
 
+      // Enough members must have accepted (and locked their bonds) to reach the threshold before
+      // the work is handed in, and before a research brief is published: the brief is public,
+      // so publishing it earlier would give the answer away (security report 2026-12-14, M-06).
+      const accepted = async () =>
+        (
+          await Promise.all(
+            config.committee.map((member) =>
+              deps.client.readContract({
+                address: deps.evaluator,
+                abi: evaluatorAbi,
+                functionName: "voteOf",
+                args: [jobId, member],
+              }),
+            ),
+          )
+        ).filter((st) => st === MemberState.Accepted).length;
+      // The vote window and two challenge windows must still end before the deadline, or the
+      // deadline would overtake the decision and refund the client for delivered work.
+      const fits = () => now + config.voteWindow + 2n * config.challengeWindow <= job.expiredAt;
+
       let deliverable = deliverables[id];
       if (!deliverable && researchTaskRef(job.description)) {
         const desk = deps.research;
@@ -338,6 +384,20 @@ export async function provideStep(deps: ProvideDeps, state: ProvideState): Promi
           });
           continue;
         }
+        const ready = await accepted();
+        if (ready < config.threshold) {
+          log({
+            jobId: id,
+            event: "waiting-for-committee",
+            accepted: ready,
+            threshold: config.threshold,
+          });
+          continue;
+        }
+        if (!fits()) {
+          log({ jobId: id, event: "not-submitted", reason: "the evaluation no longer fits" });
+          continue;
+        }
         await desk.publish(jobId, bundle.files);
         deliverable = bundle.deliverable;
         deliverables[id] = deliverable;
@@ -399,21 +459,18 @@ export async function provideStep(deps: ProvideDeps, state: ProvideState): Promi
         log({ jobId: id, event: "executed", deliverable });
       }
 
-      // Submitting starts the vote window, so the provider waits until enough members have
-      // accepted (and locked their bonds) to reach the threshold.
-      const states = await Promise.all(
-        config.committee.map((member) =>
-          deps.client.readContract({
-            address: deps.evaluator,
-            abi: evaluatorAbi,
-            functionName: "voteOf",
-            args: [jobId, member],
-          }),
-        ),
-      );
-      const accepted = states.filter((s) => s === MemberState.Accepted).length;
-      if (accepted < config.threshold) {
-        log({ jobId: id, event: "waiting-for-committee", accepted, threshold: config.threshold });
+      const ready = await accepted();
+      if (ready < config.threshold) {
+        log({
+          jobId: id,
+          event: "waiting-for-committee",
+          accepted: ready,
+          threshold: config.threshold,
+        });
+        continue;
+      }
+      if (!fits()) {
+        log({ jobId: id, event: "not-submitted", reason: "the evaluation no longer fits" });
         continue;
       }
       const tx = await write(deps, {
@@ -424,6 +481,23 @@ export async function provideStep(deps: ProvideDeps, state: ProvideState): Promi
         args: [jobId, deliverable, proofUris[id] ? stringToHex(proofUris[id]) : "0x"],
       });
       log({ jobId: id, event: "submitted", deliverable, tx });
+      // Submitting does not start the vote window; starting it here makes the members who
+      // accepted vote within it, or lose their bonds (security report 2026-12-14, M-02).
+      try {
+        const started = await write(deps, {
+          address: deps.evaluator,
+          abi: evaluatorAbi,
+          functionName: "startVoting",
+          args: [jobId],
+        });
+        log({ jobId: id, event: "voting-started", tx: started });
+      } catch (e) {
+        log({
+          jobId: id,
+          event: "voting-not-started",
+          reason: e instanceof Error ? e.message : String(e),
+        });
+      }
     } catch (e) {
       keep.push(id);
       log({ jobId: id, event: "error", error: e instanceof Error ? e.message : String(e) });

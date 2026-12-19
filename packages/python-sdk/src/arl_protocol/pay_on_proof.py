@@ -39,6 +39,10 @@ JOB_SIGNATURE_HEADER = "X-ARL-Job-Signature"
 DELIVERABLE_HEADER = "X-ARL-Deliverable"
 
 
+# Time a provider keeps for the work beyond the evaluation windows (verified.ts).
+WORK_MARGIN_SECONDS = 900
+
+
 def redeem_message(chain_id: int, jobs: str, job_id: int) -> str:
     """The message the job's client signs: ``arl-escrow redeem <chain id>:<escrow>:<job id>``."""
     return f"arl-escrow redeem {chain_id}:{jobs.lower()}:{job_id}"
@@ -290,7 +294,10 @@ class PayOnProof:
             raise ArlError(f"job {job_id}: {', '.join(problems)}")
         # The vote window and two challenge windows must still fit before the deadline, or the
         # deadline could overtake the decision and return the escrow to the client.
-        needed = vote_window + 2 * challenge_window
+        # Plus WORK_MARGIN_SECONDS, as in the TypeScript SDK (security report 2026-12-14, M-05):
+        # working, submitting and accepting take blocks of their own, and a job at the exact floor
+        # would pass here and then fail every accept with ExpiryTooSoon.
+        needed = vote_window + 2 * challenge_window + WORK_MARGIN_SECONDS
         if self.w3.eth.get_block("latest")["timestamp"] + needed > expired_at:
             raise ArlError(f"job {job_id}: too late, the evaluation needs {needed} s before the deadline")
         return PaidJob(job_id, Web3.to_checksum_address(client))

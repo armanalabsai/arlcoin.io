@@ -75,8 +75,14 @@ export async function openTask(
   const chainId = await checkVerifiedChain(publicClient);
   const token = (task as { payment?: { token?: unknown } } | null)?.payment?.token;
   const known = token === "ARL" || token === "USDC" ? taskDeployment(chainId, token) : undefined;
-  if (opts.deployment && known && opts.deployment.jobs.toLowerCase() !== known.jobs.toLowerCase()) {
-    throw new VerifiedJobError("on this chain the task opens on ARL's own escrow");
+  // Security report 2026-12-14 (L-03): the evaluator is pinned with the escrow.
+  if (
+    opts.deployment &&
+    known &&
+    (opts.deployment.jobs.toLowerCase() !== known.jobs.toLowerCase() ||
+      opts.deployment.evaluator.toLowerCase() !== known.evaluator.toLowerCase())
+  ) {
+    throw new VerifiedJobError("on this chain the task opens on ARL's own escrow and evaluator");
   }
   const deployment = opts.deployment ?? known;
   const { timestamp } = await publicClient.getBlock();

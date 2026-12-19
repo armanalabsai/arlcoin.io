@@ -48,7 +48,8 @@ export interface EvaluatorLogs {
   committeeApproved: bigint[];
   /** Jobs whose agent could not be bound at approval (FeedbackFailed before any vote). */
   unbound: bigint[];
-  finalized: { jobId: bigint; voteHash: Hex; tx?: Hex; logIndex?: number }[];
+  /** `timestamp` (Unix seconds of the block) is needed only for a settlement without feedback. */
+  finalized: { jobId: bigint; voteHash: Hex; tx?: Hex; logIndex?: number; timestamp?: number }[];
   disputed: bigint[];
   failed: bigint[];
 }
@@ -156,7 +157,40 @@ export function outcomesFromChain(
       if (!ev.committeeApproved.includes(c.jobId) || ev.unbound.includes(c.jobId)) continue;
       if (ev.failed.includes(c.jobId)) continue; // the committee did not decide: excluded
       const job = jobByKey.get(k);
-      if (!job || job.status !== "Expired") continue;
+      if (!job) continue;
+      // Settled by the evaluator but without a feedback record: the registry refused the write
+      // (security report 2026-12-14, H-03: the agent's owner approved the evaluator to keep a
+      // rejection off its record). The escrow's status is the outcome.
+      const settled = ev.finalized.find((x) => x.jobId === c.jobId);
+      const recorded =
+        settled !== undefined &&
+        feedback.some(
+          (f) =>
+            f.agentId === agentId &&
+            same(f.evaluator, ev.evaluator) &&
+            same(f.feedbackHash, settled.voteHash),
+        );
+      if (settled && !recorded && (job.status === "Completed" || job.status === "Rejected")) {
+        if (settled.timestamp === undefined) {
+          skipped.push({
+            what: `job ${c.jobId.toString()}`,
+            reason: "settled without feedback and without a Finalized time",
+          });
+          continue;
+        }
+        counted.add(k);
+        outcomes.push({
+          job: `${ev.escrow}:${c.jobId.toString()}`,
+          client: job.client,
+          token: ev.token,
+          budget: job.budget.toString(),
+          outcome: job.status === "Completed" ? "completed" : "rejected",
+          final_at: settled.timestamp,
+          disputed: ev.disputed.includes(c.jobId),
+        });
+        continue;
+      }
+      if (job.status !== "Expired") continue;
       if (job.expiredAt === undefined) {
         skipped.push({
           what: `job ${c.jobId.toString()}`,

@@ -1,7 +1,14 @@
 import { strict as assert } from "node:assert";
 import { describe, it } from "node:test";
 
-import { GitRefError, parseRefs, pickCommit, refsUrl, resolveCommit } from "../src/gitRef.ts";
+import {
+  GitRefError,
+  localHost,
+  parseRefs,
+  pickCommit,
+  refsUrl,
+  resolveCommit,
+} from "../src/gitRef.ts";
 
 const A = "a".repeat(40);
 const B = "b".repeat(40);
@@ -143,5 +150,32 @@ describe("gitRef", () => {
       /could not be reached/,
     );
     await assert.rejects(resolveCommit(repo, "a b", serve(REFS)), GitRefError);
+  });
+});
+
+// Security report 2026-12-14 (M-04): no request to this machine or a private network.
+describe("localHost", () => {
+  it("names loopback, private and link-local addresses", () => {
+    for (const h of [
+      "localhost",
+      "127.0.0.1",
+      "10.1.2.3",
+      "172.16.0.1",
+      "192.168.1.1",
+      "169.254.169.254",
+      "[::1]",
+      "fd00::1",
+      "metadata.internal",
+    ])
+      assert.equal(localHost(h), true, h);
+    for (const h of ["github.com", "8.8.8.8", "172.32.0.1", "fdroid.org"])
+      assert.equal(localHost(h), false, h);
+  });
+
+  it("refuses a repository on a private address before any request", async () => {
+    await assert.rejects(
+      resolveCommit("https://169.254.169.254/repo", "main"),
+      /public https address/,
+    );
   });
 });

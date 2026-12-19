@@ -203,8 +203,16 @@ export function checkBundle(b: EvidenceBundle): string[] {
   }
   // A rejection happens only once no deliverable can reach the threshold. A finalization that
   // differs from the decision is an arbiter's ruling on a dispute, which checkEvidence accepts too.
+  // Counted per deliverable, as the evaluator counts (security report 2026-12-14, L-05):
+  // approvals split over hashes can leave every hash short of the threshold.
   const open = b.config.committee.length - b.votes.length;
-  if (b.decided?.approved === false && approvals.length + open >= b.config.threshold)
+  const perHash = new Map<string, number>();
+  for (const v of approvals) {
+    const h = v.deliverable.toLowerCase();
+    perHash.set(h, (perHash.get(h) ?? 0) + 1);
+  }
+  const top = Math.max(0, ...perHash.values());
+  if (b.decided?.approved === false && top + open >= b.config.threshold)
     p.push("rejected while the threshold was still reachable");
   // A provider is paid only through the evaluator's settlement, which follows a decision and
   // emits Finalized (the same rule as checkEvidence in @arl/protocol).

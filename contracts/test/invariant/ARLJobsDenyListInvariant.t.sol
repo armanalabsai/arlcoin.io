@@ -196,14 +196,18 @@ contract ARLJobsDenyListInvariantTest is Test {
         assertEq(handler.ghostFunded(), token.balanceOf(address(jobs)) + handler.ghostOut());
     }
 
-    /// A job that ended with nothing owed holds nothing: no settled job keeps a balance.
+    /// A job that ended with nothing owed holds nothing: no settled job keeps a balance. A
+    /// rejected job can owe only its refund, to a client the token refused (2026-12-18).
     function invariant_settledJobsHoldNothingButClaims() public view {
         uint256 n = jobs.jobCounter();
         for (uint256 id = 1; id <= n; ++id) {
             ARLJobs.Job memory job = jobs.getJob(id);
             if (job.status == ARLJobs.JobStatus.Rejected || job.status == ARLJobs.JobStatus.Open) {
                 assertEq(jobs.unpaidOf(id), 0);
-                assertEq(_refundOwed(id), 0);
+            }
+            if (job.status == ARLJobs.JobStatus.Open) assertEq(_refundOwed(id), 0);
+            if (job.status == ARLJobs.JobStatus.Rejected) {
+                assertLe(_refundOwed(id), job.budget);
             }
         }
     }

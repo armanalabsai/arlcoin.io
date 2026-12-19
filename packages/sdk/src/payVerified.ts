@@ -9,6 +9,7 @@
 // until the committee's verdict is final; the provider is paid only on approval.
 
 import { getAddress, isAddress, parseAbi, type Address, type Hash, type Hex } from "viem";
+import { getOnlineValidators } from "./validators.ts";
 
 import {
   BASE_MAINNET_VERIFIED,
@@ -170,6 +171,13 @@ export interface PayVerifiedOptions {
    * other chains.
    */
   token?: Address;
+  /**
+   * The validators this client accepts on a committee; an offer naming anyone else is refused.
+   * The committee comes from the paid server, which could otherwise name validators of its own
+   * (security report 2026-12-14, H-01). On Base Mainnet it defaults to the validators running
+   * now (GET /api/v1/validators/online); required on the other chains.
+   */
+  validators?: readonly Address[];
   /** Request options for both the first and the repeated request. */
   init?: RequestInit;
   fetch?: typeof globalThis.fetch;
@@ -218,6 +226,25 @@ export async function payVerified(
   }
   if (offer.budget <= 0n || offer.budget > options.maxBudget)
     throw new VerifiedJobError("the offer's budget is zero or above maxBudget");
+  let accepted = options.validators;
+  if (accepted === undefined && chainId === BASE_MAINNET_VERIFIED.chainId) {
+    const token =
+      getAddress(want ?? BASE_MAINNET_VERIFIED.token) === getAddress(BASE_MAINNET_VERIFIED.token)
+        ? "ARL"
+        : "USDC";
+    accepted = await getOnlineValidators(token).then(
+      (list) => list.map((v) => v.validator),
+      () => undefined,
+    );
+  }
+  if (accepted === undefined)
+    throw new VerifiedJobError(
+      "name the validators you accept on a committee (options.validators)",
+    );
+  const allowed = new Set(accepted.map((a) => a.toLowerCase()));
+  for (const member of offer.committee)
+    if (!allowed.has(member.toLowerCase()))
+      throw new VerifiedJobError(`the offer names ${member} on the committee, who is not accepted`);
 
   const { jobId } = await openVerifiedJob(clients, {
     provider: offer.provider,

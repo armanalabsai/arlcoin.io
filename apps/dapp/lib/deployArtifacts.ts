@@ -123,8 +123,8 @@ export const DEPLOY_ARTIFACTS = {
     ],
   },
   ARLJobs: {
-    creationHash: "0xb2b5c96ea7dc3cc08404f23bafdeed9d7057f5552cee03dace00cc0ed079911c",
-    creationSize: 7128,
+    creationHash: "0x71b47f9d3a8ff8a7ba7983d0531dabed89d98889682cd9b9b4c9dbd72efb23e0",
+    creationSize: 7652,
     constructorInputs: [
       {
         name: "paymentToken_",
@@ -134,8 +134,8 @@ export const DEPLOY_ARTIFACTS = {
     ],
   },
   ARLVerifiedEvaluator: {
-    creationHash: "0x954fbcea5e7bb6f0429a74fe54d903694fbf01b3a3597797c996eb0199434591",
-    creationSize: 20500,
+    creationHash: "0xf5c4c4b20df12cb950012f6b27a8a7b6764107cbd2a2cc6a5681ed6455476a9a",
+    creationSize: 21740,
     constructorInputs: [
       {
         name: "jobs_",

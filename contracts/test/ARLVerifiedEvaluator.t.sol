@@ -966,34 +966,6 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
         ev.vote(id, true, bytes32(0), EVIDENCE);
     }
 
-    /// Bug bounty 2026-11-03 (E1): a first approval of a wrong hash no longer fixes the
-    /// deliverable, so the honest approvals of the submitted work still reach the threshold.
-    function test_poisonedFirstApprovalCannotBlockTheHonestOnes() public {
-        uint256 id = _submitted();
-        vm.prank(v1);
-        ev.vote(id, true, keccak256("garbage"), EVIDENCE);
-        _vote(id, v2, true);
-        assertEq(uint256(_phase(id)), uint256(ARLVerifiedEvaluator.Phase.Configured));
-        _vote(id, v3, true);
-        assertEq(uint256(_phase(id)), uint256(ARLVerifiedEvaluator.Phase.Approved));
-        assertEq(ev.getVerdict(id).deliverable, WORK);
-
-        vm.warp(ev.getVerdict(id).challengeEnds);
-        uint256 providerBefore = token.balanceOf(provider);
-        ev.finalize(id);
-        assertEq(token.balanceOf(provider), providerBefore + BUDGET);
-    }
-
-    /// Approvals split over two hashes so that neither can reach the threshold: rejected.
-    function test_splitApprovalsThatCannotReachTheThresholdReject() public {
-        uint256 id = _submitted();
-        vm.prank(v1);
-        ev.vote(id, true, keccak256("garbage"), EVIDENCE);
-        _vote(id, v2, true);
-        _vote(id, v3, false);
-        assertEq(uint256(_phase(id)), uint256(ARLVerifiedEvaluator.Phase.Rejected));
-    }
-
     // ---------------------------------------------------------------- non-vote penalty
 
     function test_closeUndecidedBurnsAbsenteesAndRefunds() public {
@@ -1358,53 +1330,6 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
         (uint64 approvedCount, uint64 rejected) = ev.outcomesOf(AGENT);
         assertEq(approvedCount, 0);
         assertEq(rejected, 0);
-    }
-
-    /// Security report 2026-11-16: approvals split across deliverable hashes reject the job without a
-    /// single rejection vote. When the arbiter overturns that and names the upheld deliverable, the
-    /// approvals of any other hash are slashed.
-    function test_resolveSlashesApprovalsOfAnotherDeliverable() public {
-        uint256 id = _submitted();
-        vm.prank(v2);
-        ev.vote(id, true, keccak256("other"), EVIDENCE);
-        vm.prank(v1);
-        ev.vote(id, true, WORK, EVIDENCE);
-        vm.prank(v3);
-        ev.vote(id, true, keccak256("third"), EVIDENCE);
-        assertEq(uint256(_phase(id)), uint256(ARLVerifiedEvaluator.Phase.Rejected));
-        vm.prank(provider);
-        ev.dispute(id, EVIDENCE);
-        vm.prank(arbiter);
-        ev.resolve(id, true, WORK);
-        assertEq(uint256(_status(id)), uint256(ARLJobs.JobStatus.Completed));
-        // Security report 2026-12-14: the verdict names the upheld hash, not the first one voted.
-        assertEq(ev.getVerdict(id).deliverable, WORK);
-        assertEq(ev.stakeOf(v1), STAKE);
-        assertEq(ev.stakeOf(v2), STAKE - BOND);
-        assertEq(ev.stakeOf(v3), STAKE - BOND);
-        assertEq(token.balanceOf(SINK), 2 * uint256(BOND));
-        assertEq(_lockedTotal(), 0);
-    }
-
-    /// Security report 2026-11-20: the upheld hash must be one a member approved, so a mistyped
-    /// ruling cannot slash every approving member.
-    function test_RevertWhen_ResolveUpholdsAHashNobodyApproved() public {
-        uint256 id = _submitted();
-        vm.prank(v1);
-        ev.vote(id, true, WORK, EVIDENCE);
-        vm.prank(v2);
-        ev.vote(id, true, keccak256("other"), EVIDENCE);
-        vm.prank(v3);
-        ev.vote(id, true, keccak256("third"), EVIDENCE);
-        vm.prank(provider);
-        ev.dispute(id, EVIDENCE);
-        vm.prank(arbiter);
-        vm.expectRevert(ARLVerifiedEvaluator.DeliverableMismatch.selector);
-        ev.resolve(id, true, keccak256("typo"));
-        // A correct ruling still goes through.
-        vm.prank(arbiter);
-        ev.resolve(id, true, WORK);
-        assertEq(ev.stakeOf(v1), STAKE);
     }
 
     /// Security report 2026-11-19: a submission so late that no vote can fit any more used to keep
@@ -2011,18 +1936,20 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
         vm.warp(block.timestamp + VOTE_WINDOW);
         dusd.deny(client, true);
 
-        vm.expectEmit(address(ev));
-        emit ARLVerifiedEvaluator.RefundDeferred(id);
+        // Since the report of 2026-12-18 the escrow rejects the job and keeps the refused refund
+        // owed, so the client does not wait for the deadline.
+        vm.expectEmit(address(jobs));
+        emit ARLJobs.RefundDeferred(id, client, USD_BUDGET);
         ev.closeUndecided(id);
-        // Bonds settled: absentees slashed, nothing locked; the escrow still holds the budget.
+        // Bonds settled: absentees slashed, nothing locked; the escrow owes the budget.
         assertEq(uint256(_phase(id)), uint256(ARLVerifiedEvaluator.Phase.Failed));
         assertEq(_lockedTotal(), 0);
         assertEq(ev.stakeOf(v2), STAKE - BOND);
-        assertEq(uint256(_status(id)), uint256(ARLJobs.JobStatus.Submitted));
+        assertEq(uint256(_status(id)), uint256(ARLJobs.JobStatus.Rejected));
+        assertEq(jobs.refundOwedOf(id), USD_BUDGET);
 
-        // After the deadline the client recovers the escrow to another address.
+        // The client recovers the escrow to another address.
         address other = makeAddr("clientOther");
-        vm.warp(block.timestamp + 7 days);
         vm.prank(client);
         jobs.claimRefundTo(id, other);
         assertEq(dusd.balanceOf(other), USD_BUDGET);
@@ -2034,12 +1961,13 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
         _vote(id, v2, false);
         dusd.deny(client, true);
         vm.warp(block.timestamp + WINDOW);
-        vm.expectEmit(address(ev));
-        emit ARLVerifiedEvaluator.RefundDeferred(id);
+        vm.expectEmit(address(jobs));
+        emit ARLJobs.RefundDeferred(id, client, USD_BUDGET);
         ev.finalize(id);
         assertEq(uint256(_phase(id)), uint256(ARLVerifiedEvaluator.Phase.Finalized));
         assertEq(_lockedTotal(), 0);
-        assertEq(uint256(_status(id)), uint256(ARLJobs.JobStatus.Submitted));
+        assertEq(uint256(_status(id)), uint256(ARLJobs.JobStatus.Rejected));
+        assertEq(jobs.refundOwedOf(id), USD_BUDGET);
     }
 
     function test_resolveAfterTheDeadlineSettlesBondsWhenTheTokenRefuses() public {
@@ -2460,5 +2388,123 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
         ev.unstakeTo(other, STAKE);
         assertEq(token.balanceOf(other), STAKE);
         assertEq(ev.stakeOf(v1), 0);
+    }
+
+    // ---------------------------------------------------------------- v11 sweep (2026-12-19)
+
+    /// Security reports 2026-11-16 and 2026-12-01: an approval must name the deliverable the
+    /// provider submitted, so no approval can stand for other work and none can split the vote.
+    function test_RevertWhen_ApprovalNamesAnotherDeliverable() public {
+        uint256 id = _submitted();
+        assertEq(jobs.deliverableOf(id), WORK);
+        vm.prank(v1);
+        vm.expectRevert(ARLVerifiedEvaluator.DeliverableMismatch.selector);
+        ev.vote(id, true, keccak256("garbage"), EVIDENCE);
+        // The honest approvals still reach the threshold.
+        _vote(id, v2, true);
+        _vote(id, v3, true);
+        assertEq(uint256(_phase(id)), uint256(ARLVerifiedEvaluator.Phase.Approved));
+        assertEq(ev.getVerdict(id).deliverable, WORK);
+        // A rejection does not name a deliverable and is never refused for it.
+        uint256 other = _submitted();
+        vm.prank(v1);
+        ev.vote(other, false, keccak256("anything"), EVIDENCE);
+        assertEq(ev.voteOf(other, v1), 4);
+    }
+
+    /// Security report 2026-11-20 still holds: the upheld hash must be one a member approved.
+    function test_RevertWhen_ResolveUpholdsAHashNobodyApproved() public {
+        uint256 id = _submitted();
+        _vote(id, v1, true);
+        _vote(id, v2, false);
+        _vote(id, v3, false);
+        assertEq(uint256(_phase(id)), uint256(ARLVerifiedEvaluator.Phase.Rejected));
+        vm.prank(provider);
+        ev.dispute(id, EVIDENCE);
+        vm.prank(arbiter);
+        vm.expectRevert(ARLVerifiedEvaluator.DeliverableMismatch.selector);
+        ev.resolve(id, true, keccak256("typo"));
+        vm.prank(arbiter);
+        ev.resolve(id, true, WORK);
+        assertEq(uint256(_status(id)), uint256(ARLJobs.JobStatus.Completed));
+        assertEq(ev.stakeOf(v1), STAKE);
+        assertEq(ev.stakeOf(v2), STAKE - BOND);
+        assertEq(ev.stakeOf(v3), STAKE - BOND);
+        assertEq(_lockedTotal(), 0);
+    }
+
+    /// Security reports 2026-12-18 and 2026-12-19: a contract of the system can never accept, so
+    /// configure refuses it as a committee member.
+    function test_RevertWhen_CommitteeNamesASystemContract() public {
+        address[6] memory bad = [
+            address(ev), address(jobs), SINK, address(token), address(identity), address(reputation)
+        ];
+        for (uint256 i; i < bad.length; ++i) {
+            address[] memory c = _committee3();
+            c[2] = bad[i];
+            uint256 id = _create(address(ev), 7 days);
+            vm.prank(client);
+            vm.expectRevert(ARLVerifiedEvaluator.BadCommittee.selector);
+            ev.configure(id, _cfg(ARLVerifiedEvaluator.Tier.Reexecution, c, 2));
+        }
+    }
+
+    /// Security report 2026-12-19: approving the evaluator after the committee was approved made
+    /// the registry refuse the rejection. The refusal is counted in `unrecordedOf`, kept pending,
+    /// and anyone writes it once the registry accepts.
+    function test_refusedFeedbackStaysVisibleAndCanBeRetried() public {
+        uint256 id = _submitted();
+        reputation.setMode(1); // the provider approved the evaluator: the registry refuses
+        _vote(id, v1, false);
+        _vote(id, v2, false);
+        vm.warp(ev.getVerdict(id).challengeEnds);
+        vm.expectEmit(address(ev));
+        emit ARLVerifiedEvaluator.FeedbackFailed(id, AGENT);
+        ev.finalize(id);
+        (, uint64 rejected) = ev.outcomesOf(AGENT);
+        assertEq(rejected, 1);
+        assertEq(ev.unrecordedOf(AGENT), 1);
+        assertEq(ev.feedbackPending(id), 2);
+        vm.prank(stranger);
+        vm.expectRevert(ARLVerifiedEvaluator.FeedbackRefused.selector);
+        ev.retryFeedback(id);
+        reputation.setMode(0);
+        vm.expectEmit(address(ev));
+        emit ARLVerifiedEvaluator.FeedbackRetried(id, AGENT);
+        vm.prank(stranger);
+        ev.retryFeedback(id);
+        assertEq(reputation.count(), 1);
+        assertEq(reputation.lastValue(), 0);
+        assertEq(ev.unrecordedOf(AGENT), 0);
+        assertEq(ev.feedbackPending(id), 0);
+        // Once written, it cannot be written again, and the count is unchanged.
+        vm.expectRevert(ARLVerifiedEvaluator.WrongPhase.selector);
+        ev.retryFeedback(id);
+        (, rejected) = ev.outcomesOf(AGENT);
+        assertEq(rejected, 1);
+    }
+
+    /// Security report 2026-12-14 (M-02): work handed in while a vote still fitted, and no member
+    /// started or cast one. Once the vote can no longer fit, the members who accepted are slashed
+    /// as absent, before the deadline (release) and after it (release after claimRefund).
+    function test_membersWhoLetASubmittedJobLapseAreSlashed() public {
+        uint256 id = _submitted();
+        ARLVerifiedEvaluator.Config memory cfg = ev.getConfig(id);
+        uint256 expiry = jobs.getJob(id).expiredAt;
+        assertEq(jobs.submittedAt(id), block.timestamp);
+        vm.warp(expiry - cfg.voteWindow - 2 * uint256(cfg.challengeWindow) + 1);
+        ev.release(id);
+        assertEq(uint256(_phase(id)), uint256(ARLVerifiedEvaluator.Phase.Failed));
+        assertEq(_lockedTotal(), 0);
+        assertEq(ev.stakeOf(v1) + ev.stakeOf(v2) + ev.stakeOf(v3), 3 * (STAKE - BOND));
+        assertEq(token.balanceOf(SINK), 3 * uint256(BOND));
+        assertEq(ev.voteOf(id, v1), 5);
+
+        uint256 other = _submitted();
+        vm.warp(jobs.getJob(other).expiredAt);
+        jobs.claimRefund(other);
+        ev.release(other);
+        assertEq(uint256(_phase(other)), uint256(ARLVerifiedEvaluator.Phase.Failed));
+        assertEq(ev.stakeOf(v1), STAKE - 2 * uint256(BOND));
     }
 }

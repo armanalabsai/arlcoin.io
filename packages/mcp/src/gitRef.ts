@@ -28,6 +28,9 @@ function isRefName(ref: string): boolean {
 }
 const MAX_REFS_BYTES = 8 * 1024 * 1024;
 
+/** How long the refs request may take. */
+const REFS_TIMEOUT_MS = 15_000;
+
 /** The address the refs of a repository are read from; throws for anything but a plain https URL. */
 export function refsUrl(repository: string): string {
   let u: URL;
@@ -122,7 +125,7 @@ export function pickCommit(refs: ReadonlyMap<string, string>, ref: string): stri
 export async function resolveCommit(
   repository: string,
   ref: string,
-  call: RefsCall = (url) => fetch(url, { headers: { "user-agent": "git/2.0 (arl-verify)" } }),
+  call: RefsCall = refsRequest,
 ): Promise<string> {
   if (!isRefName(ref)) {
     throw new GitRefError("commit must be a full commit id, a branch, a tag or a short id");
@@ -131,7 +134,8 @@ export async function resolveCommit(
   let res: Response;
   try {
     res = await call(url);
-  } catch {
+  } catch (e) {
+    if (e instanceof GitRefError) throw e;
     throw new GitRefError("the repository could not be reached to read its branches and tags");
   }
   const type = res.headers.get("content-type") ?? "";
@@ -140,9 +144,89 @@ export async function resolveCommit(
       "the repository did not answer as a public git repository: check the address, or paste the full commit id",
     );
   }
-  const bytes = new Uint8Array(await res.arrayBuffer());
-  if (bytes.length > MAX_REFS_BYTES) {
+  // A declared size over the limit is refused before the body is read.
+  if (Number(res.headers.get("content-length") ?? 0) > MAX_REFS_BYTES) {
+    throw new GitRefError("this repository has too many refs to search: paste the full commit id");
+  }
+  const bytes = await readCapped(res, MAX_REFS_BYTES);
+  if (bytes === null) {
     throw new GitRefError("this repository has too many refs to search: paste the full commit id");
   }
   return pickCommit(parseRefs(bytes), ref);
+}
+
+/** Most redirects the refs request follows. */
+const MAX_REFS_REDIRECTS = 3;
+
+/**
+ * Hosts that name this machine or a private network by their literal address (security report
+ * 2026-12-14, M-04). A name that resolves to such an address is not caught here; where this
+ * runs as ARL's hosted server, the platform has no route to private networks.
+ */
+export function localHost(hostname: string): boolean {
+  const h = hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (h === "localhost" || h.endsWith(".localhost") || h.endsWith(".internal")) return true;
+  if (h === "::1" || h === "::" || h.startsWith("fc") || h.startsWith("fd") || h.startsWith("fe80"))
+    return h.includes(":");
+  const m = /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(h);
+  if (!m) return false;
+  const [a, b] = [Number(m[1]), Number(m[2])];
+  return (
+    a === 0 ||
+    a === 10 ||
+    a === 127 ||
+    (a === 100 && b >= 64 && b <= 127) ||
+    (a === 169 && b === 254) ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168)
+  );
+}
+
+/**
+ * The refs request: https only, never to a local or private address, redirects followed by hand
+ * (at most MAX_REFS_REDIRECTS, each checked again), within REFS_TIMEOUT_MS.
+ */
+async function refsRequest(url: string): Promise<Response> {
+  const signal = AbortSignal.timeout(REFS_TIMEOUT_MS);
+  let current = new URL(url);
+  for (let hop = 0; ; hop++) {
+    if (current.protocol !== "https:" || localHost(current.hostname)) {
+      throw new GitRefError("the repository must be on a public https address");
+    }
+    const res = await fetch(current, {
+      headers: { "user-agent": "git/2.0 (arl-verify)" },
+      redirect: "manual",
+      signal,
+    });
+    const location = res.headers.get("location");
+    if (res.status < 300 || res.status >= 400 || location === null) return res;
+    await res.body?.cancel();
+    if (hop >= MAX_REFS_REDIRECTS) throw new GitRefError("the repository redirects too often");
+    current = new URL(location, current);
+  }
+}
+
+/** The body, or null as soon as it grows past `max` bytes (the rest is not read). */
+async function readCapped(res: Response, max: number): Promise<Uint8Array | null> {
+  if (!res.body) return new Uint8Array(0);
+  const reader: ReadableStreamDefaultReader<Uint8Array> = res.body.getReader();
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > max) {
+      await reader.cancel();
+      return null;
+    }
+    parts.push(value);
+  }
+  const out = new Uint8Array(size);
+  let at = 0;
+  for (const p of parts) {
+    out.set(p, at);
+    at += p.length;
+  }
+  return out;
 }

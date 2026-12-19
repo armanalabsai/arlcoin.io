@@ -320,3 +320,32 @@ describe("arl-reputation/1 read path", () => {
     });
   });
 });
+
+// Security report 2026-12-14 (H-03): an owner that approved the evaluator makes the registry
+// refuse the feedback; the settlement still counts, from the escrow's status.
+describe("outcomesFromChain, feedback the registry refused", () => {
+  it("counts a settled job without a feedback record from its escrow status", () => {
+    const ev = logs({
+      finalized: [
+        { jobId: 1n, voteHash: h(1), timestamp: 5_000 },
+        { jobId: 2n, voteHash: h(2), timestamp: 6_000 },
+      ],
+    });
+    // Only job 1's approval reached the registry; job 2's rejection was refused.
+    const { outcomes } = outcomesFromChain(AGENT, [feedback(1, 100n)], [ev], jobs);
+    assert.deepEqual(
+      outcomes.filter((o) => o.job.endsWith(":2")).map((o) => [o.outcome, o.final_at]),
+      [["rejected", 6_000]],
+    );
+    assert.equal(outcomes.filter((o) => o.job.endsWith(":1")).length, 1);
+  });
+
+  it("says so when the settlement time is missing", () => {
+    const { outcomes, skipped } = outcomesFromChain(AGENT, [feedback(1, 100n)], [logs()], jobs);
+    assert.equal(
+      outcomes.some((o) => o.job.endsWith(":2")),
+      false,
+    );
+    assert.ok(skipped.some((x) => /without a Finalized time/.test(x.reason)));
+  });
+});

@@ -84,7 +84,8 @@ export const POST = payOnProof(
 Without an `X-ARL-Job` header the service answers `402` with an `arl-escrow` offer;
 `payVerified` (or any x402 client that knows the scheme) opens and funds the job and asks again,
 with `X-ARL-Job-Signature`: the job client's signature of the job, so the public job id alone
-cannot redeem it.
+cannot redeem it. It funds the job only when every validator on the offer's committee is one the
+client accepts (`validators`; on Base, by default, the validators running now).
 The scheme is specified in
 [spec/x402-arl-escrow](https://github.com/armanalabsai/arlcoin.io/tree/main/spec/x402-arl-escrow/v0.3.0).
 For a funded job that matches the offer, the handler runs once, the response carries

@@ -151,7 +151,7 @@ describe("arl-escrow round trip", () => {
     const { response, jobId } = await payVerified(
       { publicClient, walletClient: clientWallet },
       "https://service.test/run",
-      { maxBudget: parseUnits("5", 18), fetch: service },
+      { maxBudget: parseUnits("5", 18), validators: offer.committee, fetch: service },
     );
     assert.equal(response.status, 200);
     assert.equal(served, jobId);

@@ -17,6 +17,7 @@ import { EVALUATOR_V4_ARTIFACTS } from "../fixtures/deploy/evaluatorV4Artifacts.
 import { EVALUATOR_V6_ARTIFACTS } from "../fixtures/deploy/evaluatorV6Artifacts.ts";
 import { EVALUATOR_V7_ARTIFACTS } from "../fixtures/deploy/evaluatorV7Artifacts.ts";
 import { EVALUATOR_V8_ARTIFACTS } from "../fixtures/deploy/evaluatorV8Artifacts.ts";
+import { EVALUATOR_V10_ARTIFACTS } from "../fixtures/deploy/evaluatorV10Artifacts.ts";
 import { EVALUATOR_V9_ARTIFACTS } from "../fixtures/deploy/evaluatorV9Artifacts.ts";
 import { JOBS_V2_ARTIFACTS } from "../fixtures/deploy/jobsV2Artifacts.ts";
 import { JOBS_V3_ARTIFACTS } from "../fixtures/deploy/jobsV3Artifacts.ts";
@@ -307,7 +308,9 @@ describe("Base Mainnet plans for the verified jobs", () => {
     },
   ];
   // The v10 release (owner decision of 2026-12-17: every fix ships, the escrow too): a new ARL
-  // escrow and a new USDC escrow from the current build, each with its evaluator v10.
+  // escrow and a new USDC escrow, each with its evaluator v10. Executed on 2026-12-18; the next
+  // revision replaces their code in the current build, so these are read against the build they
+  // were made from.
   const v10 = [
     {
       name: "8453-verified-jobs-arl-v5",
@@ -328,7 +331,8 @@ describe("Base Mainnet plans for the verified jobs", () => {
   ];
   for (const p of v10) {
     it(`creates ${p.name}: escrow at nonce ${String(p.nonce)} and its evaluator v10`, () => {
-      const run = afterTge(() => parseRun(plan(p.name)));
+      assert.throws(() => afterTge(() => parseRun(plan(p.name))), /code/);
+      const run = afterTge(() => parseRun(plan(p.name), EVALUATOR_V10_ARTIFACTS));
       assert.equal(run.from, "0xe033104AE32fc7e13263B7AED577Ab20d6E47eAA");
       const [jobs, evaluator] = run.steps;
       assert.equal(run.steps.length, 2);
@@ -605,9 +609,11 @@ describe("Other-chain plans for the verified jobs", () => {
     "0x5598E36b61b8F513e163D289E3092DF0F9f990a4",
     "0x9065d7e4E5e63e91174A275Aae1a693082Edd0a1",
   ];
+  // Built from the v10 build (2026-12-18; Optimism, BNB Chain and Polygon executed); the next
+  // revision replaces that code in the current build, so they are read against the v10 set.
   for (const c of chains) {
     it(`${c.name}: arbiter Safe, escrow and evaluator in USDC`, () => {
-      const run = parseRun(plan(c.name));
+      const run = parseRun(plan(c.name), EVALUATOR_V10_ARTIFACTS);
       assert.equal(run.chainId, c.chainId);
       assert.equal(run.from, "0xe033104AE32fc7e13263B7AED577Ab20d6E47eAA");
       assert.deepEqual(
