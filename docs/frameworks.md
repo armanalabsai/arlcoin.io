@@ -48,13 +48,8 @@ package is allowed to lag: the tools it does not serve yet are listed in
 with one line saying why. The check fails when an entry no longer applies, so the list empties
 itself as releases land instead of hiding the next gap.
 
-At the 0.2.5 release the npm package serves 21 of the 30 tools. The nine it does not serve yet are
-`arl_check_payee`, `arl_check_signed_stamp`, `arl_check_signed_verdict`, `arl_check_order_proof`,
-`arl_check_fairseal_receipt`, `arl_check_epochrail_response`, `arl_check_x402_payment`,
-`arl_get_agent_elsewhere` and `arl_release_decision`; the allowlist file is the authoritative list.
-All nine are served by the hosted server today, so connect to `https://arlcoin.io/mcp` (streamable
-HTTP, nothing to install) to use them before the next npm release, or install from this repository
-with `npm ci && node packages/mcp/src/cli.ts`.
+Since the 0.2.6 release the npm package serves every tool the hosted server serves, and the
+allowlist is empty.
 
 ## OpenAI Agents SDK (Python)
 

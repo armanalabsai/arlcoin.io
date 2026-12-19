@@ -18,7 +18,7 @@ guaranteed listing.
 | Circulating supply method | Total supply minus the balances of the protocol-controlled and locked addresses in the published manifest                                        |
 | Supply API                | `https://arlcoin.io/api/supply/?q=circulating` and `https://arlcoin.io/api/supply/?q=total` (plain number, read from the chain on every request) |
 | Launch date               | 2026-10-23 (TGE)                                                                                                                                 |
-| Trading venues and pairs  | Uniswap v3 on Base, 1%: ARL/USDC, ARL/USDT, ARL/WETH, ARL/cbBTC (pool addresses after the TGE)                                                   |
+| Trading venues and pairs  | Uniswap v3 on Base, 1%: ARL/USDC (pool address in docs/mainnet-plan.md)                                                                          |
 | Website                   | https://arlcoin.io                                                                                                                               |
 | Source code               | https://github.com/armanalabsai/arlcoin.io                                                                                                       |
 | Whitepaper / deck         | https://arlcoin.io/arl-pitch-deck.pdf, https://arlcoin.io/docs/tokenomics/                                                                       |

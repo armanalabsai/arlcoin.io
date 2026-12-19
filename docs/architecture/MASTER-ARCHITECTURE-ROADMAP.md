@@ -146,7 +146,7 @@ flowchart TB
   subgraph Current["Current (LIVE / BUILDING)"]
     direction TB
     C_SDK[SDKs: TS, Python, n8n]:::live --> C_JOBS[ARLJobs escrow]:::live
-    C_SDK --> C_EVAL[ARLVerifiedEvaluator v9]:::live
+    C_SDK --> C_EVAL[ARLVerifiedEvaluator v10]:::live
     C_EVAL --> C_JOBS
     C_EVAL --> C_REP[ERC-8004 Reputation]:::live
     C_VER[arl-verifier: re-exec, bundle]:::live --> C_EVAL
