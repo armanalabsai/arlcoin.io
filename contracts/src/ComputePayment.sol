@@ -93,7 +93,10 @@ contract ComputePayment is ReentrancyGuardTransient {
         returns (uint256 streamId)
     {
         if (provider == address(0)) revert ZeroAddress();
-        if (provider == msg.sender || provider == address(this)) revert InvalidProvider();
+        // Never the sender, this contract or the payment token: the earnings would be stranded.
+        if (
+            provider == msg.sender || provider == address(this) || provider == address(paymentToken)
+        ) revert InvalidProvider();
         if (ratePerSecond == 0) revert ZeroRate();
         if (maxDuration == 0 || maxDuration > MAX_DURATION) revert InvalidDuration();
 

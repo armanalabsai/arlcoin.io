@@ -284,6 +284,8 @@ contract ComputePaymentTest is ARLTestBase {
         payment.streamCompute(client, RATE, DURATION);
         vm.expectRevert(ComputePayment.InvalidProvider.selector);
         payment.streamCompute(address(payment), RATE, DURATION);
+        vm.expectRevert(ComputePayment.InvalidProvider.selector);
+        payment.streamCompute(address(token), RATE, DURATION); // earnings would be stranded
         vm.expectRevert(ComputePayment.ZeroRate.selector);
         payment.streamCompute(provider, 0, DURATION);
         vm.expectRevert(ComputePayment.InvalidDuration.selector);
@@ -294,6 +296,24 @@ contract ComputePaymentTest is ARLTestBase {
         vm.expectRevert(ComputePayment.DepositTooLarge.selector);
         payment.streamCompute(provider, type(uint128).max, 2);
         vm.stopPrank();
+    }
+
+    /// Whichever address that would strand the earnings is picked, it cannot be the provider.
+    /// A normal wallet still works.
+    function testFuzz_providerIsNeverASystemAddress(uint256 pick) public {
+        address[4] memory bad = [address(0), client, address(payment), address(token)];
+        address badProvider = bad[pick % bad.length];
+        vm.prank(client);
+        if (badProvider == address(0)) {
+            vm.expectRevert(ComputePayment.ZeroAddress.selector);
+        } else {
+            vm.expectRevert(ComputePayment.InvalidProvider.selector);
+        }
+        payment.streamCompute(badProvider, RATE, DURATION);
+        assertEq(payment.streamCounter(), 0);
+
+        uint256 id = _open();
+        assertEq(payment.getStream(id).provider, provider);
     }
 
     function testUnknownStreamReverts() public {
