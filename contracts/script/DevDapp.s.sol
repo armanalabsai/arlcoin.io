@@ -72,7 +72,7 @@ contract DevDapp is Script {
         );
         if (!token.approve(address(staking), REWARD_AMOUNT)) revert DevDappApproveFailed();
         staking.notifyRewardAmount(REWARD_AMOUNT);
-        jobs = new ARLJobs(IERC20(address(token)));
+        jobs = new ARLJobs(IERC20(address(token)), address(0), address(0), address(0));
         vm.stopBroadcast();
 
         // A fresh checkout has no deployments directory (it is ignored by git).

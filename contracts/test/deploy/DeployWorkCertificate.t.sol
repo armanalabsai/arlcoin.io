@@ -30,7 +30,7 @@ contract DeployWorkCertificateTest is Test {
     function setUp() public {
         vm.chainId(31_337);
         script = new DeployWorkCertificate();
-        jobs = new ARLJobs(IERC20(address(new CertTestToken())));
+        jobs = new ARLJobs(IERC20(address(new CertTestToken())), address(0), address(0), address(0));
         evaluator = address(new FakeEvaluator(address(jobs)));
     }
 

@@ -64,7 +64,7 @@ contract DeployMainnetVerifiedJobsTest is Test {
     }
 
     function test_evaluatorOnlyForAnEscrowOnChain() public {
-        ARLJobs jobs = new ARLJobs(token);
+        ARLJobs jobs = new ARLJobs(token, address(0), address(0), address(0));
         ARLVerifiedEvaluator evaluator = script.deployEvaluator(
             jobs,
             address(token),
@@ -78,7 +78,7 @@ contract DeployMainnetVerifiedJobsTest is Test {
     }
 
     function test_evaluatorOnlyRefusesAnEscrowInAnotherToken() public {
-        ARLJobs jobs = new ARLJobs(new TestToken());
+        ARLJobs jobs = new ARLJobs(new TestToken(), address(0), address(0), address(0));
         vm.expectRevert(
             abi.encodeWithSelector(DeployMainnetVerifiedJobs.WrongJobsToken.selector, address(jobs))
         );

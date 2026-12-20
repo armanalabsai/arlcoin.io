@@ -91,7 +91,7 @@ contract DeployMainnetVerifiedJobs is Script {
         uint96 minBond
     ) public returns (ARLVerifiedEvaluator evaluator) {
         check(payment, stake, arbiter);
-        checkJobs(jobs, payment);
+        checkJobs(jobs, payment, stake);
         vm.startBroadcast();
         evaluator = _evaluator(jobs, stake, arbiter, window, minBond);
         vm.stopBroadcast();
@@ -99,10 +99,10 @@ contract DeployMainnetVerifiedJobs is Script {
 
     /// @notice Reverts unless `jobs` holds the runtime code of `ARLJobs` for `token` and is paid
     /// in it.
-    function checkJobs(ARLJobs jobs, address token) public {
+    function checkJobs(ARLJobs jobs, address token, address stake) public {
         if (address(jobs).code.length == 0) revert NoCode("jobs escrow", address(jobs));
         if (address(jobs.paymentToken()) != token) revert WrongJobsToken(address(jobs));
-        ARLJobs expected = new ARLJobs(IERC20(token));
+        ARLJobs expected = new ARLJobs(IERC20(token), identity(), reputation(), stake);
         if (
             address(jobs).codehash != address(expected).codehash
                 && !(address(jobs) == ARL_JOBS_V3 && address(jobs).codehash == ARL_JOBS_V3_CODEHASH)
@@ -120,7 +120,7 @@ contract DeployMainnetVerifiedJobs is Script {
     {
         check(payment, stake, arbiter);
         vm.startBroadcast();
-        jobs = new ARLJobs(IERC20(payment));
+        jobs = new ARLJobs(IERC20(payment), identity(), reputation(), stake);
         evaluator = _evaluator(jobs, stake, arbiter, window, minBond);
         vm.stopBroadcast();
     }

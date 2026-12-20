@@ -272,7 +272,7 @@ contract ARLVerifiedEvaluatorInvariant is ARLTestBase {
         address client = makeAddr("client");
         address provider = makeAddr("provider");
         address challenger = makeAddr("challenger");
-        jobs = new ARLJobs(IERC20(address(token)));
+        jobs = new ARLJobs(IERC20(address(token)), address(0), address(0), address(0));
         ev = new ARLVerifiedEvaluator(
             jobs,
             arbiter,

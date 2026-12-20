@@ -165,9 +165,10 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
 
     function setUp() public override {
         super.setUp();
-        jobs = new ARLJobs(IERC20(address(token)));
         identity = new MockIdentity();
         reputation = new MockReputation();
+        jobs =
+            new ARLJobs(IERC20(address(token)), address(identity), address(reputation), address(0));
         rep = IERC8004Reputation(address(reputation));
         ev = new ARLVerifiedEvaluator(
             jobs, arbiter, MIN_WINDOW, MIN_BOND, identity, rep, IERC20(address(0))
@@ -320,7 +321,8 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
 
     /// Stakes and bonds are in the escrow's own token, whatever it is.
     function test_stakeTokenIsTheEscrowToken() public {
-        ARLJobs other = new ARLJobs(IERC20(address(investorsVesting)));
+        ARLJobs other =
+            new ARLJobs(IERC20(address(investorsVesting)), address(0), address(0), address(0));
         ARLVerifiedEvaluator e = new ARLVerifiedEvaluator(
             other, arbiter, MIN_WINDOW, MIN_BOND, identity, rep, IERC20(address(0))
         );
@@ -1120,7 +1122,9 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
     /// back in ARL.
     function test_paidInUsdBondedInArl() public {
         MockUsd usd = new MockUsd();
-        jobs = new ARLJobs(IERC20(address(usd)));
+        jobs = new ARLJobs(
+            IERC20(address(usd)), address(identity), address(reputation), address(token)
+        );
         ev = new ARLVerifiedEvaluator(
             jobs, arbiter, MIN_WINDOW, MIN_BOND, identity, rep, IERC20(address(token))
         );
@@ -1901,7 +1905,9 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
     /// A USDC-like escrow with validator bonds in ARL; returns a submitted job of `duration`.
     function _denySetup(uint256 duration) internal returns (uint256 id) {
         dusd = new MockDenyUsd();
-        jobs = new ARLJobs(IERC20(address(dusd)));
+        jobs = new ARLJobs(
+            IERC20(address(dusd)), address(identity), address(reputation), address(token)
+        );
         ev = new ARLVerifiedEvaluator(
             jobs, arbiter, MIN_WINDOW, MIN_BOND, identity, rep, IERC20(address(token))
         );
@@ -2296,7 +2302,8 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
     /// gets blacklisted during its dispute must not freeze the ruling or the other bonds.
     function _usdBondsJob() internal returns (uint256 id) {
         dusd = new MockDenyUsd();
-        jobs = new ARLJobs(IERC20(address(dusd)));
+        jobs =
+            new ARLJobs(IERC20(address(dusd)), address(identity), address(reputation), address(0));
         ev = new ARLVerifiedEvaluator(
             jobs, arbiter, MIN_WINDOW, MIN_BOND, identity, rep, IERC20(address(dusd))
         );
@@ -2445,10 +2452,9 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
         assertEq(ev.stakeOf(v1), STAKE);
     }
 
-    /// The escrow knows the system addresses itself, named once by its deployer: a claim on a
+    /// The escrow knows the system addresses itself, fixed in its constructor: a claim on a
     /// job evaluated here never goes to the registries, the slash sink or the stake token.
     function test_RevertWhen_ClaimRecipientIsASystemAddressOfTheEvaluator() public {
-        jobs.setSystemAddresses(address(identity), address(reputation), address(token));
         vm.prank(client);
         uint256 id =
             jobs.createJob(provider, address(ev), block.timestamp + 1 days, "job", address(0));

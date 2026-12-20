@@ -22,7 +22,7 @@ contract ARLWorkCertificateTest is ARLTestBase {
 
     function setUp() public override {
         super.setUp();
-        jobs = new ARLJobs(IERC20(address(token)));
+        jobs = new ARLJobs(IERC20(address(token)), address(0), address(0), address(0));
         vm.prank(launchSafe);
         token.transfer(client, 10_000 ether);
         vm.prank(client);

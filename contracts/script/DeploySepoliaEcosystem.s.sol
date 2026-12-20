@@ -20,6 +20,9 @@ import {ARLJobs} from "../src/ARLJobs.sol";
 ///     --rpc-url https://sepolia.base.org --broadcast --account <keystore> --slow
 contract DeploySepoliaEcosystem is Script {
     uint256 internal constant BASE_SEPOLIA = 84_532;
+    /// @notice Canonical ERC-8004 registries on Base Sepolia, as in `DeploySepoliaEvaluator`.
+    address public constant IDENTITY_REGISTRY = 0x8004A818BFB912233c491871b3d84c89A494BD9e;
+    address public constant REPUTATION_REGISTRY = 0x8004B663056A597Dffe9eCcC1965A193B7388713;
     /// @dev Testnet reward period, as on the local chain (docs/app.md).
     uint256 public constant REWARDS_DURATION = 30 days;
 
@@ -37,7 +40,7 @@ contract DeploySepoliaEcosystem is Script {
         vm.startBroadcast();
         staking =
             new ARLStakingRewards(IERC20(token), IERC20(token), distribution, REWARDS_DURATION);
-        jobs = new ARLJobs(IERC20(token));
+        jobs = new ARLJobs(IERC20(token), IDENTITY_REGISTRY, REPUTATION_REGISTRY, address(0));
         vm.stopBroadcast();
 
         vm.createDir("deploy/deployments", true);

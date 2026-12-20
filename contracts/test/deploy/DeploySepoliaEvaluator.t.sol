@@ -21,7 +21,7 @@ contract DeploySepoliaEvaluatorTest is ARLTestBase {
     function setUp() public override {
         super.setUp();
         script = new DeploySepoliaEvaluator();
-        jobs = new ARLJobs(IERC20(address(token)));
+        jobs = new ARLJobs(IERC20(address(token)), address(0), address(0), address(0));
     }
 
     function test_refusesBaseMainnetAndOtherChains() public {
@@ -40,7 +40,7 @@ contract DeploySepoliaEvaluatorTest is ARLTestBase {
         address eoa = makeAddr("eoa");
         vm.expectRevert(abi.encodeWithSelector(DeploySepoliaEvaluator.NoCode.selector, "jobs", eoa));
         script.deploy(eoa, arbiter, 1 hours, 1 ether);
-        ARLJobs tokenless = new ARLJobs(IERC20(eoa));
+        ARLJobs tokenless = new ARLJobs(IERC20(eoa), address(0), address(0), address(0));
         vm.expectRevert(
             abi.encodeWithSelector(DeploySepoliaEvaluator.NoCode.selector, "token", eoa)
         );

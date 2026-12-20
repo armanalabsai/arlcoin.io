@@ -121,7 +121,7 @@ contract DeployChainJobs is Script {
                 .createProxyWithNonce(c.singleton, arbiterSetup(c.fallbackHandler), arbiterSalt());
             if (created != ARBITER) revert ArbiterAddressMismatch(created);
         }
-        jobs = new ARLJobs(IERC20(token));
+        jobs = new ARLJobs(IERC20(token), IDENTITY_REGISTRY, REPUTATION_REGISTRY, address(0));
         evaluator = new ARLVerifiedEvaluator(
             jobs,
             ARBITER,

@@ -67,7 +67,7 @@ contract ARLJobsTest is ARLTestBase {
 
     function setUp() public override {
         super.setUp();
-        jobs = new ARLJobs(IERC20(address(token)));
+        jobs = new ARLJobs(IERC20(address(token)), address(0), address(0), address(0));
         vm.prank(launchSafe);
         token.transfer(client, 10_000 ether);
         vm.prank(client);
@@ -105,7 +105,7 @@ contract ARLJobsTest is ARLTestBase {
 
     function test_constructorRejectsZeroToken() public {
         vm.expectRevert(ARLJobs.ZeroAddress.selector);
-        new ARLJobs(IERC20(address(0)));
+        new ARLJobs(IERC20(address(0)), address(0), address(0), address(0));
     }
 
     function test_createJob() public {
@@ -581,7 +581,7 @@ contract ARLJobsTest is ARLTestBase {
 
     function test_fundRefusesAFeeOnTransferToken() public {
         JobsFeeToken fee = new JobsFeeToken();
-        ARLJobs feeJobs = new ARLJobs(IERC20(address(fee)));
+        ARLJobs feeJobs = new ARLJobs(IERC20(address(fee)), address(0), address(0), address(0));
         fee.approve(address(feeJobs), type(uint256).max);
         uint256 id =
             feeJobs.createJob(provider, evaluator, block.timestamp + 1 days, "job", address(0));
@@ -592,7 +592,7 @@ contract ARLJobsTest is ARLTestBase {
 
     function test_deniedClientTakesTheRefundToAnotherAddress() public {
         DenyListToken deny = new DenyListToken();
-        ARLJobs denyJobs = new ARLJobs(IERC20(address(deny)));
+        ARLJobs denyJobs = new ARLJobs(IERC20(address(deny)), address(0), address(0), address(0));
         deny.transfer(client, BUDGET);
         vm.startPrank(client);
         deny.approve(address(denyJobs), BUDGET);
@@ -621,7 +621,7 @@ contract ARLJobsTest is ARLTestBase {
     /// refund owed, so a keeper's or the evaluator's call never reverts.
     function test_claimRefundForADeniedClientDefersTheRefund() public {
         DenyListToken deny = new DenyListToken();
-        ARLJobs denyJobs = new ARLJobs(IERC20(address(deny)));
+        ARLJobs denyJobs = new ARLJobs(IERC20(address(deny)), address(0), address(0), address(0));
         deny.transfer(client, BUDGET);
         vm.startPrank(client);
         deny.approve(address(denyJobs), BUDGET);
@@ -659,7 +659,7 @@ contract ARLJobsTest is ARLTestBase {
     /// waits for the client's claimRefundTo.
     function test_rejectForADeniedClientDefersTheRefund() public {
         DenyListToken deny = new DenyListToken();
-        ARLJobs denyJobs = new ARLJobs(IERC20(address(deny)));
+        ARLJobs denyJobs = new ARLJobs(IERC20(address(deny)), address(0), address(0), address(0));
         deny.transfer(client, BUDGET);
         vm.startPrank(client);
         deny.approve(address(denyJobs), BUDGET);
@@ -689,7 +689,7 @@ contract ARLJobsTest is ARLTestBase {
 
     function test_deniedProviderTakesThePaymentToAnotherAddress() public {
         DenyListToken deny = new DenyListToken();
-        ARLJobs denyJobs = new ARLJobs(IERC20(address(deny)));
+        ARLJobs denyJobs = new ARLJobs(IERC20(address(deny)), address(0), address(0), address(0));
         deny.transfer(client, BUDGET);
         vm.startPrank(client);
         deny.approve(address(denyJobs), BUDGET);
@@ -812,7 +812,7 @@ contract ARLJobsTest is ARLTestBase {
 
     /// A claim never goes to an address of the system where the amount would be stranded: the
     /// escrow, the evaluator, the payment token, the slash sink, the canonical registries, or
-    /// the identity registry, reputation registry and stake token the deployer named once.
+    /// the identity registry, reputation registry and stake token fixed in the constructor.
     /// The job's evaluator names a normal wallet instead and hides the rest; that changes
     /// nothing, and the normal wallet still receives both claims.
     function test_RevertWhen_ClaimRecipientIsASystemAddress() public {
@@ -820,7 +820,9 @@ contract ARLJobsTest is ARLTestBase {
         address reputation = makeAddr("reputation");
         address stakeToken = makeAddr("stakeToken");
         address fresh = makeAddr("fresh");
-        jobs.setSystemAddresses(identity, reputation, stakeToken);
+        jobs = new ARLJobs(IERC20(address(token)), identity, reputation, stakeToken);
+        vm.prank(client);
+        token.approve(address(jobs), type(uint256).max);
         MockEvaluator mock = new MockEvaluator(fresh, address(0), address(0));
         address sink = 0x000000000000000000000000000000000000dEaD;
 
@@ -837,8 +839,7 @@ contract ARLJobsTest is ARLTestBase {
 
         // Payment path: the token refuses the provider, so the payment waits in the escrow.
         DenyListToken deny = new DenyListToken();
-        ARLJobs denyJobs = new ARLJobs(IERC20(address(deny)));
-        denyJobs.setSystemAddresses(identity, reputation, stakeToken);
+        ARLJobs denyJobs = new ARLJobs(IERC20(address(deny)), identity, reputation, stakeToken);
         deny.transfer(client, BUDGET);
         vm.startPrank(client);
         deny.approve(address(denyJobs), BUDGET);
@@ -895,7 +896,9 @@ contract ARLJobsTest is ARLTestBase {
         address identity = makeAddr("identity");
         address reputation = makeAddr("reputation");
         address stakeToken = makeAddr("stakeToken");
-        jobs.setSystemAddresses(identity, reputation, stakeToken);
+        jobs = new ARLJobs(IERC20(address(token)), identity, reputation, stakeToken);
+        vm.prank(client);
+        token.approve(address(jobs), type(uint256).max);
         MockEvaluator mock = new MockEvaluator(address(0), address(0), address(0));
         vm.startPrank(client);
         uint256 id =
@@ -928,24 +931,61 @@ contract ARLJobsTest is ARLTestBase {
         jobs.claimPaymentTo(id, recipient);
     }
 
-    /// The system addresses are named once, by the deployer, and then locked: nobody else can
-    /// set them, and the deployer cannot change them afterwards. A zero stake token means the
-    /// payment token, as in the evaluator.
-    function test_setSystemAddressesOnceByDeployer() public {
-        vm.prank(stranger);
-        vm.expectRevert(ARLJobs.Unauthorized.selector);
-        jobs.setSystemAddresses(
-            makeAddr("identity"), makeAddr("reputation"), makeAddr("stakeToken")
+    /// The system addresses are fixed in the constructor, for good: there is no call that
+    /// changes them afterwards. A zero stake token means the payment token, as in the
+    /// evaluator.
+    function test_constructorFixesTheSystemAddresses() public {
+        ARLJobs fixed_ = new ARLJobs(
+            IERC20(address(token)), makeAddr("identity"), makeAddr("reputation"), address(0)
         );
+        assertEq(address(fixed_.paymentToken()), address(token));
+        assertEq(fixed_.identityRegistry(), makeAddr("identity"));
+        assertEq(fixed_.reputationRegistry(), makeAddr("reputation"));
+        assertEq(fixed_.stakeToken(), address(token));
+    }
 
-        jobs.setSystemAddresses(makeAddr("identity"), makeAddr("reputation"), address(0));
-        assertEq(jobs.deployer(), address(0));
-        assertEq(jobs.identityRegistry(), makeAddr("identity"));
-        assertEq(jobs.reputationRegistry(), makeAddr("reputation"));
-        assertEq(jobs.stakeToken(), address(token));
+    /// The pair as it is deployed on Base: an escrow paid in ARL with bonds in ARL, and one
+    /// paid in a USDC-like token with bonds in ARL, both writing to the canonical registries.
+    /// A claim to a normal wallet goes through on both; a claim to the stake token or a
+    /// registry does not.
+    function test_pairedEscrowsClaimToANormalWallet() public {
+        address identity = 0x8004A169FB4a3325136EB29fA0ceB6D2e539a432;
+        address reputation = 0x8004BAa17C55a88189AE136b182e5fdA19dE9b63;
+        address fresh = makeAddr("fresh");
 
-        vm.expectRevert(ARLJobs.Unauthorized.selector);
-        jobs.setSystemAddresses(address(0), address(0), address(0));
+        ARLJobs arlJobs = new ARLJobs(IERC20(address(token)), identity, reputation, address(0));
+        DenyListToken usd = new DenyListToken();
+        ARLJobs usdJobs = new ARLJobs(IERC20(address(usd)), identity, reputation, address(token));
+        assertEq(arlJobs.stakeToken(), address(token));
+        assertEq(usdJobs.stakeToken(), address(token));
+
+        usd.transfer(client, BUDGET);
+        vm.startPrank(client);
+        token.approve(address(arlJobs), BUDGET);
+        uint256 arlId =
+            arlJobs.createJob(provider, evaluator, block.timestamp + 1 days, "job", address(0));
+        arlJobs.setBudget(arlId, BUDGET, "");
+        arlJobs.fund(arlId, BUDGET, "");
+        usd.approve(address(usdJobs), BUDGET);
+        uint256 usdId =
+            usdJobs.createJob(provider, evaluator, block.timestamp + 1 days, "job", address(0));
+        usdJobs.setBudget(usdId, BUDGET, "");
+        usdJobs.fund(usdId, BUDGET, "");
+        vm.stopPrank();
+        vm.warp(block.timestamp + 1 days);
+
+        address[3] memory bad = [address(token), identity, reputation];
+        for (uint256 i; i < bad.length; ++i) {
+            vm.prank(client);
+            vm.expectRevert(ARLJobs.ZeroAddress.selector);
+            usdJobs.claimRefundTo(usdId, bad[i]);
+        }
+        vm.prank(client);
+        arlJobs.claimRefundTo(arlId, fresh);
+        assertEq(token.balanceOf(fresh), BUDGET);
+        vm.prank(client);
+        usdJobs.claimRefundTo(usdId, fresh);
+        assertEq(usd.balanceOf(fresh), BUDGET);
     }
 
     /// The submitted deliverable is kept, so an evaluator can hold every approval to it.

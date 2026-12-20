@@ -159,7 +159,7 @@ contract ARLJobsDenyListInvariantTest is Test {
 
     function setUp() public {
         token = new DenyListToken();
-        jobs = new ARLJobs(IERC20(address(token)));
+        jobs = new ARLJobs(IERC20(address(token)), address(0), address(0), address(0));
         for (uint256 i; i < 4; ++i) {
             address a = makeAddr(string.concat("actor", vm.toString(i)));
             actors.push(a);

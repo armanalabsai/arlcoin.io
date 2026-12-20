@@ -19,9 +19,7 @@ import {ReentrancyGuardTransient} from "@openzeppelin/contracts/utils/Reentrancy
 /// roles, events and function signatures follow the specification and its reference
 /// `AgenticCommerce` contract. ARL choices:
 /// - one payment token, fixed at deployment (ARL);
-/// - no owner, no upgrade, no fees: the deployer names the system addresses a claim must
-///   never go to once, right after deployment (`setSystemAddresses`), and keeps no role
-///   after that;
+/// - no owner, no upgrade, no fees: the contract has no privileged role at all;
 /// - no hooks: `hook` must be address(0) (a non-hooked kernel is compliant); `optParams` are
 ///   accepted for interface compatibility and ignored;
 /// - `fund` takes the expected budget (front-running protection, as the specification requires);
@@ -77,21 +75,18 @@ contract ARLJobs is ReentrancyGuardTransient {
     address private constant SLASH_SINK = 0x000000000000000000000000000000000000dEaD;
     /// Canonical ERC-8004 registries, at the same addresses on Base and on every chain the
     /// escrow is deployed to. A claim to either would be stranded there, so both are always
-    /// refused, whether or not `setSystemAddresses` has run yet.
+    /// refused.
     address private constant IDENTITY_REGISTRY = 0x8004A169FB4a3325136EB29fA0ceB6D2e539a432;
     address private constant REPUTATION_REGISTRY = 0x8004BAa17C55a88189AE136b182e5fdA19dE9b63;
 
     IERC20 public immutable paymentToken;
-    /// The deployer, until it names the system addresses once; address(0) after that, so
-    /// nobody can change them again.
-    address public deployer;
     /// Identity registry of this deployment, when it is not the canonical one above.
-    address public identityRegistry;
+    address public immutable identityRegistry;
     /// Reputation registry of this deployment, when it is not the canonical one above.
-    address public reputationRegistry;
+    address public immutable reputationRegistry;
     /// Token of validator stakes and bonds in this deployment's evaluator. A claim sent to
     /// the token contract itself would be stranded there.
-    address public stakeToken;
+    address public immutable stakeToken;
 
     uint256 public jobCounter;
     mapping(uint256 jobId => Job) private _jobs;
@@ -127,9 +122,6 @@ contract ARLJobs is ReentrancyGuardTransient {
     event Refunded(uint256 indexed jobId, address indexed client, uint256 amount);
     event PaymentDeferred(uint256 indexed jobId, address indexed provider, uint256 amount);
     event RefundDeferred(uint256 indexed jobId, address indexed client, uint256 amount);
-    event SystemAddressesSet(
-        address identityRegistry, address reputationRegistry, address stakeToken
-    );
 
     error InvalidJob();
     error WrongStatus();
@@ -146,30 +138,23 @@ contract ARLJobs is ReentrancyGuardTransient {
     error AmountReceivedMismatch();
     error NothingToClaim();
 
-    constructor(IERC20 paymentToken_) {
-        if (address(paymentToken_) == address(0)) revert ZeroAddress();
-        paymentToken = paymentToken_;
-        deployer = msg.sender;
-    }
-
-    /// @notice Deployer only, once, right after deployment: names the rest of the system a
-    /// claim must never go to, then locks them. The escrow learns them here and not from a
-    /// job's evaluator, so no evaluator can hide a system address or name an ordinary wallet
-    /// to block a claim to it. `identityRegistry_` and `reputationRegistry_` may be
-    /// address(0) when this deployment writes to no registry, or to the canonical ones
-    /// above; `stakeToken_` may be address(0) when stakes are in the payment token, as in
-    /// `ARLVerifiedEvaluator`.
-    function setSystemAddresses(
+    /// @notice Fixes the payment token and the rest of the system a claim must never go to.
+    /// The escrow learns them here and not from a job's evaluator, so no evaluator can hide a
+    /// system address or name an ordinary wallet to block a claim to it. `identityRegistry_`
+    /// and `reputationRegistry_` may be address(0) when this deployment writes to no registry,
+    /// or to the canonical ones above; `stakeToken_` may be address(0) when stakes are in the
+    /// payment token, as in `ARLVerifiedEvaluator`.
+    constructor(
+        IERC20 paymentToken_,
         address identityRegistry_,
         address reputationRegistry_,
         address stakeToken_
-    ) external {
-        if (msg.sender != deployer) revert Unauthorized();
-        deployer = address(0);
+    ) {
+        if (address(paymentToken_) == address(0)) revert ZeroAddress();
+        paymentToken = paymentToken_;
         identityRegistry = identityRegistry_;
         reputationRegistry = reputationRegistry_;
-        stakeToken = stakeToken_ == address(0) ? address(paymentToken) : stakeToken_;
-        emit SystemAddressesSet(identityRegistry, reputationRegistry, stakeToken);
+        stakeToken = stakeToken_ == address(0) ? address(paymentToken_) : stakeToken_;
     }
 
     // ---------------------------------------------------------------- lifecycle
@@ -395,8 +380,8 @@ contract ARLJobs is ReentrancyGuardTransient {
     /// 2026-11-27), the job's evaluator (2026-11-30) or the payment token (2026-12-18), where the
     /// amount would be stranded. The same holds for the rest of the system: the slash sink,
     /// the identity and reputation registries and the stake token. Those are fixed by this
-    /// escrow itself (the canonical registries above, the rest named once by the deployer in
-    /// `setSystemAddresses`), never read from the job's evaluator: an evaluator is chosen per
+    /// escrow itself (the canonical registries above, the rest in the constructor), never read
+    /// from the job's evaluator: an evaluator is chosen per
     /// job and could otherwise hide a system address, or name an ordinary wallet to block a
     /// claim to it.
     function _checkRecipient(Job storage job, address recipient) private view {

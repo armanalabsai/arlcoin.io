@@ -39,7 +39,12 @@ contract DeniedProviderForkTest is Test {
 
     function setUp() public {
         vm.createSelectFork(vm.envString("BASE_RPC"), FORK_BLOCK);
-        jobs = new ARLJobs(IERC20(USDC));
+        jobs = new ARLJobs(
+            IERC20(USDC),
+            address(DEPLOYED.identity()),
+            address(DEPLOYED.reputation()),
+            address(DEPLOYED.stakeToken())
+        );
         ev = new ARLVerifiedEvaluator(
             jobs,
             DEPLOYED.arbiter(),
