@@ -312,9 +312,15 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
     }
 
     /// @notice Like `unstake`, but sends the stake to `to`, for a validator or challenger whose own
-    /// address can no longer receive the stake token (security report 2026-12-14, M-03).
+    /// address can no longer receive the stake token (security report 2026-12-14, M-03). Never
+    /// to an address of the system where the stake would be stranded: this contract, the escrow,
+    /// the stake or payment token, the identity or reputation registry, or the slash sink.
     function unstakeTo(address to, uint256 amount) external nonReentrant {
-        if (to == address(0) || to == address(this)) revert ZeroAddress();
+        if (
+            to == address(0) || to == address(this) || to == address(jobs) || to == SLASH_SINK
+                || to == address(stakeToken) || to == address(jobs.paymentToken())
+                || to == address(identity) || to == address(reputation)
+        ) revert ZeroAddress();
         if (amount == 0) revert ZeroAmount();
         if (amount > stakeOf[msg.sender] - lockedOf[msg.sender]) revert InsufficientStake();
         stakeOf[msg.sender] -= amount;

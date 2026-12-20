@@ -2390,6 +2390,96 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
         assertEq(ev.stakeOf(v1), 0);
     }
 
+    /// `unstakeTo` never sends the stake to an address of the system where it would be
+    /// stranded. The stake token differs from the payment token here, so both are checked.
+    /// A normal wallet still works.
+    function test_RevertWhen_UnstakeToASystemAddress() public {
+        MockUsd usd = new MockUsd();
+        ARLVerifiedEvaluator usdEv = new ARLVerifiedEvaluator(
+            jobs, arbiter, MIN_WINDOW, MIN_BOND, identity, rep, IERC20(address(usd))
+        );
+        usd.mint(v1, STAKE);
+        vm.startPrank(v1);
+        usd.approve(address(usdEv), STAKE);
+        usdEv.stake(STAKE);
+        vm.stopPrank();
+
+        address[8] memory bad = [
+            address(0),
+            address(usdEv),
+            address(jobs),
+            address(usd), // stake token
+            address(token), // payment token
+            address(identity),
+            address(reputation),
+            SINK
+        ];
+        for (uint256 i; i < bad.length; ++i) {
+            vm.prank(v1);
+            vm.expectRevert(ARLVerifiedEvaluator.ZeroAddress.selector);
+            usdEv.unstakeTo(bad[i], 1);
+        }
+        assertEq(usdEv.stakeOf(v1), STAKE);
+
+        address other = makeAddr("v1Other");
+        vm.prank(v1);
+        usdEv.unstakeTo(other, STAKE);
+        assertEq(usd.balanceOf(other), STAKE);
+        assertEq(usdEv.stakeOf(v1), 0);
+    }
+
+    /// Whichever system address is picked, `unstakeTo` does not accept it.
+    function testFuzz_unstakeToIsNeverASystemAddress(uint256 pick) public {
+        address[7] memory bad = [
+            address(0),
+            address(ev),
+            address(jobs),
+            address(token), // stake and payment token
+            address(identity),
+            address(reputation),
+            SINK
+        ];
+        vm.prank(v1);
+        vm.expectRevert(ARLVerifiedEvaluator.ZeroAddress.selector);
+        ev.unstakeTo(bad[pick % bad.length], 1);
+        assertEq(ev.stakeOf(v1), STAKE);
+    }
+
+    /// The escrow reads the system addresses from this evaluator: a claim on a job evaluated
+    /// here never goes to the registries, the slash sink or the stake token either.
+    function test_RevertWhen_ClaimRecipientIsASystemAddressOfTheEvaluator() public {
+        vm.prank(client);
+        uint256 id =
+            jobs.createJob(provider, address(ev), block.timestamp + 1 days, "job", address(0));
+        vm.prank(provider);
+        jobs.setBudget(id, BUDGET, "");
+        vm.prank(client);
+        jobs.fund(id, BUDGET, "");
+        vm.warp(block.timestamp + 1 days);
+
+        address[7] memory bad = [
+            address(0),
+            address(jobs),
+            address(ev),
+            address(token),
+            address(identity),
+            address(reputation),
+            SINK
+        ];
+        for (uint256 i; i < bad.length; ++i) {
+            vm.prank(client);
+            vm.expectRevert(ARLJobs.ZeroAddress.selector);
+            jobs.claimRefundTo(id, bad[i]);
+            vm.prank(provider);
+            vm.expectRevert(ARLJobs.ZeroAddress.selector);
+            jobs.claimPaymentTo(id, bad[i]);
+        }
+
+        vm.prank(client);
+        jobs.claimRefundTo(id, stranger);
+        assertEq(token.balanceOf(stranger), BUDGET);
+    }
+
     // ---------------------------------------------------------------- v11 sweep (2026-12-19)
 
     /// Security reports 2026-11-16 and 2026-12-01: an approval must name the deliverable the
