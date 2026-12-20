@@ -2445,9 +2445,10 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
         assertEq(ev.stakeOf(v1), STAKE);
     }
 
-    /// The escrow reads the system addresses from this evaluator: a claim on a job evaluated
-    /// here never goes to the registries, the slash sink or the stake token either.
+    /// The escrow knows the system addresses itself, named once by its deployer: a claim on a
+    /// job evaluated here never goes to the registries, the slash sink or the stake token.
     function test_RevertWhen_ClaimRecipientIsASystemAddressOfTheEvaluator() public {
+        jobs.setSystemAddresses(address(identity), address(reputation), address(token));
         vm.prank(client);
         uint256 id =
             jobs.createJob(provider, address(ev), block.timestamp + 1 days, "job", address(0));

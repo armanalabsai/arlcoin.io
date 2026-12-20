@@ -5,19 +5,6 @@ import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {ReentrancyGuardTransient} from "@openzeppelin/contracts/utils/ReentrancyGuardTransient.sol";
 
-/// @title The system addresses a verified evaluator knows
-/// @notice The subset of `ARLVerifiedEvaluator` read here, so a claim is never sent to an
-/// address of the system where it would be stranded. An evaluator that is not a contract, or
-/// does not answer these calls, simply names no such address.
-interface IEvaluatorSystem {
-    /// @notice ERC-8004 identity registry, or address(0) when none is configured.
-    function identity() external view returns (address);
-    /// @notice ERC-8004 reputation registry, or address(0) when none is configured.
-    function reputation() external view returns (address);
-    /// @notice Token of validator stakes and bonds.
-    function stakeToken() external view returns (address);
-}
-
 /// @title ARL jobs: escrowed work paid in ARL (ERC-8183 Agentic Commerce)
 /// @author Alazdg
 /// @notice A client posts a job, agrees a budget with a provider and escrows it here. The provider
@@ -32,7 +19,9 @@ interface IEvaluatorSystem {
 /// roles, events and function signatures follow the specification and its reference
 /// `AgenticCommerce` contract. ARL choices:
 /// - one payment token, fixed at deployment (ARL);
-/// - no owner, no upgrade, no fees: the contract has no privileged role at all;
+/// - no owner, no upgrade, no fees: the deployer names the system addresses a claim must
+///   never go to once, right after deployment (`setSystemAddresses`), and keeps no role
+///   after that;
 /// - no hooks: `hook` must be address(0) (a non-hooked kernel is compliant); `optParams` are
 ///   accepted for interface compatibility and ignored;
 /// - `fund` takes the expected budget (front-running protection, as the specification requires);
@@ -86,8 +75,23 @@ contract ARLJobs is ReentrancyGuardTransient {
     uint256 public constant MAX_DESCRIPTION = 1024;
     /// Where slashed bonds go in `ARLVerifiedEvaluator`: an address nobody controls.
     address private constant SLASH_SINK = 0x000000000000000000000000000000000000dEaD;
+    /// Canonical ERC-8004 registries, at the same addresses on Base and on every chain the
+    /// escrow is deployed to. A claim to either would be stranded there, so both are always
+    /// refused, whether or not `setSystemAddresses` has run yet.
+    address private constant IDENTITY_REGISTRY = 0x8004A169FB4a3325136EB29fA0ceB6D2e539a432;
+    address private constant REPUTATION_REGISTRY = 0x8004BAa17C55a88189AE136b182e5fdA19dE9b63;
 
     IERC20 public immutable paymentToken;
+    /// The deployer, until it names the system addresses once; address(0) after that, so
+    /// nobody can change them again.
+    address public deployer;
+    /// Identity registry of this deployment, when it is not the canonical one above.
+    address public identityRegistry;
+    /// Reputation registry of this deployment, when it is not the canonical one above.
+    address public reputationRegistry;
+    /// Token of validator stakes and bonds in this deployment's evaluator. A claim sent to
+    /// the token contract itself would be stranded there.
+    address public stakeToken;
 
     uint256 public jobCounter;
     mapping(uint256 jobId => Job) private _jobs;
@@ -123,6 +127,9 @@ contract ARLJobs is ReentrancyGuardTransient {
     event Refunded(uint256 indexed jobId, address indexed client, uint256 amount);
     event PaymentDeferred(uint256 indexed jobId, address indexed provider, uint256 amount);
     event RefundDeferred(uint256 indexed jobId, address indexed client, uint256 amount);
+    event SystemAddressesSet(
+        address identityRegistry, address reputationRegistry, address stakeToken
+    );
 
     error InvalidJob();
     error WrongStatus();
@@ -142,6 +149,27 @@ contract ARLJobs is ReentrancyGuardTransient {
     constructor(IERC20 paymentToken_) {
         if (address(paymentToken_) == address(0)) revert ZeroAddress();
         paymentToken = paymentToken_;
+        deployer = msg.sender;
+    }
+
+    /// @notice Deployer only, once, right after deployment: names the rest of the system a
+    /// claim must never go to, then locks them. The escrow learns them here and not from a
+    /// job's evaluator, so no evaluator can hide a system address or name an ordinary wallet
+    /// to block a claim to it. `identityRegistry_` and `reputationRegistry_` may be
+    /// address(0) when this deployment writes to no registry, or to the canonical ones
+    /// above; `stakeToken_` may be address(0) when stakes are in the payment token, as in
+    /// `ARLVerifiedEvaluator`.
+    function setSystemAddresses(
+        address identityRegistry_,
+        address reputationRegistry_,
+        address stakeToken_
+    ) external {
+        if (msg.sender != deployer) revert Unauthorized();
+        deployer = address(0);
+        identityRegistry = identityRegistry_;
+        reputationRegistry = reputationRegistry_;
+        stakeToken = stakeToken_ == address(0) ? address(paymentToken) : stakeToken_;
+        emit SystemAddressesSet(identityRegistry, reputationRegistry, stakeToken);
     }
 
     // ---------------------------------------------------------------- lifecycle
@@ -365,35 +393,20 @@ contract ARLJobs is ReentrancyGuardTransient {
 
     /// Recipients of `claimPaymentTo` and `claimRefundTo`: never this escrow (security report
     /// 2026-11-27), the job's evaluator (2026-11-30) or the payment token (2026-12-18), where the
-    /// amount would be stranded. The same holds for the rest of the system the evaluator names:
-    /// the slash sink, the identity and reputation registries and the stake token. Those are
-    /// read from the job's evaluator, the contract that fixed them at its own deployment, so
-    /// this escrow needs no second copy of them and a job evaluated by another contract is
-    /// checked against that contract's addresses.
+    /// amount would be stranded. The same holds for the rest of the system: the slash sink,
+    /// the identity and reputation registries and the stake token. Those are fixed by this
+    /// escrow itself (the canonical registries above, the rest named once by the deployer in
+    /// `setSystemAddresses`), never read from the job's evaluator: an evaluator is chosen per
+    /// job and could otherwise hide a system address, or name an ordinary wallet to block a
+    /// claim to it.
     function _checkRecipient(Job storage job, address recipient) private view {
         if (
             recipient == address(0) || recipient == address(this) || recipient == job.evaluator
                 || recipient == address(paymentToken) || recipient == SLASH_SINK
+                || recipient == IDENTITY_REGISTRY || recipient == REPUTATION_REGISTRY
+                || recipient == identityRegistry || recipient == reputationRegistry
+                || recipient == stakeToken
         ) revert ZeroAddress();
-        address evaluator = job.evaluator;
-        if (
-            recipient == _systemAddress(evaluator, IEvaluatorSystem.identity.selector)
-                || recipient == _systemAddress(evaluator, IEvaluatorSystem.reputation.selector)
-                || recipient == _systemAddress(evaluator, IEvaluatorSystem.stakeToken.selector)
-        ) revert ZeroAddress();
-    }
-
-    /// One system address of the evaluator, or address(0) when the evaluator does not name one:
-    /// it is not a contract, the call fails, or the answer is not one address. The gas is capped,
-    /// as with the registry calls in `ARLVerifiedEvaluator`, so a hostile evaluator cannot make
-    /// a claim expensive; an immutable getter needs far less than the cap.
-    function _systemAddress(address evaluator, bytes4 selector) private view returns (address) {
-        // slither-disable-next-line low-level-calls
-        (bool ok, bytes memory ret) = evaluator.staticcall{gas: 10_000}(abi.encodePacked(selector));
-        if (!ok || ret.length != 32) return address(0);
-        uint256 word = abi.decode(ret, (uint256));
-        if (word >> 160 != 0) return address(0);
-        return address(uint160(word));
     }
 
     /// @dev Marks a Funded or Submitted job that has reached its deadline as Expired.
