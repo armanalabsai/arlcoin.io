@@ -39,6 +39,19 @@ contract DenyListToken is ERC20 {
     }
 }
 
+/// Stand-in for `ARLVerifiedEvaluator`: names the system addresses a claim must never go to.
+contract MockEvaluator {
+    address public identity;
+    address public reputation;
+    address public stakeToken;
+
+    constructor(address identity_, address reputation_, address stakeToken_) {
+        identity = identity_;
+        reputation = reputation_;
+        stakeToken = stakeToken_;
+    }
+}
+
 contract ARLJobsTest is ARLTestBase {
     ARLJobs internal jobs;
 
@@ -794,6 +807,115 @@ contract ARLJobsTest is ARLTestBase {
         vm.prank(client);
         jobs.claimRefundTo(id, stranger);
         assertEq(token.balanceOf(stranger), BUDGET);
+    }
+
+    /// A claim never goes to an address of the system where the amount would be stranded: the
+    /// escrow, the evaluator, the payment token, the slash sink, or the identity registry,
+    /// reputation registry and stake token the evaluator names. A normal wallet still works.
+    function test_RevertWhen_ClaimRecipientIsASystemAddress() public {
+        address identity = makeAddr("identity");
+        address reputation = makeAddr("reputation");
+        address stakeToken = makeAddr("stakeToken");
+        MockEvaluator mock = new MockEvaluator(identity, reputation, stakeToken);
+        address sink = 0x000000000000000000000000000000000000dEaD;
+
+        // Refund path: a funded job past its deadline, evaluated by the mock.
+        vm.startPrank(client);
+        uint256 refundId =
+            jobs.createJob(provider, address(mock), block.timestamp + 1 days, "job", address(0));
+        vm.stopPrank();
+        vm.prank(provider);
+        jobs.setBudget(refundId, BUDGET, "");
+        vm.prank(client);
+        jobs.fund(refundId, BUDGET, "");
+        vm.warp(block.timestamp + 1 days);
+
+        // Payment path: the token refuses the provider, so the payment waits in the escrow.
+        DenyListToken deny = new DenyListToken();
+        ARLJobs denyJobs = new ARLJobs(IERC20(address(deny)));
+        deny.transfer(client, BUDGET);
+        vm.startPrank(client);
+        deny.approve(address(denyJobs), BUDGET);
+        uint256 paymentId = denyJobs.createJob(
+            provider, address(mock), block.timestamp + 1 days, "job", address(0)
+        );
+        denyJobs.setBudget(paymentId, BUDGET, "");
+        denyJobs.fund(paymentId, BUDGET, "");
+        vm.stopPrank();
+        vm.prank(provider);
+        denyJobs.submit(paymentId, WORK, "");
+        deny.deny(provider);
+        vm.prank(address(mock));
+        denyJobs.complete(paymentId, REASON, "");
+        assertEq(denyJobs.unpaidOf(paymentId), BUDGET);
+
+        address[8] memory bad = [
+            address(0),
+            address(jobs),
+            address(mock),
+            address(token),
+            sink,
+            identity,
+            reputation,
+            stakeToken
+        ];
+        for (uint256 i; i < bad.length; ++i) {
+            vm.prank(client);
+            vm.expectRevert(ARLJobs.ZeroAddress.selector);
+            jobs.claimRefundTo(refundId, bad[i]);
+            // The payment escrow is `denyJobs` and its token is `deny`; the rest of the set is
+            // the same, so swap those two entries for this path.
+            address recipient = bad[i];
+            if (recipient == address(jobs)) recipient = address(denyJobs);
+            if (recipient == address(token)) recipient = address(deny);
+            vm.prank(provider);
+            vm.expectRevert(ARLJobs.ZeroAddress.selector);
+            denyJobs.claimPaymentTo(paymentId, recipient);
+        }
+
+        // Control: a normal wallet receives both claims.
+        address fresh = makeAddr("fresh");
+        vm.prank(client);
+        jobs.claimRefundTo(refundId, fresh);
+        assertEq(token.balanceOf(fresh), BUDGET);
+        vm.prank(provider);
+        denyJobs.claimPaymentTo(paymentId, fresh);
+        assertEq(deny.balanceOf(fresh), BUDGET);
+    }
+
+    /// Whichever system address is picked, neither claim path accepts it.
+    function testFuzz_claimRecipientIsNeverASystemAddress(uint256 pick) public {
+        address identity = makeAddr("identity");
+        address reputation = makeAddr("reputation");
+        address stakeToken = makeAddr("stakeToken");
+        MockEvaluator mock = new MockEvaluator(identity, reputation, stakeToken);
+        vm.startPrank(client);
+        uint256 id =
+            jobs.createJob(provider, address(mock), block.timestamp + 1 days, "job", address(0));
+        vm.stopPrank();
+        vm.prank(provider);
+        jobs.setBudget(id, BUDGET, "");
+        vm.prank(client);
+        jobs.fund(id, BUDGET, "");
+        vm.warp(block.timestamp + 1 days);
+
+        address[8] memory bad = [
+            address(0),
+            address(jobs),
+            address(mock),
+            address(token),
+            0x000000000000000000000000000000000000dEaD,
+            identity,
+            reputation,
+            stakeToken
+        ];
+        address recipient = bad[pick % bad.length];
+        vm.prank(client);
+        vm.expectRevert(ARLJobs.ZeroAddress.selector);
+        jobs.claimRefundTo(id, recipient);
+        vm.prank(provider);
+        vm.expectRevert(ARLJobs.ZeroAddress.selector);
+        jobs.claimPaymentTo(id, recipient);
     }
 
     /// The submitted deliverable is kept, so an evaluator can hold every approval to it.

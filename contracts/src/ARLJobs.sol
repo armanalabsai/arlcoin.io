@@ -5,6 +5,19 @@ import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {ReentrancyGuardTransient} from "@openzeppelin/contracts/utils/ReentrancyGuardTransient.sol";
 
+/// @title The system addresses a verified evaluator knows
+/// @notice The subset of `ARLVerifiedEvaluator` read here, so a claim is never sent to an
+/// address of the system where it would be stranded. An evaluator that is not a contract, or
+/// does not answer these calls, simply names no such address.
+interface IEvaluatorSystem {
+    /// @notice ERC-8004 identity registry, or address(0) when none is configured.
+    function identity() external view returns (address);
+    /// @notice ERC-8004 reputation registry, or address(0) when none is configured.
+    function reputation() external view returns (address);
+    /// @notice Token of validator stakes and bonds.
+    function stakeToken() external view returns (address);
+}
+
 /// @title ARL jobs: escrowed work paid in ARL (ERC-8183 Agentic Commerce)
 /// @author Alazdg
 /// @notice A client posts a job, agrees a budget with a provider and escrows it here. The provider
@@ -71,6 +84,8 @@ contract ARLJobs is ReentrancyGuardTransient {
     uint256 public constant MAX_DURATION = 365 days;
     /// @notice Upper bound on a job description, in bytes (a brief or a reference to one).
     uint256 public constant MAX_DESCRIPTION = 1024;
+    /// Where slashed bonds go in `ARLVerifiedEvaluator`: an address nobody controls.
+    address private constant SLASH_SINK = 0x000000000000000000000000000000000000dEaD;
 
     IERC20 public immutable paymentToken;
 
@@ -350,12 +365,35 @@ contract ARLJobs is ReentrancyGuardTransient {
 
     /// Recipients of `claimPaymentTo` and `claimRefundTo`: never this escrow (security report
     /// 2026-11-27), the job's evaluator (2026-11-30) or the payment token (2026-12-18), where the
-    /// amount would be stranded.
+    /// amount would be stranded. The same holds for the rest of the system the evaluator names:
+    /// the slash sink, the identity and reputation registries and the stake token. Those are
+    /// read from the job's evaluator, the contract that fixed them at its own deployment, so
+    /// this escrow needs no second copy of them and a job evaluated by another contract is
+    /// checked against that contract's addresses.
     function _checkRecipient(Job storage job, address recipient) private view {
         if (
             recipient == address(0) || recipient == address(this) || recipient == job.evaluator
-                || recipient == address(paymentToken)
+                || recipient == address(paymentToken) || recipient == SLASH_SINK
         ) revert ZeroAddress();
+        address evaluator = job.evaluator;
+        if (
+            recipient == _systemAddress(evaluator, IEvaluatorSystem.identity.selector)
+                || recipient == _systemAddress(evaluator, IEvaluatorSystem.reputation.selector)
+                || recipient == _systemAddress(evaluator, IEvaluatorSystem.stakeToken.selector)
+        ) revert ZeroAddress();
+    }
+
+    /// One system address of the evaluator, or address(0) when the evaluator does not name one:
+    /// it is not a contract, the call fails, or the answer is not one address. The gas is capped,
+    /// as with the registry calls in `ARLVerifiedEvaluator`, so a hostile evaluator cannot make
+    /// a claim expensive; an immutable getter needs far less than the cap.
+    function _systemAddress(address evaluator, bytes4 selector) private view returns (address) {
+        // slither-disable-next-line low-level-calls
+        (bool ok, bytes memory ret) = evaluator.staticcall{gas: 10_000}(abi.encodePacked(selector));
+        if (!ok || ret.length != 32) return address(0);
+        uint256 word = abi.decode(ret, (uint256));
+        if (word >> 160 != 0) return address(0);
+        return address(uint160(word));
     }
 
     /// @dev Marks a Funded or Submitted job that has reached its deadline as Expired.
