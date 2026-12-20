@@ -152,8 +152,14 @@ contract ARLJobs is ReentrancyGuardTransient {
     ) {
         if (address(paymentToken_) == address(0)) revert ZeroAddress();
         paymentToken = paymentToken_;
+        // Zero is valid: this deployment may write to no identity registry.
+        // slither-disable-next-line missing-zero-check
         identityRegistry = identityRegistry_;
+        // Zero is valid: this deployment may write to no reputation registry.
+        // slither-disable-next-line missing-zero-check
         reputationRegistry = reputationRegistry_;
+        // Zero is valid: it means stakes are in the payment token.
+        // slither-disable-next-line missing-zero-check
         stakeToken = stakeToken_ == address(0) ? address(paymentToken_) : stakeToken_;
     }
 
