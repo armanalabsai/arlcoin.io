@@ -93,7 +93,8 @@ export default function PricingPage() {
               /api/v1/validators/rewards
             </a>
             ); 20% to the partner whose platform the fee came through, paid in ARL; 30% into the
-            ARL/USDC pools as liquidity; and 30% to the ecosystem and the founding team.
+            ARL/USDC pools as liquidity; and 30% to the ecosystem and the founding team. The split
+            starts with ARL's first fee income.
           </>,
           "The first two partners and the first two pilots check free for six months, in the order they join.",
           <>

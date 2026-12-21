@@ -65,8 +65,8 @@ Every fee ARL earns is split the same way: 20% to the validators who checked the
 proportion to the verdicts each signed (the month so far is public at
 [/api/v1/validators/rewards](https://arlcoin.io/api/v1/validators/rewards)); 20% to the partner
 whose platform the fee came through; 30% into the ARL/USDC pools as liquidity; and 30% to the
-ecosystem and the founding team. Validators and partners are paid in ARL. Prices are on
-[arlcoin.io/pricing](https://arlcoin.io/pricing/).
+ecosystem and the founding team. Validators and partners are paid in ARL. The split starts with ARL's
+first fee income. Prices are on [arlcoin.io/pricing](https://arlcoin.io/pricing/).
 
 ## Network and deployed contracts
 
