@@ -2249,6 +2249,21 @@ const localContracts = {
               type: "address",
               internalType: "contract IERC20",
             },
+            {
+              name: "identityRegistry_",
+              type: "address",
+              internalType: "address",
+            },
+            {
+              name: "reputationRegistry_",
+              type: "address",
+              internalType: "address",
+            },
+            {
+              name: "stakeToken_",
+              type: "address",
+              internalType: "address",
+            },
           ],
           stateMutability: "nonpayable",
         },
@@ -2512,6 +2527,19 @@ const localContracts = {
         },
         {
           type: "function",
+          name: "identityRegistry",
+          inputs: [],
+          outputs: [
+            {
+              name: "",
+              type: "address",
+              internalType: "address",
+            },
+          ],
+          stateMutability: "view",
+        },
+        {
+          type: "function",
           name: "jobCounter",
           inputs: [],
           outputs: [
@@ -2580,6 +2608,19 @@ const localContracts = {
         },
         {
           type: "function",
+          name: "reputationRegistry",
+          inputs: [],
+          outputs: [
+            {
+              name: "",
+              type: "address",
+              internalType: "address",
+            },
+          ],
+          stateMutability: "view",
+        },
+        {
+          type: "function",
           name: "setBudget",
           inputs: [
             {
@@ -2623,6 +2664,19 @@ const localContracts = {
           ],
           outputs: [],
           stateMutability: "nonpayable",
+        },
+        {
+          type: "function",
+          name: "stakeToken",
+          inputs: [],
+          outputs: [
+            {
+              name: "",
+              type: "address",
+              internalType: "address",
+            },
+          ],
+          stateMutability: "view",
         },
         {
           type: "function",
