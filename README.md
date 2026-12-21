@@ -59,7 +59,7 @@ Tests re-run by independent staked validators. Add the same check to your reposi
 
 ## Where every fee goes
 
-Every fee ARL earns is split the same way: 20% to the validators who checked the work, in
+Every fee ARL earns, whether it is paid in ARL or in USDC, is split the same way: 20% to the validators who checked the work, in
 proportion to the verdicts each signed (the month so far is public at
 [/api/v1/validators/rewards](https://arlcoin.io/api/v1/validators/rewards)); 20% to the partner
 whose platform the fee came through; 30% into the ARL/USDC pools as liquidity; and 30% to the
