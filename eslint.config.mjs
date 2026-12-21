@@ -49,7 +49,7 @@ export default defineConfig(
   },
   {
     // Partner integration examples: command-line programs run with Node.js, without a build.
-    files: ["examples/partners/**/*.mjs"],
+    files: ["examples/partners/**/*.mjs", "examples/visa-check-before-paying/**/*.mjs"],
     languageOptions: {
       globals: {
         TextEncoder: "readonly",

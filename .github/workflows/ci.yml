@@ -37,6 +37,9 @@ jobs:
       # Logistics evidence: handover check and the EPCIS, ONE Record and Cargo-IMP adapters.
       - run: node --test
         working-directory: examples/handover-proof
+      # Check before paying with a Visa card: the ARL decision and the mandate it allows.
+      - run: node --test
+        working-directory: examples/visa-check-before-paying
 
   # The tools `npx arl-protocol-mcp` serves and the tools the hosted server serves must be the
   # same list. The published package is checked as well as this repository, because a release

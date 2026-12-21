@@ -1,0 +1,12 @@
+{
+  "offer": {
+    "merchantName": "Demo Store",
+    "arlWallet": "0x69CF9b31076E6d4F581A79045eBAbc624E3cd4bf",
+    "amountMinor": 4999,
+    "currency": "USD",
+    "sku": "SKU-1",
+    "quantity": 1,
+    "description": "Wireless headphones"
+  },
+  "policy": { "minScoreBps": 8000, "maxUnknownMinor": 0, "maxAmountMinor": 10000 }
+}
