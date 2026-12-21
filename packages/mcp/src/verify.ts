@@ -631,7 +631,7 @@ export function verificationTools(opts: VerifyOptions): Tool[] {
     {
       name: "arl_get_verification",
       description:
-        "Read the outcome of a verification request: approved, rejected, pending or undecided, with the validators that signed. A signature counts only from a signer with enough free stake on the ARL verified evaluator at the block read (default: 2 signers, 100 ARL each); a verdict signed for an earlier ARL evaluator, before a redeploy, still counts. For a tests-pass claim it also returns the repository, commit and what the outcome means.",
+        "Read the outcome of a verification request: approved, rejected, pending or undecided, with the validators that signed. A signature counts only from a signer with enough free stake on the ARL verified evaluator at the block read (default: 2 signers, 100 ARL each). For a tests-pass claim it also returns the repository, commit and what the outcome means.",
       inputSchema: {
         type: "object",
         properties: {
