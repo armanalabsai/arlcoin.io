@@ -108,6 +108,7 @@ export const protocolEvents = parseAbi([
   "event Finalized(uint256 indexed jobId, bool approved, bytes32 voteHash)",
   "event Released(uint256 indexed jobId)",
   "event FeedbackFailed(uint256 indexed jobId, uint256 agentId)",
+  "event FeedbackRetried(uint256 indexed jobId, uint256 agentId)",
   "event RefundDeferred(uint256 indexed jobId)",
   "event DisputeExpired(uint256 indexed jobId)",
   "event Staked(address indexed validator, uint256 amount)",
@@ -297,6 +298,7 @@ async function agentOutcomes(client: PublicClient, history: History, agentId: bi
       committeeApproved: [],
       unbound: [],
       finalized: [],
+      retried: [],
       disputed: [],
       failed: [],
     };
@@ -324,6 +326,10 @@ async function agentOutcomes(client: PublicClient, history: History, agentId: bi
             tx: l.transactionHash,
             logIndex: l.logIndex,
           });
+          break;
+        case "FeedbackRetried":
+          // A refused outcome written later: joins its record to the job (no Finalized there).
+          ev.retried?.push({ jobId, tx: l.transactionHash, logIndex: l.logIndex });
           break;
         case "Disputed":
           ev.disputed.push(jobId);

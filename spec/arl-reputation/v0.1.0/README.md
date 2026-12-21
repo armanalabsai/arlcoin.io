@@ -22,7 +22,10 @@ registry never blocks settlement.
    (`getSummary(agentId, [evaluator], "arl-verified", "")` and the individual records). Feedback
    anyone else writes is never counted (tested on a fork in `docs/verifiable-execution.md`).
 2. Join each record with its `ARLJobs` job through the vote hash and job events: client, budget,
-   token, final time, whether a dispute was raised.
+   token, final time, whether a dispute was raised. A record written at settlement joins through
+   the `Finalized` event of its transaction; a record `retryFeedback` wrote later joins through the
+   `FeedbackRetried` event that follows it, which names the job. A settled job with no record of
+   its own settlement or retry counts from its escrow status.
 3. Add **expired** outcomes: funded jobs refunded after their deadline (`claimRefund`), which the
    evaluator does not write; the provider took the job and did not deliver.
 4. Compute the score with `reputationScore`.
