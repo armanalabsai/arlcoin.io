@@ -13,11 +13,15 @@
 //
 //   - IATA Cargo-IMP FSU text messages (./cargo-imp.mjs): RCS, MAN, DEP, ARR, RCF, DLV and DIS
 //     status lines, read with the year the mapping names ("year": 2026).
+//   - CHAMP Cargospot Track & Trace (GET /airwaybill, the JSON the API returns for one air
+//     waybill): each item of `events` gives actionStatus.code, onload/offload airport, pieces,
+//     weight and time. Times without a zone are read as UTC; set "utc_offset_minutes" in the
+//     mapping if a carrier's profile returns local times.
 //
 // A mapping says which standard event becomes which step, signed by which registered party:
 //
 //   {
-//     "standard": "epcis" | "one-record" | "cargo-imp",
+//     "standard": "epcis" | "one-record" | "cargo-imp" | "cargospot",
 //     "record_id": "C-5001",          // or taken from the AWB in the events
 //     "ref": "AWB-020-12345675",      // optional: otherwise the first bizTransaction / ref path
 //     "steps": [ { "match": { "bizStep": "shipping" }, "step": "tendered", "party_id": "shipper-1" } ],
@@ -129,6 +133,32 @@ function fsuFields(e) {
   };
 }
 
+/** Seconds from a Cargospot time: ISO, with no zone read as UTC plus the mapping's offset. */
+function cargospotSeconds(iso, offsetMinutes = 0) {
+  const s = String(iso);
+  const zoned = /(Z|[+-]\d\d:?\d\d)$/.test(s);
+  return seconds(zoned ? s : `${s}Z`) - (zoned ? 0 : offsetMinutes * 60);
+}
+
+/** The fields of one Cargospot Track & Trace event, with the air waybill it belongs to. */
+function cargospotFields(e, awb, offsetMinutes) {
+  const code = e.actionStatus?.code;
+  // Arrival-side milestones happen at the offload airport, the others at the onload airport.
+  const arrivalSide = /^(ARR|RCF|NFD|AWD|DLV|DDL|TGC)$/.test(String(code ?? ""));
+  const airport =
+    (arrivalSide ? e.offload?.code : e.onload?.code) ?? e.onload?.code ?? e.offload?.code;
+  return {
+    match: { code, airport, flight: e.transportMeans?.reference },
+    ts: cargospotSeconds(e.time, offsetMinutes),
+    pieces: Number(e.pieces) || undefined,
+    weight_g: e.weight ? grams(e.weight.amount, e.weight.unit === "LB" ? "LBR" : "KGM") : undefined,
+    damaged:
+      /^DIS$/.test(String(code ?? "")) &&
+      /damag|dmg/i.test(String(e.actionStatus?.description ?? "")),
+    ref: awb ? `AWB-${awb}` : undefined,
+  };
+}
+
 /** The events of a Cargo-IMP input: one FSU message, or a list of them, read in the given year. */
 function fsuEvents(input, year) {
   const texts = Array.isArray(input) ? input : [input];
@@ -141,19 +171,27 @@ const matches = (want, have) =>
 /** Drafts for one record from a mapping and the standard events. */
 export function adapt(mapping, input) {
   if (!mapping || !Array.isArray(mapping.steps)) throw new Error("mapping needs steps");
+  const awb =
+    mapping.standard === "cargospot" && input?.airlinePrefix && input?.serialNumber
+      ? `${String(input.airlinePrefix)}-${String(input.serialNumber)}`
+      : undefined;
   const events =
     mapping.standard === "epcis"
       ? (input?.epcisBody?.eventList ?? input?.eventList ?? input)
       : mapping.standard === "cargo-imp"
         ? fsuEvents(input, mapping.year)
-        : (input?.["@graph"] ?? input);
+        : mapping.standard === "cargospot"
+          ? input?.events
+          : (input?.["@graph"] ?? input);
   if (!Array.isArray(events)) throw new Error("no list of events");
   const read = (e) =>
     mapping.standard === "epcis"
       ? epcisFields(e)
       : mapping.standard === "cargo-imp"
         ? fsuFields(e)
-        : oneRecordFields(e, mapping.paths);
+        : mapping.standard === "cargospot"
+          ? cargospotFields(e, awb, mapping.utc_offset_minutes ?? 0)
+          : oneRecordFields(e, mapping.paths);
   const drafts = [];
   const unmatched = [];
   events.forEach((raw, index) => {
