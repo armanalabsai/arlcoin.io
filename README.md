@@ -59,6 +59,15 @@ Tests re-run by independent staked validators. Add the same check to your reposi
 | Network status       | [arlcoin.io/status](https://arlcoin.io/status/)                                                                                                            | The chain, the contracts, the Agent API, the staked validators and the ARL agent, read live in the browser from Base Mainnet and the API ([`status.ts`](apps/web/src/content/status.ts))                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Uptime monitor       | [Uptime workflow](.github/workflows/uptime.yml)                                                                                                            | Scheduled every 10 minutes (GitHub runs scheduled workflows of this repository a few times a day in practice): website, app, Agent API and the age of its history, Base Mainnet blocks and the staking reward window; a failure notifies the owner                                                                                                                                                                                                                                                                                                                                                                                                    |
 
+## Where every fee goes
+
+Every fee ARL earns is split the same way: 20% to the validators who checked the work, in
+proportion to the verdicts each signed (the month so far is public at
+[/api/v1/validators/rewards](https://arlcoin.io/api/v1/validators/rewards)); 20% to the partner
+whose platform the fee came through; 30% into the ARL/USDC pools as liquidity; and 30% to the
+ecosystem and the founding team. Validators and partners are paid in ARL. Prices are on
+[arlcoin.io/pricing](https://arlcoin.io/pricing/).
+
 ## Network and deployed contracts
 
 Everything runs on **Base Mainnet (chain 8453)**. Every address is source-verified or recorded on
