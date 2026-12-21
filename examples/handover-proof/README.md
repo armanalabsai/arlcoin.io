@@ -25,14 +25,14 @@ node --test
 
 The demo has six made-up records:
 
-| Record | Profile        | What happened                                                              | Result                                                              |
-| ------ | -------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| C-2001 | `air_cargo`    | five parties signed the same four pieces                                   | no finding                                                          |
-| C-2002 | `air_cargo`    | three pieces from the destination handler on; the consignee claims         | `pieces_changed` between carrier and destination handler, supported |
-| C-2003 | `air_cargo`    | the consignee signed four pieces as received, then claims a loss           | claim contradicted                                                  |
-| R-3001 | `rental`       | a camera came back as it left                                              | no finding                                                          |
-| R-3002 | `rental`       | the owner signed the camera as damaged on return                           | `damage_noted` between renter and owner                             |
-| I-4001 | `insured_item` | the watch the assessor inspected is not the one declared; a damage claim   | `serial_changed`, claim contradicted                                |
+| Record | Profile        | What happened                                                            | Result                                                              |
+| ------ | -------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------- |
+| C-2001 | `air_cargo`    | five parties signed the same four pieces                                 | no finding                                                          |
+| C-2002 | `air_cargo`    | three pieces from the destination handler on; the consignee claims       | `pieces_changed` between carrier and destination handler, supported |
+| C-2003 | `air_cargo`    | the consignee signed four pieces as received, then claims a loss         | claim contradicted                                                  |
+| R-3001 | `rental`       | a camera came back as it left                                            | no finding                                                          |
+| R-3002 | `rental`       | the owner signed the camera as damaged on return                         | `damage_noted` between renter and owner                             |
+| I-4001 | `insured_item` | the watch the assessor inspected is not the one declared; a damage claim | `serial_changed`, claim contradicted                                |
 
 ## Profiles
 
@@ -40,11 +40,11 @@ A profile names the steps of one kind of handover, the role that signs each, who
 how much the weight may differ between two steps (in 1/1000 of the first weight, never less than
 20 g).
 
-| Profile        | Steps and the role that signs each                                                                                          |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `air_cargo`    | `tendered` shipper, `accepted` handler_origin, `uplifted` carrier, `arrived` handler_destination, `received` consignee        |
-| `rental`       | `handed_out` owner, `taken` renter, `returned` renter, `taken_back` owner                                                     |
-| `insured_item` | `declared` policyholder, `inspected` assessor                                                                               |
+| Profile        | Steps and the role that signs each                                                                                     |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `air_cargo`    | `tendered` shipper, `accepted` handler_origin, `uplifted` carrier, `arrived` handler_destination, `received` consignee |
+| `rental`       | `handed_out` owner, `taken` renter, `returned` renter, `taken_back` owner                                              |
+| `insured_item` | `declared` policyholder, `inspected` assessor                                                                          |
 
 Another kind of handover does not need new code. A records file may carry its own profile:
 
@@ -90,7 +90,7 @@ an EIP-191 `personal_sign` over the canonical JSON of the other five fields.
 A `claim` event carries `{ "kind": "loss" | "shortage" | "damage" }` and is signed by a party
 whose role may claim in the profile.
 
-## From GS1 EPCIS 2.0, IATA ONE Record and Cargo-IMP
+## From GS1 EPCIS 2.0, IATA ONE Record, Cargo-IMP and CHAMP Cargospot
 
 [`standards/adapt.mjs`](standards/adapt.mjs) turns events a company already produces into drafts
 of these steps, so nobody has to type a handover twice:
@@ -104,6 +104,10 @@ of these steps, so nobody has to type a handover twice:
   weight; lines it cannot read are listed.
 - **IATA ONE Record**: `LogisticsEvent` objects matched by their event code (for example `DEP`,
   `RCF`, `DLV`); where a server keeps piece count and weight is set in the mapping, per pilot.
+- **CHAMP Cargospot Track & Trace**: the JSON that `GET /airwaybill` returns for one air waybill
+  (the API many carriers and handlers already run on Cargospot). Each event's milestone code,
+  airport, pieces, weight and time become a step; times without a zone are read as UTC, or with
+  the mapping's `utc_offset_minutes`. Sample and mapping: `standards/cargospot-*.json`.
 
 A mapping names which standard event becomes which step and which registered party signs it.
 Each draft carries the exact `message` that party signs with its own key; events no step maps are

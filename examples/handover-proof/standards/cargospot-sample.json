@@ -1,0 +1,43 @@
+{
+  "airlinePrefix": "020",
+  "serialNumber": "12345675",
+  "origin": { "code": "IST", "type": "AIRPORT" },
+  "destination": { "code": "DXB", "type": "AIRPORT" },
+  "weight": { "amount": 182.4, "unit": "KG" },
+  "pieces": 4,
+  "natureOfGoods": "Spare parts",
+  "events": [
+    {
+      "actionStatus": { "code": "RCS", "description": "Received from shipper" },
+      "onload": { "code": "IST", "type": "AIRPORT" },
+      "pieces": 4,
+      "weight": { "amount": 182.4, "unit": "KG" },
+      "time": "2026-12-17T07:00:00"
+    },
+    {
+      "actionStatus": { "code": "DEP", "description": "Departed on Flight" },
+      "onload": { "code": "IST", "type": "AIRPORT" },
+      "offload": { "code": "DXB", "type": "AIRPORT" },
+      "pieces": 4,
+      "weight": { "amount": 182.4, "unit": "KG" },
+      "transportMeans": { "reference": "TK0760/17DEC", "mode": "AIR", "transportNumber": "0760" },
+      "time": "2026-12-17T18:30:00"
+    },
+    {
+      "actionStatus": { "code": "RCF", "description": "Received from Flight" },
+      "onload": { "code": "IST", "type": "AIRPORT" },
+      "offload": { "code": "DXB", "type": "AIRPORT" },
+      "pieces": 4,
+      "weight": { "amount": 182.3, "unit": "KG" },
+      "transportMeans": { "reference": "TK0760/17DEC", "mode": "AIR", "transportNumber": "0760" },
+      "time": "2026-12-18T01:00:00"
+    },
+    {
+      "actionStatus": { "code": "DLV", "description": "Delivered" },
+      "offload": { "code": "DXB", "type": "AIRPORT" },
+      "pieces": 4,
+      "weight": { "amount": 182.3, "unit": "KG" },
+      "time": "2026-12-18T09:00:00"
+    }
+  ]
+}
