@@ -79,7 +79,9 @@ export function SiteSearch({ index }: { index: readonly SearchEntry[] }) {
         >
           <span className="glass-pill inline-flex h-10 w-10 items-center justify-center rounded-full text-[#f4efe6] xl:w-auto xl:gap-2 xl:px-4">
             <Magnifier />
-            <kbd className="hidden font-mono text-[12px] whitespace-nowrap text-fg-subtle xl:inline">{shortcut}</kbd>
+            <kbd className="hidden font-mono text-[12px] whitespace-nowrap text-fg-subtle xl:inline">
+              {shortcut}
+            </kbd>
           </span>
         </button>
       </Dialog.Trigger>
