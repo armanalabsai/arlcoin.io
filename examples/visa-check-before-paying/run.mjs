@@ -15,6 +15,8 @@ if (!file) {
   process.exit(2);
 }
 const { offer, policy } = JSON.parse(readFileSync(file, "utf8"));
+// The API host is not read from the file: an offer file must not choose where requests go.
+delete policy.apiBase;
 const mandateOptions = {
   mandateId: randomUUID(),
   effectiveUntilTime: new Date(Date.now() + 24 * 3600 * 1000).toISOString(),

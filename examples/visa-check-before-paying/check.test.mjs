@@ -95,6 +95,17 @@ describe("check before paying with a Visa card", () => {
     assert.equal(calls.length, 0);
   });
 
+  it("skips agent ids that are not numbers and refuses a non-https API base", async () => {
+    const { f, calls } = api([{ agentId: "../x" }, { agentId: "7" }], { 7: 9000 });
+    const d = await checkMerchant(offer, { fetch: f });
+    assert.equal(d.agentId, "7");
+    assert.equal(
+      calls.some((u) => u.includes("..")),
+      false,
+    );
+    await assert.rejects(checkMerchant(offer, { fetch: f, apiBase: "http://example.com" }));
+  });
+
   it("builds a Visa mandate capped at the allowed amount, and none on refusal", () => {
     assert.equal(toDecimal(4999), "49.99");
     assert.equal(toDecimal(5), "0.05");

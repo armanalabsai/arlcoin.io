@@ -24,6 +24,7 @@ export async function checkMerchant(offer, policy = {}) {
   const min = policy.minScoreBps ?? 8000;
   const maxUnknown = policy.maxUnknownMinor ?? 0;
   const api = (policy.apiBase ?? DEFAULT_API).replace(/\/$/, "");
+  if (!/^https:\/\/[^/?#]+(\/[^?#]*)?$/.test(api)) throw new Error("apiBase must be an https URL");
   const f = policy.fetch ?? fetch;
   const amount = offer.amountMinor;
   const base = { merchantName: offer.merchantName, amountMinor: amount, currency: offer.currency };
@@ -60,7 +61,7 @@ export async function checkMerchant(offer, policy = {}) {
   if (!/^0x[0-9a-fA-F]{40}$/.test(offer.arlWallet ?? "")) return unknown("no_arl_identity");
   let agents;
   try {
-    const res = await f(`${api}/agents/by-wallet/${offer.arlWallet}`);
+    const res = await f(`${api}/agents/by-wallet/${offer.arlWallet.toLowerCase()}`);
     if (!res.ok) return unknown("lookup_failed");
     agents = (await res.json()).agents ?? [];
   } catch {
@@ -70,8 +71,10 @@ export async function checkMerchant(offer, policy = {}) {
 
   let best = null;
   for (const a of agents) {
+    // Only plain numeric ids go into a request URL.
+    if (!/^\d{1,30}$/.test(String(a.agentId))) continue;
     try {
-      const s = await f(`${api}/agents/${a.agentId}/score`);
+      const s = await f(`${api}/agents/${String(a.agentId)}/score`);
       if (!s.ok) continue;
       const bps = (await s.json()).score_bps;
       if (typeof bps === "number" && (best === null || bps > best.bps)) {
