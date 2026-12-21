@@ -2629,4 +2629,183 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
         assertEq(uint256(_phase(other)), uint256(ARLVerifiedEvaluator.Phase.Failed));
         assertEq(ev.stakeOf(v1), STAKE - 2 * uint256(BOND));
     }
+
+    // ---------------------------------------------------------------- arbiter deadline
+
+    /// One second past the close the ruling is gone for good, and the same second already
+    /// belongs to `expireDispute`: the approval stands and the provider is paid.
+    function test_resolveOneSecondAfterTheArbiterDeadlineRevertsAndExpireSettles() public {
+        uint256 id = _approved();
+        vm.prank(challenger);
+        ev.dispute(id, EVIDENCE);
+        uint256 challengerAfterDispute = token.balanceOf(challenger);
+        uint256 providerBefore = token.balanceOf(provider);
+
+        vm.warp(ev.arbiterDeadline(id) + 1);
+        vm.prank(arbiter);
+        vm.expectRevert(ARLVerifiedEvaluator.ArbiterWindowClosed.selector);
+        ev.resolve(id, false, bytes32(0));
+        assertEq(uint256(_phase(id)), uint256(ARLVerifiedEvaluator.Phase.Disputed));
+
+        ev.expireDispute(id);
+        assertEq(token.balanceOf(provider), providerBefore + BUDGET);
+        assertEq(token.balanceOf(challenger), challengerAfterDispute + BOND);
+        assertEq(token.balanceOf(SINK), 0);
+        assertEq(_lockedTotal(), 0);
+        assertEq(uint256(_phase(id)), uint256(ARLVerifiedEvaluator.Phase.Finalized));
+    }
+
+    /// A ruling in the last open second still settles by the ruling, not by the deadline:
+    /// overturning a rejection pays the provider and burns the rejecters' bonds.
+    function test_resolveOverturnInTheLastOpenSecondPaysTheProvider() public {
+        uint256 id = _rejected();
+        vm.prank(provider);
+        ev.dispute(id, EVIDENCE);
+        uint256 providerBefore = token.balanceOf(provider);
+        uint256 clientBefore = token.balanceOf(client);
+
+        vm.warp(ev.arbiterDeadline(id) - 1);
+        vm.prank(arbiter);
+        ev.resolve(id, true, WORK);
+
+        // The budget, plus the provider's own dispute bond back.
+        assertEq(token.balanceOf(provider), providerBefore + BUDGET + BOND);
+        assertEq(token.balanceOf(client), clientBefore);
+        assertEq(uint256(_status(id)), uint256(ARLJobs.JobStatus.Completed));
+        assertEq(ev.stakeOf(v1), STAKE - BOND);
+        assertEq(ev.stakeOf(v2), STAKE - BOND);
+        assertEq(ev.stakeOf(v3), STAKE);
+        assertEq(token.balanceOf(SINK), 2 * uint256(BOND));
+        assertEq(_lockedTotal(), 0);
+    }
+
+    /// The same last second, upholding a rejection: the client is refunded and the
+    /// challenger's bond is burned, exactly as an early ruling would do.
+    function test_resolveUpholdInTheLastOpenSecondRefundsTheClient() public {
+        uint256 id = _rejected();
+        vm.prank(provider);
+        ev.dispute(id, EVIDENCE);
+        uint256 clientBefore = token.balanceOf(client);
+
+        vm.warp(ev.arbiterDeadline(id) - 1);
+        vm.prank(arbiter);
+        ev.resolve(id, false, bytes32(0));
+
+        assertEq(token.balanceOf(client), clientBefore + BUDGET);
+        assertEq(uint256(_status(id)), uint256(ARLJobs.JobStatus.Rejected));
+        assertEq(token.balanceOf(SINK), BOND);
+        assertEq(ev.stakeOf(v1), STAKE);
+        assertEq(ev.stakeOf(v2), STAKE);
+        assertEq(_lockedTotal(), 0);
+    }
+
+    /// Around the close, exactly one of the two paths is open at any second: before it the
+    /// arbiter can rule and nobody can expire the dispute, from it on the reverse holds.
+    function testFuzz_exactlyOneDisputePathOpenAroundTheDeadline(int256 offset) public {
+        offset = bound(offset, -2 days, 2 days);
+        uint256 id = _approved();
+        vm.prank(challenger);
+        ev.dispute(id, EVIDENCE);
+        uint256 closes = ev.arbiterDeadline(id);
+        vm.warp(uint256(int256(closes) + offset));
+
+        if (offset < 0) {
+            vm.expectRevert(ARLVerifiedEvaluator.ArbiterWindowOpen.selector);
+            ev.expireDispute(id);
+            vm.prank(arbiter);
+            ev.resolve(id, true, bytes32(0));
+        } else {
+            vm.prank(arbiter);
+            vm.expectRevert(ARLVerifiedEvaluator.ArbiterWindowClosed.selector);
+            ev.resolve(id, true, bytes32(0));
+            ev.expireDispute(id);
+        }
+        assertEq(uint256(_phase(id)), uint256(ARLVerifiedEvaluator.Phase.Finalized));
+        assertEq(_lockedTotal(), 0);
+    }
+
+    /// The shortest job the evaluator allows, rejected and disputed in the last second of
+    /// the challenge window: the dispute still closes before the job's deadline, the client
+    /// is refunded and nobody is slashed for the arbiter's silence.
+    function test_lateDisputeOnTheShortestJobRefundsBeforeTheDeadline() public {
+        uint256 id = _create(address(ev), VOTE_WINDOW + 2 * uint256(WINDOW));
+        vm.prank(client);
+        ev.configure(id, _reexec());
+        _approveCommittee(id);
+        _fund(id, BUDGET);
+        _acceptAll(id);
+        _submit(id);
+        _vote(id, v1, false);
+        vm.warp(block.timestamp + VOTE_WINDOW - 1);
+        _vote(id, v2, false);
+
+        vm.warp(ev.getVerdict(id).challengeEnds - 1);
+        vm.prank(provider);
+        ev.dispute(id, EVIDENCE);
+        assertLt(ev.arbiterDeadline(id), jobs.getJob(id).expiredAt);
+
+        vm.warp(ev.arbiterDeadline(id));
+        uint256 clientBefore = token.balanceOf(client);
+        ev.expireDispute(id);
+        assertEq(token.balanceOf(client), clientBefore + BUDGET);
+        assertEq(uint256(_status(id)), uint256(ARLJobs.JobStatus.Rejected));
+        assertEq(token.balanceOf(SINK), 0);
+        assertEq(ev.stakeOf(v1), STAKE);
+        assertEq(ev.stakeOf(v2), STAKE);
+        assertEq(_lockedTotal(), 0);
+    }
+
+    /// The token refuses the provider while the arbiter upholds an approval: the ruling
+    /// still lands, the payment waits as unpaid and the challenger's bond is burned.
+    function test_resolveUpholdDefersPaymentWhenTheTokenRefusesTheProvider() public {
+        uint256 id = _usdBondsJob();
+        uint256 bond = ev.getVerdict(id).bond;
+        dusd.deny(provider, true);
+        vm.warp(ev.arbiterDeadline(id) - 1);
+
+        vm.expectEmit(address(jobs));
+        emit ARLJobs.PaymentDeferred(id, provider, USD_BUDGET);
+        vm.prank(arbiter);
+        ev.resolve(id, true, bytes32(0));
+
+        assertEq(uint256(_status(id)), uint256(ARLJobs.JobStatus.Completed));
+        assertEq(uint256(_phase(id)), uint256(ARLVerifiedEvaluator.Phase.Finalized));
+        assertEq(jobs.unpaidOf(id), USD_BUDGET);
+        assertEq(dusd.balanceOf(SINK), bond);
+        assertEq(_lockedTotal(), 0);
+
+        address other = makeAddr("providerOther");
+        vm.prank(provider);
+        jobs.claimPaymentTo(id, other);
+        assertEq(dusd.balanceOf(other), USD_BUDGET);
+        assertEq(jobs.unpaidOf(id), 0);
+    }
+
+    /// The token refuses the client while the arbiter overturns an approval: the refund
+    /// waits as owed, the approvers are still slashed and the challenger gets its bond back.
+    function test_resolveOverturnDefersRefundWhenTheTokenRefusesTheClient() public {
+        uint256 id = _usdBondsJob();
+        uint256 bond = ev.getVerdict(id).bond;
+        uint256 challengerBefore = dusd.balanceOf(challenger);
+        dusd.deny(client, true);
+        vm.warp(ev.arbiterDeadline(id) - 1);
+
+        vm.expectEmit(address(jobs));
+        emit ARLJobs.RefundDeferred(id, client, USD_BUDGET);
+        vm.prank(arbiter);
+        ev.resolve(id, false, bytes32(0));
+
+        assertEq(uint256(_status(id)), uint256(ARLJobs.JobStatus.Rejected));
+        assertEq(uint256(_phase(id)), uint256(ARLVerifiedEvaluator.Phase.Finalized));
+        assertEq(jobs.refundOwedOf(id), USD_BUDGET);
+        assertEq(dusd.balanceOf(SINK), 2 * bond);
+        assertEq(dusd.balanceOf(challenger), challengerBefore + bond);
+        assertEq(_lockedTotal(), 0);
+
+        address other = makeAddr("clientOther");
+        vm.prank(client);
+        jobs.claimRefundTo(id, other);
+        assertEq(dusd.balanceOf(other), USD_BUDGET);
+        assertEq(jobs.refundOwedOf(id), 0);
+    }
 }
