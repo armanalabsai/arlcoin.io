@@ -20,8 +20,8 @@ function sources(over: Partial<PartnerRewardSources> = {}): PartnerRewardSources
     paidChecks: () =>
       Promise.resolve([
         // 300 records at one cent and 200 paid in ARL at 0.008: 4.6 USDC.
-        { partner: "crovia", paymentTx: tx(1), records: 300, valueUsdc: 3_000_000n },
-        { partner: "crovia", paymentTx: tx(2), records: 200, valueUsdc: 1_600_000n },
+        { partner: "crovia", paymentTx: tx(1), records: 300, valueUsdc: 3_000_000n, token: "USDC" },
+        { partner: "crovia", paymentTx: tx(2), records: 200, valueUsdc: 1_600_000n, token: "ARL" },
         // A partner with no payout address yet still gets its line.
         { partner: "macaroon", paymentTx: tx(3), records: 10, valueUsdc: 100_000n },
       ]),
@@ -34,7 +34,7 @@ function sources(over: Partial<PartnerRewardSources> = {}): PartnerRewardSources
 const options = { usdcPerRecord: 10_000n };
 
 describe("partners' share of fee income", () => {
-  it("gives each partner 20% of what its keys brought in, with every payment listed", async () => {
+  it("gives each partner 20% of what its keys brought in, in the currency it came in", async () => {
     const r = await monthPartnerRewards("2027-01", sources(), options);
     assert.equal(r.sharePercent, 20);
     assert.equal(r.incomeUsdc, "8.700000");
@@ -46,7 +46,9 @@ describe("partners' share of fee income", () => {
         paidChecks: 2,
         invoicedRecords: 400,
         incomeUsdc: "8.600000",
-        shareUsdc: "1.720000",
+        // 20% of the 7 USDC paid in USDC, and 20% of the 1.6 USDC worth paid in ARL.
+        shareUsdc: "1.400000",
+        shareArlValueUsdc: "0.320000",
         payments: [tx(1), tx(2)],
       },
       {
@@ -56,6 +58,7 @@ describe("partners' share of fee income", () => {
         invoicedRecords: 0,
         incomeUsdc: "0.100000",
         shareUsdc: "0.020000",
+        shareArlValueUsdc: "0.000000",
         payments: [tx(3)],
       },
     ]);
@@ -76,7 +79,7 @@ describe("partners' share of fee income", () => {
 
   it("gives the ARL amount at the pool price when the tick is known", async () => {
     const r = await monthPartnerRewards("2027-01", sources(), { ...options, tick: 0 });
-    assert.equal(r.partners[0]?.shareArl, "0.000000000001720000");
+    assert.equal(r.partners[0]?.shareArl, "0.000000000000320000");
   });
 
   it("answers the report over HTTP and refuses a bad month", async () => {

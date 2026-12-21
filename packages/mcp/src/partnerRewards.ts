@@ -1,6 +1,7 @@
 // The partners' share of fee income (owner, 21 Dec 2026): 20% of what the paid checks made with a
-// partner's keys bring in each calendar month (UTC) goes to that partner, paid once a month in ARL
-// at the ARL/USDC pool price. The split starts with the first fee income.
+// partner's keys bring in each calendar month (UTC) goes to that partner, paid once a month in the
+// currency the income came in: the part from fees paid in USDC in USDC, the part from fees paid in
+// ARL in ARL at the ARL/USDC pool price. The split starts with the first fee income.
 //
 //   GET /api/v1/partners/rewards?month=2026-12
 //
@@ -28,6 +29,8 @@ export interface PartnerPaidCheck {
   records: number;
   /** USDC base units the check brought in, whichever token paid. */
   valueUsdc: bigint;
+  /** The token that paid; invoices and older rows without one count as USDC. */
+  token?: "USDC" | "ARL" | null;
 }
 
 /** What the report reads for one month, between `from` (inclusive) and `to` (exclusive). */
@@ -52,8 +55,13 @@ export interface PartnerShare {
   payoutAddress: Address | null;
   paidChecks: number;
   invoicedRecords: number;
+  /** All income, in USDC value. */
   incomeUsdc: string;
+  /** Paid in USDC: 20% of the income that came in USDC. */
   shareUsdc: string;
+  /** The USDC value of 20% of the income that came in ARL. */
+  shareArlValueUsdc: string;
+  /** Paid in ARL: that share at the pool price. */
   shareArl?: string;
   /** The payment transactions counted, oldest first. */
   payments: string[];
@@ -62,7 +70,9 @@ export interface PartnerShare {
 export interface MonthPartnerRewards {
   month: string;
   sharePercent: number;
+  /** All partner income, in USDC value. */
   incomeUsdc: string;
+  /** All partner shares, in USDC value. */
   shareUsdc: string;
   usdPerArl?: number;
   partners: PartnerShare[];
@@ -100,25 +110,30 @@ export async function monthPartnerRewards(
   let totalShare = 0n;
   const shares: PartnerShare[] = [];
   for (const [id, r] of rows) {
-    const income =
-      r.checks.reduce((n, c) => n + c.valueUsdc, 0n) + BigInt(r.invoiced) * o.usdcPerRecord;
+    const inArl = r.checks.filter((c) => c.token === "ARL").reduce((n, c) => n + c.valueUsdc, 0n);
+    const inUsdc =
+      r.checks.filter((c) => c.token !== "ARL").reduce((n, c) => n + c.valueUsdc, 0n) +
+      BigInt(r.invoiced) * o.usdcPerRecord;
+    const income = inUsdc + inArl;
     if (income === 0n) continue;
     // Rounded down; what rounding leaves stays in the Treasury.
-    const share = (income * PARTNER_SHARE_PERCENT) / 100n;
+    const shareInUsdc = (inUsdc * PARTNER_SHARE_PERCENT) / 100n;
+    const shareInArl = (inArl * PARTNER_SHARE_PERCENT) / 100n;
     totalIncome += income;
-    totalShare += share;
+    totalShare += shareInUsdc + shareInArl;
     const line: PartnerShare = {
       partner: id,
       payoutAddress: (address.get(id) ?? null) as Address | null,
       paidChecks: r.checks.length,
       invoicedRecords: r.invoiced,
       incomeUsdc: units(income, 6),
-      shareUsdc: units(share, 6),
+      shareUsdc: units(shareInUsdc, 6),
+      shareArlValueUsdc: units(shareInArl, 6),
       payments: r.checks.map((c) => c.paymentTx),
     };
     if (o.tick !== undefined) {
-      // ARL base units worth `share` at the pool price, rounded down.
-      line.shareArl = units(BigInt(Math.floor(Number(share) * Math.pow(1.0001, o.tick))), 18);
+      // ARL base units worth `shareInArl` at the pool price, rounded down.
+      line.shareArl = units(BigInt(Math.floor(Number(shareInArl) * Math.pow(1.0001, o.tick))), 18);
     }
     shares.push(line);
   }
@@ -145,12 +160,18 @@ export function d1PartnerRewardSources(db: D1Like): PartnerRewardSources {
     async paidChecks(from, to) {
       const { results } = await db
         .prepare(
-          "SELECT partner, payment_tx AS paymentTx, records, value_usdc AS valueUsdc FROM paid_checks WHERE partner IS NOT NULL AND paid_at >= ? AND paid_at < ? ORDER BY paid_at, payment_tx",
+          "SELECT partner, payment_tx AS paymentTx, records, value_usdc AS valueUsdc, token FROM paid_checks WHERE partner IS NOT NULL AND paid_at >= ? AND paid_at < ? ORDER BY paid_at, payment_tx",
         )
         .bind(from, to)
         .all();
       return (
-        results as { partner: string; paymentTx: string; records: number; valueUsdc: number }[]
+        results as {
+          partner: string;
+          paymentTx: string;
+          records: number;
+          valueUsdc: number;
+          token: "USDC" | "ARL" | null;
+        }[]
       ).map((r) => ({ ...r, valueUsdc: BigInt(r.valueUsdc) }));
     },
     async invoicedRecords(month) {

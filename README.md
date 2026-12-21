@@ -63,7 +63,8 @@ Every fee ARL earns, whether it is paid in ARL or in USDC, is split the same way
 proportion to the verdicts each signed (the month so far is public at
 [/api/v1/validators/rewards](https://arlcoin.io/api/v1/validators/rewards)); 20% to the partner
 whose platform the fee came through; 30% into the ARL/USDC pools as liquidity; and 30% to the
-ecosystem and the founding team. Validators and partners are paid in ARL. The split starts with ARL's
+ecosystem and the founding team. Each share is paid in the currency the fee came in: USDC for fees paid in USDC, ARL for fees
+paid in ARL. The split starts with ARL's
 first fee income. Prices are on [arlcoin.io/pricing](https://arlcoin.io/pricing/). How the
 partner share is attributed, reported and paid: [docs/partner-revenue-share.md](docs/partner-revenue-share.md).
 

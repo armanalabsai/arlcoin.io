@@ -88,13 +88,14 @@ export default function PricingPage() {
           "Our first partners keep today's price for 12 months.",
           <>
             Where every fee goes: 20% to the validators who checked the work, in proportion to the
-            verdicts each signed, paid monthly in ARL (the month so far is public at{" "}
+            verdicts each signed, paid monthly (the month so far is public at{" "}
             <a href="/api/v1/validators/rewards" className={link}>
               /api/v1/validators/rewards
             </a>
-            ); 20% to the partner whose platform the fee came through, paid in ARL; 30% into the
-            ARL/USDC pools as liquidity; and 30% to the ecosystem and the founding team. The split
-            starts with the first fee income of ARL.
+            ); 20% to the partner whose platform the fee came through; 30% into the ARL/USDC pools
+            as liquidity; and 30% to the ecosystem and the founding team. Each share is paid in the
+            currency the fee came in, USDC or ARL. The split starts with the first fee income of
+            ARL.
           </>,
           "The first two partners and the first two pilots check free for six months, in the order they join.",
           <>

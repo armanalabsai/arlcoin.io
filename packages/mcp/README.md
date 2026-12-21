@@ -100,7 +100,7 @@ see [Before and after the payment](../../docs/frameworks.md#before-and-after-the
 
 Every fee ARL earns is split the same way: 20% to the partner whose platform the fee came through,
 20% to the validators who checked the work, 30% into the ARL/USDC pools as liquidity, and 30% to the
-ecosystem and the founding team. Partners and validators are paid in ARL, starting with ARL's first
+ecosystem and the founding team. Partners and validators are paid in the currency each fee came in (USDC or ARL), starting with ARL's first
 fee income. If your platform sends
 checks to ARL, write to team@arlcoin.io. Prices: [arlcoin.io/pricing](https://arlcoin.io/pricing/).
 

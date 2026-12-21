@@ -41,16 +41,19 @@ curl https://arlcoin.io/api/v1/partners/rewards?month=2027-01
 ```
 
 For each partner with income that month: its payout address, the number of paid checks, the
-invoiced records, the income, its 20% share in USDC and in ARL at the ARL/USDC pool price, and
+invoiced records, the income, its 20% share of the income paid in USDC (`shareUsdc`) and of the
+income paid in ARL (`shareArl`, at the ARL/USDC pool price), and
 **every payment transaction counted**. Each one can be looked up on Basescan, which links every
 line of the report to a transfer on chain. The report has the same form as the validators' report
 (`/api/v1/validators/rewards`).
 
 ## Payout
 
-- Monthly, after the month closes, in ARL at the pool price the report shows.
-- To the partner's payout address on Base: any address that can receive a standard ERC-20
-  transfer, a Safe included.
+- Monthly, after the month closes, in the currency the income came in: the share of fees paid in
+  USDC is paid in USDC, the share of fees paid in ARL is paid in ARL at the pool price the report
+  shows.
+- To the partner's payout address on Base: any address that can receive standard ERC-20
+  transfers, a Safe included.
 - No minimum and no fee from ARL's side; ARL pays the network fee of the transfer.
 - Amounts are rounded down; what rounding leaves stays in the Treasury.
 

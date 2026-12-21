@@ -221,7 +221,8 @@ running:
 that month: paid record checks, invoiced records and paid verification requests. Each validator's
 part follows the verdicts it signed in the queue that month (every one from a signer with at least
 100 ARL staked on the evaluator). The team's own validators take no part. It is paid once a month
-in ARL at the ARL/USDC pool price, from the Treasury.
+from the Treasury, in the currency the income came in: the part from fees paid in USDC in USDC,
+the part from fees paid in ARL in ARL at the ARL/USDC pool price.
 
 The month so far is public, per validator:
 [`/api/v1/validators/rewards?month=2026-12`](https://arlcoin.io/api/v1/validators/rewards?month=2026-12)
