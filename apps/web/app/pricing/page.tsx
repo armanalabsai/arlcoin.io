@@ -94,7 +94,7 @@ export default function PricingPage() {
             </a>
             ); 20% to the partner whose platform the fee came through, paid in ARL; 30% into the
             ARL/USDC pools as liquidity; and 30% to the ecosystem and the founding team. The split
-            starts with ARL's first fee income.
+            starts with the first fee income of ARL.
           </>,
           "The first two partners and the first two pilots check free for six months, in the order they join.",
           <>
