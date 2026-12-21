@@ -1273,9 +1273,9 @@ a.glass:active {
 }
 .glass-pill:hover,
 .group:hover > .glass-pill,
-.nav-pill:hover,
-.nav-pill:focus-visible,
-.nav-group[open] > .nav-pill {
+.nav-tap:hover > .nav-pill,
+.nav-tap:focus-visible > .nav-pill,
+.nav-group[open] > .nav-tap > .nav-pill {
   background:
     linear-gradient(
       180deg,
@@ -1294,7 +1294,13 @@ a.glass:active {
     0 12px 28px -12px rgb(0 0 0 / 0.8),
     0 0 18px -6px rgb(230 200 143 / 0.5);
 }
-/* Header links: the same glass, sized for the bar. */
+/* Header links: the same glass, sized for the bar. The link around the pill is 44px tall for
+   touch; the pill inside it is 40px. */
+.nav-tap {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
 .nav-pill {
   display: inline-flex;
   align-items: center;
@@ -1305,12 +1311,12 @@ a.glass:active {
   color: #f4efe6;
   white-space: nowrap;
 }
-.nav-pill:hover,
-.nav-pill:focus-visible,
-.nav-group[open] > .nav-pill {
+.nav-tap:hover > .nav-pill,
+.nav-tap:focus-visible > .nav-pill,
+.nav-group[open] > .nav-tap > .nav-pill {
   color: #fff;
 }
-.nav-pill:active {
+.nav-tap:active > .nav-pill {
   transform: scale(0.96);
 }
 /* Tinted glass for the primary action: champagne gold at 85%, still blurred, with a bright rim

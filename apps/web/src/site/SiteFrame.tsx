@@ -50,8 +50,8 @@ export function SiteHeader({ current }: { current?: "contact" | "faq" | "about" 
             </li>
             {MAIN.map((m) => (
               <li key={m.href}>
-                <Link href={m.href} prefetch={false} className="nav-pill">
-                  {m.label}
+                <Link href={m.href} prefetch={false} className="nav-tap">
+                  <span className="nav-pill">{m.label}</span>
                 </Link>
               </li>
             ))}

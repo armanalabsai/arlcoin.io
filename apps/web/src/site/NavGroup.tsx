@@ -45,13 +45,15 @@ export function NavGroup({ label, items }: { label: string; items: readonly NavI
 
   return (
     <details ref={root} name="site-nav" className="nav-group group relative">
-      <summary className="nav-pill cursor-pointer list-none">
-        {label}
-        <span
-          aria-hidden="true"
-          className="text-[11px] opacity-70 transition-transform group-open:rotate-180"
-        >
-          ▾
+      <summary className="nav-tap cursor-pointer list-none">
+        <span className="nav-pill">
+          {label}
+          <span
+            aria-hidden="true"
+            className="text-[11px] opacity-70 transition-transform group-open:rotate-180"
+          >
+            ▾
+          </span>
         </span>
       </summary>
       <ul className="material-surface nav-menu absolute top-full left-1/2 z-40 mt-2 max-h-[calc(100dvh-5rem)] w-[260px] -translate-x-1/2 overflow-y-auto rounded-[18px] border border-line p-2">
