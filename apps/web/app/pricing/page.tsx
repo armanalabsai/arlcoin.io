@@ -87,12 +87,13 @@ export default function PricingPage() {
           "Pay once a month: one invoice, in USDC or ARL, for what is above the free 1,000. Or pay per check, as below, with no account at all.",
           "Our first partners keep today's price for 12 months.",
           <>
-            20% of every fee goes to the validators who checked the work, in proportion to the
-            verdicts each signed, paid monthly in ARL. The month so far is public at{" "}
+            Where every fee goes: 20% to the validators who checked the work, in proportion to the
+            verdicts each signed, paid monthly in ARL (the month so far is public at{" "}
             <a href="/api/v1/validators/rewards" className={link}>
               /api/v1/validators/rewards
             </a>
-            .
+            ); 20% to the partner whose platform the fee came through, paid in ARL; 30% into the
+            ARL/USDC pools as liquidity; and 30% to the ecosystem and the founding team.
           </>,
           "The first two partners and the first two pilots check free for six months, in the order they join.",
           <>
