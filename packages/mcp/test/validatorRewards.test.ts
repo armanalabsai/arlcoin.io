@@ -47,26 +47,26 @@ describe("validators' share of fee income", () => {
     assert.equal(monthBounds("12-2026"), undefined);
   });
 
-  it("gives 10% of the month's income to outside validators, by verdicts signed", async () => {
+  it("gives 20% of the month's income to outside validators, by verdicts signed", async () => {
     const r = await monthRewards("2026-12", sources(), options);
     assert.equal(r.incomeUsdc, "10.000000");
-    assert.equal(r.poolUsdc, "1.000000");
+    assert.equal(r.poolUsdc, "2.000000");
     assert.equal(r.verdicts, 4);
     assert.deepEqual(
       r.validators.map((v) => [v.validator, v.verdicts, v.usdc]),
       [
-        [A, 3, "0.750000"],
-        [B, 1, "0.250000"],
+        [A, 3, "1.500000"],
+        [B, 1, "0.500000"],
       ],
     );
     assert.equal(r.validators[0]?.arl, undefined);
   });
 
   it("states the ARL amount at the pool price", async () => {
-    // Tick 292399 is about 0.2004 USD per ARL: 0.75 USDC is about 3.74 ARL.
+    // Tick 292399 is about 0.2004 USD per ARL: 1.5 USDC is about 7.49 ARL.
     const r = await monthRewards("2026-12", sources(), { ...options, tick: 292_399 });
     const arl = Number(r.validators[0]?.arl);
-    assert.ok(arl > 3.73 && arl < 3.76, String(arl));
+    assert.ok(arl > 7.46 && arl < 7.52, String(arl));
     assert.ok(r.usdPerArl !== undefined && Math.abs(r.usdPerArl - 0.2004) < 0.001);
   });
 
@@ -76,7 +76,7 @@ describe("validators' share of fee income", () => {
       sources({ signatures: () => Promise.resolve([{ signer: TEAM, count: 2 }]) }),
       options,
     );
-    assert.equal(onlyTeam.poolUsdc, "1.000000");
+    assert.equal(onlyTeam.poolUsdc, "2.000000");
     assert.deepEqual(onlyTeam.validators, []);
     const none = await monthRewards(
       "2026-12",
@@ -102,7 +102,7 @@ describe("validators' share of fee income", () => {
     assert.equal(res.status, 200);
     const body = (await res.json()) as { month: string; sharePercent: number };
     assert.equal(body.month, "2026-12");
-    assert.equal(body.sharePercent, 10);
+    assert.equal(body.sharePercent, 20);
     const bad = await handleValidatorRewards(
       new Request("https://arlcoin.io/api/v1/validators/rewards?month=2026-1"),
       sources(),

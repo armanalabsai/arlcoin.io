@@ -217,7 +217,7 @@ running:
 
 ## A share of every fee
 
-10% of what ARL earns from fees each calendar month (UTC) goes to the validators who checked work
+20% of what ARL earns from fees each calendar month (UTC) goes to the validators who checked work
 that month: paid record checks, invoiced records and paid verification requests. Each validator's
 part follows the verdicts it signed in the queue that month (every one from a signer with at least
 100 ARL staked on the evaluator). The team's own validators take no part. It is paid once a month

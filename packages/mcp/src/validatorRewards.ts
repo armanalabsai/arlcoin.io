@@ -1,4 +1,4 @@
-// The validators' share of fee income (owner, 17 Dec 2026; 10% since 19 Dec 2026): 10% of what ARL earns from fees each
+// The validators' share of fee income (owner, 17 Dec 2026; 20% since 21 Dec 2026): 20% of what ARL earns from fees each
 // calendar month (UTC) goes to the validators who checked work that month, in proportion to the
 // verdicts each one signed, and is paid out once a month in ARL at the ARL/USDC pool price.
 //
@@ -15,7 +15,7 @@ import type { Address } from "viem";
 import { usdPerArl } from "./arlPrice.ts";
 import type { D1Like } from "./queue.ts";
 
-export const VALIDATOR_SHARE_PERCENT = 10n;
+export const VALIDATOR_SHARE_PERCENT = 20n;
 export const REWARDS_PATH = /^\/api\/v1\/validators\/rewards\/?$/;
 
 /** What the report reads for one month, between `from` (inclusive) and `to` (exclusive). */
