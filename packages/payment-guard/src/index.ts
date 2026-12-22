@@ -152,18 +152,51 @@ function amountOf(r: PaymentRequirementLike): bigint | string {
 /** The Agent API gave no usable answer. A seller is never paid on one. */
 class LookupFailed extends Error {}
 
-async function read(f: typeof fetch, url: string, signal: AbortSignal): Promise<unknown> {
+/** The time one lookup may take: `signal` stops its calls, `up` rejects when the time is over. */
+interface TimeLimit {
+  signal: AbortSignal;
+  up: Promise<never>;
+  clear: () => void;
+}
+
+function timeLimit(ms: number): TimeLimit {
+  const stop = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const up = new Promise<never>((_resolve, reject) => {
+    // A timer of its own, not AbortSignal.timeout: that one does not keep a Node process alive,
+    // and a `fetch` that holds nothing open would then end the process with the answer pending.
+    timer = setTimeout(() => {
+      stop.abort();
+      reject(new LookupFailed("no answer in time"));
+    }, ms);
+  });
+  up.catch(() => undefined);
+  return {
+    signal: stop.signal,
+    up,
+    clear: () => {
+      clearTimeout(timer);
+    },
+  };
+}
+
+/** One Agent API call. Racing `limit.up` holds the limit even for a `fetch` that ignores its signal. */
+async function read(f: typeof fetch, url: string, limit: TimeLimit): Promise<unknown> {
   let res: Response;
   try {
-    res = await f(url, { signal });
-  } catch {
-    throw new LookupFailed(signal.aborted ? "no answer in time" : "no answer");
+    res = await Promise.race([f(url, { signal: limit.signal }), limit.up]);
+  } catch (e) {
+    if (e instanceof LookupFailed) throw e;
+    throw new LookupFailed(limit.signal.aborted ? "no answer in time" : "no answer");
   }
   if (!res.ok) throw new LookupFailed(`status ${String(res.status)}`);
   try {
-    return await res.json();
-  } catch {
-    throw new LookupFailed(signal.aborted ? "no answer in time" : "an answer that is not JSON");
+    return await Promise.race([res.json(), limit.up]);
+  } catch (e) {
+    if (e instanceof LookupFailed) throw e;
+    throw new LookupFailed(
+      limit.signal.aborted ? "no answer in time" : "an answer that is not JSON",
+    );
   }
 }
 
@@ -244,14 +277,14 @@ async function arlRecordDecision(
   }
   // One time limit for the whole lookup: the seller decides how many agents its wallet stands
   // behind, so a limit per call would not bound it.
-  const signal = AbortSignal.timeout(opts.lookupTimeoutMs ?? 10_000);
+  const limit = timeLimit(opts.lookupTimeoutMs ?? 10_000);
   let best: { id: string; bps: number } | null = null;
   try {
-    const agents = agentIds(await read(f, `${api}/agents/by-wallet/${r.payTo}`, signal));
+    const agents = agentIds(await read(f, `${api}/agents/by-wallet/${r.payTo}`, limit));
     if (agents.length === 0) return unknown("seller has no ARL record");
     for (const id of agents) {
       // A score that cannot be read may be the failing one, so it is never skipped.
-      const bps = scoreOf(await read(f, `${api}/agents/${id}/score`, signal));
+      const bps = scoreOf(await read(f, `${api}/agents/${id}/score`, limit));
       if (bps !== null && (best === null || bps > best.bps)) best = { id, bps };
     }
   } catch (e) {
@@ -265,6 +298,8 @@ async function arlRecordDecision(
       reason: `ARL lookup failed (${e.message}), so the payment is refused`,
       lookupFailed: true,
     };
+  } finally {
+    limit.clear();
   }
   if (best === null) return unknown("seller has no finished verified job yet");
   const approve = best.bps >= min;

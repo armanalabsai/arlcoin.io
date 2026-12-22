@@ -161,6 +161,21 @@ describe("ARL payment guard", () => {
     assert.equal(d.approve, false);
     assert.match(d.reason, /no answer in time/);
     assert.ok(Date.now() - started < 2000);
+
+    // A fetch that ignores its signal, or a body that never ends, cannot hold the guard either.
+    const deaf = (() => new Promise<Response>(() => undefined)) as typeof fetch;
+    const unheard = await checkPayee(req(GOOD, "1"), { fetch: deaf, lookupTimeoutMs: 30 });
+    assert.equal(unheard.lookupFailed, true);
+    assert.match(unheard.reason, /no answer in time/);
+    const endless = (() =>
+      Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () => new Promise<unknown>(() => undefined),
+      })) as unknown as typeof fetch;
+    const unread = await checkPayee(req(GOOD, "1"), { fetch: endless, lookupTimeoutMs: 30 });
+    assert.equal(unread.lookupFailed, true);
+    assert.match(unread.reason, /no answer in time/);
   });
 
   it("pays an unknown seller only up to the small limit", async () => {
