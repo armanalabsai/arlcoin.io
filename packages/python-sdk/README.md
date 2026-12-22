@@ -300,7 +300,11 @@ print(d.approve, d.reason, d.proof)  # proof: the seller's public ARL record
 
 `check_ap2_cart` reads the x402 options in the cart's `payment_request.method_data` (as the
 a2a-x402 extension writes them) and approves only when every one passes. A seller with no ARL
-record is paid only up to `max_unknown_amount` atomic units (default 10000). Read-only: no key.
+record is paid only up to `max_unknown_amount` (default 10000), in atomic units of whatever token
+it asks for: 0.01 of a 6-decimal token such as USDC. An option must name its amount; one that names
+both `amount` and `maxAmountRequired` is judged by the larger. A failed lookup never pays: when the
+record cannot be read within `lookup_timeout` (default 10 seconds) the payment is refused at any
+amount and the decision has `lookup_failed` set. Read-only: no key.
 
 ## BNB Chain agents (BNBAgent SDK): check before paying or funding
 
