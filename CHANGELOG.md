@@ -7,6 +7,7 @@ documents that back it. What is deployed on Base Mainnet is recorded in
 ## 2026-12-22
 
 - Verifier and MCP: the check that keeps a job's URLs off private networks compares address ranges as subnets instead of text. The whole of link-local `fe80::/10`, site-local `fec0::/10`, NAT64 `64:ff9b::/96` and addresses that carry an IPv4 address inside (IPv4-mapped, 6to4, Teredo) are refused; for IPv6 only global unicast `2000::/3` counts as public ([packages/verifier/src/net.ts](packages/verifier/src/net.ts), [packages/mcp/src/gitRef.ts](packages/mcp/src/gitRef.ts)).
+- Request queue: the signatures table has room for a verdict signed post-quantum (`arl-pq/1`, about 15,000 characters as stored; the table allowed 4,096), up to the largest body the queue reads. The rows already stored are kept. A verdict the database cannot store is answered `503` in JSON, so the validator posts it again on its next pass. A test now runs the queue on a database built from the migration files ([db/verification/0012_signature_size.sql](db/verification/0012_signature_size.sql), [packages/mcp/src/queue.ts](packages/mcp/src/queue.ts), [packages/mcp/test/queueDb.test.ts](packages/mcp/test/queueDb.test.ts)).
 
 ## 2026-12-19
 
