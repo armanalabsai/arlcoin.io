@@ -4,6 +4,10 @@ Notable changes to ARL Protocol, newest first. Dates are UTC. Every entry links 
 documents that back it. What is deployed on Base Mainnet is recorded in
 [docs/mainnet-services.md](docs/mainnet-services.md) and `contracts/deploy/`.
 
+## 2026-12-22
+
+- Verifier and MCP: the check that keeps a job's URLs off private networks compares address ranges as subnets instead of text. The whole of link-local `fe80::/10`, site-local `fec0::/10`, NAT64 `64:ff9b::/96` and addresses that carry an IPv4 address inside (IPv4-mapped, 6to4, Teredo) are refused; for IPv6 only global unicast `2000::/3` counts as public ([packages/verifier/src/net.ts](packages/verifier/src/net.ts), [packages/mcp/src/gitRef.ts](packages/mcp/src/gitRef.ts)).
+
 ## 2026-12-19
 
 - Pricing: cargo and logistics checks cost five cents per piece (`POST /api/v1/checks/handover` counts the pieces of each shipment); orders and parcels stay one cent per record ([packages/mcp/src/paidChecks.ts](packages/mcp/src/paidChecks.ts), [arlcoin.io/pricing](https://arlcoin.io/pricing)).
