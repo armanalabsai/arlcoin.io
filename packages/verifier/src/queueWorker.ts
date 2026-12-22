@@ -1,6 +1,8 @@
 // The validator's side of the verification request queue (arl-attestation/1, packages/mcp/src/
 // queue.ts): read the open requests, re-run each new one's spec, sign the verdict and post it back.
 // A request is tried once per validator (kept in `done`), so a failing spec is not re-run forever.
+// A failure of the validator's own connection or of the queue is not the request's: the request
+// is kept and the pass ends, so nothing is given up on, or re-run in vain, during an outage.
 // In observe mode (no stake, no key) the spec is re-run the same way, but nothing is signed or
 // posted: the result is only logged, so a lab or a newcomer can watch real requests risk-free.
 
@@ -84,6 +86,19 @@ export async function signVerdict(
   };
 }
 
+/** True when the queue answers, which also shows that this validator is online. */
+async function reachable(f: typeof fetch, api: string): Promise<boolean> {
+  try {
+    const res = await f(`${api}/requests`, {
+      headers: { accept: "application/json" },
+      signal: AbortSignal.timeout(20_000),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 /** One pass over the queue at `api` (e.g. https://arlcoin.io/api/v1). */
 export async function queueStep(opts: {
   api: string;
@@ -130,7 +145,15 @@ export async function queueStep(opts: {
       // A spec whose inputs cannot be fetched or whose run fails is given up on like a malformed
       // one: retrying it every pass would let one free request make every validator hit its URLs
       // for the request's whole life, and would hold up the requests behind it (security report
-      // 2026-12-10).
+      // 2026-12-10). That holds while this validator is online. When the queue cannot be reached
+      // either, the failure is most likely the validator's own connection, so the request is kept
+      // and the pass ends: a connection that drops for minutes must not cost every open request.
+      if (!(await reachable(f, opts.api))) {
+        log.push(
+          `${r.requestId} kept: ${(e as Error).message}; the queue cannot be reached either, so this pass ends`,
+        );
+        break;
+      }
       handled.push(r.requestId);
       log.push(`${r.requestId} refused: ${(e as Error).message}`);
       continue;
@@ -156,13 +179,23 @@ export async function queueStep(opts: {
       },
       opts.pq,
     );
-    const posted = await f(`${opts.api}/requests/${r.requestId}/signatures`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(signed),
-    });
+    let posted: Response;
+    try {
+      posted = await f(`${opts.api}/requests/${r.requestId}/signatures`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(signed),
+      });
+    } catch {
+      // What this pass handled so far is still returned, so it is not re-run.
+      log.push(`${r.requestId} not posted: no answer, so this pass ends`);
+      break;
+    }
     if (!posted.ok) {
       log.push(`${r.requestId} not posted: ${String(posted.status)} ${await posted.text()}`);
+      // A fault of the queue itself (5xx) would meet the next verdict too, and each verdict costs
+      // a full re-run: the pass ends. A refusal of this verdict (4xx) says nothing about the next.
+      if (posted.status >= 500) break;
       continue;
     }
     handled.push(r.requestId);
