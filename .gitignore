@@ -9,6 +9,10 @@ node_modules/
 out/
 cache/
 
+# Python bytecode, written by the interpreter next to the source
+__pycache__/
+*.py[cod]
+
 # Deployment artifacts. Deployment configuration in contracts/deploy/config/
 # is public and source-controlled; everything a deployment produces is not.
 broadcast/

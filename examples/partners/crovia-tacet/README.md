@@ -26,6 +26,23 @@ The inputs are the Crovia proof (`proof.json`) and a copy of the TACET trust roo
 and [trust root](https://croviatrust.com/registry/data/tacet/trust_root.json); both update over
 time, so a job pins the exact copies it checks.
 
+## Templates
+
+A template is one image digest, so a result always says which verifier produced it. A new release
+of Crovia's verifier is a new template. Earlier templates are never rebuilt, and the jobs run under
+them stay as they are.
+
+| Template             | Crovia's verifier inside                                           | Image                                               |
+| -------------------- | ------------------------------------------------------------------ | --------------------------------------------------- |
+| `arl-crovia-tacet/1` | crovia-seal 0.6.0, crovia-tacet 0.5.1, crovia-tacet-operator 0.5.1 | `sha256:b48441e2...f8ec`, the pilot's job (10 Dec)  |
+| `arl-crovia-tacet/2` | crovia-seal 0.6.0, crovia-tacet 0.5.2, crovia-tacet-operator 0.5.2 | built from this folder; pinned after the review     |
+
+`requirements.txt` and `requirements.lock` hold the wheel set of the newest template. The
+[image workflow](../../../.github/workflows/crovia-image.yml) builds it, runs the pilot's job on it
+with no network, the way a validator does, and checks that the image of template 1 still resolves.
+Template 1 stays the default of the claim below until Crovia and ARL have compared both on the same
+proofs and agreed in writing.
+
 ## What the check does
 
 It passes (exit code 0, `"pass": true` in `result.json`) only when all of these hold:
