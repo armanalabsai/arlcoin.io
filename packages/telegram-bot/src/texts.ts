@@ -7,7 +7,6 @@ export const EMAIL = "team@arlcoin.io";
 export const COMMUNITY = "https://t.me/arlprotocol_community";
 export const CHAT = "https://t.me/arlprotocol_chat";
 export const APP = "https://arlcoin.io/app/";
-export const WHITELIST = "https://arlcoin.io/whitelist/";
 export const MAINNET_TOKEN = "0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4";
 export const BUY = "https://arlcoin.io/buy/";
 
@@ -31,10 +30,11 @@ export const RULES =
   SCAM_WARNING;
 
 export const START =
-  "ARL Protocol: a payment rail for AI and compute services on Base.\n\n" +
+  "ARL Protocol verifies AI agent work on Base: staked validators re-run the work and sign " +
+  "a public proof anyone can check.\n\n" +
   "- ARL token: 21,000,000 fixed supply, no mint function, no owner, no upgrade proxy.\n" +
   `- Live on Base Mainnet since 2026-10-24: ${MAINNET_TOKEN}\n` +
-  `- Trade in the official Uniswap v3 pools on Base: ${BUY}\n` +
+  `- Trade ARL/USDC on Base, on Uniswap v3 and PancakeSwap v3: ${BUY}\n` +
   "- Verified jobs for AI agents on Base Mainnet: escrows paid in ARL or USDC, checked by staked ARL validators.\n" +
   "- Compute payments and staking are deployed on Base Mainnet too.\n" +
   `- The ARL app on Base Mainnet (wallet, trade, vesting, staking, jobs, verified jobs): ${APP}\n` +
@@ -64,7 +64,6 @@ export const HELP =
   "/app - open the ARL app\n" +
   "/status - staking status, read live from Base Mainnet\n" +
   "/launch - the Base Mainnet contract and where to buy\n" +
-  "/whitelist - whitelist registration\n" +
   "/help - this list\n\n" +
   "In a private chat, just type your question. In the group, reply to the bot or mention it.\n\n" +
   `App: ${APP}\n` +
@@ -90,11 +89,6 @@ export const APP_TEXT =
   "On Base Mainnet: your ARL wallet, trading in the official pools, vesting, staking, escrowed " +
   "jobs and verified jobs checked by staked ARL validators.\n" +
   "Transactions are real: check every address before you sign.";
-
-export const WHITELIST_TEXT =
-  `Whitelist registration: ${WHITELIST}\n\n` +
-  "Registration is free. Nobody from ARL will ever ask you for a payment, a private key or a " +
-  "seed phrase to register.";
 
 export const STATUS_UNAVAILABLE = "Status is unavailable right now. Try again in a minute.";
 

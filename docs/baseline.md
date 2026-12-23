@@ -10,11 +10,11 @@ A read-only snapshot of what ARL Protocol has, what is proven, and where it runs
 or not operated in production), **PLANNED** (designed, no deployed code), **UNVERIFIED** (claimed,
 not checked for this baseline). The previous baseline (31 October 2026) is in the git history.
 
-> Superseded for the jobs contracts: Base Mainnet runs the job escrows deployed on 27 November
-> 2026 and the evaluators v10 deployed on 18 December 2026 (addresses in `contracts/deploy/base-mainnet-jobs.json`), and the first
+> Superseded for the jobs contracts: Base Mainnet runs the job escrows and the evaluators v11
+> deployed on 19 December 2026 (addresses in `contracts/deploy/base-mainnet-jobs.json`), and the first
 > staking period of 300,000 ARL is funded. The v2 escrows and v4 evaluators below are retired, as
 > are evaluators v5 and v6; no job was ever created on any of them. The first verified job ran on
-> v7 on 20 November 2026; v7 and v8 are retired too.
+> v7 on 20 November 2026; v7 to v10 are retired too.
 
 On-chain reads: Base Mainnet (8453), block 57,249,534 (2026-11-14 07:11 UTC), public RPC
 `base-rpc.publicnode.com`. Nothing was written to any contract.
@@ -25,7 +25,7 @@ On-chain reads: Base Mainnet (8453), block 57,249,534 (2026-11-14 07:11 UTC), pu
 | -------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | ARL token, 21,000,000 fixed supply, no owner                   | LIVE       | `0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4`; `totalSupply()` = 21,000,000; runtime size 3,775 bytes = the release build                          |
 | Vesting wallets, timelock, allocation Safes                    | LIVE       | Investors `0x8E2C…A643`, partnerships `0x36C9…a95B` (2,256 bytes each); timelock `0xF382…B1c2` runtime hash equal to the manifest                 |
-| Liquidity: Uniswap v3 pools                                    | LIVE       | ARL/USDC (1 % fee) on Base is the one open pool since 2026-12-18; addresses in [mainnet-plan.md](mainnet-plan.md)                                 |
+| Liquidity: Uniswap v3 pools                                    | LIVE       | ARL/USDC (1 % fee) on Base, on Uniswap v3 and since 2026-12-19 on PancakeSwap v3; addresses in [mainnet-plan.md](mainnet-plan.md)                 |
 | Jobs escrow (ERC-8183), paid in ARL and in USDC                | LIVE       | `0x4664…98f9` (ARL) and `0xc833…5bE6` (USDC), 5,107 bytes each; **`jobCounter()` = 0 on both**                                                    |
 | Verified evaluator v4 (staked ARL validators, arbiter Safe)    | LIVE       | `0x5cA6…7DfF` (ARL) and `0x8C01…0CFC` (USDC), 14,885 bytes each; **ARL held = 0** (no validator stake, no bonds)                                  |
 | Arbiter Safe, 2 of 3                                           | LIVE       | `0x8FF6…466f` (Safe proxy, code present)                                                                                                          |
