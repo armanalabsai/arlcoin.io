@@ -147,9 +147,13 @@ type Fault = "lose" | "pending" | "hold" | undefined;
  * A facilitator that verifies every payment and settles each one once: a second /settle for the
  * same payment is refused with `duplicate_settlement`. `fault` says what the nth /settle call does
  * instead: "lose" settles and then fails like a dropped connection, "pending" answers that the
- * settlement is not final yet, "hold" waits until `release()` is called.
+ * settlement is not final yet, "hold" waits until `release()` is called. With `namesSpent` the
+ * refusal of a spent payment names the transaction that spent it.
  */
-function double(fault: (call: number) => Fault = () => undefined) {
+function double(
+  fault: (call: number) => Fault = () => undefined,
+  opts: { namesSpent?: boolean } = {},
+) {
   const spent = new Set<string>();
   const calls = { verify: 0, settle: 0 };
   let release = (): void => undefined;
@@ -179,7 +183,12 @@ function double(fault: (call: number) => Fault = () => undefined) {
       const transaction = transactionOf(signature);
       const network = "eip155:8453";
       if (spent.has(signature)) {
-        return { success: false, errorReason: "duplicate_settlement", transaction: "", network };
+        return {
+          success: false,
+          errorReason: "duplicate_settlement",
+          transaction: opts.namesSpent ? transaction : "",
+          network,
+        };
       }
       if (what === "pending") {
         return { success: false, errorReason: "settlement_pending", transaction, network };
@@ -352,15 +361,121 @@ describe("one signed payment", () => {
 
     const second = await send(app, pay.header);
     assert.equal(await served(second), true, "the settlement completed, so the answer goes out");
-    const receipt = second.headers.get("PAYMENT-RESPONSE");
-    assert.ok(receipt);
-    assert.equal(decodePaymentResponseHeader(receipt).success, true);
+    assert.equal(
+      second.headers.get("PAYMENT-RESPONSE"),
+      null,
+      "the facilitator named no transaction, so no receipt claims one",
+    );
 
     const third = await send(app, pay.header);
     assert.equal(third.status, 409);
     assert.equal((await named(third)).nonce, nonce);
+    assert.equal(third.headers.get("PAYMENT-RESPONSE"), null);
+    assert.equal(third.headers.get("Retry-After"), null, "final: sending it again changes nothing");
     assert.equal(f.calls.settle, 2, "asked once more, never a third time");
     assert.equal(f.calls.verify, 1, "a payment already sent to /settle is not verified again");
+  });
+
+  it("gets a receipt with the transaction when the facilitator names it for a spent payment", async () => {
+    const f = double((call) => (call === 1 ? "lose" : undefined), { namesSpent: true });
+    const { app } = seller(f.client);
+    const pay = await payment(app, 19);
+    const transaction = f.transactionOf(pay.signature);
+
+    assert.equal((await send(app, pay.header)).status, 503);
+    const second = await send(app, pay.header);
+    assert.equal(await served(second), true);
+    const receipt = second.headers.get("PAYMENT-RESPONSE");
+    assert.ok(receipt);
+    assert.deepEqual(
+      [
+        decodePaymentResponseHeader(receipt).success,
+        decodePaymentResponseHeader(receipt).transaction,
+      ],
+      [true, transaction],
+    );
+
+    const third = await send(app, pay.header);
+    assert.equal(third.status, 409);
+    assert.equal((await named(third)).transaction, transaction);
+    assert.ok(third.headers.get("PAYMENT-RESPONSE"));
+  });
+
+  it("is answered from the record without a receipt when its transaction is not known", async () => {
+    const f = double((call) => (call === 1 ? "lose" : undefined));
+    const { app } = seller(f.client);
+    const pay = await payment(app, 21);
+
+    assert.equal((await send(app, pay.header)).status, 503);
+    // The settlement is found complete by a request whose client has already gone.
+    const client = new AbortController();
+    client.abort();
+    await send(app, pay.header, { signal: client.signal }).catch(() => undefined);
+
+    const back = await send(app, pay.header);
+    assert.equal(await served(back), true, "the answer that never arrived goes out once");
+    assert.equal(back.headers.get("PAYMENT-RESPONSE"), null);
+    const more = await send(app, pay.header);
+    assert.equal(more.status, 409);
+    assert.equal(more.headers.get("PAYMENT-RESPONSE"), null);
+    assert.equal(f.calls.settle, 2);
+  });
+
+  it("is handled to the end after its client has gone, where the platform can keep a request alive", async () => {
+    const f = double((call) => (call === 1 ? "hold" : undefined));
+    const { app } = seller(f.client);
+    const pay = await payment(app, 23);
+    const kept: Promise<unknown>[] = [];
+    const platform = {
+      waitUntil: (work: Promise<unknown>) => {
+        kept.push(work);
+      },
+      passThroughOnException: () => undefined,
+    };
+    const client = new AbortController();
+    const gone = Promise.resolve(
+      app.request(
+        new Request(URL_1, { headers: { "PAYMENT-SIGNATURE": pay.header }, signal: client.signal }),
+        undefined,
+        {},
+        platform as never,
+      ),
+    );
+    await f.inSettle;
+    assert.equal(kept.length, 1, "the platform is asked to keep this request's work alive");
+    let ended = false;
+    void kept[0]?.then(() => {
+      ended = true;
+    });
+    client.abort();
+    await new Promise((r) => setImmediate(r));
+    assert.equal(
+      ended,
+      false,
+      "the work it keeps is the handling of the payment, still in /settle",
+    );
+    f.release();
+    await kept[0];
+    await gone.catch(() => undefined);
+
+    const back = await send(app, pay.header);
+    assert.equal(await served(back), true, "recorded as settled and not answered");
+    assert.equal((await named(back)).transaction, f.transactionOf(pay.signature));
+    assert.equal(f.calls.settle, 1);
+  });
+
+  it("asks the platform to keep nothing alive for a request without a payment", async () => {
+    const { app } = seller(double().client);
+    const kept: Promise<unknown>[] = [];
+    const platform = {
+      waitUntil: (work: Promise<unknown>) => {
+        kept.push(work);
+      },
+      passThroughOnException: () => undefined,
+    };
+    const res = await app.request(new Request(URL_1), undefined, {}, platform as never);
+    assert.equal(res.status, 402);
+    assert.equal(kept.length, 0);
   });
 
   it("is never answered when the facilitator calls it spent on first sight", async () => {

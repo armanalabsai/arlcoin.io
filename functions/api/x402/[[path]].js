@@ -4,6 +4,8 @@
 // project; the USDC goes to ARL's Treasury Safe. Without the secrets the endpoints answer 503.
 // Every payment is recorded in the `arl-verification` database (VERIFICATION_DB, table
 // x402_payments), which all data centres share, so one signed payment is settled and answered once.
+// The Pages context goes to the app: it hands the handling of a payment to context.waitUntil, so a
+// settlement that completes after its client left still reaches the record.
 import { createFacilitatorConfig } from "@coinbase/x402";
 import { HTTPFacilitatorClient } from "@x402/core/server";
 

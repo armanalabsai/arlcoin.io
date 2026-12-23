@@ -22,6 +22,11 @@
 //     the original PAYMENT-RESPONSE, never settled twice;
 //   - any later copy: refused with 409 that names the payment and its settlement.
 // A HEAD answer carries no content, so a payment sent with HEAD is never verified or settled.
+// A PAYMENT-RESPONSE that says success names the transaction. A payment found settled by the
+// facilitator's word alone ("spent", with no transaction given) is answered without that header.
+// The handling of a payment is handed to the platform's waitUntil where there is one: Cloudflare
+// may end a request's work when its client goes, and a settlement that completes after that must
+// still reach the record as settled and not answered.
 //
 // The first request of an instance asks the facilitator what it supports. A call that fails is
 // made again within the request; when it keeps failing the answer is 503 with Retry-After, before
@@ -115,6 +120,31 @@ interface Held {
   /** Aborted when the client has gone. */
   signal: AbortSignal;
   settlement?: SettleResponse;
+}
+
+/** The receipt header of a settlement whose transaction is known; none otherwise. */
+const receipt = (settlement: SettleResponse): Record<string, string> =>
+  settlement.transaction ? { "PAYMENT-RESPONSE": encodePaymentResponseHeader(settlement) } : {};
+
+/**
+ * Has the platform keep this request's work alive until the returned function is called, also
+ * when the client goes (Workers: waitUntil).
+ */
+function keepAlive(c: Context): () => void {
+  let platform: { waitUntil(work: Promise<unknown>): void };
+  try {
+    platform = c.executionCtx;
+  } catch {
+    // No such platform: a server process ends nothing when a client goes.
+    return () => undefined;
+  }
+  let done = (): void => undefined;
+  platform.waitUntil(
+    new Promise<void>((resolve) => {
+      done = resolve;
+    }),
+  );
+  return done;
 }
 
 const EXAMPLE = {
@@ -305,9 +335,7 @@ export function createApp(opts: SellerOptions): Hono {
         409,
         {
           "Cache-Control": "private, no-store",
-          ...(settlement === undefined
-            ? { "Retry-After": "2" }
-            : { "PAYMENT-RESPONSE": encodePaymentResponseHeader(settlement) }),
+          ...(settlement === undefined ? { "Retry-After": "2" } : receipt(settlement)),
         },
       );
     const busy = "this payment is being handled by another request; send the same payment again";
@@ -321,6 +349,7 @@ export function createApp(opts: SellerOptions): Hono {
       ...(payment.payer === undefined ? {} : { payer: payment.payer }),
     };
     held.set(payment.id, mine);
+    const done = keepAlive(c);
     try {
       let claim;
       try {
@@ -347,13 +376,17 @@ export function createApp(opts: SellerOptions): Hono {
           await payments.settled(payment.id, settlement, false);
           return res;
         }
-        res.headers.set("PAYMENT-RESPONSE", encodePaymentResponseHeader(settlement));
+        for (const [name, value] of Object.entries(receipt(settlement)))
+          res.headers.set(name, value);
         res.headers.set("Cache-Control", "private, no-store");
         return res;
       }
       mine.resend = claim.sent;
       await next();
-      if (mine.settlement !== undefined) return;
+      if (mine.settlement !== undefined) {
+        if (!mine.settlement.transaction) c.res.headers.delete("PAYMENT-RESPONSE");
+        return;
+      }
       const unanswered = mine.sent && !mine.refused;
       await payments.release(payment.id, unanswered);
       if (mine.sent) {
@@ -387,6 +420,7 @@ export function createApp(opts: SellerOptions): Hono {
       return;
     } finally {
       held.delete(payment.id);
+      done();
     }
   };
 
