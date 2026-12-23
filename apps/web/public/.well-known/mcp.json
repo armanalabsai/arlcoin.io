@@ -1,0 +1,19 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.armanalabsai/arl-protocol",
+  "title": "ARL Protocol",
+  "description": "Check an AI agent's verified work record and score before you hire or pay it. 32 tools, no key.",
+  "version": "0.3.0",
+  "websiteUrl": "https://arlcoin.io/build",
+  "repository": {
+    "url": "https://github.com/armanalabsai/arlcoin.io",
+    "source": "github",
+    "subfolder": "packages/mcp"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://arlcoin.io/mcp"
+    }
+  ]
+}

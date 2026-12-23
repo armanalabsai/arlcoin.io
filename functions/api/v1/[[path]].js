@@ -33,11 +33,21 @@ import {
   teamValidatorsFromEnv,
 } from "../../../packages/mcp/src/validatorRewards.ts";
 import {
+  PARTNER_REWARDS_PATH,
+  d1PartnerRewardSources,
+  handlePartnerRewards,
+} from "../../../packages/mcp/src/partnerRewards.ts";
+import {
   PRESENCE_PATH,
   d1PresenceStore,
   handlePresence,
 } from "../../../packages/mcp/src/presence.ts";
 import { arlTools } from "../../../packages/mcp/src/tools.ts";
+import {
+  X402_COUNT_PATH,
+  d1CountStore,
+  handleX402Count,
+} from "../../../packages/mcp/src/x402Count.ts";
 import { RPCS, chain, logCache, logReader } from "../../_shared/history.js";
 
 // Validators poll the open requests every 15 seconds; one database read per 10 seconds per
@@ -129,6 +139,16 @@ export function onRequest({ request, env }) {
   // The verification request queue (packages/mcp/src/queue.ts) keeps its rows in the D1 database
   // `arl-verification`, bound as VERIFICATION_DB in wrangler.toml.
   // Which validators are running now (packages/mcp/src/presence.ts), in the same database.
+  // The public count of payment checks per seller (packages/mcp/src/x402Count.ts).
+  if (X402_COUNT_PATH.test(new URL(request.url).pathname)) {
+    if (!env.VERIFICATION_DB) {
+      return new Response(JSON.stringify({ error: "the count is not configured" }), {
+        status: 503,
+        headers: { "content-type": "application/json; charset=utf-8" },
+      });
+    }
+    return handleX402Count(request, d1CountStore(env.VERIFICATION_DB));
+  }
   if (PRESENCE_PATH.test(new URL(request.url).pathname)) {
     if (!env.VERIFICATION_DB) {
       return new Response(JSON.stringify({ error: "presence is not configured" }), {
@@ -169,6 +189,21 @@ export function onRequest({ request, env }) {
       usdcPerRecord: base(env.CHECK_FEE_USDC_PER_RECORD) || 10_000n,
       requestFeeUsdc: base(env.FEE_USDC),
       exclude: teamValidatorsFromEnv(env.TEAM_VALIDATORS),
+      tick: () => poolTick(chain),
+    });
+  }
+  // The partners' 20% of the fee income their keys bring in (packages/mcp/src/partnerRewards.ts):
+  // a public monthly report that lists every payment it counts.
+  if (PARTNER_REWARDS_PATH.test(new URL(request.url).pathname)) {
+    if (!env.VERIFICATION_DB) {
+      return new Response(JSON.stringify({ error: "the report is not configured" }), {
+        status: 503,
+        headers: { "content-type": "application/json; charset=utf-8" },
+      });
+    }
+    const base = (v) => (/^[0-9]{1,12}$/.test(v ?? "") ? BigInt(v) : 0n);
+    return handlePartnerRewards(request, d1PartnerRewardSources(env.VERIFICATION_DB), {
+      usdcPerRecord: base(env.CHECK_FEE_USDC_PER_RECORD) || 10_000n,
       tick: () => poolTick(chain),
     });
   }

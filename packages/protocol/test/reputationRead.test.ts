@@ -349,3 +349,72 @@ describe("outcomesFromChain, feedback the registry refused", () => {
     assert.ok(skipped.some((x) => /without a Finalized time/.test(x.reason)));
   });
 });
+
+describe("a rejection the registry refused at settlement and retryFeedback wrote later", () => {
+  const tx = (n: number) => `0x${n.toString(16).padStart(64, "0")}` as const;
+  const SETTLE = tx(21);
+  const RETRY = tx(22);
+  const twoJobs: JobRecord[] = jobs.filter((j) => j.jobId === 1n || j.jobId === 2n);
+  const base = {
+    committeeApproved: [1n, 2n],
+    disputed: [],
+    failed: [],
+  };
+  const settledOnly = logs({
+    ...base,
+    configured: [{ jobId: 2n, providerAgentId: AGENT }],
+    finalized: [{ jobId: 2n, voteHash: h(5), tx: SETTLE, logIndex: 3, timestamp: 1_500 }],
+  });
+  const retried = { ...settledOnly, retried: [{ jobId: 2n, tx: RETRY, logIndex: 6 }] };
+  const record = feedback(5, 0n, { tx: RETRY, logIndex: 5 });
+
+  it("counts the retried record as the job's rejection", () => {
+    const { outcomes, skipped } = outcomesFromChain(AGENT, [record], [retried], twoJobs);
+    assert.deepEqual(skipped, []);
+    assert.deepEqual(
+      outcomes.map((o) => [o.job.split(":")[1], o.outcome]),
+      [["2", "rejected"]],
+    );
+  });
+
+  it("keeps the rejection from escrow status when the retry event was not read", () => {
+    const { outcomes } = outcomesFromChain(AGENT, [record], [settledOnly], twoJobs);
+    assert.deepEqual(
+      outcomes.map((o) => [o.job.split(":")[1], o.outcome]),
+      [["2", "rejected"]],
+    );
+  });
+
+  it("gives the same score before and after the retry", () => {
+    const before = outcomesFromChain(AGENT, [], [settledOnly], twoJobs).outcomes;
+    const after = outcomesFromChain(AGENT, [record], [retried], twoJobs).outcomes;
+    assert.equal(reputationScore(before, 5_000).rejected, 1);
+    assert.equal(reputationScore(after, 5_000).rejected, 1);
+  });
+
+  it("drops neither job when a retry and another job's settlement share hash and transaction", () => {
+    const BOTH = tx(23);
+    const ev = logs({
+      ...base,
+      configured: [
+        { jobId: 1n, providerAgentId: AGENT },
+        { jobId: 2n, providerAgentId: AGENT },
+      ],
+      finalized: [
+        { jobId: 2n, voteHash: h(5), tx: SETTLE, logIndex: 3, timestamp: 1_500 },
+        { jobId: 1n, voteHash: h(5), tx: BOTH, logIndex: 3, timestamp: 1_600 },
+      ],
+      retried: [{ jobId: 2n, tx: BOTH, logIndex: 9 }],
+    });
+    const fb = [
+      feedback(5, 100n, { tx: BOTH, logIndex: 4 }),
+      feedback(5, 0n, { tx: BOTH, logIndex: 8 }),
+    ];
+    const { outcomes, skipped } = outcomesFromChain(AGENT, fb, [ev], twoJobs);
+    assert.deepEqual(skipped, []);
+    assert.deepEqual(outcomes.map((o) => [o.job.split(":")[1], o.outcome]).sort(), [
+      ["1", "completed"],
+      ["2", "rejected"],
+    ]);
+  });
+});

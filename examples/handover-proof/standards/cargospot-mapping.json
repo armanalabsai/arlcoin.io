@@ -1,0 +1,18 @@
+{
+  "standard": "cargospot",
+  "record_id": "C-5001",
+  "steps": [
+    {
+      "match": { "code": "RCS", "airport": "IST" },
+      "step": "accepted",
+      "party_id": "ground-origin-1"
+    },
+    { "match": { "code": "DEP" }, "step": "uplifted", "party_id": "airline-1" },
+    {
+      "match": { "code": "RCF", "airport": "DXB" },
+      "step": "arrived",
+      "party_id": "ground-destination-1"
+    },
+    { "match": { "code": "DLV" }, "step": "received", "party_id": "consignee-1" }
+  ]
+}

@@ -297,6 +297,10 @@ async function agentOutcomes(client: PublicClient, history: History, agentId: bi
       committeeApproved: [],
       unbound: [],
       finalized: [],
+      // FeedbackRetried is not in the scan: adding an event changes the scan's filter, and the
+      // stored scans (packages/mcp/log-seed.json and the published snapshot) are kept by filter.
+      // A retried rejection is counted through the escrow status instead (reputationRead.ts).
+      retried: [],
       disputed: [],
       failed: [],
     };

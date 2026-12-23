@@ -12,6 +12,12 @@
 // outcomes are jobs the agent took (CommitteeApproved with the agent bound) that were refunded
 // after their deadline without a committee failure. Anything that does not join is left out and
 // reported, never guessed.
+//
+// A record the registry refused at settlement and `retryFeedback` wrote later sits in a
+// transaction with no Finalized event for its job. It joins through the FeedbackRetried event the
+// evaluator emits right after that write, which names the job (security report 2026-12-21). A
+// settled job falls back to its escrow status unless a record of its own settlement or of its own
+// retry exists, so a retry read without FeedbackRetried logs still keeps the outcome.
 
 import type { Outcome } from "./reputation.ts";
 
@@ -50,6 +56,8 @@ export interface EvaluatorLogs {
   unbound: bigint[];
   /** `timestamp` (Unix seconds of the block) is needed only for a settlement without feedback. */
   finalized: { jobId: bigint; voteHash: Hex; tx?: Hex; logIndex?: number; timestamp?: number }[];
+  /** FeedbackRetried events: the job whose refused outcome a later transaction wrote. */
+  retried?: { jobId: bigint; tx?: Hex; logIndex?: number }[];
   disputed: bigint[];
   failed: bigint[];
 }
@@ -113,6 +121,39 @@ export function outcomesFromChain(
       );
       if (positioned && closest) fin = [closest];
     }
+    // A retried write: FeedbackRetried follows it in the same transaction and names the job, whose
+    // settlement carried this vote hash. When both kinds of event could own the record, the one
+    // nearest to it does (Finalized just before a settlement write, FeedbackRetried just after a
+    // retry write).
+    if (f.tx !== undefined) {
+      const tx = f.tx;
+      const hashOf = (jobId: bigint) => ev.finalized.find((x) => x.jobId === jobId)?.voteHash;
+      const rt = (ev.retried ?? []).filter((r) => {
+        const vh = hashOf(r.jobId);
+        return r.tx !== undefined && same(r.tx, tx) && vh !== undefined && same(vh, f.feedbackHash);
+      });
+      const positioned =
+        at !== undefined &&
+        rt.every((r) => r.logIndex !== undefined) &&
+        fin.every((x) => x.tx === undefined || x.logIndex !== undefined);
+      if (rt.length > 0 && positioned) {
+        const gap = (n: number) => Math.abs(n - at);
+        const retryAfter = rt
+          .filter((r) => (r.logIndex as number) > at)
+          .sort((a, b) => (a.logIndex as number) - (b.logIndex as number))[0];
+        const finBefore = fin
+          .filter((x) => x.logIndex !== undefined && x.logIndex < at)
+          .sort((a, b) => (b.logIndex as number) - (a.logIndex as number))[0];
+        if (
+          retryAfter &&
+          (!finBefore || gap(retryAfter.logIndex as number) < gap(finBefore.logIndex as number))
+        ) {
+          fin = [{ jobId: retryAfter.jobId, voteHash: f.feedbackHash }];
+        }
+      } else if (rt.length > 0) {
+        fin = [...fin, ...rt.map((r) => ({ jobId: r.jobId, voteHash: f.feedbackHash }))];
+      }
+    }
     const jobIds = [...new Set(fin.map((x) => x.jobId))];
     if (jobIds.length !== 1) {
       skipped.push({
@@ -161,14 +202,26 @@ export function outcomesFromChain(
       // Settled by the evaluator but without a feedback record: the registry refused the write
       // (security report 2026-12-14, H-03: the agent's owner approved the evaluator to keep a
       // rejection off its record). The escrow's status is the outcome.
+      // Only a record of this job's own settlement or own retry counts as recorded: another job's
+      // record with the same vote hash, or a retried record read without its FeedbackRetried
+      // event, must not switch the fallback off.
       const settled = ev.finalized.find((x) => x.jobId === c.jobId);
+      const ownTx = (tx: Hex | undefined) =>
+        settled !== undefined &&
+        (tx === undefined ||
+          settled.tx === undefined ||
+          same(tx, settled.tx) ||
+          (ev.retried ?? []).some(
+            (r) => r.jobId === c.jobId && r.tx !== undefined && same(r.tx, tx),
+          ));
       const recorded =
         settled !== undefined &&
         feedback.some(
           (f) =>
             f.agentId === agentId &&
             same(f.evaluator, ev.evaluator) &&
-            same(f.feedbackHash, settled.voteHash),
+            same(f.feedbackHash, settled.voteHash) &&
+            ownTx(f.tx),
         );
       if (settled && !recorded && (job.status === "Completed" || job.status === "Rejected")) {
         if (settled.timestamp === undefined) {

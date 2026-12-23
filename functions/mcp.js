@@ -4,18 +4,28 @@
 import { envQueue } from "../packages/mcp/src/queueEnv.ts";
 import { handleMcpHttp } from "../packages/mcp/src/streamable.ts";
 import { arlTools } from "../packages/mcp/src/tools.ts";
+import { countingX402Tool, d1CountStore } from "../packages/mcp/src/x402Count.ts";
 import { chain, logCache, logReader } from "./_shared/history.js";
 
 // The variables of the request being served: the queue's database is bound per request.
 let queueEnv;
 // The verified history is read as /api/v1 reads it (functions/_shared/history.js): public
 // endpoints refuse most log requests from Cloudflare.
+// Each arl_check_x402_payment answer adds one to the seller's public count
+// (packages/mcp/src/x402Count.ts, GET /api/v1/checks/x402/{payTo}); only seller, day and answer.
+const countStore = {
+  add: (...a) =>
+    queueEnv?.VERIFICATION_DB
+      ? d1CountStore(queueEnv.VERIFICATION_DB).add(...a)
+      : Promise.resolve(),
+  days: () => Promise.resolve([]),
+};
 const tools = arlTools({
   chain,
   logReader,
   wholeRangeLogs: true,
   queue: envQueue(() => queueEnv, chain),
-});
+}).map((t) => (t.name === "arl_check_x402_payment" ? countingX402Tool(t, countStore) : t));
 
 export function onRequest({ request, env }) {
   logCache.bind(env.INDEX_DB);
