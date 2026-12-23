@@ -3,8 +3,8 @@ name: Crovia pilot image
 # Builds examples/partners/crovia-tacet (the check with Crovia's verifier inside, wheels pinned by
 # hash), smoke-tests it with no network, runs the pilot's job on it the way a validator does, and
 # publishes the image to ghcr.io/armanalabsai/arl-crovia-tacet from main only. A template is one
-# image digest: the pilot's own image (template 1, pinned in pilot/spec.json) is never rebuilt, and
-# the publish step fails if it stops resolving.
+# image digest: the images pinned in pilot/*.json are never rebuilt, and the publish step fails if
+# one of them stops resolving.
 on:
   workflow_dispatch:
   pull_request:
@@ -76,6 +76,8 @@ jobs:
           [ "$ok" = 1 ]
           digest=$(docker inspect --format '{{index .RepoDigests 0}}' ghcr.io/armanalabsai/arl-crovia-tacet:latest)
           echo "Published \`$digest\`" >> "$GITHUB_STEP_SUMMARY"
-          pilot=$(jq -r .container_digest examples/partners/crovia-tacet/pilot/spec.json)
-          docker manifest inspect "$pilot" > /dev/null
-          echo "Template 1 still resolves: \`$pilot\`" >> "$GITHUB_STEP_SUMMARY"
+          for spec in examples/partners/crovia-tacet/pilot/*.json; do
+            pinned=$(jq -r .container_digest "$spec")
+            docker manifest inspect "$pinned" > /dev/null
+            echo "Still resolves ($(basename "$spec")): \`$pinned\`" >> "$GITHUB_STEP_SUMMARY"
+          done

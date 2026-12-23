@@ -17,6 +17,7 @@ validator:  same container, same inputs ──► same result.json ──► app
 | `check.py`               | The check: digests, query, issuer, then Crovia's own offline verifier   |
 | `requirements.txt`       | Crovia's verifier, pinned by version, installed from PyPI as wheels     |
 | `pilot/spec.json`        | The pilot job spec Crovia approved (spec hash 0xeee21a86...daebe)     |
+| `pilot/spec-template-2.json` | The same proof as a claim under template 2 (spec hash 0x4a0497f7...6b8b), published for review |
 | `requirements.lock`      | The complete wheel set, pinned by hash                                  |
 | `Dockerfile`             | The image with the check and the verifier inside (base pinned by digest)|
 
@@ -35,13 +36,13 @@ them stay as they are.
 | Template             | Crovia's verifier inside                                           | Image                                               |
 | -------------------- | ------------------------------------------------------------------ | --------------------------------------------------- |
 | `arl-crovia-tacet/1` | crovia-seal 0.6.0, crovia-tacet 0.5.1, crovia-tacet-operator 0.5.1 | `sha256:b48441e2...f8ec`, the pilot's job (10 Dec)  |
-| `arl-crovia-tacet/2` | crovia-seal 0.6.0, crovia-tacet 0.5.2, crovia-tacet-operator 0.5.2 | built from this folder; pinned after the review     |
+| `arl-crovia-tacet/2` | crovia-seal 0.6.0, crovia-tacet 0.5.2, crovia-tacet-operator 0.5.2 | `sha256:4508eb93...d34c`, published 23 Dec, in review |
 
 `requirements.txt` and `requirements.lock` hold the wheel set of the newest template. The
 [image workflow](../../../.github/workflows/crovia-image.yml) builds it, runs the pilot's job on it
-with no network, the way a validator does, and checks that the image of template 1 still resolves.
-Template 1 stays the default of the claim below until Crovia and ARL have compared both on the same
-proofs and agreed in writing.
+with no network, the way a validator does, and checks that every image pinned in `pilot/` still
+resolves. Template 1 stays the default of the claim below until Crovia and ARL have compared both
+on the same proofs and agreed in writing.
 
 ## What the check does
 
@@ -73,6 +74,10 @@ tools.
 claim whose result is known in advance: the command ends by writing the single line `tacet-pass` to
 `result.txt`. A request on the verification queue names the result hash of a passing run as its
 deliverable, and validators approve only when their own run produces it.
+
+`tacetSpec(input)` builds the job on template 1's image. `tacetSpec(input, "arl-crovia-tacet/2")`
+builds the same job on template 2's image and changes nothing else. A check id includes the
+template's name, so one proof has one id under each template and the two records never mix.
 
 A check has one id: the SHA-256 of six fields in canonical JSON (keys sorted, no whitespace, epochs
 as numbers). Where the two files are hosted is not part of it, so the same proof fetched from
