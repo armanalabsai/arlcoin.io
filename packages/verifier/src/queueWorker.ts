@@ -37,7 +37,10 @@ export interface Decision {
 export type Decide = (spec: ReexecSpec, specHash: Hex, deliverable: Hex) => Promise<Decision>;
 
 export interface QueueStepResult {
-  /** Request ids handled in this pass (signed, or refused as malformed), to add to the state. */
+  /**
+   * Request ids handled in this pass (signed, refused as malformed, or refused by the queue for
+   * good), to add to the state.
+   */
   handled: Hex[];
   /** One line per request, for the log. */
   log: string[];
@@ -98,6 +101,9 @@ async function reachable(f: typeof fetch, api: string): Promise<boolean> {
     return false;
   }
 }
+
+/** The refusals of a posted verdict that a later pass can get past. */
+const HEALS: ReadonlySet<number> = new Set([403, 429]);
 
 /** One pass over the queue at `api` (e.g. https://arlcoin.io/api/v1). */
 export async function queueStep(opts: {
@@ -192,10 +198,23 @@ export async function queueStep(opts: {
       break;
     }
     if (!posted.ok) {
-      log.push(`${r.requestId} not posted: ${String(posted.status)} ${await posted.text()}`);
+      const answer = `${String(posted.status)} ${await posted.text()}`;
       // A fault of the queue itself (5xx) would meet the next verdict too, and each verdict costs
       // a full re-run: the pass ends. A refusal of this verdict (4xx) says nothing about the next.
-      if (posted.status >= 500) break;
+      if (posted.status >= 500) {
+        log.push(`${r.requestId} not posted: ${answer}`);
+        break;
+      }
+      // A refusal that can heal is tried again on the next pass: stake below the minimum (403)
+      // and a rate limit (429). Any other refusal stands for as long as the request is listed,
+      // for example a request that already holds all the signatures it takes (409, security
+      // report 2026-12-22), so the request is given up on once, like a spec that cannot be run.
+      if (HEALS.has(posted.status)) {
+        log.push(`${r.requestId} not posted: ${answer}`);
+        continue;
+      }
+      handled.push(r.requestId);
+      log.push(`${r.requestId} refused by the queue for good: ${answer}`);
       continue;
     }
     handled.push(r.requestId);

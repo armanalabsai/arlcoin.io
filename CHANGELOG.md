@@ -6,7 +6,9 @@ documents that back it. What is deployed on Base Mainnet is recorded in
 
 ## 2026-12-23
 
+- Validator queue worker: a verdict the queue will never take is given up on once. A request that already holds all the signatures it takes answers `409` to every new signer until it expires, and the worker ran the whole job again on every pass for it. Now only a refusal that can heal is tried again, stake below the minimum (`403`) and a rate limit (`429`); after any other refusal the request is left alone, like a job that cannot be run ([packages/verifier/src/queueWorker.ts](packages/verifier/src/queueWorker.ts)).
 - x402 seller (`arlcoin.io/api/x402`): a start-up call to the payment facilitator that fails no longer costs the buyer a `500`. A new instance asks the facilitator what it supports before it can make an offer. That call is now made up to three times within the request; when it keeps failing the answer is `503` with `Retry-After`, before any payment is taken, and the next request asks again ([packages/x402-seller/src/app.ts](packages/x402-seller/src/app.ts)).
+
 
 ## 2026-12-22
 
