@@ -1,5 +1,8 @@
 # Whitelist entry by wallet signature
 
+> **Historical record.** The whitelist closed in November 2026, after the launch on Base Mainnet;
+> this page describes the entry flow as it was. The current state is in the [README](../README.md).
+
 Code: [`packages/deploy/src/pop.ts`](../packages/deploy/src/pop.ts), tests
 [`pop.test.ts`](../packages/deploy/test/pop.test.ts). It changes no contract, no existing
 function and no existing form.

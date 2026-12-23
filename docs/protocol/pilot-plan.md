@@ -1,5 +1,9 @@
 # Pilot plan (Phase 9)
 
+> **Historical record.** This page is a plan of 14 November 2026 and shows the state of that day.
+> Contracts and versions it names have been replaced since; the current state is in the
+> [README](../../README.md) and in [mainnet-services.md](../mainnet-services.md).
+
 Status: **plan**, 14 November 2026. Phase 9 of the
 [master architecture and roadmap](../architecture/MASTER-ARCHITECTURE-ROADMAP.md).
 

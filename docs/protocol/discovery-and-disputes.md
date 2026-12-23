@@ -1,5 +1,9 @@
 # Discovery and disputes (Phase 8)
 
+> **Historical record.** This page is a plan of 14 November 2026 and shows the state of that day.
+> Contracts and versions it names have been replaced since; the current state is in the
+> [README](../../README.md) and in [mainnet-services.md](../mainnet-services.md).
+
 Status: **design**, 14 November 2026. Phase 8 of the
 [master architecture and roadmap](../architecture/MASTER-ARCHITECTURE-ROADMAP.md). Contract changes
 named here are proposals; none is deployed without separate owner approval.

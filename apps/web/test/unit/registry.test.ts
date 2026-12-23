@@ -196,6 +196,9 @@ describe("content accuracy", () => {
     // Only phases with evidence are done; Base Mainnet was deployed and verified on 2026-10-24.
     assert.equal(progress["verified-jobs"], "done");
     assert.equal(progress.mainnet, "done");
+    // The December 2026 products: the proofs are live, the first pilots on the check are under way.
+    assert.equal(progress["commerce-proof"], "done");
+    assert.equal(progress["check-before-paying"], "active");
   });
 
   it("contains no addresses other than the official contracts, and no prices or market data", () => {

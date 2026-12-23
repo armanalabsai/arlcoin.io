@@ -1,5 +1,9 @@
 # Security hardening (Phase 4)
 
+> **Historical record.** This page is a plan of 14 November 2026 and shows the state of that day.
+> Contracts and versions it names have been replaced since; the current state is in the
+> [README](../../README.md) and in [mainnet-services.md](../mainnet-services.md).
+
 Status: **plan and findings**, 14 November 2026. Phase 4 of the
 [master architecture and roadmap](../architecture/MASTER-ARCHITECTURE-ROADMAP.md). Sources:
 [baseline](../baseline.md), [incident-response.md](../incident-response.md),
