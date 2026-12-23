@@ -150,50 +150,22 @@ export const roadmap: Layer = {
       ],
     },
     {
-      id: "commerce-proof",
-      title: "Order and Handover Proof",
-      shortDescription: "Signed records for orders, parcels and cargo",
-      progress: "done",
+      id: "first-services",
+      title: "First Paid Services",
+      shortDescription: "Order proof, handover proof, x402 payment checks",
+      progress: "active",
       weight: "tertiary",
       metric: { kind: "static", value: "Live since December 2026" },
       detail: {
         summary:
-          "Order proof (12 December 2026): the shop, the carrier and the warehouse each sign their step of an order, and a check compares what came back with what was sent and answers approve, wait or hold. Handover proof (13 December 2026) is the same signed record for any chain of custody: each party signs the pieces, weight, serial and condition it sees, and the check names the two parties between which something changed and says whether a loss, shortage or damage claim is supported. Adapters read Cargo-IMP FSU, IATA ONE Record and GS1 EPCIS 2.0 events and CHAMP Cargospot Track & Trace answers, and connectors feed order proof from Loop Returns and AfterShip Returns. AI agents run both checks as tools of the MCP server. The price is public: one cent per order or parcel and five cents per cargo piece.",
+          "Order proof (12 December 2026): the shop, the carrier and the warehouse each sign their step of an order, and a check compares what came back with what was sent and answers approve, wait or hold. Handover proof (13 December 2026) is the same signed record for any chain of custody: each party signs the pieces, weight, serial and condition it sees, and the check names the two parties between which something changed and says whether a loss, shortage or damage claim is supported. Adapters read Cargo-IMP FSU, IATA ONE Record and GS1 EPCIS 2.0 events and CHAMP Cargospot Track & Trace answers, and connectors feed order proof from Loop Returns and AfterShip Returns. Check before paying (11 December 2026): before an AI agent pays a service over x402, it reads the seller's verified record, compares the offer with its own limits and gets one answer, pay or refuse; a seller whose record cannot be read is never paid. It runs as the arl_check_x402_payment tool of the MCP server and as the payment guard in the TypeScript and Python SDKs. ARL sells over x402 itself as well: an agent's verified record costs 0.01 USDC at arlcoin.io/api/x402, where one signed payment is settled once and answered once, and a public index lists the x402 services on Base with what ARL knows about each. The prices are public: one cent per order or parcel and five cents per cargo piece. For large payments, payOnProof lets an HTTP service ask for a payment that is held in escrow and released only after validators accept the result; a starter copies a working paid service with one command, and anyone can hire the ARL agent for a verified test run. The work now is the first pilots with platforms and with buyers and sellers of x402 services.",
       },
       links: [
         { label: "Order proof", href: "https://arlcoin.io/order-proof/" },
         { label: "Logistics proof", href: "https://arlcoin.io/logistics-proof/" },
-        { label: "Pricing", href: "https://arlcoin.io/pricing/" },
-      ],
-    },
-    {
-      id: "check-before-paying",
-      title: "Check Before Paying",
-      shortDescription: "A seller's verified record before an x402 payment",
-      progress: "active",
-      weight: "tertiary",
-      metric: { kind: "static", value: "Live since 11 December 2026" },
-      detail: {
-        summary:
-          "Before an AI agent pays a service over x402, it reads the seller's verified record, compares the offer with its own limits and gets one answer: pay or refuse. The check has run since 11 December 2026 as the arl_check_x402_payment tool of the MCP server and as the payment guard in the TypeScript and Python SDKs; a seller whose record cannot be read is never paid. ARL sells over x402 itself as well: an agent's verified record costs 0.01 USDC at arlcoin.io/api/x402, where one signed payment is settled once and answered once. A public index lists the x402 services on Base with what ARL knows about each. The work now is the first pilots with buyers and sellers of x402 services.",
-      },
-      links: [
         { label: "Check before paying", href: "/docs/check-before-paying" },
         { label: "x402 services on Base", href: "https://arlcoin.io/sellers/" },
-      ],
-    },
-    {
-      id: "first-services",
-      title: "First Paid Services",
-      shortDescription: "Pay-on-proof for services outside the team",
-      progress: "active",
-      weight: "tertiary",
-      metric: { kind: "static", value: "In progress" },
-      detail: {
-        summary:
-          "payOnProof lets an HTTP service ask for a payment that is held in escrow and released only after validators accept the result. The SDK function, a starter that copies a working paid service with one command, and the ARL agent, which anyone can hire for a verified test run, are live. The work now is bringing the first services outside the team onto it.",
-      },
-      links: [
+        { label: "Pricing", href: "https://arlcoin.io/pricing/" },
         {
           label: "Paid service starter",
           href: "https://github.com/armanalabsai/arlcoin.io/tree/main/examples/paid-service",
