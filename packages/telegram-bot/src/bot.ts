@@ -86,7 +86,6 @@ export const COMMANDS: Record<string, () => string | Promise<string>> = {
   rules: () => texts.RULES,
   app: () => texts.APP_TEXT,
   launch: () => texts.LAUNCH,
-  whitelist: () => texts.WHITELIST_TEXT,
   status: () => "",
   supply: () => "",
   ask: () => "",
@@ -113,7 +112,6 @@ export const COMMAND_MENU: readonly { command: string; description: string }[] =
   { command: "bounty", description: "The bug bounty" },
   { command: "links", description: "Official links" },
   { command: "rules", description: "Group rules and safety" },
-  { command: "whitelist", description: "Whitelist registration" },
   { command: "help", description: "All commands" },
 ];
 

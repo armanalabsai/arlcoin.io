@@ -1,7 +1,7 @@
 // What the assistant knows: short, sourced answers to the questions the community asks most.
-// English ASCII only; every fact matches docs/ in this repository (mainnet-plan.md,
-// mainnet-services.md, architecture/MASTER-ARCHITECTURE-ROADMAP.md, bug-bounty.md). The same
-// entries ground the optional model answers, so a fact that is not here is never stated.
+// English ASCII only; every fact matches the README and docs/ in this repository (mainnet-plan.md,
+// mainnet-services.md, run-a-validator.md, bug-bounty.md). The same entries ground the optional
+// model answers, so a fact that is not here is never stated.
 
 import {
   APP,
@@ -16,7 +16,7 @@ import {
 } from "./texts.ts";
 
 export const BUILD = "https://arlcoin.io/build/";
-export const ROADMAP_DOC = `${SOURCE}/blob/main/docs/architecture/MASTER-ARCHITECTURE-ROADMAP.md`;
+export const ROADMAP_DOC = `${WEBSITE}/core/roadmap/`;
 export const BOUNTY_DOC = `${SOURCE}/blob/main/docs/bug-bounty.md`;
 export const SUPPLY_API = "https://arlcoin.io/api/supply";
 
@@ -41,24 +41,31 @@ export const ROADMAP =
   "ARL roadmap\n" +
   "Done:\n" +
   "- Token, Safes, vesting and timelock on Base Mainnet (since 2026-10-24)\n" +
-  "- Escrowed jobs in ARL or USDC, verified by staked validators, compute payments, staking\n" +
-  "- SDKs: n8n node, TypeScript (arl-protocol-sdk), Python (arl_protocol)\n" +
+  "- Verified jobs: staked validators re-run the work; escrows paid in ARL or USDC, with " +
+  "evaluator v11 live since 2026-12-19\n" +
+  "- Jobs paid in USDC also on BNB Smart Chain, OP Mainnet and Polygon PoS\n" +
+  "- Compute payments and staking; the first staking period runs to 15 May 2027\n" +
+  "- Verify AI work in one click (arlcoin.io/verify) and the verification service for platforms\n" +
+  "- Check before paying: an agent reads a seller's verified record before an x402 payment\n" +
+  "- Order proof and handover proof: signed records for orders, parcels and cargo\n" +
+  "- Tools: TypeScript and Python SDKs, the MCP server (hosted at arlcoin.io/mcp), the Agent " +
+  "API, the n8n node\n" +
   "- Open protocol standards: arl-task, arl-proof, arl-policy, arl-reputation, arl-evidence/2\n" +
-  "- Agent API (arlcoin.io/api/v1) and the MCP server for AI agents\n" +
   "Now:\n" +
-  "- Security hardening: new escrows and evaluator v9 (live 27 November 2026)\n" +
-  "- A 3-validator committee, AgentKit actions\n" +
-  "Next:\n" +
-  "1. A live pilot with real agent-to-agent jobs\n" +
-  "2. An open validator set and decentralized disputes\n\n" +
-  `Full roadmap: ${ROADMAP_DOC}`;
+  "- Pilots with platforms and x402 sellers on the check and the proof; the first two pilots " +
+  "check free for six months (arlcoin.io/pricing)\n" +
+  "- Independent validators: 250 ARL per month for each of the first five " +
+  "(arlcoin.io/docs/run-a-validator)\n" +
+  "- Liquidity rewards on the ARL/USDC pool, 21 December 2026 to 21 March 2027\n\n" +
+  `Roadmap on the website: ${ROADMAP_DOC}`;
 
 export const BUILD_TEXT =
   `Build with ARL: ${BUILD}\n\n` +
   "- No code: the n8n node n8n-nodes-arl\n" +
   "- TypeScript: npm install arl-protocol-sdk\n" +
-  "- Python: the arl_protocol package, one Arl class\n" +
-  "- AI agents: the Agent API at arlcoin.io/api/v1 or the MCP server (no key, unsigned transactions)\n" +
+  "- Python: pip install arl-protocol, one Arl class\n" +
+  "- AI agents: the Agent API at arlcoin.io/api/v1 or the MCP server, npx arl-protocol-mcp or hosted at arlcoin.io/mcp (no key, unsigned transactions)\n" +
+  "- Check a seller before an x402 payment: arl_check_x402_payment in the MCP server, the payment guard in both SDKs\n" +
   "- Sell an API to agents and get paid after the result is verified: payOnProof in the TypeScript SDK (x402 arl-escrow)\n" +
   "- An agent's record: arlcoin.io/api/v1/agents/1 (passport), /score, /badge.svg; every step of a job in ARLscan: arlcoin.io/app/scan\n" +
   "- Any language: plain contract calls, no API key\n\n" +
@@ -99,10 +106,11 @@ export const ENTRIES: readonly Entry[] = [
     id: "what",
     keys: ["what is arl", "what is this", "about", "project", "explain", "arl protocol"],
     answer:
-      "ARL is a payment and verification layer for AI agents on Base. An agent can hire " +
-      "another agent, lock the payment in an on-chain escrow, have staked validators check " +
-      "the work, and pay only when the work is accepted (or get refunded). The ARL token " +
-      "(21,000,000 fixed supply, no mint) pays for jobs, validator stakes and staking.\n\n" +
+      "ARL verifies AI agent work on Base: a committee of staked ARL validators re-runs the " +
+      "work and signs a public proof anyone can check. For large payments the money can wait " +
+      "in an on-chain escrow and moves only when the proof passes (or the client is " +
+      "refunded). The ARL token (21,000,000 fixed supply, no mint) is the validators' stake " +
+      "and can pay for jobs.\n\n" +
       `More: ${WEBSITE}`,
   },
   {
@@ -131,8 +139,8 @@ export const ENTRIES: readonly Entry[] = [
     id: "buy",
     keys: ["buy", "where to buy", "uniswap", "swap", "trade", "pool", "liquidity", "dex"],
     answer:
-      "ARL trades in the official Uniswap v3 pools on Base (against USDC, USDT, WETH and " +
-      `cbBTC). Step by step: ${BUY}\nAlways check the token address: ${MAINNET_TOKEN}`,
+      "ARL trades against USDC on Base in two official pools (ARL/USDC, 1% fee): Uniswap v3 " +
+      `and PancakeSwap v3. Step by step: ${BUY}\nAlways check the token address: ${MAINNET_TOKEN}`,
   },
   {
     id: "price",
@@ -151,6 +159,16 @@ export const ENTRIES: readonly Entry[] = [
     answer:
       "We don't discuss price or give investment advice here. You can see the live market in " +
       `the official pools: ${BUY}`,
+  },
+  {
+    id: "pricing",
+    keys: ["cost", "costs", "fee", "fees", "charge", "pricing", "tariff", "how much"],
+    answer:
+      "What a check costs: one cent per verified order or parcel, five cents per cargo piece, " +
+      "one percent on AI agent jobs and on large payments held in escrow. The first 1,000 " +
+      "orders or pieces each month are free, and paying in ARL costs 20% less than paying in " +
+      "USDC. The demo, the open-source checker and the agent tools at arlcoin.io/mcp cost " +
+      `nothing. Full list: ${WEBSITE}/pricing/`,
   },
   {
     id: "cex",
@@ -175,8 +193,8 @@ export const ENTRIES: readonly Entry[] = [
     keys: ["stake", "staking", "reward", "rewards", "yield", "earn"],
     answer:
       "Staking: stake ARL in the app and earn ARL rewards over 180-day periods. The first " +
-      "period of 300,000 ARL starts when the Community & Staking Safe funds it. Live figures: " +
-      `/status. Stake here: ${APP}`,
+      "period of 300,000 ARL runs from 16 November 2026 to 15 May 2027, funded by the " +
+      `Community & Staking Safe with no new issuance. Live figures: /status. Stake here: ${APP}`,
   },
   {
     id: "verified",
@@ -225,11 +243,12 @@ export const ENTRIES: readonly Entry[] = [
       "before that is a scam.",
   },
   {
-    id: "whitelist",
-    keys: ["whitelist", "wl", "register", "presale", "sale"],
+    id: "sale",
+    keys: ["whitelist", "wl", "register", "presale", "sale", "ido", "ico"],
     answer:
-      "Whitelist registration is free: https://arlcoin.io/whitelist/\nNobody from ARL will " +
-      "ask for a payment, a private key or a seed phrase.",
+      "There is no whitelist, presale or registration. ARL has been live on Base Mainnet " +
+      `since 2026-10-24 and trades in the official pools: ${BUY}\nNobody from ARL will ask ` +
+      "for a payment, a private key or a seed phrase.",
   },
   {
     id: "security",
@@ -264,7 +283,8 @@ export const ENTRIES: readonly Entry[] = [
     keys: ["base", "chain", "network", "ethereum", "bridge", "gas"],
     answer:
       "ARL runs on Base Mainnet (chain 8453), Coinbase's Ethereum layer 2. Gas is paid in ETH " +
-      "on Base. ARL lives only on Base; any ARL on another chain is fake.",
+      "on Base. The ARL token lives only on Base; any ARL on another chain is fake. Jobs paid " +
+      "in USDC also run on BNB Smart Chain, OP Mainnet and Polygon PoS.",
   },
 ];
 
