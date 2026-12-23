@@ -75,6 +75,69 @@ describe("ARL's paid x402 endpoint", () => {
 });
 
 const URL_1 = "https://arlcoin.io/api/x402/agents/1221687";
+
+describe("a facilitator that does not answer at the start", () => {
+  /** `facilitator`, whose first `failures` answers to getSupported are errors. */
+  const failing = (failures: number) => {
+    const calls = { supported: 0, verify: 0 };
+    const client = {
+      ...facilitator,
+      getSupported: () => {
+        calls.supported++;
+        return calls.supported <= failures
+          ? Promise.reject(new Error("Facilitator getSupported failed (502): upstream"))
+          : facilitator.getSupported();
+      },
+      verify: () => {
+        calls.verify++;
+        return Promise.reject(new Error("not in this test"));
+      },
+    } as unknown as FacilitatorClient;
+    return { client, calls };
+  };
+
+  it("is asked again within the request, so the buyer still gets the offer", async () => {
+    const { client, calls } = failing(2);
+    const app = createApp({ payTo: PAY_TO, facilitator: client });
+    assert.equal((await app.request(URL_1)).status, 402);
+    assert.equal(calls.supported, 3);
+  });
+
+  it("is asked once, however many requests arrive", async () => {
+    const { client, calls } = failing(0);
+    const app = createApp({ payTo: PAY_TO, facilitator: client });
+    for (let i = 0; i < 3; i++) assert.equal((await app.request(URL_1)).status, 402);
+    assert.equal(calls.supported, 1);
+  });
+
+  it("gets a 503 that says when to come back, takes no payment, and is asked on the next request", async () => {
+    const { client, calls } = failing(3);
+    const claimed: string[] = [];
+    const reasons: unknown[] = [];
+    const memory = memoryPayments();
+    const app = createApp({
+      payTo: PAY_TO,
+      facilitator: client,
+      onUnavailable: (error) => reasons.push(error),
+      payments: {
+        ...memory,
+        claim: (id, path, at) => {
+          claimed.push(id);
+          return memory.claim(id, path, at);
+        },
+      },
+    });
+    const { header } = await payment(createApp({ payTo: PAY_TO, facilitator }));
+    const res = await app.request(URL_1, { headers: { "payment-signature": header } });
+    assert.equal(res.status, 503);
+    assert.equal(res.headers.get("Retry-After"), "2");
+    assert.match(((await res.json()) as { error: string }).error, /nothing was charged/);
+    assert.deepEqual(claimed, []);
+    assert.equal(calls.verify, 0);
+    assert.match(String(reasons), /getSupported failed \(502\)/);
+    assert.equal((await app.request(URL_1)).status, 402);
+  });
+});
 const PAYER = "0x70997970C51812dc3A010C7d01b50e0d17dc79C8";
 const RECORD = { agentId: "1221687", registered: true, completed: 2 };
 

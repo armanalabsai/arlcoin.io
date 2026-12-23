@@ -22,6 +22,10 @@
 //     the original PAYMENT-RESPONSE, never settled twice;
 //   - any later copy: refused with 409 that names the payment and its settlement.
 // A HEAD answer carries no content, so a payment sent with HEAD is never verified or settled.
+//
+// The first request of an instance asks the facilitator what it supports. A call that fails is
+// made again within the request; when it keeps failing the answer is 503 with Retry-After, before
+// any payment is taken, and the next request asks again.
 
 import { createHash } from "node:crypto";
 
@@ -31,7 +35,7 @@ import {
   encodePaymentResponseHeader,
 } from "@x402/core/http";
 import type { FacilitatorClient } from "@x402/core/server";
-import type { SettleResponse } from "@x402/core/types";
+import type { SettleResponse, SupportedResponse } from "@x402/core/types";
 import { declareDiscoveryExtension, bazaarResourceServerExtension } from "@x402/extensions/bazaar";
 import { ExactEvmScheme } from "@x402/evm/exact/server";
 import { paymentMiddleware, x402ResourceServer } from "@x402/hono";
@@ -53,13 +57,13 @@ export interface SellerOptions {
   /** The free Agent API the answer comes from. */
   api?: string;
   fetch?: typeof fetch;
-  /** Ask the facilitator what it supports on the first request (default true). */
-  syncFacilitatorOnStart?: boolean;
   /**
    * The record of payments. Every instance of the seller must be given the same one (`d1Payments`
    * in production); the default lives in this process's memory.
    */
   payments?: Payments;
+  /** Told why the facilitator could not say what it supports; for the log. */
+  onUnavailable?: (error: unknown) => void;
   /** Unix seconds; for tests. */
   now?: () => number;
 }
@@ -160,6 +164,24 @@ export function routes(opts: Pick<SellerOptions, "payTo" | "network">) {
   };
 }
 
+/** How often one request asks the facilitator what it supports, the wait in between, and how late it still asks again. */
+const SUPPORTED_TRIES = 3;
+const SUPPORTED_WAIT_MS = 200;
+const SUPPORTED_RETRY_WITHIN_MS = 5_000;
+
+/** The payment kinds the facilitator settles, asked again when a call fails. */
+async function askSupported(facilitator: FacilitatorClient): Promise<SupportedResponse> {
+  const started = Date.now();
+  for (let tried = 1; ; tried++) {
+    try {
+      return await facilitator.getSupported();
+    } catch (error) {
+      if (tried >= SUPPORTED_TRIES || Date.now() - started > SUPPORTED_RETRY_WITHIN_MS) throw error;
+      await new Promise((resolve) => setTimeout(resolve, SUPPORTED_WAIT_MS));
+    }
+  }
+}
+
 export function createApp(opts: SellerOptions): Hono {
   const api = (opts.api ?? AGENT_API).replace(/\/$/, "");
   const fetchFn = opts.fetch ?? fetch;
@@ -176,7 +198,19 @@ export function createApp(opts: SellerOptions): Hono {
     return payment === null || mine === undefined ? null : [payment.id, mine];
   };
 
-  const server = new x402ResourceServer(opts.facilitator)
+  // The payment middleware reads what the facilitator supports from here, never over the network:
+  // left to itself, it answers 500 to the request whose call failed.
+  let supported: SupportedResponse | null = null;
+  const facilitator: FacilitatorClient = {
+    verify: (payload, requirements) => opts.facilitator.verify(payload, requirements),
+    settle: (payload, requirements) => opts.facilitator.settle(payload, requirements),
+    getSupported: () =>
+      supported === null
+        ? Promise.reject(new Error("the facilitator was not asked yet"))
+        : Promise.resolve(supported),
+  };
+
+  const server = new x402ResourceServer(facilitator)
     .register(network, new ExactEvmScheme())
     .registerExtension(bazaarResourceServerExtension)
     // Sent to /settle by an earlier request, so verified then: /settle says what became of it. A
@@ -356,16 +390,32 @@ export function createApp(opts: SellerOptions): Hono {
     }
   };
 
+  let charge: MiddlewareHandler | null = null;
+  const unavailable = (c: Context): Response =>
+    c.json(
+      { error: "the payment service did not answer; nothing was charged, send the request again" },
+      503,
+      { "Cache-Control": "no-store", "Retry-After": "2" },
+    );
+  /** Before a payment is taken: the first request that gets the facilitator's answer keeps it. */
+  const start: MiddlewareHandler = async (c, next) => {
+    if (charge === null) {
+      let answer: SupportedResponse;
+      try {
+        answer = await askSupported(opts.facilitator);
+      } catch (error) {
+        opts.onUnavailable?.(error);
+        return unavailable(c);
+      }
+      supported ??= answer;
+      charge ??= paymentMiddleware(routes({ payTo: opts.payTo, network }), server);
+    }
+    return next();
+  };
+
   const app = new Hono();
-  app.use(AGENT_PATH, guard);
-  app.use(
-    paymentMiddleware(
-      routes({ payTo: opts.payTo, network }),
-      server,
-      undefined,
-      undefined,
-      opts.syncFacilitatorOnStart ?? true,
-    ),
+  app.use(AGENT_PATH, start, guard, (c, next) =>
+    charge === null ? Promise.resolve(unavailable(c)) : charge(c, next),
   );
   app.get(AGENT_PATH, agent);
   return app;

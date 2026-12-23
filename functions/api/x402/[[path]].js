@@ -37,6 +37,7 @@ export async function onRequest(context) {
       timeoutMs: FACILITATOR_TIMEOUT_MS,
     }),
     payments: d1Payments(db),
+    onUnavailable: (error) => console.error("x402 facilitator: getSupported failed", error),
   });
   return app.fetch(context.request, context.env, context);
 }

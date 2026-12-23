@@ -4,6 +4,10 @@ Notable changes to ARL Protocol, newest first. Dates are UTC. Every entry links 
 documents that back it. What is deployed on Base Mainnet is recorded in
 [docs/mainnet-services.md](docs/mainnet-services.md) and `contracts/deploy/`.
 
+## 2026-12-23
+
+- x402 seller (`arlcoin.io/api/x402`): a start-up call to the payment facilitator that fails no longer costs the buyer a `500`. A new instance asks the facilitator what it supports before it can make an offer. That call is now made up to three times within the request; when it keeps failing the answer is `503` with `Retry-After`, before any payment is taken, and the next request asks again ([packages/x402-seller/src/app.ts](packages/x402-seller/src/app.ts)).
+
 ## 2026-12-22
 
 - x402 seller (`arlcoin.io/api/x402`): one signed payment is settled once and answered once. Every payment is taken in a record all data centres share before the facilitator is called. Copies sent at once get one answer and `409` for the rest. A payment sent again after it settled is refused with `409` that names its settlement, or is answered once if its client had gone before the answer went out. A `/settle` call that got no answer, or the answer "pending", is answered `503` that names the payment and asks for the same one again; the content goes out once when the settlement is confirmed. A payment sent with `HEAD` is not verified or settled. These are checks R16, R18, R23 and R28 of the x402 conformance suite ([packages/x402-seller/src/app.ts](packages/x402-seller/src/app.ts), [packages/x402-seller/src/payments.ts](packages/x402-seller/src/payments.ts), [db/verification/0013_x402_payments.sql](db/verification/0013_x402_payments.sql)).
