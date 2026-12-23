@@ -134,7 +134,65 @@ describe("queue worker", () => {
     assert.match(out.log[1] ?? "", /not posted: no answer/);
   });
 
-  it("goes on with the next request when the queue refuses one verdict", async () => {
+  it("gives up on a request whose verdict the queue will never take, and goes on", async () => {
+    // A request that already holds its 64 signatures answers 409 to every new signer until it
+    // expires (security report 2026-12-22): re-running it on every pass would cost a full run
+    // each time for a verdict that is never stored.
+    const { f, posts } = scriptedQueue(three, {
+      post: (n) =>
+        n === 1
+          ? new Response('{"error":"the request already holds 64 signatures"}', { status: 409 })
+          : new Response("{}", { status: 200 }),
+    });
+    let runs = 0;
+    const pass = (done: ReadonlySet<string>) =>
+      queueStep({
+        api: "https://arlcoin.io/api/v1",
+        account,
+        evaluators: [EVAL],
+        done,
+        fetch: f,
+        decide: () => {
+          runs += 1;
+          return Promise.resolve({ approve: true, evidence: H(4), reason: "reproduced" });
+        },
+      });
+    const first = await pass(new Set());
+    assert.deepEqual(first.handled, [H(1), H(2), H(5)]);
+    assert.match(first.log[0] ?? "", /refused by the queue for good: 409/);
+    const second = await pass(new Set(first.handled));
+    assert.deepEqual(second.handled, []);
+    assert.equal(runs, 3);
+    assert.equal(posts(), 3);
+  });
+
+  for (const status of [403, 429]) {
+    it(`keeps a request whose verdict was refused with ${String(status)}, which can heal`, async () => {
+      const { f } = scriptedQueue(three, {
+        post: (n) =>
+          n === 1
+            ? new Response('{"error":"not now"}', { status })
+            : new Response("{}", { status: 200 }),
+      });
+      let runs = 0;
+      const out = await queueStep({
+        api: "https://arlcoin.io/api/v1",
+        account,
+        evaluators: [EVAL],
+        done: new Set(),
+        fetch: f,
+        decide: () => {
+          runs += 1;
+          return Promise.resolve({ approve: true, evidence: H(4), reason: "reproduced" });
+        },
+      });
+      assert.deepEqual(out.handled, [H(2), H(5)]);
+      assert.equal(runs, 3);
+      assert.match(out.log[0] ?? "", new RegExp(`not posted: ${String(status)}`));
+    });
+  }
+
+  it("goes on with the next request when the queue says one request has closed", async () => {
     const { f } = scriptedQueue(three, {
       post: (n) =>
         n === 1
@@ -153,9 +211,9 @@ describe("queue worker", () => {
         return Promise.resolve({ approve: true, evidence: H(4), reason: "reproduced" });
       },
     });
-    assert.deepEqual(out.handled, [H(2), H(5)]);
+    assert.deepEqual(out.handled, [H(1), H(2), H(5)]);
     assert.equal(runs, 3);
-    assert.match(out.log[0] ?? "", /not posted: 410/);
+    assert.match(out.log[0] ?? "", /refused by the queue for good: 410/);
   });
 
   it("gives up on a request whose re-run throws, once, and goes on with the next", async () => {
