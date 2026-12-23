@@ -12,7 +12,6 @@ const ALL = [
   texts.welcome("Ada"),
   texts.SCAM_NOTICE,
   texts.APP_TEXT,
-  texts.WHITELIST_TEXT,
   texts.LAUNCH,
   texts.status(200_000, 1_800_000_000, 1_790_000_000),
 ];
@@ -47,6 +46,17 @@ describe("texts", () => {
     for (const t of ALL) assert.ok(!/testnet|sepolia|faucet/i.test(t), t);
     assert.ok(texts.SCAM_WARNING.includes("seed phrase"));
     assert.ok(texts.START.includes("t.me/arlprotocol_community"));
+  });
+
+  it("say where ARL trades today", () => {
+    for (const part of ["ARL/USDC", "Uniswap v3", "PancakeSwap v3"])
+      assert.ok(texts.START.includes(part), part);
+    for (const t of ALL) assert.ok(!/USDT|WETH|cbBTC/.test(t), t);
+  });
+
+  it("offer no whitelist, which closed with the launch", () => {
+    for (const t of ALL) assert.ok(!/whitelist/i.test(t), t);
+    assert.ok(!("WHITELIST_TEXT" in texts));
   });
 
   it("bound the welcome name", () => {

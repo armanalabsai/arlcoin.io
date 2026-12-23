@@ -1,5 +1,9 @@
 # ARL token utility and protocol economics
 
+> **Historical record.** This page is a plan of 14 November 2026 and shows the state of that day.
+> Contracts and versions it names have been replaced since; the current state is in the
+> [README](../../README.md) and in [mainnet-services.md](../mainnet-services.md).
+
 Status: **Phase 3 proposal**, 14 November 2026, for owner approval. Phase 3 of the
 [master architecture and roadmap](../architecture/MASTER-ARCHITECTURE-ROADMAP.md). Allocation
 numbers come only from [`packages/tokenomics`](../../packages/tokenomics/src/allocations.ts).
