@@ -2507,4 +2507,65 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
         assertEq(uint256(_phase(other)), uint256(ARLVerifiedEvaluator.Phase.Failed));
         assertEq(ev.stakeOf(v1), STAKE - 2 * uint256(BOND));
     }
+
+    // ------------------------------------------------ reaction window (security report 2026-12-19)
+    function _armedShortWindows() internal returns (uint256 id, uint256 expiry, uint256 span) {
+        ARLVerifiedEvaluator.Config memory cfg = ARLVerifiedEvaluator.Config({
+            tier: ARLVerifiedEvaluator.Tier.Reexecution,
+            threshold: 2,
+            voteWindow: 10 minutes,
+            challengeWindow: 1 days,
+            bond: BOND,
+            providerAgentId: AGENT,
+            specHash: SPEC,
+            committee: _committee3()
+        });
+        id = _configured(cfg);
+        _approveCommittee(id);
+        _fund(id, BUDGET);
+        _acceptAll(id);
+        expiry = jobs.getJob(id).expiredAt;
+        span = 10 minutes + 2 days;
+    }
+
+    /// Work handed in at the last second that fits: nobody can start a vote a moment later, so
+    /// nobody is slashed for not starting one.
+    function test_releaseLastSecondSubmissionSlashesNobody() public {
+        (uint256 id, uint256 expiry, uint256 span) = _armedShortWindows();
+        vm.warp(expiry - span);
+        _submit(id);
+        vm.warp(expiry - span + 1);
+        vm.expectRevert(ARLVerifiedEvaluator.ExpiryTooSoon.selector);
+        ev.startVoting(id);
+        ev.release(id);
+        assertEq(uint256(_phase(id)), uint256(ARLVerifiedEvaluator.Phase.Released));
+        assertEq(ev.stakeOf(v1), STAKE);
+        assertEq(ev.stakeOf(v2), STAKE);
+        assertEq(ev.stakeOf(v3), STAKE);
+        assertEq(token.balanceOf(SINK), 0);
+        assertEq(_lockedTotal(), 0);
+    }
+
+    /// One second short of a whole vote window to react: still nobody is slashed.
+    function test_releaseSubmissionJustInsideReactionWindowSlashesNobody() public {
+        (uint256 id, uint256 expiry, uint256 span) = _armedShortWindows();
+        vm.warp(expiry - span - 10 minutes + 1);
+        _submit(id);
+        vm.warp(expiry - span + 1);
+        ev.release(id);
+        assertEq(uint256(_phase(id)), uint256(ARLVerifiedEvaluator.Phase.Released));
+        assertEq(token.balanceOf(SINK), 0);
+    }
+
+    /// A whole vote window to react and no member started the vote: absent, as before (M-02).
+    function test_releaseSubmissionWithWholeReactionWindowSlashesAbsent() public {
+        (uint256 id, uint256 expiry, uint256 span) = _armedShortWindows();
+        vm.warp(expiry - span - 10 minutes);
+        _submit(id);
+        vm.warp(expiry - span + 1);
+        ev.release(id);
+        assertEq(uint256(_phase(id)), uint256(ARLVerifiedEvaluator.Phase.Failed));
+        assertEq(ev.stakeOf(v1), STAKE - BOND);
+        assertEq(token.balanceOf(SINK), 3 * uint256(BOND));
+    }
 }

@@ -726,11 +726,13 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
         // An open vote ends before the deadline, so a started, undecided vote is over here. A vote
         // that nobody started although the work was handed in while it still fitted is just as
         // undecided (security report 2026-12-14, M-02): every member that accepted could have
-        // voted, which starts the window, so those that did not are slashed as absent.
+        // voted, which starts the window, so those that did not are slashed as absent. Only when
+        // they had a whole vote window to start it: work handed in at the last second that still
+        // fits leaves no time to react, and slashes nobody (security report 2026-12-19).
         uint256 submitted = jobs.submittedAt(jobId);
         // slither-disable-next-line timestamp
         bool missed = phase == Phase.Configured && v.voteEnds == 0 && submitted != 0
-            && submitted + _span(jobId) <= job.expiredAt;
+            && submitted + _span(jobId) + _configs[jobId].voteWindow <= job.expiredAt;
         bool undecided = (phase == Phase.Configured && v.voteEnds != 0) || missed;
         v.phase = undecided ? Phase.Failed : Phase.Released;
         if (undecided) emit Failed(jobId);
