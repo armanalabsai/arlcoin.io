@@ -722,6 +722,16 @@ before the payment goes out. ARL checks the other end. A buyer agent runs Sipite
 on the seller before it funds the job into ARL's escrow; after delivery, staked validators re-run
 the work and sign a verdict, which is written to the ERC-8004 Reputation Registry.
 
+## Conformance checks for x402 sellers: x402-conformance
+
+[x402-conformance](https://github.com/atsp-protocol/x402-conformance) is an open-source suite of
+conformance and fault-injection checks for x402 facilitators, resource servers and clients. It
+looks for the faults a seller's money depends on, such as crediting one payment twice, crediting
+before settlement or crediting on a broken answer, and it never spends real money. It runs as a
+GitHub Action, as a Python or TypeScript command and as an MCP server. A pass means "tested with",
+not certified. Anyone who sells over x402, as ARL does at `arlcoin.io/api/x402`, can run it on
+their own server.
+
 ## Without MCP
 
 - **Agent API**: the same tools over plain HTTP, read-only, no key:
