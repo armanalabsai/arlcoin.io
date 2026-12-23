@@ -1,6 +1,6 @@
 # ARL external independent security review report
 
-Status on 2026-12-20. ARL's smart contracts and tools have been reviewed by external, independent
+Status on 2026-12-23. ARL's smart contracts and tools have been reviewed by external, independent
 security researchers who are not part of the ARL team: three third-party reviews and the public bug
 bounty ([bug-bounty.md](bug-bounty.md)). A confirmed finding is listed here once its fix is live,
 with the version that carries it; how fixes are released is described in
@@ -15,7 +15,7 @@ Base Mainnet in the escrows and evaluators v11 of 2026-12-19.
 | Third-party review, 2026-12-13 (hrydarie)    | 12 (tools)                               | 12                            |
 | Third-party review, 2026-12-14 (Harsh)       | 14 (3 contracts, 11 tools)               | 14                            |
 | Bug bounty, smart contracts                  | 34 (1 High, 4 Medium, 27 Low, 2 unrated) | 34                            |
-| Bug bounty, tools (verifier, SDKs, deploy)   | 30                                       | 30                            |
+| Bug bounty, tools (verifier, SDKs, deploy)   | 43                                       | 43                            |
 | Automated analysis (Slither, Aderyn, Halmos) | see below                                | triaged on every change in CI |
 
 No finding ever led to a loss of funds. No job was affected by any of them: each fix was deployed
@@ -143,18 +143,26 @@ Write-ups per version: [security/](../security/).
 They concern the reference validator, the SDKs and the deploy tools, not the contracts on chain.
 All of them are fixed in the repository: the validator, SDK and evidence findings in pull requests #178,
 #181, #188, #189, #195, #198, #207, #219, #227, #248 and #327, and the six deploy-tool findings
-(bayualdo1999 and one other researcher) in pull request #350.
+(bayualdo1999 and one other researcher) in pull request #350. The findings reported in December are
+fixed in pull requests #388, #398, #415, #535, #638, #658, #667 and #670.
 
-| Reporter      | Findings | Area                                                                                                     |
-| ------------- | -------- | -------------------------------------------------------------------------------------------------------- |
-| researcher F. | 5        | Validator: accepted before fetching the spec, FIFO outputs, unbounded log reads, spec URI case, symlinks |
-| bayualdo1999  | 4        | Deploy screen and distributor tooling checks                                                             |
-| researcher    | 2        | Deploy record and distributor tooling checks                                                             |
-| mchr2314      | 8        | Bundle checks, funding helpers, SDK defaults, keeper parity                                              |
-| buffmaxx65    | 2        | Validator abstain after accept, spec cache                                                               |
-| Instanty      | 4        | Python job opening checks, validator state file, network deadlines, provider authorisation memory        |
-| researcher R. | 4        | Evidence check, validator output disk limit, whole-job deadline, Python canonical strings                |
-| researcher    | 1        | Validator accept policy (a 1-wei job could hold a bond)                                                  |
+| Reporter      | Findings | Area                                                                                                                    |
+| ------------- | -------- | ----------------------------------------------------------------------------------------------------------------------- |
+| researcher F. | 5        | Validator: accepted before fetching the spec, FIFO outputs, unbounded log reads, spec URI case, symlinks                |
+| bayualdo1999  | 4        | Deploy screen and distributor tooling checks                                                                            |
+| researcher    | 2        | Deploy record and distributor tooling checks                                                                            |
+| mchr2314      | 8        | Bundle checks, funding helpers, SDK defaults, keeper parity                                                             |
+| buffmaxx65    | 2        | Validator abstain after accept, spec cache                                                                              |
+| Instanty      | 4        | Python job opening checks, validator state file, network deadlines, provider authorisation memory                       |
+| researcher R. | 4        | Evidence check, validator output disk limit, whole-job deadline, Python canonical strings                               |
+| researcher    | 1        | Validator accept policy (a 1-wei job could hold a bond)                                                                 |
+| researcher    | 2        | Reputation read: feedback joined to its settlement by vote hash alone, several settlements in one transaction           |
+| alice         | 3        | Funded-job check against the offer's terms, input downloads (redirects, private addresses), queue signers without stake |
+| researcher    | 2        | Git inputs (address check, redirects), a failing queue request retried without end                                      |
+| Tsaqif        | 1        | Reputation read: a retried rejection was left out of the score                                                          |
+| researcher    | 2        | Verifier address ranges (link-local, site-local and NAT64 IPv6), research judge reading rules from a brief              |
+| researcher    | 1        | Queue worker re-running a request that takes no more signatures                                                         |
+| andewa        | 2        | Handover settlement counting refused events, refund alerts of the deploy monitor                                        |
 
 ## Automated analysis and tests
 
