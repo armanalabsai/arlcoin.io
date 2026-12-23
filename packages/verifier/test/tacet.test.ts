@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 import { SpecError, specHash } from "../src/spec.ts";
@@ -7,6 +8,7 @@ import {
   TACET_IMAGE,
   TACET_SHA256,
   TACET_TEMPLATE,
+  TACET_TEMPLATES,
   TACET_TEXT,
   tacetCheckId,
   tacetCheckText,
@@ -158,5 +160,76 @@ describe("a TACET check's spec", () => {
       assert.throws(() => tacetSpec({ ...MISTRAL, proofUrl }), SpecError, proofUrl);
     }
     assert.throws(() => tacetSpec({ ...MISTRAL, trustRootUrl: "ftp://example.com/r" }), SpecError);
+  });
+});
+
+// A new release of Crovia's verifier is a new template: another image, another check id, and the
+// records made under the earlier template stay what they were.
+describe("TACET templates", () => {
+  const TEMPLATE_1_IMAGE =
+    "ghcr.io/armanalabsai/arl-crovia-tacet@sha256:b48441e2ed29545dc2b23f69c62de1d205f1705aa2a478efb3139d6b6422f8ec";
+  const TEMPLATE_2_IMAGE =
+    "ghcr.io/armanalabsai/arl-crovia-tacet@sha256:4508eb933b2cd26e323989178fc441f8eff168d952fc8f58c64bd7ec393dd34c";
+
+  it("pins one image for each template, and template 1 is the one used when none is named", () => {
+    assert.deepEqual(TACET_TEMPLATES, {
+      "arl-crovia-tacet/1": TEMPLATE_1_IMAGE,
+      "arl-crovia-tacet/2": TEMPLATE_2_IMAGE,
+    });
+    assert.equal(TACET_TEMPLATE, "arl-crovia-tacet/1");
+    assert.equal(TACET_IMAGE, TEMPLATE_1_IMAGE);
+    assert.equal(tacetCheckId(MISTRAL, "arl-crovia-tacet/1"), tacetCheckId(MISTRAL));
+    assert.deepEqual(tacetSpec(MISTRAL, "arl-crovia-tacet/1"), tacetSpec(MISTRAL));
+  });
+
+  it("gives the same proof another check id under template 2 (test vector)", () => {
+    const text =
+      '{"artifact_id":"1960bdd4a101b93a3a19aab28ee183aaa3f249433498c9054e756f7615d7b681",' +
+      '"from_epoch":0,"target_id":"mistralai/Mistral-7B-v0.1","template":"arl-crovia-tacet/2",' +
+      '"to_epoch":1962,' +
+      '"trust_root_sha256":"21750b4414a564a384f9bb32f7c66c2b6a1063f4966203be92fdc1ca84100ae5"}';
+    assert.equal(tacetCheckText(MISTRAL, "arl-crovia-tacet/2"), text);
+    assert.equal(
+      tacetCheckId(MISTRAL, "arl-crovia-tacet/2"),
+      "6b59a3fd835272d2bfb52beccf4e213df689c916bfd8ba49cb4580a459fe0b62",
+    );
+    assert.notEqual(tacetCheckId(MISTRAL, "arl-crovia-tacet/2"), tacetCheckId(MISTRAL));
+  });
+
+  it("builds template 2's spec from template 1's, with the other image only", () => {
+    const one = tacetSpec(MISTRAL);
+    const two = tacetSpec(MISTRAL, "arl-crovia-tacet/2");
+    assert.deepEqual(two, { ...one, container_digest: TEMPLATE_2_IMAGE });
+    assert.notEqual(specHash(two), specHash(one));
+    assert.notEqual(tacetDeliverable(two), tacetDeliverable(one));
+  });
+
+  it("is the spec published for review, for the pilot's proof under template 2", () => {
+    const published: unknown = JSON.parse(
+      readFileSync(
+        new URL(
+          "../../../examples/partners/crovia-tacet/pilot/spec-template-2.json",
+          import.meta.url,
+        ),
+        "utf8",
+      ),
+    );
+    const spec = tacetSpec(MISTRAL, "arl-crovia-tacet/2");
+    assert.deepEqual(published, spec);
+    assert.equal(
+      specHash(spec),
+      "0x4a0497f7f8658caf9dfd770b56e3282d567c3f1e6531ab71a24e1338c2476b8b",
+    );
+    assert.equal(
+      tacetDeliverable(spec),
+      "0x1d700db8f4463a124e9b5f015af93bb92eb112789daec09bfded974d7eb5f3e1",
+    );
+  });
+
+  it("refuses a template it does not know", () => {
+    for (const name of ["arl-crovia-tacet/3", "arl-crovia-tacet", "", "toString", "__proto__"]) {
+      assert.throws(() => tacetCheckId(MISTRAL, name as never), SpecError, name);
+      assert.throws(() => tacetSpec(MISTRAL, name as never), SpecError, name);
+    }
   });
 });
