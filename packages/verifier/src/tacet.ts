@@ -17,14 +17,24 @@ import { RESULT_VERSION, resultHash } from "./result.ts";
 import { SpecError, parseSpec, specHash, type ReexecSpec } from "./spec.ts";
 
 /**
- * The template a check is run under. It names one image and one command, so a result always says
- * which verifier produced it; a new release of Crovia's verifier is a new template version.
+ * The templates a check can be run under, each with its image pinned by digest. A template names
+ * one image and one command, so a result always says which verifier produced it. A new release of
+ * Crovia's verifier is a new template; an earlier one never changes, so its records stay valid.
  */
-export const TACET_TEMPLATE = "arl-crovia-tacet/1";
-/** The check with crovia-tacet-operator 0.5.1 inside, pinned by digest. */
-export const TACET_IMAGE =
-  "ghcr.io/armanalabsai/arl-crovia-tacet@sha256:b48441e2ed29545dc2b23f69c62de1d205f1705aa2a478efb3139d6b6422f8ec";
-/** The verifier build of template 1. Pinned here, so the template stays the same byte for byte. */
+export const TACET_TEMPLATES = {
+  /** crovia-tacet-operator 0.5.1. */
+  "arl-crovia-tacet/1":
+    "ghcr.io/armanalabsai/arl-crovia-tacet@sha256:b48441e2ed29545dc2b23f69c62de1d205f1705aa2a478efb3139d6b6422f8ec",
+  /** crovia-tacet-operator 0.5.2, built from examples/partners/crovia-tacet on 2026-12-23. */
+  "arl-crovia-tacet/2":
+    "ghcr.io/armanalabsai/arl-crovia-tacet@sha256:4508eb933b2cd26e323989178fc441f8eff168d952fc8f58c64bd7ec393dd34c",
+} as const;
+export type TacetTemplate = keyof typeof TACET_TEMPLATES;
+/** The template a check is run under when none is named. */
+export const TACET_TEMPLATE: TacetTemplate = "arl-crovia-tacet/1";
+/** The image of that template. */
+export const TACET_IMAGE = TACET_TEMPLATES[TACET_TEMPLATE];
+/** The verifier build of both templates. Pinned here, so a template stays the same byte for byte. */
 const TACET_VERIFIER = "sha256:02119efebb69c51cd27855462ab8618d4d6f8cc0ebbc2e6943b41f9ca99efc02";
 /** The least `strength_verified` Crovia's verifier must report. */
 export const TACET_MIN_STRENGTH = 2;
@@ -79,30 +89,42 @@ function checked(c: TacetCheck): TacetCheck {
   return c;
 }
 
+/** The image of a template; a name that is not in the table is refused. */
+function templateImage(template: TacetTemplate): string {
+  if (typeof template !== "string" || !Object.hasOwn(TACET_TEMPLATES, template)) {
+    throw new SpecError(`template must be one of ${Object.keys(TACET_TEMPLATES).join(", ")}`);
+  }
+  return TACET_TEMPLATES[template];
+}
+
 /** The text a check id is the hash of: six fields, keys sorted, no whitespace, epochs as numbers. */
-export function tacetCheckText(check: TacetCheck): string {
+export function tacetCheckText(
+  check: TacetCheck,
+  template: TacetTemplate = TACET_TEMPLATE,
+): string {
   const c = checked(check);
+  templateImage(template);
   return canonicalize({
     artifact_id: c.artifactId,
     from_epoch: c.fromEpoch,
     target_id: c.targetId,
-    template: TACET_TEMPLATE,
+    template,
     to_epoch: c.toEpoch,
     trust_root_sha256: c.trustRootSha256,
   });
 }
 
 /** The check's id: SHA-256 of `tacetCheckText`, 64 lowercase hex characters. */
-export function tacetCheckId(check: TacetCheck): string {
-  return createHash("sha256").update(tacetCheckText(check)).digest("hex");
+export function tacetCheckId(check: TacetCheck, template: TacetTemplate = TACET_TEMPLATE): string {
+  return createHash("sha256").update(tacetCheckText(check, template)).digest("hex");
 }
 
 /** The pinned spec validators run for a check. */
-export function tacetSpec(input: TacetInput): ReexecSpec {
+export function tacetSpec(input: TacetInput, template: TacetTemplate = TACET_TEMPLATE): ReexecSpec {
   const c = checked(input);
   return parseSpec({
     version: "arl-reexec/1",
-    container_digest: TACET_IMAGE,
+    container_digest: templateImage(template),
     inputs: [
       { kind: "file", path: "proof.json", url: input.proofUrl, sha256: c.artifactId },
       {
