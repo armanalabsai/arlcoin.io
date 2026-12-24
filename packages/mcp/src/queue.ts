@@ -23,9 +23,11 @@
 // the same way, as a claim with its signatures.
 //
 // A signature is stored only when it is well formed, signed by the address it names, for the
-// request's id and deliverable, on Base Mainnet and for the evaluator of the request's token.
-// Whether its signer has enough stake is decided when the verdict is checked, at the block read
-// then. A request is open for 7 days; one signature per signer is kept (the newest).
+// request's id and deliverable, on Base Mainnet and for the evaluator of the request's token,
+// names the hash of the request's own spec (which must be a valid arl-reexec/1 spec), and is
+// dated within the request's life. Whether its signer has enough stake is decided when the
+// verdict is checked, at the block read then. A request is open for 7 days; one signature per
+// signer is kept, the newest by its `issuedAt`: an older one sent again does not replace it.
 //
 // Fee (optional, off unless configured): opening a request then costs a fixed amount in USDC or
 // ARL, paid by a plain ERC-20 transfer to the fee recipient on Base Mainnet. The platform sends the
@@ -42,6 +44,7 @@ import {
   checkSignature,
   parseSignedVerdict,
 } from "../../protocol/src/index.ts";
+import { SpecError, parseSpec, specHash } from "../../verifier/src/spec.ts";
 import { badgeSvg } from "./http.ts";
 import { toJson } from "./server.ts";
 
@@ -63,6 +66,11 @@ export const MAX_SIGNATURES = 64;
 export const MIN_POSTING_STAKE = 100n * 10n ** 18n;
 /** Largest request body, in bytes (the spec travels in it). */
 export const MAX_QUEUE_BODY = 32 * 1024;
+/**
+ * How far a verdict's `issuedAt` may lie before the request was opened, or ahead of the queue's
+ * clock: the allowance for a validator's clock that runs a little off.
+ */
+export const VERDICT_CLOCK_SKEW_SECONDS = 300;
 
 export type QueueToken = "ARL" | "USDC";
 
@@ -500,6 +508,36 @@ async function addSignature(
   ) {
     throw new QueueError(400, "the verdict is about another request or deliverable");
   }
+  // The verdict must be about the spec the request holds. A request's spec is taken as the
+  // platform sent it, so it is read here the way a validator reads it before a run: a spec that
+  // no validator can run has no honest verdict, and a verdict that names another spec's hash says
+  // nothing about this request (it would still be counted on the attested record and the badge).
+  let ownSpecHash: Hex;
+  try {
+    ownSpecHash = specHash(parseSpec(r.spec));
+  } catch (e) {
+    if (e instanceof SpecError) {
+      throw new QueueError(
+        400,
+        `the request's spec is not a valid arl-reexec/1 spec (${e.message}), so no verdict is stored for it`,
+      );
+    }
+    throw e;
+  }
+  if (signed.verdict.specHash.toLowerCase() !== ownSpecHash.toLowerCase()) {
+    throw new QueueError(400, "the verdict's specHash is not the hash of the request's spec");
+  }
+  // A verdict is given while the request is open: not before it was opened, not ahead of now.
+  const issuedAt = signed.verdict.issuedAt;
+  if (
+    issuedAt < BigInt(r.createdAt - VERDICT_CLOCK_SKEW_SECONDS) ||
+    issuedAt > BigInt(now + VERDICT_CLOCK_SKEW_SECONDS)
+  ) {
+    throw new QueueError(
+      400,
+      "the verdict's issuedAt is before the request was opened or ahead of the current time",
+    );
+  }
   if (!(await checkSignature(signed)))
     throw new QueueError(400, "the signature does not match the signer");
   if (signed.pq !== undefined && !(await checkPostQuantum(signed)))
@@ -516,11 +554,20 @@ async function addSignature(
       throw new QueueError(403, "the signer holds less than 100 ARL of stake on the evaluator");
     }
   }
-  if (
-    !(await store.hasSignature(requestId, signer)) &&
-    (await store.countSignatures(requestId)) >= MAX_SIGNATURES
-  ) {
-    throw new QueueError(409, `the request already holds ${String(MAX_SIGNATURES)} signatures`);
+  const earlier = (await store.listSignatures(requestId)).find(
+    (x) => x.signer.toLowerCase() === signer,
+  );
+  if (earlier === undefined) {
+    if ((await store.countSignatures(requestId)) >= MAX_SIGNATURES) {
+      throw new QueueError(409, `the request already holds ${String(MAX_SIGNATURES)} signatures`);
+    }
+  } else {
+    // One signature per signer is kept, the newest by its own `issuedAt`: a verdict sent again
+    // later (a replay) cannot put an older decision back over a newer one.
+    const kept = voteOf(earlier).issuedAt;
+    if (kept !== undefined && /^[0-9]+$/.test(kept) && issuedAt < BigInt(kept)) {
+      throw new QueueError(409, "this signer already posted a newer verdict");
+    }
   }
   // Stored as JSON-safe values: issuedAt as a decimal string.
   const verdict = {

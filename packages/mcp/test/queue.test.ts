@@ -13,6 +13,7 @@ import {
   verdictDigest,
   verdictDomain,
 } from "../../protocol/src/index.ts";
+import { nodeTestSpec, specHash } from "../../verifier/src/index.ts";
 import {
   MAX_OPEN_REQUESTS,
   MIN_POSTING_STAKE,
@@ -30,7 +31,11 @@ const validator = privateKeyToAccount(
   "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d",
 );
 const NOW = 1_800_000_000;
-const SPEC = { version: "arl-task/1", note: "the platform's re-execution spec" };
+const SPEC = nodeTestSpec({
+  repository: "https://github.com/armanalabsai/arlcoin.io",
+  commit: "0".repeat(40),
+});
+const SPEC_HASH = specHash(SPEC);
 
 const call = (method: string, path: string, body?: unknown) =>
   new Request(`https://arlcoin.io${path}`, {
@@ -41,7 +46,7 @@ const call = (method: string, path: string, body?: unknown) =>
 async function signed(over: { requestId?: `0x${string}`; deliverable?: `0x${string}` } = {}) {
   const verdict = {
     requestId: over.requestId ?? H(1),
-    specHash: H(2),
+    specHash: SPEC_HASH,
     deliverable: over.deliverable ?? H(3),
     approve: true,
     evidence: H(4),

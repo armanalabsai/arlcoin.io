@@ -20,7 +20,15 @@ import {
   verdictDigest,
   verdictDomain,
 } from "../../protocol/src/index.ts";
+import { nodeTestSpec, specHash } from "../../verifier/src/index.ts";
 import { MAX_QUEUE_BODY, d1Store, handleQueue, type D1Like } from "../src/queue.ts";
+
+/** A spec validators can run: the queue stores a verdict only about its request's own spec. */
+const SPEC = nodeTestSpec({
+  repository: "https://github.com/armanalabsai/arlcoin.io",
+  commit: "0".repeat(40),
+});
+const SPEC_HASH = specHash(SPEC);
 
 const MIGRATIONS = fileURLToPath(new URL("../../../db/verification", import.meta.url));
 const H = (n: number): `0x${string}` => `0x${n.toString(16).padStart(64, "0")}`;
@@ -69,7 +77,7 @@ const call = (method: string, path: string, body?: unknown) =>
 
 const VERDICT = {
   requestId: H(1),
-  specHash: H(2),
+  specHash: SPEC_HASH,
   deliverable: H(3),
   approve: true,
   evidence: H(4),
@@ -113,7 +121,7 @@ const open = (db: DatabaseSync) =>
   handleQueue(
     call("POST", "/api/v1/requests", {
       requestId: H(1),
-      spec: { version: "arl-task/1", note: "the platform's re-execution spec" },
+      spec: SPEC,
       deliverable: H(3),
     }),
     d1Store(d1(db)),

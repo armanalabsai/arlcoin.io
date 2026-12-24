@@ -70,4 +70,39 @@ describe("A2A", () => {
     assert.equal(method.error.code, -32601);
     assert.equal((await send(null, "GET")).status, 405);
   });
+
+  it("checks the arguments against the skill's schema before the tool runs", async () => {
+    let runs = 0;
+    const probe = {
+      name: "probe",
+      description: "counts its runs",
+      inputSchema: {
+        type: "object",
+        properties: { id: { type: "string" } },
+        required: ["id"],
+        additionalProperties: false,
+      },
+      run: () => {
+        runs++;
+        return Promise.resolve({ ok: true });
+      },
+    };
+    const ask = async (args: unknown) =>
+      JSON.stringify(
+        await (
+          await handleA2a(
+            new Request("https://arlcoin.io/a2a", {
+              method: "POST",
+              body: JSON.stringify(call({ skill: "probe", arguments: args })),
+            }),
+            [probe],
+          )
+        ).json(),
+      );
+    assert.match(await ask({ id: 7 }), /ToolInputError: id must be a string/);
+    assert.match(await ask({ id: "a", extra: true }), /extra is not an argument/);
+    assert.equal(runs, 0);
+    await ask({ id: "a" });
+    assert.equal(runs, 1);
+  });
 });
