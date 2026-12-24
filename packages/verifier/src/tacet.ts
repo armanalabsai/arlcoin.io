@@ -30,8 +30,12 @@ export const TACET_TEMPLATES = {
     "ghcr.io/armanalabsai/arl-crovia-tacet@sha256:4508eb933b2cd26e323989178fc441f8eff168d952fc8f58c64bd7ec393dd34c",
 } as const;
 export type TacetTemplate = keyof typeof TACET_TEMPLATES;
-/** The template a check is run under when none is named. */
-export const TACET_TEMPLATE: TacetTemplate = "arl-crovia-tacet/1";
+/**
+ * The template a check is run under when none is named: template 2 from 26 December 2026, as agreed
+ * with Crovia in writing after both templates were compared on the same proof. A record made under
+ * template 1 (the pilot's job among them) is rebuilt by naming template 1.
+ */
+export const TACET_TEMPLATE: TacetTemplate = "arl-crovia-tacet/2";
 /** The image of that template. */
 export const TACET_IMAGE = TACET_TEMPLATES[TACET_TEMPLATE];
 /** The verifier build of both templates. Pinned here, so a template stays the same byte for byte. */

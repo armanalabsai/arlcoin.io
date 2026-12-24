@@ -31,19 +31,21 @@ const MISTRAL: TacetInput = {
 };
 
 describe("a TACET check's identity", () => {
-  it("is the SHA-256 of six fields in canonical JSON (test vector)", () => {
+  it("is the SHA-256 of six fields in canonical JSON (test vector: the pilot's job, template 1)", () => {
     const text =
       '{"artifact_id":"1960bdd4a101b93a3a19aab28ee183aaa3f249433498c9054e756f7615d7b681",' +
       '"from_epoch":0,"target_id":"mistralai/Mistral-7B-v0.1","template":"arl-crovia-tacet/1",' +
       '"to_epoch":1962,' +
       '"trust_root_sha256":"21750b4414a564a384f9bb32f7c66c2b6a1063f4966203be92fdc1ca84100ae5"}';
-    assert.equal(tacetCheckText(MISTRAL), text);
+    assert.equal(tacetCheckText(MISTRAL, "arl-crovia-tacet/1"), text);
     assert.equal(
-      tacetCheckId(MISTRAL),
+      tacetCheckId(MISTRAL, "arl-crovia-tacet/1"),
       "711320d6218110ca6794ebf3cebccf359b3c13ee00a463c7e5f44dcd40cf4c98",
     );
-    assert.equal(tacetCheckId(MISTRAL), createHash("sha256").update(text).digest("hex"));
-    assert.equal(TACET_TEMPLATE, "arl-crovia-tacet/1");
+    assert.equal(
+      tacetCheckId(MISTRAL, "arl-crovia-tacet/1"),
+      createHash("sha256").update(text).digest("hex"),
+    );
   });
 
   it("does not depend on where the files are hosted", () => {
@@ -94,7 +96,7 @@ describe("a TACET check's identity", () => {
 
 describe("a TACET check's spec", () => {
   it("is the spec that was run on 22 December 2026", () => {
-    const spec = tacetSpec(MISTRAL);
+    const spec = tacetSpec(MISTRAL, "arl-crovia-tacet/1");
     assert.deepEqual(spec, {
       version: "arl-reexec/1",
       container_digest:
@@ -133,7 +135,6 @@ describe("a TACET check's spec", () => {
       expected_exit_code: 0,
       verifier_digest: "sha256:02119efebb69c51cd27855462ab8618d4d6f8cc0ebbc2e6943b41f9ca99efc02",
     });
-    assert.equal(spec.container_digest, TACET_IMAGE);
     assert.equal(
       specHash(spec),
       "0x4264c8d4ed8f60bd28ed060c2566a78326a1ff6d9098bd0fa8fc8e045b70eac9",
@@ -143,7 +144,7 @@ describe("a TACET check's spec", () => {
   it("names the result of a passing run before anyone runs it", () => {
     assert.equal(createHash("sha256").update(TACET_TEXT).digest("hex"), TACET_SHA256);
     assert.equal(
-      tacetDeliverable(tacetSpec(MISTRAL)),
+      tacetDeliverable(tacetSpec(MISTRAL, "arl-crovia-tacet/1")),
       "0xd361a45cc5c5931e19384f867217df13034972d7220e4ec5deae2f76c02ef1f7",
     );
   });
@@ -171,15 +172,16 @@ describe("TACET templates", () => {
   const TEMPLATE_2_IMAGE =
     "ghcr.io/armanalabsai/arl-crovia-tacet@sha256:4508eb933b2cd26e323989178fc441f8eff168d952fc8f58c64bd7ec393dd34c";
 
-  it("pins one image for each template, and template 1 is the one used when none is named", () => {
+  it("pins one image for each template, and template 2 is the one used when none is named", () => {
     assert.deepEqual(TACET_TEMPLATES, {
       "arl-crovia-tacet/1": TEMPLATE_1_IMAGE,
       "arl-crovia-tacet/2": TEMPLATE_2_IMAGE,
     });
-    assert.equal(TACET_TEMPLATE, "arl-crovia-tacet/1");
-    assert.equal(TACET_IMAGE, TEMPLATE_1_IMAGE);
-    assert.equal(tacetCheckId(MISTRAL, "arl-crovia-tacet/1"), tacetCheckId(MISTRAL));
-    assert.deepEqual(tacetSpec(MISTRAL, "arl-crovia-tacet/1"), tacetSpec(MISTRAL));
+    assert.equal(TACET_TEMPLATE, "arl-crovia-tacet/2");
+    assert.equal(TACET_IMAGE, TEMPLATE_2_IMAGE);
+    assert.equal(tacetCheckText(MISTRAL), tacetCheckText(MISTRAL, "arl-crovia-tacet/2"));
+    assert.equal(tacetCheckId(MISTRAL), tacetCheckId(MISTRAL, "arl-crovia-tacet/2"));
+    assert.deepEqual(tacetSpec(MISTRAL), tacetSpec(MISTRAL, "arl-crovia-tacet/2"));
   });
 
   it("gives the same proof another check id under template 2 (test vector)", () => {
@@ -193,11 +195,14 @@ describe("TACET templates", () => {
       tacetCheckId(MISTRAL, "arl-crovia-tacet/2"),
       "6b59a3fd835272d2bfb52beccf4e213df689c916bfd8ba49cb4580a459fe0b62",
     );
-    assert.notEqual(tacetCheckId(MISTRAL, "arl-crovia-tacet/2"), tacetCheckId(MISTRAL));
+    assert.notEqual(
+      tacetCheckId(MISTRAL, "arl-crovia-tacet/2"),
+      tacetCheckId(MISTRAL, "arl-crovia-tacet/1"),
+    );
   });
 
   it("builds template 2's spec from template 1's, with the other image only", () => {
-    const one = tacetSpec(MISTRAL);
+    const one = tacetSpec(MISTRAL, "arl-crovia-tacet/1");
     const two = tacetSpec(MISTRAL, "arl-crovia-tacet/2");
     assert.deepEqual(two, { ...one, container_digest: TEMPLATE_2_IMAGE });
     assert.notEqual(specHash(two), specHash(one));

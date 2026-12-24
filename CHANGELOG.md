@@ -4,6 +4,10 @@ Notable changes to ARL Protocol, newest first. Dates are UTC. Every entry links 
 documents that back it. What is deployed on Base Mainnet is recorded in
 [docs/mainnet-services.md](docs/mainnet-services.md) and `contracts/deploy/`.
 
+## 2026-12-26
+
+- Crovia TACET check: template `arl-crovia-tacet/2` is the default from 26 December 2026. `tacetSpec`, `tacetCheckText` and `tacetCheckId` build template 2 when no template is named. Both templates were compared on the same Mistral-7B proof, one public record under each, and the change was agreed with Crovia in writing. Template 1 keeps its pinned image: a record made under it, the pilot's job among them, is rebuilt by naming template 1, and the tests pin its check id, spec hash and result as before ([tacet.ts](packages/verifier/src/tacet.ts), [README](examples/partners/crovia-tacet/README.md)).
+
 ## 2026-12-24
 
 - Verifier, research briefs: only an answer the model finished decides the `answers-question` rule. The judge read the first word of whatever text the endpoint returned, so a reply cut at a length limit or stopped by a filter could still count as a yes. A reply now counts only when the endpoint reports that the model ended it itself (`finish_reason: "stop"`); any other ending, or none reported, gives the rule no outcome, so the validator's vote is a reject, and a provider's own run of the model writes no verdict from it ([research.ts](packages/verifier/src/research.ts), [the research spec](spec/arl-research/v0.1.0/README.md)). The verification guide now says which replies of a model API may become a request: from Claude's API a JSON answer at `end_turn` or a tool call at `tool_use`, never a reply that ended with `max_tokens`, `refusal` or `schema_enforcement_failed` ([verification-service](docs/verification-service.md)).
