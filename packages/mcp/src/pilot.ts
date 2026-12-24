@@ -234,7 +234,11 @@ export async function handlePilot(
   if (request.method !== "GET") return reply(405, { error: "use GET" });
   if (!pilot) return reply(503, { error: "the check records cannot be read right now" });
   if (what === "health") {
-    return reply(200, { ok: true, last_24h: await pilot.health(now - DAY) });
+    try {
+      return reply(200, { ok: true, last_24h: await pilot.health(now - DAY) });
+    } catch {
+      return reply(503, { ok: false, error: "the check records cannot be read" });
+    }
   }
   const customer = await customerOf();
   if (typeof customer !== "string") return customer;

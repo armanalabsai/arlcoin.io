@@ -1,0 +1,55 @@
+name: Record checks health
+
+# Hourly health read of the paid record checks (packages/mcp/src/pilot.ts):
+#   1. GET /api/v1/checks/health answers {"ok": true} (the check records can be read);
+#   2. the demo orders (examples/order-proof/demo) are still checked: without a key the answer is
+#      the result (200) or the fee terms (402), never an error.
+# A failed run notifies the owner by email. It sends no key and writes nothing.
+# The job skips, and does not fail, until the repository variable PILOT_MONITOR is "on"
+# (Settings → Secrets and variables → Actions → Variables): switch it on once
+# db/verification/0014_pilot.sql is applied and the first customer is live.
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pilot-health
+  cancel-in-progress: true
+
+# Actions are pinned to full commit SHAs; the tag is noted for review.
+jobs:
+  health:
+    if: vars.PILOT_MONITOR == 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      BASE: https://arlcoin.io/api/v1/checks
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: The check records can be read
+        run: |
+          set -euo pipefail
+          body=$(curl -sS --max-time 20 --retry 2 --retry-delay 5 "$BASE/health") || { echo "::error::$BASE/health is down"; exit 1; }
+          echo "$body"
+          echo "$body" | grep -q '"ok": *true' || { echo "::error::the health read did not answer ok"; exit 1; }
+
+      - name: The demo orders are still checked
+        run: |
+          set -euo pipefail
+          demo=examples/order-proof/demo
+          printf '{"registry":%s,"orders":%s}' "$(cat $demo/registry.json)" "$(cat $demo/orders.json)" > "$RUNNER_TEMP/body.json"
+          code=$(curl -sS --max-time 30 --retry 2 --retry-delay 5 -o "$RUNNER_TEMP/answer.json" -w '%{http_code}' \
+            -X POST -H 'content-type: application/json' --data-binary "@$RUNNER_TEMP/body.json" "$BASE/order-proof")
+          echo "status $code"
+          if [ "$code" != "200" ] && [ "$code" != "402" ]; then
+            echo "::error::the order check answered $code"
+            head -c 500 "$RUNNER_TEMP/answer.json"
+            exit 1
+          fi

@@ -286,6 +286,18 @@ describe("customers of the record checks", () => {
     assert.deepEqual(await json(r), { ok: true, last_24h: { checks: 1, records: 4 } });
   });
 
+  it("says so, with 503, when the health read cannot reach the check records", async () => {
+    const db = database("0014");
+    const r = await handlePaidCheck(new Request("https://arlcoin.io/api/v1/checks/health"), {
+      fee,
+      store: d1PaidCheckStore(d1(db)),
+      pilot: d1PilotStore(d1(db)),
+      now: () => NOW,
+    });
+    assert.equal(r.status, 503);
+    assert.deepEqual(await json(r), { ok: false, error: "the check records cannot be read" });
+  });
+
   it("still serves a key on a database that has no customer tables yet", async () => {
     const db = database("0014");
     db.prepare(
