@@ -151,13 +151,20 @@ before(async () => {
       grantsBugBounty: h,
     },
   ]);
-  jobs = await deploy("ARLJobs", [token]);
+  jobs = await deploy("ARLJobs", [
+    token,
+    "0x0000000000000000000000000000000000000000",
+    "0x0000000000000000000000000000000000000000",
+    "0x0000000000000000000000000000000000000000",
+  ]);
   const zero = "0x0000000000000000000000000000000000000000";
   evaluator = await deploy("ARLVerifiedEvaluator", [
     jobs,
     "0x000000000000000000000000000000000000A4b1",
     3600n,
     parseUnits("1", 18),
+    zero,
+    zero,
     zero,
     zero,
     zero,

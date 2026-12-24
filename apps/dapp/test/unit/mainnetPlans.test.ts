@@ -18,6 +18,7 @@ import { EVALUATOR_V6_ARTIFACTS } from "../fixtures/deploy/evaluatorV6Artifacts.
 import { EVALUATOR_V7_ARTIFACTS } from "../fixtures/deploy/evaluatorV7Artifacts.ts";
 import { EVALUATOR_V8_ARTIFACTS } from "../fixtures/deploy/evaluatorV8Artifacts.ts";
 import { EVALUATOR_V10_ARTIFACTS } from "../fixtures/deploy/evaluatorV10Artifacts.ts";
+import { EVALUATOR_V11_ARTIFACTS } from "../fixtures/deploy/evaluatorV11Artifacts.ts";
 import { EVALUATOR_V9_ARTIFACTS } from "../fixtures/deploy/evaluatorV9Artifacts.ts";
 import { JOBS_V2_ARTIFACTS } from "../fixtures/deploy/jobsV2Artifacts.ts";
 import { JOBS_V3_ARTIFACTS } from "../fixtures/deploy/jobsV3Artifacts.ts";
@@ -376,7 +377,8 @@ describe("Base Mainnet plans for the verified jobs", () => {
   ];
   for (const p of v11) {
     it(`creates ${p.name}: escrow at nonce ${String(p.nonce)} and its evaluator v11`, () => {
-      const run = afterTge(() => parseRun(plan(p.name)));
+      assert.throws(() => afterTge(() => parseRun(plan(p.name))), /code/);
+      const run = afterTge(() => parseRun(plan(p.name), EVALUATOR_V11_ARTIFACTS));
       assert.equal(run.from, "0xe033104AE32fc7e13263B7AED577Ab20d6E47eAA");
       const [jobs, evaluator] = run.steps;
       assert.equal(run.steps.length, 2);
@@ -422,7 +424,8 @@ describe("Base Mainnet plans for the verified jobs", () => {
   // Network services (owner decision of 2026-11-01): compute payment and staking rewards, after
   // the v4 evaluators (nonces 29 and 30).
   it("creates 8453-services: compute payment and staking at nonces 31 and 32", () => {
-    const run = afterTge(() => parseRun(plan("8453-services")));
+    assert.throws(() => afterTge(() => parseRun(plan("8453-services"))), /code/);
+    const run = afterTge(() => parseRun(plan("8453-services"), EVALUATOR_V11_ARTIFACTS));
     assert.deepEqual(
       run.steps.map((s) => (s.kind === "create" ? s.contract : s.kind)),
       ["ComputePayment", "ARLStakingRewards"],
@@ -714,7 +717,8 @@ describe("Other-chain plans of the v11 release", () => {
   ];
   for (const c of chains) {
     it(`${c.name}: escrow and evaluator v11 at nonces 3 and 4`, () => {
-      const run = parseRun(plan(c.name));
+      assert.throws(() => parseRun(plan(c.name)), /code/);
+      const run = parseRun(plan(c.name), EVALUATOR_V11_ARTIFACTS);
       assert.equal(run.chainId, c.chainId);
       assert.equal(run.from, "0xe033104AE32fc7e13263B7AED577Ab20d6E47eAA");
       const [jobs, evaluator] = run.steps;
