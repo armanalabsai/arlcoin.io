@@ -107,7 +107,7 @@ function Orb({ icon }: { icon: IconName }) {
 const INVESTORS = [
   { label: "Download the deck (PDF)", href: "/arl-pitch-deck.pdf" },
   { label: "Become a validator", href: "/docs/run-a-validator/" },
-  { label: "Start a free pilot", href: "/contact/" },
+  { label: "Become a partner", href: "/contact/" },
   { label: "Proof of every part", href: "/proof/" },
 ];
 

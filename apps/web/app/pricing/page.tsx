@@ -97,7 +97,7 @@ export default function PricingPage() {
             currency the fee came in, USDC or ARL. The split starts with the first fee income of
             ARL.
           </>,
-          "The first two partners and the first two pilots check free for six months, in the order they join.",
+          "The first two partners check free for six months, in the order they join.",
           <>
             Paid checks run at <code>POST /api/v1/checks/order-proof</code> and{" "}
             <code>POST /api/v1/checks/handover</code>. Without an account, the answer names the
