@@ -422,7 +422,7 @@ export const INTEGRATIONS: readonly Integration[] = [
     ],
     standards: [ERC8183, ERC8004],
     works: [
-      "Jobs escrow paid in ARL and in USDC, verified evaluator v10, staking rewards, compute payment and the treasury timelock are all on Base Mainnet.",
+      "Jobs escrow paid in ARL and in USDC, verified evaluator v11, staking rewards, compute payment and the treasury timelock are all on Base Mainnet.",
     ],
     docs: [
       { label: "Proof of every part", href: "/proof" },

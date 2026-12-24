@@ -115,10 +115,42 @@ describe("knowledge base", () => {
       ["what's the circulating supply", "supply"],
       ["price prediction?", "price"],
       ["I found a bug", "bounty"],
+      ["what does a check cost", "pricing"],
+      ["is there a fee", "pricing"],
     ];
     for (const [q, id] of cases) assert.equal(kb.answerFor(q)?.id, id, q);
     assert.equal(kb.answerFor("asdf qwerty"), null);
     assert.equal(kb.answerFor(""), null);
+  });
+
+  it("says where ARL trades today", () => {
+    const answer = kb.answerFor("where to buy ARL")?.answer ?? "";
+    for (const part of ["ARL/USDC", "Uniswap v3", "PancakeSwap v3"])
+      assert.ok(answer.includes(part), part);
+    // The ETH, cbBTC and USDT pools are closed; nothing may send a buyer to them.
+    for (const t of ALL) assert.ok(!/USDT|WETH|cbBTC/.test(t), t);
+  });
+
+  it("names the staking period that is running", () => {
+    const answer = kb.answerFor("how do I stake?")?.answer ?? "";
+    assert.ok(answer.includes("16 November 2026") && answer.includes("15 May 2027"), answer);
+    assert.ok(!answer.includes("starts when"), answer);
+  });
+
+  it("answers a whitelist or presale question with where ARL is today", () => {
+    for (const q of ["is there a whitelist", "is there a presale"]) {
+      const entry = kb.answerFor(q);
+      assert.equal(entry?.id, "sale", q);
+      assert.ok(entry.answer.includes(texts.BUY), q);
+      assert.ok(!entry.answer.includes("arlcoin.io/whitelist"), q);
+    }
+  });
+
+  it("names the live build and the December work in the roadmap", () => {
+    assert.ok(kb.ROADMAP.includes("evaluator v11"));
+    assert.ok(!kb.ROADMAP.includes("v9"));
+    for (const part of ["Check before paying", "Order proof", "handover proof"])
+      assert.ok(kb.ROADMAP.includes(part), part);
   });
 
   it("never answers price questions with a price", () => {

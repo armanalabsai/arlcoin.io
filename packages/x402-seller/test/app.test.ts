@@ -5,6 +5,7 @@ import { describe, it } from "node:test";
 import {
   decodePaymentRequiredHeader,
   decodePaymentResponseHeader,
+  decodePaymentSignatureHeader,
   encodePaymentSignatureHeader,
 } from "@x402/core/http";
 import type { FacilitatorClient } from "@x402/core/server";
@@ -555,5 +556,140 @@ describe("one signed payment", () => {
     assert.equal(res.status, 503);
     assert.deepEqual(f.calls, { verify: 0, settle: 0 });
     assert.equal(upstream.calls, 0);
+  });
+});
+
+describe("the price", () => {
+  type Terms = { amount: string; payTo: string; asset: string };
+  type Signed = { payload: { authorization: { value: string } } };
+
+  /**
+   * `double`, which keeps the terms each /verify and /settle call names and, like a facilitator,
+   * finds a payment invalid when its signed transfer is not the amount those terms ask for.
+   */
+  function strict() {
+    const f = double();
+    const asked: (Terms & { call: "verify" | "settle" })[] = [];
+    const client = {
+      ...f.client,
+      verify: (payload: Signed, terms: Terms) => {
+        asked.push({
+          call: "verify",
+          amount: terms.amount,
+          payTo: terms.payTo,
+          asset: terms.asset,
+        });
+        if (payload.payload.authorization.value !== terms.amount) {
+          return Promise.resolve({
+            isValid: false,
+            invalidReason: "invalid_exact_evm_payload_authorization_value",
+            payer: PAYER,
+          });
+        }
+        return f.client.verify(payload as never, terms as never);
+      },
+      settle: (payload: Signed, terms: Terms) => {
+        asked.push({
+          call: "settle",
+          amount: terms.amount,
+          payTo: terms.payTo,
+          asset: terms.asset,
+        });
+        return f.client.settle(payload as never, terms as never);
+      },
+    } as unknown as FacilitatorClient;
+    return { ...f, client, asked };
+  }
+
+  /** The payment `payment` signs, with the terms it names or the transfer it signs changed. */
+  async function changed(
+    app: Hono,
+    n: number,
+    change: { accepted?: Record<string, string>; value?: string; x402Version?: number },
+  ): Promise<string> {
+    const signed = decodePaymentSignatureHeader((await payment(app, n)).header);
+    const payload = signed.payload as { authorization: Record<string, string> };
+    return encodePaymentSignatureHeader({
+      ...signed,
+      ...(change.x402Version === undefined ? {} : { x402Version: change.x402Version }),
+      accepted: { ...signed.accepted, ...change.accepted },
+      payload: {
+        ...payload,
+        authorization: {
+          ...payload.authorization,
+          ...(change.value === undefined ? {} : { value: change.value }),
+        },
+      },
+    });
+  }
+
+  const OFFER = { amount: "10000", payTo: PAY_TO.toLowerCase() };
+
+  for (const [what, accepted] of [
+    ["a lower amount", { amount: "1" }],
+    ["another address to pay", { payTo: PAYER }],
+    ["another token", { asset: "0x4200000000000000000000000000000000000006" }],
+  ] as const) {
+    it(`is offered again to a payment that names ${what}, which reaches no facilitator call`, async () => {
+      const f = strict();
+      const { app, upstream } = seller(f.client);
+      const header = await changed(app, 31, {
+        accepted,
+        ...("amount" in accepted ? { value: accepted.amount } : {}),
+      });
+      const res = await send(app, header);
+      assert.equal(res.status, 402);
+      const [option] = decodePaymentRequiredHeader(
+        res.headers.get("PAYMENT-REQUIRED") ?? "",
+      ).accepts;
+      assert.ok(option);
+      assert.deepEqual({ amount: option.amount, payTo: option.payTo.toLowerCase() }, OFFER);
+      assert.deepEqual(f.asked, []);
+      assert.equal(upstream.calls, 0);
+    });
+  }
+
+  it("is what the facilitator is asked about, so a payment that signs a smaller transfer is not settled or answered", async () => {
+    const f = strict();
+    const { app, upstream } = seller(f.client);
+    const res = await send(app, await changed(app, 33, { value: "1" }));
+    assert.equal(res.status, 402);
+    assert.equal(f.asked.length, 1);
+    const [verify] = f.asked;
+    assert.ok(verify);
+    assert.equal(verify.call, "verify");
+    assert.deepEqual({ amount: verify.amount, payTo: verify.payTo.toLowerCase() }, OFFER);
+    assert.equal(f.calls.settle, 0);
+    assert.equal(upstream.calls, 0);
+  });
+
+  it("is what /settle is asked about for a paid request, and again when the payment is sent a second time", async () => {
+    const f = strict();
+    const { app } = seller(f.client);
+    const pay = await payment(app, 35);
+    assert.equal(await served(await send(app, pay.header)), true);
+    assert.equal((await send(app, pay.header)).status, 409);
+    assert.deepEqual(
+      f.asked.map((a) => [a.call, a.amount, a.payTo.toLowerCase()]),
+      [
+        ["verify", OFFER.amount, OFFER.payTo],
+        ["settle", OFFER.amount, OFFER.payTo],
+      ],
+    );
+  });
+
+  it("is not lowered by a payment that calls itself x402 version 1 and names its own amount", async () => {
+    const f = strict();
+    const { app, upstream } = seller(f.client);
+    const header = await changed(app, 37, {
+      x402Version: 1,
+      accepted: { amount: "1" },
+      value: "1",
+    });
+    const res = await send(app, header);
+    assert.notEqual(res.status, 200);
+    assert.equal(f.calls.settle, 0);
+    assert.equal(upstream.calls, 0);
+    for (const a of f.asked) assert.equal(a.amount, OFFER.amount);
   });
 });

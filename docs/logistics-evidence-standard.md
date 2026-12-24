@@ -48,13 +48,14 @@ may carry its own profile (for example cold chain) without code changes.
 
 ## Source standards
 
-| Standard                   | Read as                                                                        | Module                    |
-| -------------------------- | ------------------------------------------------------------------------------ | ------------------------- |
-| GS1 EPCIS 2.0              | `bizStep`, `disposition`, `readPoint`, `quantityList`, mass sensor reports     | `standards/adapt.mjs`     |
-| IATA ONE Record            | `LogisticsEvent` by event code; piece and weight paths set in the mapping      | `standards/adapt.mjs`     |
-| IATA Cargo-IMP FSU         | `RCS`, `MAN`, `DEP`, `ARR`, `RCF`, `DLV`, `DIS` lines: time, flight, port, T/K | `standards/cargo-imp.mjs` |
-| IATA Cargo-XML XFSU        | planned: same fields as FSU from the XML status message                        | next                      |
-| W3C Verifiable Credentials | planned: a party's role in the registry issued as a credential by its company  | next                      |
+| Standard                      | Read as                                                                                         | Module                    |
+| ----------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------- |
+| GS1 EPCIS 2.0                 | `bizStep`, `disposition`, `readPoint`, `quantityList`, mass sensor reports                      | `standards/adapt.mjs`     |
+| IATA ONE Record               | `LogisticsEvent` by event code; piece and weight paths set in the mapping                       | `standards/adapt.mjs`     |
+| IATA Cargo-IMP FSU            | `RCS`, `MAN`, `DEP`, `ARR`, `RCF`, `DLV`, `DIS` lines: time, flight, port, T/K                  | `standards/cargo-imp.mjs` |
+| CHAMP Cargospot Track & Trace | the `GET /airwaybill` answer for one air waybill: milestone code, airport, pieces, weight, time | `standards/adapt.mjs`     |
+| IATA Cargo-XML XFSU           | planned: same fields as FSU from the XML status message                                         | next                      |
+| W3C Verifiable Credentials    | planned: a party's role in the registry issued as a credential by its company                   | next                      |
 
 ## Check result
 

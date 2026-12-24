@@ -148,6 +148,7 @@ describe("commands", () => {
     assert.equal(commandOf("/start@ArlProtocolBot"), "start");
     assert.equal(commandOf("/STATUS now"), "status");
     assert.equal(commandOf("/unknown"), null);
+    assert.equal(commandOf("/whitelist"), null);
     assert.equal(commandOf("hello /start"), null);
   });
 

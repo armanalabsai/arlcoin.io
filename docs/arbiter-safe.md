@@ -3,7 +3,7 @@
 Status: **LIVE on Base Mainnet:**
 [`0x8FF6c3aD0991Ac848BFf5d0acD78BBc5e190466f`](https://basescan.org/address/0x8FF6c3aD0991Ac848BFf5d0acD78BBc5e190466f)
 (Safe v1.5.0, 2-of-3; owners `0x6dcB…9DAd`, `0x5598…90a4`, `0x9065…d0a1`). It is the arbiter of both
-v10 evaluators on Base (and of the retired v9 evaluators) ([mainnet-services.md](mainnet-services.md)); `arbiter()` on each evaluator returns
+v11 evaluators on Base (and of the retired earlier evaluators) ([mainnet-services.md](mainnet-services.md)); `arbiter()` on each evaluator returns
 this address. The same Safe address was first created on Base Sepolia on 2026-10-18 for the
 rehearsal.
 

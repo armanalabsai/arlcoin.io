@@ -1,5 +1,9 @@
 # Advanced trust (Phase 7)
 
+> **Historical record.** This page is a plan of 14 November 2026 and shows the state of that day.
+> Contracts and versions it names have been replaced since; the current state is in the
+> [README](../../README.md) and in [mainnet-services.md](../mainnet-services.md).
+
 Status: **evaluation plan**, 14 November 2026. Phase 7 of the
 [master architecture and roadmap](../architecture/MASTER-ARCHITECTURE-ROADMAP.md). Each item ends
 in a measured prototype or a documented "no"; none is adopted without owner approval.

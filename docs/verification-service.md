@@ -117,6 +117,14 @@ A request may also say what wrote the work: add `"assistant"` (a short label suc
 `"claude"`, `"cursor"` or `"human"`). It is the requester's own word, stored as stated and never
 checked, and it changes nothing about the run or the verdict.
 
+When your own code turns a model's answer into a request, read first how the answer ended. The
+queue receives your request, never the model's reply, so only the code that calls the model can
+make this check. From Claude's API take a JSON answer only when `stop_reason` is `end_turn`, and
+run a tool call, an ARL tool included, only when it is `tool_use`. A reply that ended with
+`max_tokens`, `refusal` or `schema_enforcement_failed` is not a finished answer and must not become
+a claim ([stop reasons](https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons)).
+From an OpenAI-compatible API the finished answer is the one with `finish_reason: "stop"`.
+
 ## Figures, not only code
 
 The same queue checks a figure someone reports from a spreadsheet or a data export: "column

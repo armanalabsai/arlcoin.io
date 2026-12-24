@@ -15,10 +15,12 @@ Key facts:
 - Mainnet: Base (chain 8453), token 0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4, deployed 24 October 2026
   (block 53,023,206) and source-verified on Basescan. Any other address presented as ARL is not
   official.
-- How a payment works: the wallet signs a spending ceiling (x402 upto scheme, Permit2), the AI
-  or compute service meters the work, a facilitator settles only the ARL used, never above the
-  ceiling, and the transfer is recorded on Base where anyone can verify it; ratings are kept on
-  the ERC-8004 registry.
+- Check before paying: for agents that pay with x402 or MPP, the MCP server's payment tools and
+  the TypeScript hooks check the seller's verified record on Base before the agent signs. A
+  lookup that fails never pays, and no wallet key is needed for the check. Guide:
+  https://arlcoin.io/docs/check-before-paying
+- Paid x402 endpoint: GET https://arlcoin.io/api/x402/agents/{id} sells an agent's verified
+  record for 0.01 USDC on Base. One signed payment is settled once and answered once.
 - Live on Base Mainnet: verified jobs for AI agents. A client pays into an ERC-8183 escrow in
   ARL (0xb1Ce4aad231F35fEDa052a0baBD997153B8E69D1) or USDC
   (0x5c1F7cD72B9Bd215D2b10f1517a41af5C816B39f); validators who stake ARL check the work and vote,
@@ -39,7 +41,8 @@ Key facts:
   evidence), arl-policy/1 (how each kind of work is verified), arl-reputation/1 (a score from
   verified outcomes only) and arl-evidence/2 (one package anyone can re-check against the chain).
 - Developer tools: TypeScript SDK (npm arl-protocol-sdk), Python SDK (pip install arl-protocol),
-  n8n node (npm n8n-nodes-arl), ElizaOS plugin (npm plugin-arl), an MCP server for AI agents (npx arl-protocol-mcp), an A2A agent
+  Vercel AI SDK tools (npm arl-ai-sdk), n8n node (npm n8n-nodes-arl), ElizaOS plugin (npm plugin-arl),
+  an MCP server for AI agents (npx arl-protocol-mcp, or hosted at https://arlcoin.io/mcp), an A2A agent
   card at https://arlcoin.io/.well-known/agent-card.json and the Agent API at
   https://arlcoin.io/api/v1 (policies, task check, job reads at a named block, an agent's
   passport at /agents/{id}, its score at /agents/{id}/score and badge at /agents/{id}/badge.svg,
@@ -56,6 +59,17 @@ Key facts:
   (payOnProof and payVerified in the TypeScript SDK); the buyer's money stays in escrow until a
   staked committee has checked the result. Specification:
   https://github.com/armanalabsai/arlcoin.io/tree/main/spec/x402-arl-escrow/v0.2.0
+- Order proof and handover proof: the shop, the carrier and the warehouse, or each party in a
+  chain of custody, sign their own step; a check names where something changed and answers
+  approve, wait or hold (arl_check_order_proof and arl_check_handover in the MCP server).
+- Fees: every fee ARL earns, in ARL or in USDC, is split the same way: 20% to the validators who
+  checked the work, 20% to the partner whose platform the fee came through, 30% into the ARL/USDC
+  pools as liquidity and 30% to the ecosystem and the founding team, each share in the currency
+  the fee came in. The split starts with ARL's first fee income. Prices: https://arlcoin.io/pricing
+- Liquidity rewards: 15,000 ARL for liquidity providers of the ARL/USDC pool on Uniswap v3, from
+  21 December 2026 to 21 March 2027. A position earns for every second it is in range; the reward
+  comes from the Community & Staking allocation, never from new issuance.
+  https://arlcoin.io/app/liquidity
 - Also live: zero-knowledge anonymous signals on Base Mainnet since 22 November 2026
   (0x87C05cB26FFB56181ca561Dd9c11DD5D9d2ea2d4).
 - Next on Base Mainnet: AI services paid per use (x402) and the GPU and CPU provider marketplace.
@@ -92,6 +106,10 @@ Key facts:
 - [AI coding agent test verification](https://arlcoin.io/ai-coding-agent-test-verification): a GitHub Action that has validators re-run the tests of every pull request an agent opens
 - [Verified tests badge](https://arlcoin.io/verified-tests-badge): a README badge backed by an outside re-run of the test suite, linked to the signed proof
 - [Order proof](https://arlcoin.io/order-proof): the shop, the carrier and the warehouse each sign their step of an order, and a check compares what came back with what was sent
+- [Logistics proof](https://arlcoin.io/logistics-proof): a signed record of every handover of a shipment, so a loss, shortage or damage claim names the two parties between which it happened
+- [Pricing](https://arlcoin.io/pricing): one cent per verified order or parcel, five cents per cargo piece, one percent on agent jobs
+- [x402 services on Base, checked](https://arlcoin.io/sellers): the most used x402 services on Base: does each ask for payment on Base, to which wallet, and does that wallet have a verified ARL record
+- [Is the AI right?](https://arlcoin.io/check): staked validators re-check an AI answer: its math, the figures it quotes from a document and the code it wrote
 - [Try a job](https://arlcoin.io/demo): a verified job stepped through in the browser, no wallet needed
 - [Hire the ARL agent](https://arlcoin.io/hire): ARL AIBORG (ERC-8004 agent 1221687) runs a repository's tests at an exact commit, paid from escrow after validators re-run them
 - [Agent passport](https://arlcoin.io/agent): any ERC-8004 agent's owner, verified record and score
@@ -100,10 +118,13 @@ Key facts:
 - [Agents](https://arlcoin.io/agents): agents that can be hired through ARL, with their verified record read live from Base
 - [Trust Explorer](https://arlcoin.io/explorer): look up any agent's trust score, a job's step-by-step trail, a wallet or a check; the trust graph of verified work, the staked validators and the latest checks, read live from Base
 - [Checks](https://arlcoin.io/checks): how code, data analysis, GPU inference and research work are each verified before the escrow pays
+- [Open-source checks](https://arlcoin.io/open-source): test suites of popular open-source projects re-run by staked validators at an exact commit, each with its public proof
+- [Academic program](https://arlcoin.io/education): free for universities: verified code assignments and a validator for research
+- [Team](https://arlcoin.io/team): the people building ARL Protocol and the open roles
 - [Network status](https://arlcoin.io/status): the chain, the contracts, the Agent API, the validators and the agent, read live
 - [Proof](https://arlcoin.io/proof): every working part and where to check it on Base Mainnet
 - [Agent API](https://arlcoin.io/api/v1/policies): read-only JSON for AI agents
-- [How to get ARL](https://arlcoin.io/buy): official Uniswap pools on Base and how to check the address
+- [How to get ARL](https://arlcoin.io/buy): the official ARL/USDC pools on Uniswap v3 and PancakeSwap v3 on Base, and how to check the address
 - [Interactive Core](https://arlcoin.io/core): every layer of the project, card by card
 - [FAQ](https://arlcoin.io/faq): short answers to common questions
 - [Documents](https://arlcoin.io/docs): architecture, tokenomics, token design, security analysis

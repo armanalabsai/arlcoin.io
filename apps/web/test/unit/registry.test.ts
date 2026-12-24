@@ -55,9 +55,13 @@ describe("registry structure", () => {
     }
   });
 
-  it("keeps every layer between 1 and 12 cards so the orbit layout fits", () => {
+  // The orbit is a fixed ellipse. Twelve cards collide at 1440×900 and 1470×830, and the
+  // roadmap's taller cards (title, summary and a status line) already collide at eleven
+  // (test/e2e/layout.spec.ts).
+  it("keeps every layer within the number of cards the orbit layout holds", () => {
     for (const layer of LAYERS) {
-      assert.ok(layer.cards.length >= 1 && layer.cards.length <= 12, layer.id);
+      const max = layer.id === "roadmap" ? 10 : 11;
+      assert.ok(layer.cards.length >= 1 && layer.cards.length <= max, layer.id);
     }
   });
 
@@ -196,6 +200,11 @@ describe("content accuracy", () => {
     // Only phases with evidence are done; Base Mainnet was deployed and verified on 2026-10-24.
     assert.equal(progress["verified-jobs"], "done");
     assert.equal(progress.mainnet, "done");
+    // The December 2026 products are the first paid services; their pilots are under way.
+    const services = roadmap?.cards.find((c) => c.id === "first-services");
+    assert.equal(services?.progress, "active");
+    for (const product of ["Order proof", "Handover proof", "Check before paying"])
+      assert.ok(services?.detail.summary.includes(product), product);
   });
 
   it("contains no addresses other than the official contracts, and no prices or market data", () => {

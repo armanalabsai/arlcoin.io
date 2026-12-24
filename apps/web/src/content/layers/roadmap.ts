@@ -29,7 +29,7 @@ export const roadmap: Layer = {
       metric: { kind: "static", value: "Live 2026-10-24" },
       detail: {
         summary:
-          "ARL was deployed on Base Mainnet on 24 October 2026: the token, two vesting wallets and the treasury timelock, source-verified on Basescan, with twelve allocation Safes. The official Uniswap v3 pools opened with 5,000,000 ARL from 0.20 USD per ARL.",
+          "ARL was deployed on Base Mainnet on 24 October 2026: the token, two vesting wallets and the treasury timelock, source-verified on Basescan, with twelve allocation Safes. The official Uniswap v3 pools opened with 5,000,000 ARL from 0.20 USD per ARL; since 19 December 2026 ARL trades against USDC on Uniswap v3 and PancakeSwap v3.",
       },
       links: [
         {
@@ -47,7 +47,7 @@ export const roadmap: Layer = {
       metric: { kind: "static", value: "First job paid 2026-11-21" },
       detail: {
         summary:
-          "ERC-8183 job escrows paid in ARL or USDC, with a verified evaluator: a committee of staked ARL validators votes on each delivery, a challenge window follows, and a 2-of-3 arbiter Safe rules on disputed jobs only. The current escrows and evaluator v10 went live on 18 December 2026, on Base and, for USDC jobs, on BNB Chain, OP Mainnet and Polygon: late finalization always settles, an unanswered dispute can be expired by anyone, the vote starts only after the provider approves the committee, an undecided vote closes as a rejection the provider can dispute, and a rejection always reaches ERC-8004 reputation. The first verified job went through every step with real funds and was paid on 21 November 2026. The ARL app at arlcoin.io/app runs against these contracts. Validators are open: anyone can stake and run one, and since 21 November 2026 the first five independent validators earn 250 ARL a month for three months from December 2026, with at least 1,000 ARL staked.",
+          "ERC-8183 job escrows paid in ARL or USDC, with a verified evaluator: a committee of staked ARL validators votes on each delivery, a challenge window follows, and a 2-of-3 arbiter Safe rules on disputed jobs only. The current escrows and evaluator v11 went live on 19 December 2026, on Base and, for USDC jobs, on BNB Chain, OP Mainnet and Polygon: late finalization always settles, an unanswered dispute can be expired by anyone, the vote starts only after the provider approves the committee, an undecided vote closes as a rejection the provider can dispute, and a rejection always reaches ERC-8004 reputation. The first verified job went through every step with real funds and was paid on 21 November 2026. The ARL app at arlcoin.io/app runs against these contracts. Validators are open: anyone can stake and run one, and since 21 November 2026 the first five independent validators earn 250 ARL a month for three months from December 2026, with at least 1,000 ARL staked.",
       },
       links: [
         { label: "Open the app", href: "https://arlcoin.io/app/verified/" },
@@ -106,13 +106,13 @@ export const roadmap: Layer = {
     {
       id: "hardening",
       title: "Security Hardening",
-      shortDescription: "Bug bounty fixes, evaluator v10 (QIV) live",
+      shortDescription: "Bug bounty fixes, evaluator v11 live",
       progress: "active",
       weight: "tertiary",
-      metric: { kind: "static", value: "Evaluator v10 (QIV) live 2026-12-18" },
+      metric: { kind: "static", value: "Evaluator v11 live 2026-12-19" },
       detail: {
         summary:
-          "ARLJobs v3 and evaluator v5 went live on 16 November 2026 and close the issues found through the bug bounty: disputes always settle before the job's deadline, a refused refund no longer blocks the validators' bonds, and conflicts of interest are refused on chain. Hourly protocol event alerts watch the live contracts. Evaluator v6 went live on 19 November 2026 with further fixes from bounty reports: the arbiter cannot open a dispute it would rule on, late rejections still reach the ERC-8004 record, the provider must own the agent it is hired as, and rulings name the upheld deliverable. Evaluator v7 followed the same day, and v9, live since 27 November 2026, closed the remaining findings from the bug bounty. The first verified job ran on v7 on 20 November 2026: three staked validators accepted it and locked their bonds, re-executed the work, and two of them, the threshold, approved it on chain. It settled on 21 November 2026: the challenge window passed with no dispute, the escrow paid the provider and every validator bond was returned. Hardening continues with every report.",
+          "ARLJobs v3 and evaluator v5 went live on 16 November 2026 and close the issues found through the bug bounty: disputes always settle before the job's deadline, a refused refund no longer blocks the validators' bonds, and conflicts of interest are refused on chain. Hourly protocol event alerts watch the live contracts. Evaluator v6 went live on 19 November 2026 with further fixes from bounty reports: the arbiter cannot open a dispute it would rule on, late rejections still reach the ERC-8004 record, the provider must own the agent it is hired as, and rulings name the upheld deliverable. Evaluator v7 followed the same day and v9 on 27 November 2026. Evaluator v10 went live on 18 December 2026 with the fixes from the December security reviews, and v11, live since 19 December 2026 with new job escrows, closes the findings of the bug bounty sweep that followed. The first verified job ran on v7 on 20 November 2026: three staked validators accepted it and locked their bonds, re-executed the work, and two of them, the threshold, approved it on chain. It settled on 21 November 2026: the challenge window passed with no dispute, the escrow paid the provider and every validator bond was returned. Hardening continues with every report.",
       },
     },
     {
@@ -152,15 +152,20 @@ export const roadmap: Layer = {
     {
       id: "first-services",
       title: "First Paid Services",
-      shortDescription: "Pay-on-proof for services outside the team",
+      shortDescription: "Order proof, handover proof, x402 payment checks",
       progress: "active",
       weight: "tertiary",
-      metric: { kind: "static", value: "In progress" },
+      metric: { kind: "static", value: "Live since December 2026" },
       detail: {
         summary:
-          "payOnProof lets an HTTP service ask for a payment that is held in escrow and released only after validators accept the result. The SDK function, a starter that copies a working paid service with one command, and the ARL agent, which anyone can hire for a verified test run, are live. The work now is bringing the first services outside the team onto it.",
+          "Order proof (12 December 2026): the shop, the carrier and the warehouse each sign their step of an order, and a check compares what came back with what was sent and answers approve, wait or hold. Handover proof (13 December 2026) is the same signed record for any chain of custody: each party signs the pieces, weight, serial and condition it sees, and the check names the two parties between which something changed and says whether a loss, shortage or damage claim is supported. Adapters read Cargo-IMP FSU, IATA ONE Record and GS1 EPCIS 2.0 events and CHAMP Cargospot Track & Trace answers, and connectors feed order proof from Loop Returns and AfterShip Returns. Check before paying (11 December 2026): before an AI agent pays a service over x402, it reads the seller's verified record, compares the offer with its own limits and gets one answer, pay or refuse; a seller whose record cannot be read is never paid. It runs as the arl_check_x402_payment tool of the MCP server and as the payment guard in the TypeScript and Python SDKs. ARL sells over x402 itself as well: an agent's verified record costs 0.01 USDC at arlcoin.io/api/x402, where one signed payment is settled once and answered once, and a public index lists the x402 services on Base with what ARL knows about each. The prices are public: one cent per order or parcel and five cents per cargo piece. For large payments, payOnProof lets an HTTP service ask for a payment that is held in escrow and released only after validators accept the result; a starter copies a working paid service with one command, and anyone can hire the ARL agent for a verified test run. The work now is the first pilots with platforms and with buyers and sellers of x402 services.",
       },
       links: [
+        { label: "Order proof", href: "https://arlcoin.io/order-proof/" },
+        { label: "Logistics proof", href: "https://arlcoin.io/logistics-proof/" },
+        { label: "Check before paying", href: "/docs/check-before-paying" },
+        { label: "x402 services on Base", href: "https://arlcoin.io/sellers/" },
+        { label: "Pricing", href: "https://arlcoin.io/pricing/" },
         {
           label: "Paid service starter",
           href: "https://github.com/armanalabsai/arlcoin.io/tree/main/examples/paid-service",

@@ -1,405 +1,583 @@
 <!doctype html>
-<html lang="en">
+<html>
   <head>
     <meta charset="utf-8" />
-    <title>ARL Protocol · Pitch deck</title>
+    <title>ARL Protocol · Pitch deck · December 2026</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&family=Inter:wght@400;600&display=swap"
+    />
     <style>
       @page {
-        size: 1280px 720px;
+        size: 1920px 1080px;
         margin: 0;
       }
-      * {
-        box-sizing: border-box;
-        margin: 0;
-        padding: 0;
-      }
+      html,
       body {
-        font-family: "Segoe UI", Inter, Arial, sans-serif;
-        background: #050b1e;
-        color: #dbe7ff;
+        margin: 0;
       }
       section {
-        width: 1280px;
-        height: 720px;
-        padding: 64px 80px;
+        width: 1920px;
+        height: 1080px;
         position: relative;
-        page-break-after: always;
-        background: radial-gradient(120% 90% at 50% 0%, #10224a 0%, #050b1e 70%);
         overflow: hidden;
+        break-after: page;
       }
-      section:last-child {
-        page-break-after: auto;
-      }
-      h1 {
-        font-size: 96px;
-        color: #fff;
-        letter-spacing: -2px;
-      }
-      h2 {
-        font-size: 46px;
-        color: #fff;
-        margin-bottom: 28px;
-        letter-spacing: -0.5px;
-      }
-      .eyebrow {
-        color: #7cc4ff;
+      th {
+        text-align: left;
         font-weight: 600;
-        font-size: 20px;
-        margin-bottom: 14px;
-        text-transform: uppercase;
-        letter-spacing: 2px;
-      }
-      p,
-      li {
-        font-size: 24px;
-        line-height: 1.45;
-      }
-      ul {
-        list-style: none;
-      }
-      li {
-        padding-left: 28px;
-        position: relative;
-        margin-bottom: 12px;
-      }
-      li::before {
-        content: "";
-        position: absolute;
-        left: 0;
-        top: 14px;
-        width: 10px;
-        height: 10px;
-        border-radius: 50%;
-        background: #7cc4ff;
-      }
-      .grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 28px;
-      }
-      .grid3 {
-        display: grid;
-        grid-template-columns: 1fr 1fr 1fr;
-        gap: 22px;
-      }
-      .card {
-        background: rgba(124, 196, 255, 0.07);
-        border: 1px solid rgba(124, 196, 255, 0.25);
-        border-radius: 18px;
-        padding: 22px 24px;
-      }
-      .card b {
-        color: #fff;
-        display: block;
-        font-size: 24px;
-        margin-bottom: 6px;
-      }
-      .card span {
-        font-size: 19px;
-        color: #a9bbdc;
-        line-height: 1.4;
-        display: block;
-      }
-      table {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 19px;
       }
       td,
       th {
-        padding: 6px 10px;
-        border-bottom: 1px solid rgba(124, 196, 255, 0.18);
-        text-align: left;
+        padding: 10px 14px;
+        border-bottom: 1px solid #26345c;
       }
-      th {
-        color: #7cc4ff;
-        font-weight: 600;
+      :root {
+        --navy: #0a1226;
+        --navy-2: #121d3a;
+        --cream: #efe9df;
+        --cream-2: #f6f2ea;
+        --muted: #c2b6a7;
+        --ink: #14213d;
+        --ink-soft: #4a5568;
+        --gold: #d9b77a;
+        --gold-deep: #8a6a2e;
       }
-      td.n {
-        text-align: right;
-        font-variant-numeric: tabular-nums;
+      body {
+        font-family: "Inter", Arial, sans-serif;
       }
-      .big {
-        font-size: 64px;
-        color: #7cc4ff;
+      section {
+        padding: 128px;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        gap: 40px;
+      }
+      section.dark {
+        background: var(--navy);
+        color: var(--cream);
+      }
+      section.light {
+        background: var(--cream-2);
+        color: var(--ink);
+      }
+      section.gold {
+        background: var(--gold);
+        color: var(--navy);
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: "Space Grotesk", Arial, sans-serif;
+        margin: 0;
+      }
+      h1 {
+        font-size: 120px;
         font-weight: 700;
+        line-height: 1.05;
+      }
+      h2 {
+        font-size: 72px;
+        font-weight: 700;
+        line-height: 1.1;
+      }
+      h3 {
+        font-size: 44px;
+        font-weight: 600;
+        line-height: 1.2;
+      }
+      p {
+        margin: 0;
+        font-size: 32px;
+        line-height: 1.45;
+      }
+      .eyebrow {
+        font-size: 24px;
+        font-weight: 600;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+      }
+      .dark .eyebrow {
+        color: var(--gold);
+      }
+      .light .eyebrow {
+        color: var(--gold-deep);
+      }
+      .dark h1,
+      .dark h2 {
+        color: #fbf8f2;
+      }
+      .dark .body {
+        color: var(--muted);
+      }
+      .light .body {
+        color: var(--ink-soft);
+      }
+      .lead {
+        font-size: 44px;
+        line-height: 1.35;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 32px;
+      }
+      .cards.two {
+        grid-template-columns: 1fr 1fr;
+      }
+      .cards.four {
+        grid-template-columns: 1fr 1fr 1fr 1fr;
+      }
+      .card {
+        border-radius: 20px;
+        padding: 40px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .dark .card {
+        background: var(--navy-2);
+        border: 2px solid #26345c;
+      }
+      .light .card {
+        background: #fbfbf8;
+        border: 2px solid #e2d9c8;
+      }
+      .card h3 {
+        font-size: 40px;
+      }
+      .dark .card h3 {
+        color: var(--gold);
+      }
+      .light .card h3 {
+        color: var(--ink);
+      }
+      .card p {
+        font-size: 28px;
+      }
+      .dark .card p {
+        color: var(--muted);
+      }
+      .light .card p {
+        color: var(--ink-soft);
+      }
+      .num {
+        font-family: "Space Grotesk", Arial, sans-serif;
+        font-size: 72px;
+        font-weight: 700;
+      }
+      .dark .num {
+        color: var(--gold);
+      }
+      .light .num {
+        color: var(--gold-deep);
+      }
+      .card p.num {
+        font-size: 72px;
+        line-height: 1;
+      }
+      .dark .card p.num {
+        color: var(--gold);
+      }
+      .light .card p.num {
+        color: var(--gold-deep);
+      }
+      .dark .card p.num + h3 {
+        color: #fbf8f2;
+      }
+      .steps {
+        display: flex;
+        gap: 20px;
+        align-items: stretch;
+      }
+      .step {
+        flex: 1;
+        border-radius: 20px;
+        padding: 32px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        background: #fbfbf8;
+        border: 2px solid #e2d9c8;
+      }
+      .step .k {
+        font-family: "Space Grotesk", Arial, sans-serif;
+        font-size: 44px;
+        font-weight: 700;
+        color: var(--gold-deep);
+      }
+      .step h3 {
+        font-size: 32px;
+        color: var(--ink);
+      }
+      .step p {
+        font-size: 24px;
+        color: var(--ink-soft);
+      }
+      table {
+        font-size: 26px;
+        width: 100%;
+      }
+      .dark table {
+        color: var(--cream);
+      }
+      .mono {
+        font-family: "Courier New", monospace;
+        font-size: 24px;
       }
       .foot {
         position: absolute;
-        bottom: 30px;
-        left: 80px;
-        right: 80px;
-        font-size: 15px;
-        color: #7488ad;
-        display: flex;
-        justify-content: space-between;
+        left: 128px;
+        bottom: 64px;
+        width: 1664px;
+        font-size: 24px;
       }
-      .warn {
-        color: #ffd38a;
+      .dark .foot {
+        color: var(--muted);
+      }
+      .light .foot {
+        color: var(--ink-soft);
       }
     </style>
   </head>
   <body>
-    <section>
-      <div class="eyebrow">ARL Protocol</div>
-      <h1>ARL</h1>
-      <p style="font-size: 36px; color: #fff; margin-top: 18px; max-width: 900px">
-        The utility token for decentralized AI and compute services, on Base.
+    <section id="cover" class="dark" style="justify-content: center; padding: 128px 128px 160px">
+      <p class="eyebrow">ARL Protocol · Base Mainnet</p>
+      <h1 style="width: 1500px">Proof that the work was done</h1>
+      <p class="lead body" style="width: 1400px">
+        AI agents, online orders and cargo: each party signs its own step, staked validators check
+        it, and anyone can open the answer.
       </p>
-      <p style="margin-top: 40px; color: #a9bbdc">
-        Fixed supply of 21,000,000 ARL · Live on Base Sepolia · Base Mainnet TGE 23 October 2026
+      <p class="foot">arlcoin.io · team@arlcoin.io · December 2026</p>
+    </section>
+
+    <section id="problem" class="light">
+      <p class="eyebrow">The problem</p>
+      <h2 style="width: 1600px">
+        Work is paid for on someone’s word. When it goes wrong, nobody can show what happened.
+      </h2>
+      <div class="cards">
+        <div class="card">
+          <h3>AI agents pay first</h3>
+          <p>
+            An agent that pays per call or per job has no way to know the result was right until
+            after it paid.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Orders end in disputes</h3>
+          <p>
+            Empty-box returns and not-received claims are argued with screenshots, because no record
+            was signed by both sides.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Cargo changes hands unseen</h3>
+          <p>
+            When pieces or weight change between two parties, each one’s own system says nothing
+            went wrong.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="solution" class="dark">
+      <p class="eyebrow">What ARL does</p>
+      <h2 style="width: 1600px">
+        Each party signs its own step. Staked validators check the work. Anyone can open the answer.
+      </h2>
+      <div class="cards">
+        <div class="card">
+          <h3>Signed steps</h3>
+          <p>
+            The agent, the shop, the carrier or the handler signs what it did or saw, with its own
+            key.
+          </p>
+        </div>
+        <div class="card">
+          <h3>A staked check</h3>
+          <p>
+            Validators who stake ARL re-run AI work and sign what they got. A wrong vote can be
+            challenged and slashed.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Public proof</h3>
+          <p>
+            One page anyone can open. For AI agents the outcome is also written to the ERC-8004
+            record on Base.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="products" class="light">
+      <p class="eyebrow">Three products, live</p>
+      <h2 style="width: 1500px">One proof layer for agents, orders and cargo</h2>
+      <div class="cards">
+        <div class="card">
+          <h3>Verify AI work</h3>
+          <p>
+            For teams that pay AI agents. Staked validators re-run what the agent did and sign the
+            result. Right or wrong, the proof is public.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Order Proof</h3>
+          <p>
+            For online shops and marketplaces. The shop, the carrier and the warehouse sign their
+            steps. Empty-box returns and false not-received claims show up at once.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Logistics Proof</h3>
+          <p>
+            For airlines, handlers and forwarders. Every party that holds a shipment signs what it
+            saw. One check names where pieces or weight changed, and whether to pay.
+          </p>
+        </div>
+      </div>
+      <p class="body" style="font-size: 28px">
+        Works next to the systems and payments a company already uses. Try a real check at
+        arlcoin.io/demo.
       </p>
-      <div class="foot"><span>arlcoin.io · team@arlcoin.io</span><span>October 2026</span></div>
     </section>
 
-    <section>
-      <div class="eyebrow">Why</div>
-      <h2>AI services need open, per-use payments</h2>
-      <div class="grid">
+    <section id="x402" class="dark">
+      <p class="eyebrow">For agent payments over x402</p>
+      <h2 style="width: 1500px">A check before the agent pays, a proof after the work</h2>
+      <div class="cards">
         <div class="card">
-          <b>The problem</b
-          ><span
-            >AI and GPU capacity are sold through closed accounts, monthly plans and card payments.
-            Agents and small providers cannot pay or be paid per request, and buyers cannot check
-            who they are paying.</span
-          >
+          <h3>Before paying</h3>
+          <p>
+            The agent reads the seller’s verified record, compares the offer with its own limits and
+            gets one answer: pay or refuse.
+          </p>
         </div>
         <div class="card">
-          <b>ARL</b
-          ><span
-            >One token on Base for AI and compute: pay per request over x402, find services in an
-            open registry, hire them through an escrow, and rate them after paying.</span
-          >
-        </div>
-      </div>
-      <ul style="margin-top: 30px">
-        <li>Built on open standards, not a closed platform</li>
-        <li>Low fees and fast settlement on Base, an Ethereum L2</li>
-      </ul>
-      <div class="foot"><span>arlcoin.io</span><span>2</span></div>
-    </section>
-
-    <section>
-      <div class="eyebrow">Product</div>
-      <h2>Open standards around one token</h2>
-      <div class="grid3">
-        <div class="card">
-          <b>x402 payments</b
-          ><span
-            >AI services paid per use in ARL, settled with Permit2
-            (<code>@arl/payments</code>).</span
-          >
+          <h3>After the work</h3>
+          <p>
+            Validators re-run the result and sign a verdict. The platform releases the payment on
+            its own rails.
+          </p>
         </div>
         <div class="card">
-          <b>ERC-8004 registry</b
-          ><span>Service identity and reputation, rated by paying clients.</span>
-        </div>
-        <div class="card">
-          <b>ERC-8183 escrow</b
-          ><span>Jobs paid into escrow and released on delivery (<code>ARLJobs</code>).</span>
-        </div>
-        <div class="card"><b>Compute</b><span>GPU and CPU capacity paid per second.</span></div>
-        <div class="card">
-          <b>Staking</b
-          ><span>Synthetix-style staking rewards (<code>ARLStakingRewards</code>).</span>
-        </div>
-        <div class="card">
-          <b>ZK signals</b><span>Anonymous polls with Semaphore and Noir proofs.</span>
+          <h3>Where it runs</h3>
+          <p>
+            An MCP tool, the TypeScript and Python SDKs, and a public index of the x402 services on
+            Base.
+          </p>
         </div>
       </div>
-      <p style="margin-top: 26px; font-size: 20px; color: #a9bbdc">
-        Status: contracts and packages written and tested; token system live on Base Sepolia.
-        Services are not live yet.
+      <p class="body" style="font-size: 28px">
+        A seller whose record cannot be read is never paid. ARL sells over x402 itself: one signed
+        payment is settled once and answered once.
       </p>
-      <div class="foot"><span>arlcoin.io</span><span>3</span></div>
     </section>
 
-    <section>
-      <div class="eyebrow">Token</div>
-      <h2>21,000,000 ARL, minted once</h2>
-      <div class="grid">
-        <div>
-          <table>
-            <tr>
-              <th>Allocation</th>
-              <th class="n">ARL</th>
-            </tr>
-            <tr>
-              <td>Public Launch</td>
-              <td class="n">5,000,000</td>
-            </tr>
-            <tr>
-              <td>Community &amp; Staking</td>
-              <td class="n">3,000,000</td>
-            </tr>
-            <tr>
-              <td>Founder</td>
-              <td class="n">2,100,000</td>
-            </tr>
-            <tr>
-              <td>Ecosystem &amp; Growth</td>
-              <td class="n">2,000,000</td>
-            </tr>
-            <tr>
-              <td>Strategic Partnerships</td>
-              <td class="n">2,000,000</td>
-            </tr>
-            <tr>
-              <td>Liquidity</td>
-              <td class="n">2,000,000</td>
-            </tr>
-            <tr>
-              <td>Investors / Strategic Capital</td>
-              <td class="n">1,500,000</td>
-            </tr>
-            <tr>
-              <td>Early Users</td>
-              <td class="n">1,100,000</td>
-            </tr>
-            <tr>
-              <td>Treasury</td>
-              <td class="n">1,000,000</td>
-            </tr>
-            <tr>
-              <td>Team</td>
-              <td class="n">900,000</td>
-            </tr>
-            <tr>
-              <td>Grants / Bug Bounty</td>
-              <td class="n">400,000</td>
-            </tr>
-          </table>
+    <section id="how" class="light">
+      <p class="eyebrow">For large payments</p>
+      <h2>Escrow on Base, five steps on chain</h2>
+      <div class="steps">
+        <div class="step">
+          <p class="k">1</p>
+          <h3>Open</h3>
+          <p>The client opens a job with a task spec and a budget.</p>
         </div>
-        <div>
-          <ul>
-            <li>ERC-20 with EIP-2612 permit, 18 decimals</li>
-            <li>No owner, no mint, no pause, no upgrade</li>
-            <li>Circulating at TGE: 2,100,000 ARL (no airdrop at launch)</li>
-            <li>Investors and partners: 12-month cliff, then 36 months linear</li>
-            <li>Treasury behind a 48-hour timelock with a cancel-only guardian</li>
-            <li>Allocations held by dedicated 2-of-3 Safes, vesting wallets and the timelock</li>
-          </ul>
+        <div class="step">
+          <p class="k">2</p>
+          <h3>Fund</h3>
+          <p>The budget is locked in escrow, in ARL or USDC.</p>
+        </div>
+        <div class="step">
+          <p class="k">3</p>
+          <h3>Deliver</h3>
+          <p>The agent submits the result and its hash.</p>
+        </div>
+        <div class="step">
+          <p class="k">4</p>
+          <h3>Verify</h3>
+          <p>A committee drawn fairly from the chain re-runs it and votes.</p>
+        </div>
+        <div class="step">
+          <p class="k">5</p>
+          <h3>Settle</h3>
+          <p>Approved: the agent is paid. Rejected or late: the client is refunded.</p>
         </div>
       </div>
-      <div class="foot">
-        <span>Source: packages/tokenomics, github.com/armanalabsai/arlcoin.io</span><span>4</span>
-      </div>
-    </section>
-
-    <section>
-      <div class="eyebrow">Security</div>
-      <h2>Checked in the open</h2>
-      <div class="grid">
-        <div class="card">
-          <b>Done</b
-          ><span
-            >254 contract tests with fuzzing and invariants · Slither with no findings · Halmos
-            symbolic proofs · Aderyn · reproducible bytecode · deployment rehearsals · contracts
-            source-verified on Basescan, Blockscout and Sourcify · public repository with CI.</span
-          >
-        </div>
-        <div class="card">
-          <b>Bug bounty</b
-          ><span
-            >A bug bounty paid in ARL (up to 40,000 ARL for a critical finding) is open. Reports go
-            privately to team@arlcoin.io.</span
-          >
-        </div>
-      </div>
-      <p style="margin-top: 28px">
-        OpenZeppelin v5.6.1 contracts, unmodified · Safe v1.5.0 canonical contracts · solc 0.8.36
+      <p class="body" style="font-size: 28px">
+        Disputes go to a 2-of-3 arbiter Safe. Anyone can check that a committee was drawn fairly
+        (arl-committee-draw/1).
       </p>
-      <div class="foot">
-        <span>docs/verification-evidence.md · docs/bug-bounty.md</span><span>5</span>
-      </div>
     </section>
 
-    <section>
-      <div class="eyebrow">Status</div>
-      <h2>Where ARL is today</h2>
+    <section id="live" class="dark">
+      <p class="eyebrow">Live on Base Mainnet</p>
+      <h2>Built, deployed and verifiable today</h2>
       <table>
         <tr>
-          <th>Phase</th>
-          <th>Status</th>
+          <th style="width: 68%">Part</th>
+          <th style="width: 32%">Since</th>
         </tr>
         <tr>
-          <td>Phase 0 · Foundation</td>
-          <td>Complete</td>
+          <td>ARL token, fixed 21,000,000 supply, no owner, no mint</td>
+          <td>24 October 2026</td>
         </tr>
         <tr>
-          <td>Phase 1 · Token contracts</td>
-          <td>Complete</td>
+          <td>Compute payments and staking (180-day reward periods)</td>
+          <td>12 November 2026</td>
         </tr>
         <tr>
-          <td>Phase 2 · Security review</td>
-          <td>Internal review complete</td>
+          <td>First verified AI agent job paid on chain</td>
+          <td>21 November 2026</td>
         </tr>
         <tr>
-          <td>Testnet</td>
-          <td>Live on Base Sepolia since 4 October 2026</td>
+          <td>Verification without escrow, signed verdicts</td>
+          <td>28 November 2026</td>
         </tr>
         <tr>
-          <td>Mainnet (TGE)</td>
-          <td>Target 23 October 2026</td>
+          <td>Check before paying for x402 payments</td>
+          <td>11 December 2026</td>
         </tr>
         <tr>
-          <td>AI payments and compute</td>
-          <td>Next</td>
+          <td>Order proof and handover proof</td>
+          <td>12 and 13 December 2026</td>
+        </tr>
+        <tr>
+          <td>
+            Evaluator v11 and new job escrows; USDC jobs also on BNB Smart Chain, OP Mainnet and
+            Polygon PoS
+          </td>
+          <td>19 December 2026</td>
         </tr>
       </table>
-      <div class="foot"><span>arlcoin.io/core/roadmap</span><span>6</span></div>
+      <p class="body" style="font-size: 24px">
+        Watch a real check in 100 seconds at arlcoin.io. Every address: arlcoin.io/proof
+      </p>
     </section>
 
-    <section>
-      <div class="eyebrow">Launch</div>
-      <h2>TGE on 23 October 2026</h2>
-      <div class="grid">
+    <section id="builders" class="light">
+      <p class="eyebrow">Where builders already are</p>
+      <h2>One line to add ARL to an agent</h2>
+      <div class="cards four">
         <div class="card">
-          <b>Liquidity from day one</b
-          ><span
-            >The Liquidity Safe opens ARL/USDC, ARL/USDT, ARL/ETH and ARL/BTC pools on Uniswap v3 on
-            Base. Each holds only ARL and starts at 0.20 USD per ARL, so nothing in them is sold
-            below that floor. Fork-tested on Base.</span
-          >
+          <h3>MCP</h3>
+          <p>Official MCP Registry, hosted at arlcoin.io/mcp, npx arl-protocol-mcp</p>
         </div>
         <div class="card">
-          <b>No airdrop at launch</b
-          ><span
-            >There is no airdrop at the TGE. An airdrop of 500,000 ARL is planned for a later date;
-            date, eligibility and rules will be announced on the official channels. The rest of the
-            Public Launch allocation is available for a launchpad sale.</span
-          >
+          <h3>Agent frameworks</h3>
+          <p>
+            ElizaOS plugin, LangChain and CrewAI tools, AI SDK and AgentKit tools, A2A agent card
+          </p>
+        </div>
+        <div class="card">
+          <h3>No code</h3>
+          <p>n8n community node: hire, pay and check work from any workflow</p>
+        </div>
+        <div class="card">
+          <h3>SDKs</h3>
+          <p>TypeScript on npm, Python on PyPI, a payment guard for x402</p>
         </div>
       </div>
-      <p style="margin-top: 28px">
-        Listing price: <b style="color: #fff">0.20 USD</b> · Fully diluted value at that price:
-        <b style="color: #fff">4,200,000 USD</b>
+      <p class="body" style="font-size: 28px">
+        All open source. None of the tools holds a key: transactions are prepared unsigned for the
+        user’s own wallet.
       </p>
-      <div class="foot">
-        <span>docs/launch-route.md · docs/mainnet-runbook.md</span><span>7</span>
+    </section>
+
+    <section id="pricing" class="dark">
+      <p class="eyebrow">Business model</p>
+      <h2>A public price for every check</h2>
+      <div class="cards">
+        <div class="card">
+          <p class="num">1 cent</p>
+          <h3>Per order or parcel</h3>
+          <p>Five cents per cargo piece. Every account checks its first 1,000 each month free.</p>
+        </div>
+        <div class="card">
+          <p class="num">1%</p>
+          <h3>On agent jobs</h3>
+          <p>And on large payments held in escrow. No subscription, no setup fee.</p>
+        </div>
+        <div class="card">
+          <p class="num">20% less</p>
+          <h3>When paid in ARL</h3>
+          <p>Customers pay in USDC or in ARL, whichever they prefer.</p>
+        </div>
+      </div>
+      <p class="body" style="font-size: 28px">
+        Where every fee goes: 20% to the validators who checked the work, 20% to the partner whose
+        platform it came through, 30% into the ARL/USDC pools as liquidity, 30% to the ecosystem and
+        the founding team.
+      </p>
+    </section>
+
+    <section id="token" class="light">
+      <p class="eyebrow">The ARL token</p>
+      <h2>The stake behind every check</h2>
+      <div class="cards">
+        <div class="card">
+          <p class="num">21M</p>
+          <h3>Fixed supply</h3>
+          <p>Minted once into 11 allocations. No owner, no mint, no pause, no upgrade path.</p>
+        </div>
+        <div class="card">
+          <p class="num">Stake</p>
+          <h3>Validators put ARL at risk</h3>
+          <p>
+            Each job locks a bond from the validator’s stake. A wrong vote can be challenged and
+            slashed.
+          </p>
+        </div>
+        <div class="card">
+          <p class="num">Pay</p>
+          <h3>ARL or USDC, by choice</h3>
+          <p>Customers pay in either token. ARL is the stake; paying in it is optional.</p>
+        </div>
+      </div>
+      <p class="body" style="font-size: 28px">
+        More verified work means more ARL staked by validators. Treasury actions pass a Safe
+        multisig and a 48-hour timelock.
+      </p>
+    </section>
+
+    <section id="next" class="dark">
+      <p class="eyebrow">What comes next</p>
+      <h2>From working protocol to network</h2>
+      <div class="cards">
+        <div class="card">
+          <h3>First pilots</h3>
+          <p>
+            The first two partners and the first two pilots check free for six months, in the order
+            they join.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Independent validators</h3>
+          <p>
+            An open validator programme, with monthly ARL rewards for the first five independent
+            operators.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Every agent platform</h3>
+          <p>
+            The check before paying and the proof after the work, as an adapter for each agent
+            framework and payment rail.
+          </p>
+        </div>
       </div>
     </section>
 
-    <section>
-      <div class="eyebrow">Contact</div>
-      <h2>Official channels</h2>
-      <div class="grid">
-        <div class="card">
-          <b>Contact</b><span>team@arlcoin.io<br />arlcoin.io</span>
-        </div>
-        <div class="card">
-          <b>Community and code</b
-          ><span
-            >x.com/arlprotocol · t.me/arlprotocol_community<br />github.com/armanalabsai/arlcoin.io</span
-          >
-        </div>
-      </div>
-      <p style="margin-top: 34px; font-size: 17px; color: #7488ad; max-width: 1100px">
-        This deck describes a planned token. It is not an offer to sell or a solicitation to buy,
-        not investment advice and not a promise of price or listing. Tokens can lose all their
-        value. Figures are from the public repository as of 5 October 2026.
+    <section id="contact" class="gold" style="justify-content: center">
+      <h2 style="width: 1500px">Build, partner or invest with ARL</h2>
+      <p class="lead" style="width: 1500px">
+        team@arlcoin.io · arlcoin.io · x.com/ARLPROTOCOL · t.me/arlprotocol_community
       </p>
-      <div class="foot"><span>arlcoin.io</span><span>8</span></div>
+      <p style="font-size: 28px; width: 1400px">
+        100-second demo of a real check: arlcoin.io. Contracts, live data and every address:
+        arlcoin.io/proof. Source: github.com/armanalabsai/arlcoin.io
+      </p>
     </section>
   </body>
 </html>

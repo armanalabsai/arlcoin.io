@@ -1,9 +1,10 @@
 name: Crovia pilot image
 
 # Builds examples/partners/crovia-tacet (the check with Crovia's verifier inside, wheels pinned by
-# hash), smoke-tests it with no network, and publishes the image to
-# ghcr.io/armanalabsai/arl-crovia-tacet from main only. The pilot proof itself is checked by the
-# validators against the SHA-256 pinned in the job spec.
+# hash), smoke-tests it with no network, runs the pilot's job on it the way a validator does, and
+# publishes the image to ghcr.io/armanalabsai/arl-crovia-tacet from main only. A template is one
+# image digest: the images pinned in pilot/*.json are never rebuilt, and the publish step fails if
+# one of them stops resolving.
 on:
   workflow_dispatch:
   pull_request:
@@ -41,6 +42,24 @@ jobs:
         run: |
           docker run --rm --network none --read-only arl-crovia-tacet:ci             python -c "import crovia_seal, tacet, tacet_operator.cli; print('verifier ok')"
           docker run --rm --network none --read-only arl-crovia-tacet:ci python -c "import ast; ast.parse(open('/app/check.py').read()); print('check ok')"
+      - name: Run the pilot job without network
+        run: |
+          spec=examples/partners/crovia-tacet/pilot/spec.json
+          run="$RUNNER_TEMP/pilot"
+          mkdir -p "$run/work" "$run/out"
+          chmod 777 "$run/out"
+          jq -r '.inputs[] | [.path, .url, .sha256] | @tsv' "$spec" | while IFS=$'\t' read -r path url sha; do
+            curl -fsSL --retry 3 -o "$run/work/$path" "$url"
+            echo "$sha  $run/work/$path" | sha256sum -c -
+          done
+          jq -r '.env | to_entries[] | "\(.key)=\(.value)"' "$spec" > "$run/env"
+          mapfile -t command < <(jq -r '.command[]' "$spec")
+          docker run --rm --network none --read-only --tmpfs /tmp:rw,exec,size=1g --cap-drop ALL \
+            --security-opt no-new-privileges --env-file "$run/env" --env HOME=/tmp \
+            --mount "type=bind,src=$run/work,dst=/work,readonly" \
+            --mount "type=bind,src=$run/out,dst=/out" \
+            arl-crovia-tacet:ci "${command[@]}"
+          jq -e '.pass == true and .tacet_operator.ok == true and .tacet_operator.strength_verified >= 2' "$run/out/result.json"
       - name: Publish
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
@@ -57,3 +76,8 @@ jobs:
           [ "$ok" = 1 ]
           digest=$(docker inspect --format '{{index .RepoDigests 0}}' ghcr.io/armanalabsai/arl-crovia-tacet:latest)
           echo "Published \`$digest\`" >> "$GITHUB_STEP_SUMMARY"
+          for spec in examples/partners/crovia-tacet/pilot/*.json; do
+            pinned=$(jq -r .container_digest "$spec")
+            docker manifest inspect "$pinned" > /dev/null
+            echo "Still resolves ($(basename "$spec")): \`$pinned\`" >> "$GITHUB_STEP_SUMMARY"
+          done

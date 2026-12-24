@@ -65,7 +65,7 @@ export const FAQ: readonly FaqEntry[] = [
   {
     question: "What does ARL charge?",
     answer:
-      "The escrows and the verified evaluator charge no protocol fee today: the full amount goes from client to provider, and slashed bonds are burned, not collected.",
+      "One cent per verified order or parcel, five cents per cargo piece, and one percent on AI agent jobs and on large payments held in escrow. The first 1,000 orders or pieces each month are free, and paying in ARL costs 20% less than paying in USDC. The demo, the open-source checker and the AI agent tools on arlcoin.io/mcp cost nothing. The full list is at arlcoin.io/pricing. Slashed validator bonds are burned, not collected.",
   },
   {
     question: "Where do I get ARL?",

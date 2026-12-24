@@ -9,7 +9,7 @@
   },
   "dependencies": {
     "@mastra/core": "1.91.0",
-    "arl-protocol-sdk": "0.4.5",
+    "arl-protocol-sdk": "0.4.6",
     "viem": "2.56.9",
     "zod": "4.6.7"
   },
