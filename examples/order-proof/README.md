@@ -75,6 +75,12 @@ that did. Connecting a real shop, carrier or warehouse means having that system 
 events; the check stays the same. Signature recovery is shared with
 `examples/partners/fizzl-guard`.
 
+## Connect a store
+
+[`connectors/shopify`](connectors/shopify) turns Shopify's order and fulfilment webhooks, and
+[`connectors/woocommerce`](connectors/woocommerce) turns WooCommerce's order webhook, into the
+`order` and `shipped` events of this record, signed by the shop.
+
 ## Connect a returns system
 
 [`connectors/loop`](connectors/loop) turns Loop Returns webhooks, and
