@@ -341,11 +341,12 @@ describe("verification tools", () => {
       specHash: `0x${"22".repeat(32)}` as const,
       deliverable: again.deliverable as Hex,
     };
-    await vote(other, first, wrong, true);
-    await vote(other, second, wrong, true);
+    // The queue does not even store it, so it can never be counted.
+    await assert.rejects(vote(other, first, wrong, true), /specHash/);
+    await assert.rejects(vote(other, second, wrong, true), /specHash/);
     const still = await o.run("arl_get_verification", { requestId: again.requestId });
     assert.equal(still.status, "pending");
-    assert.equal(still.ignored, 2);
+    assert.equal(still.ignored, 0);
   });
 
   it("still reads a proof signed for an earlier evaluator after a redeploy", async () => {
