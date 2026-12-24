@@ -896,6 +896,7 @@ export const SOLUTIONS: readonly Solution[] = [
     status: [
       "The checker, the record format and a demo of four orders are open source and run today.",
       "The check is deterministic: anyone can re-run it on the same record and get the same answer.",
+      "Connectors for Shopify and WooCommerce turn a store's order webhooks into signed steps of the record.",
       "Connectors for Loop Returns and AfterShip Returns turn their return events into signed steps of the record.",
       "AI agents run the same check as a tool, arl_check_order_proof, on the ARL MCP server.",
       "Connecting a store is open to partners, who earn 20% of the fees their stores bring in; Shopify and WooCommerce first: team@arlcoin.io.",
