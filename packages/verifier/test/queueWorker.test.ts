@@ -337,4 +337,83 @@ describe("queue worker", () => {
       /validator key is needed/,
     );
   });
+
+  // Every way a request is turned down: the signing function is never reached. The account below
+  // counts each call to it, and the first case shows the count moves when a verdict is signed.
+  describe("never signs what it did not verify", () => {
+    function counting() {
+      let signs = 0;
+      const spy = {
+        ...account,
+        signTypedData: ((...args: Parameters<typeof account.signTypedData>) => {
+          signs += 1;
+          return account.signTypedData(...args);
+        }) as typeof account.signTypedData,
+      };
+      return { spy, signs: () => signs };
+    }
+    const good = { requestId: H(1), spec, deliverable: H(3), evaluator: EVAL, chainId: 8453 };
+    const approve = () => Promise.resolve({ approve: true, evidence: H(4), reason: "reproduced" });
+    const step = (
+      requests: unknown[],
+      over: Partial<Parameters<typeof queueStep>[0]>,
+      spy: ReturnType<typeof counting>["spy"],
+    ) => {
+      const { f, posted } = fakeQueue(requests);
+      return queueStep({
+        api: "https://arlcoin.io/api/v1",
+        account: spy,
+        evaluators: [EVAL],
+        done: new Set(),
+        fetch: f,
+        now: () => 1_800_000_000n,
+        decide: approve,
+        ...over,
+      }).then((out) => ({ out, posted }));
+    };
+
+    it("signs once for a request it re-ran", async () => {
+      const c = counting();
+      const { posted } = await step([good], {}, c.spy);
+      assert.equal(c.signs(), 1);
+      assert.equal(posted.length, 1);
+    });
+
+    const refusals: [string, unknown, Partial<Parameters<typeof queueStep>[0]>][] = [
+      ["a spec that is not an object", { ...good, spec: "npm test" }, {}],
+      ["a spec of another version", { ...good, spec: { ...spec, version: "arl-reexec/2" } }, {}],
+      ["a spec with a field it does not know", { ...good, spec: { ...spec, shell: "sh -c" } }, {}],
+      [
+        "a spec without a pinned image",
+        { ...good, spec: { ...spec, container_digest: "node" } },
+        {},
+      ],
+      [
+        "a re-run that throws",
+        good,
+        { decide: () => Promise.reject(new Error("the container exited with 137")) },
+      ],
+      [
+        "a model answer that did not finish",
+        good,
+        { decide: () => Promise.reject(new Error("the model did not finish its answer")) },
+      ],
+      ["a request on another chain", { ...good, chainId: 1 }, {}],
+      [
+        "a request for an evaluator it does not stake on",
+        { ...good, evaluator: "0x00000000000000000000000000000000000000ee" },
+        {},
+      ],
+      ["a request it already handled", good, { done: new Set([H(1)]) }],
+      ["a request seen in observe mode", good, { observe: true }],
+    ];
+    for (const [name, request, over] of refusals) {
+      it(`does not sign ${name}`, async () => {
+        const c = counting();
+        const { posted } = await step([request], over, c.spy);
+        assert.equal(c.signs(), 0);
+        assert.equal(posted.length, 0);
+      });
+    }
+  });
 });
