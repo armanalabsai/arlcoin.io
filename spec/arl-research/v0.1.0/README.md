@@ -69,6 +69,10 @@ between two marker lines derived from the brief's own hash, so it cannot close i
 the task, the validator asks the model a control question no brief can answer: a yes to it means
 the model follows the brief's text, and `answers-question` fails.
 
+Only an answer the model ended itself is its verdict: the endpoint must report
+`finish_reason: "stop"`. A reply cut at a length limit, stopped by a filter or ended any other way
+gives `answers-question` no outcome.
+
 A rule the validator cannot check gets no outcome. The vote follows `decideVote`: approve only if
 every rule has an admissible passing outcome; a model verdict is admissible only within the
 policy's budget cap (100 ARL or 100 USDC). The vote's evidence is the canonical hash of

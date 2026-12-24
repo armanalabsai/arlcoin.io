@@ -247,7 +247,8 @@ export interface ModelJudge {
 /**
  * A judge served by a local OpenAI-compatible endpoint (for example Ollama) at temperature 0.
  * The validator states the weights hash of the model it runs; the policy decides whether that
- * model's verdict is admissible.
+ * model's verdict is admissible. A reply counts only when the endpoint reports that the model
+ * ended it itself (`finish_reason: "stop"`); any other ending, or none reported, is no verdict.
  */
 export function openAiCompatibleJudge(opts: {
   baseUrl: string;
@@ -285,8 +286,17 @@ export function openAiCompatibleJudge(opts: {
         }),
       });
       if (!res.ok) throw new ResearchError(`model endpoint answered ${String(res.status)}`);
-      const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-      const text = (data.choices?.[0]?.message?.content ?? "").trim().toUpperCase();
+      const data = (await res.json()) as {
+        choices?: { message?: { content?: string }; finish_reason?: string | null }[];
+      };
+      const choice = data.choices?.[0];
+      // Only an answer the model ended itself is its verdict. A reply cut at a length limit,
+      // stopped by a filter or ended any other way can open with a word the model had not
+      // finished saying, so it is no verdict and the rule gets no outcome.
+      if (choice?.finish_reason !== "stop") {
+        throw new ResearchError("the model did not finish its answer");
+      }
+      const text = (choice.message?.content ?? "").trim().toUpperCase();
       if (text.startsWith("YES")) return true;
       if (text.startsWith("NO")) return false;
       throw new ResearchError("the model gave no YES or NO verdict");

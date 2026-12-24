@@ -4,6 +4,10 @@ Notable changes to ARL Protocol, newest first. Dates are UTC. Every entry links 
 documents that back it. What is deployed on Base Mainnet is recorded in
 [docs/mainnet-services.md](docs/mainnet-services.md) and `contracts/deploy/`.
 
+## 2026-12-24
+
+- Verifier, research briefs: only an answer the model finished decides the `answers-question` rule. The judge read the first word of whatever text the endpoint returned, so a reply cut at a length limit or stopped by a filter could still count as a yes. A reply now counts only when the endpoint reports that the model ended it itself (`finish_reason: "stop"`); any other ending, or none reported, gives the rule no outcome, so the validator's vote is a reject, and a provider's own run of the model writes no verdict from it ([research.ts](packages/verifier/src/research.ts), [the research spec](spec/arl-research/v0.1.0/README.md)). The verification guide now says which replies of a model API may become a request: from Claude's API a JSON answer at `end_turn` or a tool call at `tool_use`, never a reply that ended with `max_tokens`, `refusal` or `schema_enforcement_failed` ([verification-service](docs/verification-service.md)).
+
 ## 2026-12-23
 
 - Crovia TACET check: template `arl-crovia-tacet/2` is pinned in the verifier next to template 1. It is the image with Crovia's verifier 0.5.2 that CI built and published from main on 23 December (`sha256:4508eb93...d34c`), on which the pilot's job passed with no network. `tacetSpec`, `tacetCheckText` and `tacetCheckId` take the template as an optional second argument; without it they build template 1 as before, so every existing check id and spec hash is unchanged. The pilot proof's spec under template 2 is in `examples/partners/crovia-tacet/pilot/spec-template-2.json` for Crovia's review, and the image workflow checks that every pinned image still resolves.

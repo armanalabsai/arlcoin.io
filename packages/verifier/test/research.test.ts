@@ -102,6 +102,42 @@ const yes: ModelJudge = {
   answers: (asked) => Promise.resolve(asked.title === task.title),
 };
 
+interface Seen {
+  auth: string | undefined;
+  body: string;
+}
+
+/** The one choice of a chat completion that says YES and ended the way the model ends an answer. */
+const FINISHED = { message: { content: "YES" }, finish_reason: "stop" };
+
+/** A local OpenAI-compatible endpoint that gives every request the same choice. */
+async function withServer(
+  fn: (url: string, seen: Seen[]) => Promise<void>,
+  choice: Record<string, unknown> = FINISHED,
+): Promise<void> {
+  const { createServer } = await import("node:http");
+  const seen: Seen[] = [];
+  const server = createServer((req, res) => {
+    const call: Seen = { auth: req.headers.authorization, body: "" };
+    seen.push(call);
+    req.setEncoding("utf8");
+    req.on("data", (chunk: string) => {
+      call.body += chunk;
+    });
+    req.on("end", () => {
+      res.setHeader("content-type", "application/json");
+      res.end(JSON.stringify({ choices: [choice] }));
+    });
+  });
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  const { port } = server.address() as { port: number };
+  try {
+    await fn(`http://127.0.0.1:${String(port)}/v1`, seen);
+  } finally {
+    server.close();
+  }
+}
+
 describe("research-sources: text checks", () => {
   it("finds a quote in a page's readable text, not in its scripts", () => {
     assert.equal(quoteFound(PAGE, QUOTE), true);
@@ -174,6 +210,31 @@ describe("research-sources: the vote", () => {
     );
     assert.equal(d.approve, false);
     assert.match(d.reason, /no outcome for rule answers-question/);
+  });
+
+  it("rejects when the model's yes was cut off before the answer ended", async () => {
+    const { proof, fetcher } = bundle();
+    await withServer(
+      async (url) => {
+        const d = await decideResearch(
+          {
+            task,
+            policy,
+            proofUri: "https://example.org/proof.json",
+            deliverable: proofHash(proof),
+          },
+          fetcher,
+          openAiCompatibleJudge({ baseUrl: url, model: "m", weightsSha256: "b".repeat(64) }),
+        );
+        assert.equal(d.approve, false);
+        assert.match(d.reason, /no outcome for rule answers-question/);
+        assert.deepEqual(
+          d.outcomes.map((o) => o.id),
+          ["sources-resolve", "claims-supported"],
+        );
+      },
+      { message: { content: "YES" }, finish_reason: "length" },
+    );
   });
 
   it("rejects a brief whose own text makes the judge say yes", async () => {
@@ -265,35 +326,6 @@ describe("research-sources: the model endpoint", () => {
   const W = "a".repeat(64);
   const task = { title: "t", description: "d" } as Parameters<ModelJudge["answers"]>[0];
 
-  interface Seen {
-    auth: string | undefined;
-    body: string;
-  }
-
-  async function withServer(fn: (url: string, seen: Seen[]) => Promise<void>): Promise<void> {
-    const { createServer } = await import("node:http");
-    const seen: Seen[] = [];
-    const server = createServer((req, res) => {
-      const call: Seen = { auth: req.headers.authorization, body: "" };
-      seen.push(call);
-      req.setEncoding("utf8");
-      req.on("data", (chunk: string) => {
-        call.body += chunk;
-      });
-      req.on("end", () => {
-        res.setHeader("content-type", "application/json");
-        res.end(JSON.stringify({ choices: [{ message: { content: "YES" } }] }));
-      });
-    });
-    await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
-    const { port } = server.address() as { port: number };
-    try {
-      await fn(`http://127.0.0.1:${String(port)}/v1`, seen);
-    } finally {
-      server.close();
-    }
-  }
-
   it("sends a Bearer token when an apiKey is set", async () => {
     await withServer(async (url, seen) => {
       const judge = openAiCompatibleJudge({
@@ -352,5 +384,36 @@ describe("research-sources: the model endpoint", () => {
       assert.notEqual(markers[0], markers[1]);
       assert.equal(markers[0], markers[2]);
     });
+  });
+
+  // "stop" is how an OpenAI-compatible endpoint says the model ended its answer itself (what
+  // Claude's API calls end_turn). Every other ending leaves text that is not the model's answer.
+  for (const reason of [
+    "length",
+    "content_filter",
+    "tool_calls",
+    "max_tokens",
+    "refusal",
+    "schema_enforcement_failed",
+  ]) {
+    it(`takes no verdict from an answer that ended with ${reason}`, async () => {
+      await withServer(
+        async (url) => {
+          const judge = openAiCompatibleJudge({ baseUrl: url, model: "m", weightsSha256: W });
+          await assert.rejects(judge.answers(task, "b"), /did not finish its answer/);
+        },
+        { message: { content: "YES" }, finish_reason: reason },
+      );
+    });
+  }
+
+  it("takes no verdict from an answer that does not say how it ended", async () => {
+    await withServer(
+      async (url) => {
+        const judge = openAiCompatibleJudge({ baseUrl: url, model: "m", weightsSha256: W });
+        await assert.rejects(judge.answers(task, "b"), /did not finish its answer/);
+      },
+      { message: { content: "YES" } },
+    );
   });
 });
