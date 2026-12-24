@@ -98,6 +98,8 @@ For a checkpointed escrow workflow with human approval, recovery after an uncert
 read-only verification path, see [the LangGraph verified-job example](../examples/langgraph-verified-job/README.md).
 Run its offline demo with `python examples/langgraph-verified-job/demo.py` from the repository root.
 
+For a graph that checks the seller's verified ARL record before it pays, see [the LangGraph check-before-paying example](../examples/langgraph-check-before-paying/README.md).
+
 Without Node.js, the Python package carries three read-only tools of its own (check an agent,
 check a job, list the validators) as LangChain tools:
 

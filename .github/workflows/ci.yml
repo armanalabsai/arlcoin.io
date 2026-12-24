@@ -81,6 +81,12 @@ jobs:
           pip install ".[langchain,agent-framework,pydantic-ai]" pytest
           python -m pytest -q tests
 
+      # Check before paying in a LangGraph graph, offline, with the SDK installed above.
+      - name: LangGraph check-before-paying example
+        run: |
+          pip install -r examples/langgraph-check-before-paying/requirements.txt
+          python -m pytest -q examples/langgraph-check-before-paying
+
   contracts:
     runs-on: ubuntu-latest
     timeout-minutes: 20

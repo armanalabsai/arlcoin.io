@@ -1,0 +1,4 @@
+# The payment guard comes from this repository's Python SDK (packages/python-sdk), which must
+# include pull request 661: install it first with `pip install ./packages/python-sdk`.
+langgraph==1.3.2
+pytest==9.0.3
