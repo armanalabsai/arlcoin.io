@@ -996,4 +996,36 @@ contract ARLJobsTest is ARLTestBase {
         jobs.submit(id, WORK, "");
         assertEq(jobs.deliverableOf(id), WORK);
     }
+
+    /// Task 3: the provider cannot be the evaluator, at creation, when set later, or at funding.
+    function test_RevertWhen_ProviderIsEvaluator() public {
+        vm.prank(client);
+        vm.expectRevert(ARLJobs.ProviderIsEvaluator.selector);
+        jobs.createJob(evaluator, evaluator, block.timestamp + 1 days, "job", address(0));
+
+        uint256 id = _create(address(0));
+        vm.prank(client);
+        vm.expectRevert(ARLJobs.ProviderIsEvaluator.selector);
+        jobs.setProvider(id, evaluator, "");
+        assertEq(jobs.getJob(id).provider, address(0));
+    }
+
+    function testFuzz_providerIsEvaluatorAlwaysRefused(address who) public {
+        vm.assume(who != address(0) && who != address(jobs) && who != address(token));
+        vm.prank(client);
+        vm.expectRevert(ARLJobs.ProviderIsEvaluator.selector);
+        jobs.createJob(who, who, block.timestamp + 1 days, "job", address(0));
+    }
+
+    /// Task 3: an empty deliverable is not a submission.
+    function test_RevertWhen_SubmitZeroDeliverable() public {
+        uint256 id = _funded();
+        vm.prank(provider);
+        vm.expectRevert(ARLJobs.ZeroDeliverable.selector);
+        jobs.submit(id, bytes32(0), "");
+        assertEq(uint256(_status(id)), uint256(ARLJobs.JobStatus.Funded));
+        vm.prank(provider);
+        jobs.submit(id, WORK, "");
+        assertEq(jobs.deliverableOf(id), WORK);
+    }
 }

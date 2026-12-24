@@ -139,7 +139,9 @@ contract DeployMainnetVerifiedJobs is Script {
             minBond,
             IERC8004Identity(identity()),
             IERC8004Reputation(reputation()),
-            IERC20(stakeArg)
+            IERC20(stakeArg),
+            address(0),
+            address(0)
         );
     }
 

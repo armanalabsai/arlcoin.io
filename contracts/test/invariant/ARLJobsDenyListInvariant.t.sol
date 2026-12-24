@@ -60,8 +60,12 @@ contract ARLJobsDenyListHandler is Test {
         address client = _actor(c);
         address provider = _actor(p);
         if (provider == client) provider = actors[(p % actors.length + 1) % actors.length];
+        address evaluator = _actor(e);
+        if (evaluator == provider) {
+            evaluator = actors[(e % actors.length + 1) % actors.length];
+        }
         vm.prank(client);
-        jobs.createJob(provider, _actor(e), block.timestamp + duration, "job", address(0));
+        jobs.createJob(provider, evaluator, block.timestamp + duration, "job", address(0));
     }
 
     function setBudget(uint256 j, uint256 amount) external {

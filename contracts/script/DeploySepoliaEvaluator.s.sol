@@ -83,7 +83,9 @@ contract DeploySepoliaEvaluator is Script {
             minBond,
             IERC8004Identity(identity),
             IERC8004Reputation(reputation),
-            IERC20(address(0))
+            IERC20(address(0)),
+            address(0),
+            address(0)
         );
     }
 

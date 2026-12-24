@@ -137,6 +137,8 @@ contract ARLJobs is ReentrancyGuardTransient {
     error DescriptionTooLong();
     error AmountReceivedMismatch();
     error NothingToClaim();
+    error ProviderIsEvaluator();
+    error ZeroDeliverable();
 
     /// @notice Fixes the payment token and the rest of the system a claim must never go to.
     /// The escrow learns them here and not from a job's evaluator, so no evaluator can hide a
@@ -178,7 +180,11 @@ contract ARLJobs is ReentrancyGuardTransient {
         // Security report 2026-12-18: the escrow or its token as a party could never act, and a
         // payment to either would be stranded here or in the token.
         _checkParty(evaluator);
-        if (provider != address(0)) _checkParty(provider);
+        if (provider != address(0)) {
+            _checkParty(provider);
+            // The provider cannot judge its own work (Task 3).
+            if (provider == evaluator) revert ProviderIsEvaluator();
+        }
         // slither-disable-next-line timestamp
         if (expiredAt < block.timestamp + MIN_DURATION) revert ExpiryTooShort();
         // slither-disable-next-line timestamp
@@ -204,6 +210,7 @@ contract ARLJobs is ReentrancyGuardTransient {
         if (job.provider != address(0)) revert WrongStatus();
         if (provider == address(0)) revert ZeroAddress();
         _checkParty(provider);
+        if (provider == job.evaluator) revert ProviderIsEvaluator();
         job.provider = provider;
         emit ProviderSet(jobId, provider);
     }
@@ -223,6 +230,8 @@ contract ARLJobs is ReentrancyGuardTransient {
         Job storage job = _open(jobId);
         if (msg.sender != job.client) revert Unauthorized();
         if (job.provider == address(0)) revert ProviderNotSet();
+        // Defence in depth: creation and setProvider already refuse this pair.
+        if (job.provider == job.evaluator) revert ProviderIsEvaluator();
         uint256 budget = job.budget;
         if (budget == 0) revert ZeroBudget();
         if (budget != expectedBudget) revert BudgetMismatch();
@@ -245,6 +254,8 @@ contract ARLJobs is ReentrancyGuardTransient {
         Job storage job = _job(jobId);
         if (job.status != JobStatus.Funded) revert WrongStatus();
         if (msg.sender != job.provider) revert Unauthorized();
+        // An empty reference is not work handed in (Task 3).
+        if (deliverable == bytes32(0)) revert ZeroDeliverable();
         // slither-disable-next-line timestamp
         if (block.timestamp >= job.expiredAt) revert JobExpiredAlready();
         job.status = JobStatus.Submitted;
