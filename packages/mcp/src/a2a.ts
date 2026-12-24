@@ -6,7 +6,9 @@
 // Agent API: nothing here holds a key or sends a transaction, and the prepare tools return
 // unsigned transactions for the user's own wallet.
 
+import { inputProblem } from "./inputSchema.ts";
 import { toJson, type Tool } from "./server.ts";
+import { ToolInputError } from "./tools.ts";
 import { MAX_BODY_BYTES } from "./http.ts";
 
 /** A2A protocol version the card and the endpoint follow. */
@@ -113,6 +115,10 @@ export async function handleA2a(request: Request, tools: readonly Tool[]): Promi
   let result: unknown;
   let failed = false;
   try {
+    // The same check tools/call makes: arguments that do not match the skill's schema never
+    // reach the tool.
+    const problem = inputProblem(tool.inputSchema, args, "");
+    if (problem !== undefined) throw new ToolInputError(problem);
     result = JSON.parse(toJson(await tool.run(args))) as unknown;
   } catch (e) {
     failed = true;

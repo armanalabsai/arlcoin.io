@@ -3,6 +3,8 @@
 // rather than taken from an SDK so the server has no dependency beyond viem: it only exposes
 // tools, never resources, prompts or sampling, and never runs anything a message names.
 
+import { inputProblem } from "./inputSchema.ts";
+
 export const SERVER_INFO = { name: "arl-protocol", version: "0.2.9" } as const;
 
 /** Protocol revisions this server speaks, newest first. */
@@ -105,6 +107,19 @@ export async function handle(message: unknown, tools: readonly Tool[]): Promise<
       if (!tool) return fail(id, INVALID_PARAMS, `unknown tool ${String(params.name)}`);
       const args = params.arguments === undefined ? {} : params.arguments;
       if (!isRecord(args)) return fail(id, INVALID_PARAMS, "arguments must be an object");
+      // Checked here, on the server, against the schema the tool announces: a call that does not
+      // match never reaches the tool. It goes back as a tool error the model can read and correct.
+      const problem = inputProblem(tool.inputSchema, args, "");
+      if (problem !== undefined) {
+        return {
+          jsonrpc: "2.0",
+          id,
+          result: {
+            content: [{ type: "text", text: `ToolInputError: ${problem}` }],
+            isError: true,
+          },
+        };
+      }
       try {
         const out = await tool.run(args);
         return {
