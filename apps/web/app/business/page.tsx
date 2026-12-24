@@ -60,7 +60,7 @@ const QUESTIONS = [
   },
   {
     q: "What does it cost?",
-    a: "The budget you set, the small network cost of a transaction on Base, and the verification price on arlcoin.io/pricing: one percent of the job, at least five cents. The first two pilots are free.",
+    a: "The budget you set, the small network cost of a transaction on Base, and the verification price on arlcoin.io/pricing: one percent of the job, at least five cents.",
   },
   {
     q: "Is our data public?",

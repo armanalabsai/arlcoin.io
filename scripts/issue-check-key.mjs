@@ -5,7 +5,7 @@
 //   node scripts/issue-check-key.mjs "Shop name" [pay|invoice] [free-months] [partner-id]
 //   npx wrangler d1 execute arl-verification --remote --command "<the printed SQL>"
 //
-// free-months: 6 for the first two partners and the first two pilots, 0 for everyone else.
+// free-months: 6 for the first two partners, 0 for everyone else.
 // partner-id: the partner whose share this key's paid checks count for (docs/partner-revenue-share.md);
 // the partner must exist first:
 //   INSERT INTO partners (id, payout_address, created_at) VALUES ('crovia', '0x...', <unix>);

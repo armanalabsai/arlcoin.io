@@ -898,7 +898,7 @@ export const SOLUTIONS: readonly Solution[] = [
       "The check is deterministic: anyone can re-run it on the same record and get the same answer.",
       "Connectors for Loop Returns and AfterShip Returns turn their return events into signed steps of the record.",
       "AI agents run the same check as a tool, arl_check_order_proof, on the ARL MCP server.",
-      "Connecting a store is open as a free pilot, Shopify and WooCommerce first: team@arlcoin.io.",
+      "Connecting a store is open to partners, who earn 20% of the fees their stores bring in; Shopify and WooCommerce first: team@arlcoin.io.",
     ],
     faq: [
       {
@@ -983,13 +983,13 @@ export const SOLUTIONS: readonly Solution[] = [
       "The record format, the check and the settlement decision are open source, tested in CI and run today.",
       "Readers for Cargo-IMP FSU, IATA ONE Record and GS1 EPCIS 2.0 turn existing events into the steps to sign.",
       "AI agents run the same check as a tool, arl_check_handover, on the ARL MCP server.",
-      "Live connections to a company's own systems are set up per pilot; a 90-day Istanbul to Dubai pilot is open, free for the first two partners: team@arlcoin.io.",
+      "Live connections to a company's own systems are set up with partners, who earn 20% of the fees they bring in: team@arlcoin.io.",
     ],
     faq: [
       {
         question: "Do we have to change our systems?",
         answer:
-          "No. The pilot reads the messages your systems already send. Each party adds one signature with its own key; nothing else changes.",
+          "No. The connection reads the messages your systems already send. Each party adds one signature with its own key; nothing else changes.",
       },
       {
         question: "Who sees the records?",
