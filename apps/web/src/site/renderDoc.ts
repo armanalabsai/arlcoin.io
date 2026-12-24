@@ -1,19 +1,39 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
 import { Marked, type Tokens } from "marked";
 
 import { DOCS, docPath, type DocEntry } from "../content/docs.ts";
+import { SITE } from "../content/site.ts";
 
 // Renders a published repository file to HTML at build time. The files are the project's own,
 // so the HTML is trusted. Links to other published files point at their /docs page, links to
-// files that are not published lose their link (the text stays), and outside links open in a
-// new tab.
+// an example or a package open it on GitHub, links to any other file that is not published
+// lose their link (the text stays), and outside links open in a new tab.
 
 const repoRoot = path.join(process.cwd(), "..", "..");
 
 const escape = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** Code a reader may want to open from a document: the examples and the packages. */
+const CODE_ROOTS = ["examples/", "packages/"];
+
+/**
+ * Where a repository path opens on GitHub: a file as a blob, a folder as a tree. Null for a path
+ * outside the examples and the packages, and for one that does not exist.
+ */
+export function repositoryLink(target: string): string | null {
+  const clean = path.posix.normalize(target).replace(/\/$/, "");
+  if (!CODE_ROOTS.some((root) => clean.startsWith(root))) return null;
+  let folder: boolean;
+  try {
+    folder = statSync(path.join(/* turbopackIgnore: true */ repoRoot, clean)).isDirectory();
+  } catch {
+    return null;
+  }
+  return `${SITE.repository}/${folder ? "tree" : "blob"}/main/${clean}`;
+}
 
 function resolveLink(from: DocEntry, href: string): string | null {
   if (/^(https?:|mailto:)/.test(href)) return href;
@@ -22,7 +42,8 @@ function resolveLink(from: DocEntry, href: string): string | null {
   if (!file) return null;
   const target = path.posix.normalize(path.posix.join(path.posix.dirname(from.source), file));
   const doc = DOCS.find((d) => d.source === target);
-  return doc ? docPath(doc.slug) + (anchor ? `#${anchor}` : "") : null;
+  const page = doc ? docPath(doc.slug) : repositoryLink(target);
+  return page === null ? null : page + (anchor ? `#${anchor}` : "");
 }
 
 /** The text of a heading as a reader sees it, taken from its tokens (never from its HTML). */
