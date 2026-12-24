@@ -171,15 +171,7 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
             new ARLJobs(IERC20(address(token)), address(identity), address(reputation), address(0));
         rep = IERC8004Reputation(address(reputation));
         ev = new ARLVerifiedEvaluator(
-            jobs,
-            arbiter,
-            MIN_WINDOW,
-            MIN_BOND,
-            identity,
-            rep,
-            IERC20(address(0)),
-            address(0),
-            address(0)
+            jobs, arbiter, MIN_WINDOW, MIN_BOND, identity, rep, IERC20(address(0))
         );
         identity.setOwner(AGENT, provider);
 
@@ -323,9 +315,6 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
         assertEq(address(ev.identity()), address(identity));
         assertEq(address(ev.reputation()), address(reputation));
         assertEq(ev.SLASH_SINK(), SINK);
-        assertEq(ev.otherEscrow(), address(0));
-        assertEq(ev.otherEvaluator(), address(0));
-        assertEq(ev.otherPaymentToken(), address(0));
         assertEq(ev.MAX_COMMITTEE(), 7);
         assertEq(ev.BOND_BPS(), 1_000);
     }
@@ -335,15 +324,7 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
         ARLJobs other =
             new ARLJobs(IERC20(address(investorsVesting)), address(0), address(0), address(0));
         ARLVerifiedEvaluator e = new ARLVerifiedEvaluator(
-            other,
-            arbiter,
-            MIN_WINDOW,
-            MIN_BOND,
-            identity,
-            rep,
-            IERC20(address(0)),
-            address(0),
-            address(0)
+            other, arbiter, MIN_WINDOW, MIN_BOND, identity, rep, IERC20(address(0))
         );
         assertEq(address(e.stakeToken()), address(investorsVesting));
     }
@@ -351,204 +332,20 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
     function test_RevertWhen_ConstructorInvalid() public {
         vm.expectRevert(ARLVerifiedEvaluator.ZeroAddress.selector);
         new ARLVerifiedEvaluator(
-            ARLJobs(address(0)),
-            arbiter,
-            MIN_WINDOW,
-            MIN_BOND,
-            identity,
-            rep,
-            IERC20(address(0)),
-            address(0),
-            address(0)
+            ARLJobs(address(0)), arbiter, MIN_WINDOW, MIN_BOND, identity, rep, IERC20(address(0))
         );
         vm.expectRevert(ARLVerifiedEvaluator.ZeroAddress.selector);
         new ARLVerifiedEvaluator(
-            jobs,
-            address(0),
-            MIN_WINDOW,
-            MIN_BOND,
-            identity,
-            rep,
-            IERC20(address(0)),
-            address(0),
-            address(0)
+            jobs, address(0), MIN_WINDOW, MIN_BOND, identity, rep, IERC20(address(0))
         );
         vm.expectRevert(ARLVerifiedEvaluator.BadWindow.selector);
-        new ARLVerifiedEvaluator(
-            jobs, arbiter, 0, MIN_BOND, identity, rep, IERC20(address(0)), address(0), address(0)
-        );
+        new ARLVerifiedEvaluator(jobs, arbiter, 0, MIN_BOND, identity, rep, IERC20(address(0)));
         vm.expectRevert(ARLVerifiedEvaluator.BadWindow.selector);
         new ARLVerifiedEvaluator(
-            jobs,
-            arbiter,
-            30 days + 1,
-            MIN_BOND,
-            identity,
-            rep,
-            IERC20(address(0)),
-            address(0),
-            address(0)
+            jobs, arbiter, 30 days + 1, MIN_BOND, identity, rep, IERC20(address(0))
         );
         vm.expectRevert(ARLVerifiedEvaluator.BondTooLow.selector);
-        new ARLVerifiedEvaluator(
-            jobs, arbiter, MIN_WINDOW, 0, identity, rep, IERC20(address(0)), address(0), address(0)
-        );
-    }
-
-    /// Task 3 item 5: the sibling pair is all-or-nothing, and a sibling equal to this pair is
-    /// refused. A codeless sibling escrow fails the deployment, because its payment token is
-    /// read in the constructor.
-    function test_RevertWhen_SiblingPairIsPartialOrItself() public {
-        ARLJobs otherJobs = new ARLJobs(IERC20(address(token)), address(0), address(0), address(0));
-        vm.expectRevert(ARLVerifiedEvaluator.BadSiblingPair.selector);
-        new ARLVerifiedEvaluator(
-            jobs,
-            arbiter,
-            MIN_WINDOW,
-            MIN_BOND,
-            identity,
-            rep,
-            IERC20(address(0)),
-            address(otherJobs),
-            address(0)
-        );
-        vm.expectRevert(ARLVerifiedEvaluator.BadSiblingPair.selector);
-        new ARLVerifiedEvaluator(
-            jobs,
-            arbiter,
-            MIN_WINDOW,
-            MIN_BOND,
-            identity,
-            rep,
-            IERC20(address(0)),
-            address(0),
-            stranger
-        );
-        vm.expectRevert(ARLVerifiedEvaluator.BadSiblingPair.selector);
-        new ARLVerifiedEvaluator(
-            jobs,
-            arbiter,
-            MIN_WINDOW,
-            MIN_BOND,
-            identity,
-            rep,
-            IERC20(address(0)),
-            address(jobs),
-            stranger
-        );
-        address itself = vm.computeCreateAddress(address(this), vm.getNonce(address(this)));
-        vm.expectRevert(ARLVerifiedEvaluator.BadSiblingPair.selector);
-        new ARLVerifiedEvaluator(
-            jobs,
-            arbiter,
-            MIN_WINDOW,
-            MIN_BOND,
-            identity,
-            rep,
-            IERC20(address(0)),
-            address(otherJobs),
-            itself
-        );
-        vm.expectRevert();
-        new ARLVerifiedEvaluator(
-            jobs,
-            arbiter,
-            MIN_WINDOW,
-            MIN_BOND,
-            identity,
-            rep,
-            IERC20(address(0)),
-            makeAddr("codelessEscrow"),
-            stranger
-        );
-    }
-
-    /// Task 3 item 5: two full pairs deployed together, each evaluator naming the other pair.
-    /// The first evaluator is given the second evaluator's address, computed from the deployer
-    /// nonce, before that evaluator exists. Each evaluator then refuses the other pair's
-    /// escrow, evaluator and payment token as a committee seat and as an `unstakeTo` target.
-    function test_siblingPairsRefuseEachOthersAddresses() public {
-        MockUsd usd = new MockUsd();
-        ARLJobs jobsB = new ARLJobs(IERC20(address(usd)), address(0), address(0), address(0));
-        address predictedB = vm.computeCreateAddress(address(this), vm.getNonce(address(this)) + 1);
-        ARLVerifiedEvaluator evA = new ARLVerifiedEvaluator(
-            jobs,
-            arbiter,
-            MIN_WINDOW,
-            MIN_BOND,
-            identity,
-            rep,
-            IERC20(address(0)),
-            address(jobsB),
-            predictedB
-        );
-        ARLVerifiedEvaluator evB = new ARLVerifiedEvaluator(
-            jobsB,
-            arbiter,
-            MIN_WINDOW,
-            MIN_BOND,
-            identity,
-            rep,
-            IERC20(address(0)),
-            address(jobs),
-            address(evA)
-        );
-        assertEq(address(evB), predictedB);
-        assertEq(evA.otherEscrow(), address(jobsB));
-        assertEq(evA.otherEvaluator(), address(evB));
-        assertEq(evA.otherPaymentToken(), address(usd));
-        assertEq(evB.otherEscrow(), address(jobs));
-        assertEq(evB.otherEvaluator(), address(evA));
-        assertEq(evB.otherPaymentToken(), address(token));
-
-        vm.startPrank(v1);
-        token.approve(address(evA), STAKE);
-        evA.stake(STAKE);
-        vm.stopPrank();
-        usd.mint(v1, STAKE);
-        vm.startPrank(v1);
-        usd.approve(address(evB), STAKE);
-        evB.stake(STAKE);
-        vm.stopPrank();
-
-        _siblingRefused(evA, jobs, [address(jobsB), address(evB), address(usd)]);
-        _siblingRefused(evB, jobsB, [address(jobs), address(evA), address(token)]);
-        assertEq(evA.stakeOf(v1), STAKE);
-        assertEq(evB.stakeOf(v1), STAKE);
-    }
-
-    function _siblingRefused(ARLVerifiedEvaluator e, ARLJobs escrow, address[3] memory bad)
-        internal
-    {
-        for (uint256 i; i < bad.length; ++i) {
-            address[] memory c = _committee3();
-            c[2] = bad[i];
-            vm.prank(client);
-            uint256 id =
-                escrow.createJob(provider, address(e), block.timestamp + 7 days, "job", address(0));
-            vm.prank(client);
-            vm.expectRevert(ARLVerifiedEvaluator.BadCommittee.selector);
-            e.configure(id, _cfg(ARLVerifiedEvaluator.Tier.Reexecution, c, 2));
-            vm.prank(v1);
-            vm.expectRevert(ARLVerifiedEvaluator.ZeroAddress.selector);
-            e.unstakeTo(bad[i], 1);
-        }
-    }
-
-    /// An address on no system list can still sit on a committee.
-    function testFuzz_unlistedAddressCanSit(address seat) public {
-        vm.assume(
-            seat != address(0) && seat != client && seat != provider && seat != arbiter
-                && seat != v1 && seat != v2 && seat != address(ev) && seat != address(jobs)
-                && seat != SINK && seat != address(token) && seat != address(identity)
-                && seat != address(reputation)
-        );
-        address[] memory c = _committee3();
-        c[2] = seat;
-        uint256 id = _create(address(ev), 7 days);
-        vm.prank(client);
-        ev.configure(id, _cfg(ARLVerifiedEvaluator.Tier.Reexecution, c, 2));
-        assertEq(ev.voteOf(id, seat), 1);
+        new ARLVerifiedEvaluator(jobs, arbiter, MIN_WINDOW, 0, identity, rep, IERC20(address(0)));
     }
 
     // ---------------------------------------------------------------- stake
@@ -1281,53 +1078,22 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
         assertEq(_lockedTotal(), 0);
     }
 
-    /// Task 3: closing late still leaves a challenge window. It runs from the close, capped
-    /// at the job deadline, so a late close cannot erase the right to dispute.
-    function test_closeUndecidedLateRemainsChallengeable() public {
+    /// The challenge window runs from the end of the vote window, so closing late neither
+    /// extends it nor moves the decision past the job's deadline.
+    function test_closeUndecidedLateKeepsTheChallengeWindowAnchored() public {
         uint256 id = _twoAccepted();
         _vote(id, v1, true);
         _vote(id, v2, false);
         uint64 voteEnds = ev.getVerdict(id).voteEnds;
         vm.warp(uint256(voteEnds) + WINDOW + 1);
         ev.closeUndecided(id);
-        uint256 expected = block.timestamp + WINDOW;
-        uint256 deadline = jobs.getJob(id).expiredAt;
-        if (expected > deadline) expected = deadline;
-        assertEq(ev.getVerdict(id).challengeEnds, expected);
-        assertGt(ev.getVerdict(id).challengeEnds, block.timestamp);
+        assertEq(ev.getVerdict(id).challengeEnds, voteEnds + WINDOW);
         vm.prank(challenger);
+        vm.expectRevert(ARLVerifiedEvaluator.ChallengeWindowClosed.selector);
         ev.dispute(id, EVIDENCE);
-        assertEq(uint256(_phase(id)), uint256(ARLVerifiedEvaluator.Phase.Disputed));
-    }
-
-    /// Boundary: closing one second before the deadline caps the window at the deadline.
-    function test_closeUndecidedAtDeadlineMinusOneCapsChallenge() public {
-        uint256 id = _twoAccepted();
-        _vote(id, v1, true);
-        _vote(id, v2, false);
-        uint256 deadline = jobs.getJob(id).expiredAt;
-        vm.warp(deadline - 1);
-        ev.closeUndecided(id);
-        assertEq(ev.getVerdict(id).challengeEnds, deadline);
-        vm.prank(challenger);
-        ev.dispute(id, EVIDENCE);
-    }
-
-    function testFuzz_closeUndecidedLateChallengeEnds(uint256 lateBy) public {
-        uint256 id = _twoAccepted();
-        _vote(id, v1, true);
-        _vote(id, v2, false);
-        uint64 voteEnds = ev.getVerdict(id).voteEnds;
-        uint256 deadline = jobs.getJob(id).expiredAt;
-        lateBy = bound(lateBy, 0, deadline - voteEnds - 1);
-        vm.warp(uint256(voteEnds) + lateBy);
-        ev.closeUndecided(id);
-        uint256 ends = ev.getVerdict(id).challengeEnds;
-        assertGt(ends, block.timestamp);
-        assertLe(ends, deadline);
-        assertGe(
-            ends, uint256(voteEnds) + WINDOW > deadline ? deadline : uint256(voteEnds) + WINDOW
-        );
+        ev.finalize(id);
+        assertEq(uint256(_status(id)), uint256(ARLJobs.JobStatus.Rejected));
+        assertEq(_lockedTotal(), 0);
     }
 
     function test_closeUndecidedWithoutAbsentees() public {
@@ -1360,15 +1126,7 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
             IERC20(address(usd)), address(identity), address(reputation), address(token)
         );
         ev = new ARLVerifiedEvaluator(
-            jobs,
-            arbiter,
-            MIN_WINDOW,
-            MIN_BOND,
-            identity,
-            rep,
-            IERC20(address(token)),
-            address(0),
-            address(0)
+            jobs, arbiter, MIN_WINDOW, MIN_BOND, identity, rep, IERC20(address(token))
         );
         assertEq(address(ev.stakeToken()), address(token));
         assertFalse(ev.bondFollowsBudget());
@@ -1655,9 +1413,7 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
                 MIN_BOND,
                 IERC8004Identity(address(0)),
                 IERC8004Reputation(address(0)),
-                IERC20(address(0)),
-                address(0),
-                address(0)
+                IERC20(address(0))
             )
         );
         _finalizeOn(
@@ -1668,9 +1424,7 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
                 MIN_BOND,
                 IERC8004Identity(address(0)),
                 rep,
-                IERC20(address(0)),
-                address(0),
-                address(0)
+                IERC20(address(0))
             )
         );
         assertEq(reputation.count(), 0);
@@ -2181,15 +1935,7 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
             IERC20(address(dusd)), address(identity), address(reputation), address(token)
         );
         ev = new ARLVerifiedEvaluator(
-            jobs,
-            arbiter,
-            MIN_WINDOW,
-            MIN_BOND,
-            identity,
-            rep,
-            IERC20(address(token)),
-            address(0),
-            address(0)
+            jobs, arbiter, MIN_WINDOW, MIN_BOND, identity, rep, IERC20(address(token))
         );
         address[3] memory validators = [v1, v2, v3];
         for (uint256 i; i < validators.length; ++i) {
@@ -2584,15 +2330,7 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
         jobs =
             new ARLJobs(IERC20(address(dusd)), address(identity), address(reputation), address(0));
         ev = new ARLVerifiedEvaluator(
-            jobs,
-            arbiter,
-            MIN_WINDOW,
-            MIN_BOND,
-            identity,
-            rep,
-            IERC20(address(dusd)),
-            address(0),
-            address(0)
+            jobs, arbiter, MIN_WINDOW, MIN_BOND, identity, rep, IERC20(address(dusd))
         );
         address[3] memory validators = [v1, v2, v3];
         for (uint256 i; i < validators.length; ++i) {
@@ -2690,15 +2428,7 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
     function test_RevertWhen_UnstakeToASystemAddress() public {
         MockUsd usd = new MockUsd();
         ARLVerifiedEvaluator usdEv = new ARLVerifiedEvaluator(
-            jobs,
-            arbiter,
-            MIN_WINDOW,
-            MIN_BOND,
-            identity,
-            rep,
-            IERC20(address(usd)),
-            address(0),
-            address(0)
+            jobs, arbiter, MIN_WINDOW, MIN_BOND, identity, rep, IERC20(address(usd))
         );
         usd.mint(v1, STAKE);
         vm.startPrank(v1);
@@ -2898,272 +2628,5 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
         ev.release(other);
         assertEq(uint256(_phase(other)), uint256(ARLVerifiedEvaluator.Phase.Failed));
         assertEq(ev.stakeOf(v1), STAKE - 2 * uint256(BOND));
-    }
-
-    // ---------------------------------------------------------------- arbiter deadline
-
-    /// One second past the close the ruling is gone for good, and the same second already
-    /// belongs to `expireDispute`: the approval stands and the provider is paid.
-    function test_resolveOneSecondAfterTheArbiterDeadlineRevertsAndExpireSettles() public {
-        uint256 id = _approved();
-        vm.prank(challenger);
-        ev.dispute(id, EVIDENCE);
-        uint256 challengerAfterDispute = token.balanceOf(challenger);
-        uint256 providerBefore = token.balanceOf(provider);
-
-        vm.warp(ev.arbiterDeadline(id) + 1);
-        vm.prank(arbiter);
-        vm.expectRevert(ARLVerifiedEvaluator.ArbiterWindowClosed.selector);
-        ev.resolve(id, false, bytes32(0));
-        assertEq(uint256(_phase(id)), uint256(ARLVerifiedEvaluator.Phase.Disputed));
-
-        ev.expireDispute(id);
-        assertEq(token.balanceOf(provider), providerBefore + BUDGET);
-        assertEq(token.balanceOf(challenger), challengerAfterDispute + BOND);
-        assertEq(token.balanceOf(SINK), 0);
-        assertEq(_lockedTotal(), 0);
-        assertEq(uint256(_phase(id)), uint256(ARLVerifiedEvaluator.Phase.Finalized));
-    }
-
-    /// A ruling in the last open second still settles by the ruling, not by the deadline:
-    /// overturning a rejection pays the provider and burns the rejecters' bonds.
-    function test_resolveOverturnInTheLastOpenSecondPaysTheProvider() public {
-        uint256 id = _rejected();
-        vm.prank(provider);
-        ev.dispute(id, EVIDENCE);
-        uint256 providerBefore = token.balanceOf(provider);
-        uint256 clientBefore = token.balanceOf(client);
-
-        vm.warp(ev.arbiterDeadline(id) - 1);
-        vm.prank(arbiter);
-        ev.resolve(id, true, WORK);
-
-        // The budget, plus the provider's own dispute bond back.
-        assertEq(token.balanceOf(provider), providerBefore + BUDGET + BOND);
-        assertEq(token.balanceOf(client), clientBefore);
-        assertEq(uint256(_status(id)), uint256(ARLJobs.JobStatus.Completed));
-        assertEq(ev.stakeOf(v1), STAKE - BOND);
-        assertEq(ev.stakeOf(v2), STAKE - BOND);
-        assertEq(ev.stakeOf(v3), STAKE);
-        assertEq(token.balanceOf(SINK), 2 * uint256(BOND));
-        assertEq(_lockedTotal(), 0);
-    }
-
-    /// The same last second, upholding a rejection: the client is refunded and the
-    /// challenger's bond is burned, exactly as an early ruling would do.
-    function test_resolveUpholdInTheLastOpenSecondRefundsTheClient() public {
-        uint256 id = _rejected();
-        vm.prank(provider);
-        ev.dispute(id, EVIDENCE);
-        uint256 clientBefore = token.balanceOf(client);
-
-        vm.warp(ev.arbiterDeadline(id) - 1);
-        vm.prank(arbiter);
-        ev.resolve(id, false, bytes32(0));
-
-        assertEq(token.balanceOf(client), clientBefore + BUDGET);
-        assertEq(uint256(_status(id)), uint256(ARLJobs.JobStatus.Rejected));
-        assertEq(token.balanceOf(SINK), BOND);
-        assertEq(ev.stakeOf(v1), STAKE);
-        assertEq(ev.stakeOf(v2), STAKE);
-        assertEq(_lockedTotal(), 0);
-    }
-
-    /// Around the close, exactly one of the two paths is open at any second: before it the
-    /// arbiter can rule and nobody can expire the dispute, from it on the reverse holds.
-    function testFuzz_exactlyOneDisputePathOpenAroundTheDeadline(int256 offset) public {
-        offset = bound(offset, -2 days, 2 days);
-        uint256 id = _approved();
-        vm.prank(challenger);
-        ev.dispute(id, EVIDENCE);
-        uint256 closes = ev.arbiterDeadline(id);
-        vm.warp(uint256(int256(closes) + offset));
-
-        if (offset < 0) {
-            vm.expectRevert(ARLVerifiedEvaluator.ArbiterWindowOpen.selector);
-            ev.expireDispute(id);
-            vm.prank(arbiter);
-            ev.resolve(id, true, bytes32(0));
-        } else {
-            vm.prank(arbiter);
-            vm.expectRevert(ARLVerifiedEvaluator.ArbiterWindowClosed.selector);
-            ev.resolve(id, true, bytes32(0));
-            ev.expireDispute(id);
-        }
-        assertEq(uint256(_phase(id)), uint256(ARLVerifiedEvaluator.Phase.Finalized));
-        assertEq(_lockedTotal(), 0);
-    }
-
-    /// The shortest job the evaluator allows, rejected and disputed in the last second of
-    /// the challenge window: the dispute still closes before the job's deadline, the client
-    /// is refunded and nobody is slashed for the arbiter's silence.
-    function test_lateDisputeOnTheShortestJobRefundsBeforeTheDeadline() public {
-        uint256 id = _create(address(ev), VOTE_WINDOW + 2 * uint256(WINDOW));
-        vm.prank(client);
-        ev.configure(id, _reexec());
-        _approveCommittee(id);
-        _fund(id, BUDGET);
-        _acceptAll(id);
-        _submit(id);
-        _vote(id, v1, false);
-        vm.warp(block.timestamp + VOTE_WINDOW - 1);
-        _vote(id, v2, false);
-
-        vm.warp(ev.getVerdict(id).challengeEnds - 1);
-        vm.prank(provider);
-        ev.dispute(id, EVIDENCE);
-        assertLt(ev.arbiterDeadline(id), jobs.getJob(id).expiredAt);
-
-        vm.warp(ev.arbiterDeadline(id));
-        uint256 clientBefore = token.balanceOf(client);
-        ev.expireDispute(id);
-        assertEq(token.balanceOf(client), clientBefore + BUDGET);
-        assertEq(uint256(_status(id)), uint256(ARLJobs.JobStatus.Rejected));
-        assertEq(token.balanceOf(SINK), 0);
-        assertEq(ev.stakeOf(v1), STAKE);
-        assertEq(ev.stakeOf(v2), STAKE);
-        assertEq(_lockedTotal(), 0);
-    }
-
-    /// The token refuses the provider while the arbiter upholds an approval: the ruling
-    /// still lands, the payment waits as unpaid and the challenger's bond is burned.
-    function test_resolveUpholdDefersPaymentWhenTheTokenRefusesTheProvider() public {
-        uint256 id = _usdBondsJob();
-        uint256 bond = ev.getVerdict(id).bond;
-        dusd.deny(provider, true);
-        vm.warp(ev.arbiterDeadline(id) - 1);
-
-        vm.expectEmit(address(jobs));
-        emit ARLJobs.PaymentDeferred(id, provider, USD_BUDGET);
-        vm.prank(arbiter);
-        ev.resolve(id, true, bytes32(0));
-
-        assertEq(uint256(_status(id)), uint256(ARLJobs.JobStatus.Completed));
-        assertEq(uint256(_phase(id)), uint256(ARLVerifiedEvaluator.Phase.Finalized));
-        assertEq(jobs.unpaidOf(id), USD_BUDGET);
-        assertEq(dusd.balanceOf(SINK), bond);
-        assertEq(_lockedTotal(), 0);
-
-        address other = makeAddr("providerOther");
-        vm.prank(provider);
-        jobs.claimPaymentTo(id, other);
-        assertEq(dusd.balanceOf(other), USD_BUDGET);
-        assertEq(jobs.unpaidOf(id), 0);
-    }
-
-    /// The token refuses the client while the arbiter overturns an approval: the refund
-    /// waits as owed, the approvers are still slashed and the challenger gets its bond back.
-    function test_resolveOverturnDefersRefundWhenTheTokenRefusesTheClient() public {
-        uint256 id = _usdBondsJob();
-        uint256 bond = ev.getVerdict(id).bond;
-        uint256 challengerBefore = dusd.balanceOf(challenger);
-        dusd.deny(client, true);
-        vm.warp(ev.arbiterDeadline(id) - 1);
-
-        vm.expectEmit(address(jobs));
-        emit ARLJobs.RefundDeferred(id, client, USD_BUDGET);
-        vm.prank(arbiter);
-        ev.resolve(id, false, bytes32(0));
-
-        assertEq(uint256(_status(id)), uint256(ARLJobs.JobStatus.Rejected));
-        assertEq(uint256(_phase(id)), uint256(ARLVerifiedEvaluator.Phase.Finalized));
-        assertEq(jobs.refundOwedOf(id), USD_BUDGET);
-        assertEq(dusd.balanceOf(SINK), 2 * bond);
-        assertEq(dusd.balanceOf(challenger), challengerBefore + bond);
-        assertEq(_lockedTotal(), 0);
-
-        address other = makeAddr("clientOther");
-        vm.prank(client);
-        jobs.claimRefundTo(id, other);
-        assertEq(dusd.balanceOf(other), USD_BUDGET);
-        assertEq(jobs.refundOwedOf(id), 0);
-    }
-
-    /// Task 3 / draft PR 616: absent marking in release only when voting could have run.
-    /// A submission too late for the vote span leaves accepted members unslashed.
-    function test_releaseLateSubmissionDoesNotSlashAbsent() public {
-        uint256 id = _configured(_reexec());
-        _approveCommittee(id);
-        _fund(id, BUDGET);
-        _acceptAll(id);
-        // Submit when the vote span no longer fits before the deadline.
-        vm.warp(jobs.getJob(id).expiredAt - 1 hours);
-        _submit(id);
-        ev.release(id);
-        assertEq(ev.stakeOf(v1), STAKE);
-        assertEq(ev.stakeOf(v2), STAKE);
-        assertEq(ev.stakeOf(v3), STAKE);
-        assertEq(token.balanceOf(SINK), 0);
-        assertEq(_lockedTotal(), 0);
-    }
-
-    /// Submitted on time, nobody starts voting, release after the fit closes slashes absentees:
-    /// any accepted member could have started the vote by voting.
-    function test_releaseMissedVoteSlashesAbsent() public {
-        uint256 id = _submitted();
-        uint256 span = uint256(VOTE_WINDOW) + 2 * uint256(WINDOW);
-        vm.warp(jobs.getJob(id).expiredAt - span + 1);
-        ev.release(id);
-        assertEq(token.balanceOf(SINK), 3 * BOND);
-        assertEq(_lockedTotal(), 0);
-    }
-
-    /// Task 3 item 2a/2c: submitted at exactly expiredAt - span. Voting fits only in that
-    /// one second, so absent members are not slashed (draft PR 616 boundary).
-    function test_releaseExactBoundarySubmissionDoesNotSlashAbsent() public {
-        uint256 id = _submitted();
-        uint256 span = uint256(VOTE_WINDOW) + 2 * uint256(WINDOW);
-        // Rebuild at the boundary: a fresh job submitted exactly at expiredAt - span.
-        uint256 id2 = _configured(_reexec());
-        _approveCommittee(id2);
-        _fund(id2, BUDGET);
-        _acceptAll(id2);
-        vm.warp(jobs.getJob(id2).expiredAt - span);
-        _submit(id2);
-        vm.warp(block.timestamp + 1);
-        ev.release(id2);
-        assertEq(ev.stakeOf(v1), STAKE);
-        assertEq(ev.stakeOf(v2), STAKE);
-        assertEq(ev.stakeOf(v3), STAKE);
-        assertEq(token.balanceOf(SINK), 0);
-        assertEq(_lockedTotal(), 3 * BOND, "first job still locked");
-        id;
-    }
-
-    /// Task 3 item 2b: configure late on a Submitted job, accept at the exact fits boundary.
-    function test_releaseLateConfigureExactBoundaryDoesNotSlashAbsent() public {
-        uint256 id = _create(address(ev), 7 days);
-        _fund(id, BUDGET);
-        _submit(id);
-        uint256 span = uint256(VOTE_WINDOW) + 2 * uint256(WINDOW);
-        vm.warp(jobs.getJob(id).expiredAt - span);
-        vm.prank(client);
-        ev.configure(id, _reexec());
-        _approveCommittee(id);
-        _acceptAll(id);
-        vm.warp(block.timestamp + 1);
-        ev.release(id);
-        assertEq(ev.stakeOf(v1), STAKE);
-        assertEq(token.balanceOf(SINK), 0);
-        assertEq(_lockedTotal(), 0);
-    }
-
-    function testFuzz_releaseAbsentOnlyWhenVoteFitted(uint256 slack) public {
-        slack = bound(slack, 0, 2 days);
-        uint256 id = _configured(_reexec());
-        _approveCommittee(id);
-        _fund(id, BUDGET);
-        _acceptAll(id);
-        uint256 span = uint256(VOTE_WINDOW) + 2 * uint256(WINDOW);
-        vm.warp(jobs.getJob(id).expiredAt - span - slack);
-        _submit(id);
-        vm.warp(jobs.getJob(id).expiredAt - span + 1);
-        ev.release(id);
-        if (slack == 0) {
-            assertEq(token.balanceOf(SINK), 0, "exact boundary: no slash");
-        } else {
-            assertEq(token.balanceOf(SINK), 3 * BOND, "vote fitted with slack: slash");
-        }
-        assertEq(_lockedTotal(), 0);
     }
 }
