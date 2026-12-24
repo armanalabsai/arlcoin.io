@@ -16,6 +16,12 @@ updates:
       # advisory fix is minimatch 11, which no ESLint plugin in use accepts, so no update resolves it.
       - dependency-name: minimatch
         versions: [">=4.0.0"]
+    groups:
+      # Every @x402 package pins @x402/core to its own minor (~2.x.0). A lone bump of one of them
+      # leaves two copies of core in the same package's tree, so they move together.
+      x402:
+        patterns:
+          - "@x402/*"
 
   - package-ecosystem: npm
     directory: /apps/web
@@ -35,6 +41,12 @@ updates:
       # advisory fix is minimatch 11, which no ESLint plugin in use accepts, so no update resolves it.
       - dependency-name: minimatch
         versions: [">=4.0.0"]
+    groups:
+      # tailwindcss and its PostCSS plugin are released as one version and share lock entries.
+      tailwind:
+        patterns:
+          - "tailwindcss"
+          - "@tailwindcss/*"
 
   # Security updates only (no version-update pull requests); the ignore rule applies to them.
   - package-ecosystem: npm
