@@ -327,11 +327,11 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
     /// True for an address of the system that can never sit on a committee or receive unstaked
     /// funds: this contract, the escrow, the slash sink, the stake and payment tokens, the two
     /// registries, and the sibling pair's escrow, evaluator and payment token.
-    function _isSystemAddress(address account) private view returns (bool) {
+    function _isSystemAddress(address account, address payment) private view returns (bool) {
         return account == address(this) || account == address(jobs) || account == SLASH_SINK
-            || account == address(stakeToken) || account == address(jobs.paymentToken())
-            || account == address(identity) || account == address(reputation)
-            || account == otherEscrow || account == otherEvaluator || account == otherPaymentToken;
+            || account == address(stakeToken) || account == payment || account == address(identity)
+            || account == address(reputation) || account == otherEscrow || account == otherEvaluator
+            || account == otherPaymentToken;
     }
 
     // ---------------------------------------------------------------- validator stake
@@ -359,7 +359,9 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
     /// to an address of the system where the stake would be stranded, this pair's or the
     /// sibling pair's (`_isSystemAddress`).
     function unstakeTo(address to, uint256 amount) external nonReentrant {
-        if (to == address(0) || _isSystemAddress(to)) revert ZeroAddress();
+        if (to == address(0) || _isSystemAddress(to, address(jobs.paymentToken()))) {
+            revert ZeroAddress();
+        }
         if (amount == 0) revert ZeroAmount();
         if (amount > stakeOf[msg.sender] - lockedOf[msg.sender]) revert InsufficientStake();
         stakeOf[msg.sender] -= amount;
@@ -396,6 +398,7 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
         _checkWindows(cfg.voteWindow, cfg.challengeWindow, job.expiredAt);
         if (cfg.bond < minBond) revert BondTooLow();
         _checkThreshold(cfg.tier, cfg.threshold, cfg.committee.length);
+        address payment = address(jobs.paymentToken());
         for (uint256 i; i < cfg.committee.length; ++i) {
             address v = cfg.committee[i];
             // Neither party nor the arbiter can sit on the committee; a provider named here could
@@ -405,7 +408,7 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
             // vote.
             if (
                 v == address(0) || v == job.client || v == job.provider || v == arbiter
-                    || _isSystemAddress(v) || _votes[jobId][v] != 0
+                    || _isSystemAddress(v, payment) || _votes[jobId][v] != 0
             ) revert BadCommittee();
             _votes[jobId][v] = MEMBER;
         }
@@ -902,13 +905,32 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
         Config storage cfg = _configs[jobId];
         uint256 bond = _verdicts[jobId].bond;
         uint256 n = cfg.committee.length;
+        // An accepted member that did not vote is slashed as absent only when it could have
+        // voted (Task 3 item 2): a started vote window has wholly elapsed, or no vote started
+        // but one started after both the submission and the member's own acceptance still
+        // fitted with a second to spare. Both cases reduce to the member's acceptance time
+        // falling before `absentBefore`; at the exact boundary nobody is slashed. The escrow
+        // reads happen once, before the loop, not per member.
+        uint256 absentBefore = 0;
+        if (slash && slashState == ABSENT) {
+            Verdict storage v = _verdicts[jobId];
+            if (v.voteEnds != 0) {
+                // slither-disable-next-line timestamp
+                if (block.timestamp >= v.voteEnds) absentBefore = type(uint256).max;
+            } else if (v.providerApproved) {
+                uint256 submitted = jobs.submittedAt(jobId);
+                if (submitted != 0) {
+                    uint256 cutoff = jobs.getJob(jobId).expiredAt - _span(jobId);
+                    if (submitted < cutoff) absentBefore = cutoff;
+                }
+            }
+        }
         for (uint256 i; i < n; ++i) {
             address member = cfg.committee[i];
             uint8 state = _votes[jobId][member];
             if (state < ACCEPTED || state == ABSENT) continue;
             lockedOf[member] -= bond;
-            bool absent =
-                state == ACCEPTED && slashState == ABSENT && _absentSlashable(jobId, member);
+            bool absent = state == ACCEPTED && _acceptedAt[jobId][member] < absentBefore;
             if (slash && (state == slashState || absent)) {
                 stakeOf[member] -= bond;
                 burned += bond;
@@ -916,25 +938,6 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
                 emit Slashed(jobId, member, bond);
             }
         }
-    }
-
-    /// Whether an accepted member that did not vote may be slashed as absent: a started vote
-    /// window has wholly elapsed, or no vote started but this member could have started one
-    /// that still fitted with a second to spare after both the submission and its own
-    /// acceptance (Task 3 item 2). At the exact boundary nobody is slashed.
-    function _absentSlashable(uint256 jobId, address member) private view returns (bool) {
-        Verdict storage v = _verdicts[jobId];
-        if (v.voteEnds != 0) {
-            // slither-disable-next-line timestamp
-            return block.timestamp >= v.voteEnds;
-        }
-        if (!v.providerApproved) return false;
-        uint256 submitted = jobs.submittedAt(jobId);
-        if (submitted == 0) return false;
-        uint256 earliest = submitted;
-        uint256 acceptedAt = _acceptedAt[jobId][member];
-        if (acceptedAt > earliest) earliest = acceptedAt;
-        return earliest + _span(jobId) < jobs.getJob(jobId).expiredAt;
     }
 
     /// Burns and unlocks the bonds of the members that accepted and did not vote, and marks them

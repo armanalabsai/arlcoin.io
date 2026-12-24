@@ -123,19 +123,34 @@ export const DEPLOY_ARTIFACTS = {
     ],
   },
   ARLJobs: {
-    creationHash: "0x71b47f9d3a8ff8a7ba7983d0531dabed89d98889682cd9b9b4c9dbd72efb23e0",
-    creationSize: 7652,
+    creationHash: "0xf621f1fec593597cd4ee6bc26b32bdb034a8e8252887e9f840eaad1f093e27dd",
+    creationSize: 8428,
     constructorInputs: [
       {
         name: "paymentToken_",
         type: "address",
         internalType: "contract IERC20",
       },
+      {
+        name: "identityRegistry_",
+        type: "address",
+        internalType: "address",
+      },
+      {
+        name: "reputationRegistry_",
+        type: "address",
+        internalType: "address",
+      },
+      {
+        name: "stakeToken_",
+        type: "address",
+        internalType: "address",
+      },
     ],
   },
   ARLVerifiedEvaluator: {
-    creationHash: "0xf5c4c4b20df12cb950012f6b27a8a7b6764107cbd2a2cc6a5681ed6455476a9a",
-    creationSize: 21740,
+    creationHash: "0x712cd0231b9f0859d3902f54887d8173bcd3b91e5f27f569586344a47e19e723",
+    creationSize: 22969,
     constructorInputs: [
       {
         name: "jobs_",
@@ -172,11 +187,21 @@ export const DEPLOY_ARTIFACTS = {
         type: "address",
         internalType: "contract IERC20",
       },
+      {
+        name: "otherEscrow_",
+        type: "address",
+        internalType: "address",
+      },
+      {
+        name: "otherEvaluator_",
+        type: "address",
+        internalType: "address",
+      },
     ],
   },
   ComputePayment: {
-    creationHash: "0xe8592167ebc78efa94507d6a3a6348f6dda75d027edba3e416737d3b89402461",
-    creationSize: 4332,
+    creationHash: "0xe33415ccd33a9b2bc31ec885b3c9228692befd3ec352f96bf5f6654edd77f023",
+    creationSize: 4399,
     constructorInputs: [
       {
         name: "paymentToken_",
