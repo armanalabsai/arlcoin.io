@@ -29,9 +29,11 @@ import type { Address, Hex } from "viem";
 import { BASE_MAINNET_TASK_DEPLOYMENTS } from "../../protocol/src/index.ts";
 import { checkHandover, HandoverInputError } from "./handoverProof.ts";
 import { checkOrders, OrderProofInputError } from "./orderProof.ts";
+import { handlePilot, summarize, type PilotStore } from "./pilot.ts";
 import type { D1Like, TransferReader } from "./queue.ts";
 
-export const PAID_CHECK_PATH = /^\/api\/v1\/checks\/(order-proof|handover|usage)\/?$/;
+export const PAID_CHECK_PATH =
+  /^\/api\/v1\/checks\/(order-proof|handover|usage|report|export|health)\/?$/;
 /** Records an account checks free in each calendar month. */
 export const MONTHLY_FREE_RECORDS = 1000;
 /** One cent in USDC base units (6 decimals). */
@@ -48,6 +50,10 @@ export interface CheckAccount {
   readonly freeUntil: number;
   /** The partner the account's checks are counted for (partnerRewards.ts); none when unset. */
   readonly partner?: string;
+  /** The customer the key belongs to (pilot.ts); none when unset. */
+  readonly customer?: string;
+  /** Unix seconds at which the key was revoked; unset while it is valid. */
+  readonly revokedAt?: number;
 }
 
 export interface MonthUsage {
@@ -142,6 +148,8 @@ export interface PaidCheckOptions {
   /** ARL base units per record at this moment (live pool price); overrides fee.arlPerRecord. */
   arlPerRecordNow?: () => Promise<bigint | undefined>;
   store?: PaidCheckStore;
+  /** Customers, their quota and what is kept of each check (pilot.ts). */
+  pilot?: PilotStore;
   now?: () => number;
 }
 
@@ -224,6 +232,25 @@ export async function handlePaidCheck(
     if (request.method !== "GET") return reply(405, { error: "use GET" });
     return usageReply(request, options);
   }
+  if (match[1] === "report" || match[1] === "export" || match[1] === "health") {
+    // The customer is the key's own: no request can name another customer's rows.
+    const customerOf = async (): Promise<string | Response> => {
+      const key = request.headers.get("x-arl-key");
+      if (!key || !options.store) return reply(401, { error: "send your key in x-arl-key" });
+      const account = await options.store.account(await sha256Hex(key));
+      if (!account) return reply(401, { error: "unknown key" });
+      if (account.revokedAt !== undefined) return reply(401, { error: "this key was revoked" });
+      if (!account.customer) return reply(404, { error: "this key belongs to no customer" });
+      return account.customer;
+    };
+    return handlePilot(
+      match[1],
+      request,
+      options.pilot,
+      customerOf,
+      options.now?.() ?? Math.floor(Date.now() / 1000),
+    );
+  }
   const kind = match[1] as CheckKind;
   if (request.method !== "POST") return reply(405, { error: "use POST" });
 
@@ -278,6 +305,47 @@ export async function handlePaidCheck(
   }
   const account = keyHash && options.store ? await options.store.account(keyHash) : undefined;
   if (key && !account) return reply(401, { error: "unknown key" });
+  if (account?.revokedAt !== undefined) return reply(401, { error: "this key was revoked" });
+
+  // A customer's check is kept (counts, hashes, amounts) once it is answered.
+  const customerId = account?.customer;
+  const pilot = options.pilot;
+  const answered = async (res: Response): Promise<Response> => {
+    if (customerId && pilot) {
+      await pilot.log(
+        customerId,
+        now,
+        summarize(kind, result, kind === "order-proof" ? body.orders : body.records),
+      );
+    }
+    return res;
+  };
+  // A customer with a monthly quota is billed by its agreement, not per record: every key of
+  // the customer counts against the one quota, and what is above it is refused before it counts.
+  if (customerId && pilot && keyHash && options.store) {
+    const quota = (await pilot.customer(customerId))?.monthlyQuota;
+    if (quota !== undefined) {
+      if (!(await pilot.reserve(customerId, month, records, quota))) {
+        return reply(429, {
+          error: "this check does not fit in the customer's monthly quota",
+          quota: { month, quota, used: await pilot.used(customerId, month), asked: records },
+        });
+      }
+      await options.store.addUsage(keyHash, month, records, 0);
+      return answered(
+        reply(200, {
+          ...result,
+          billing: {
+            charged: false,
+            reason: "customer agreement",
+            month,
+            quota,
+            used: await pilot.used(customerId, month),
+          },
+        }),
+      );
+    }
+  }
 
   // How many of these records are due: all of them without an account; with one, those above the
   // month's free records, and none while the account is free.
@@ -285,35 +353,41 @@ export async function handlePaidCheck(
   if (account && keyHash && options.store) {
     if (account.freeUntil > now) {
       await options.store.addUsage(keyHash, month, records, 0);
-      return reply(200, {
-        ...result,
-        billing: {
-          charged: false,
-          reason: "pilot or partner",
-          free_until: new Date(account.freeUntil * 1000).toISOString().slice(0, 10),
-        },
-      });
+      return answered(
+        reply(200, {
+          ...result,
+          billing: {
+            charged: false,
+            reason: "pilot or partner",
+            free_until: new Date(account.freeUntil * 1000).toISOString().slice(0, 10),
+          },
+        }),
+      );
     }
     const used = await options.store.usage(keyHash, month);
     const freeLeft = Math.max(0, MONTHLY_FREE_RECORDS - used.records);
     due = Math.max(0, records - freeLeft);
     if (due === 0) {
       await options.store.addUsage(keyHash, month, records, 0);
-      return reply(200, {
-        ...result,
-        billing: {
-          charged: false,
-          reason: "monthly free records",
-          free_left: freeLeft - records,
-        },
-      });
+      return answered(
+        reply(200, {
+          ...result,
+          billing: {
+            charged: false,
+            reason: "monthly free records",
+            free_left: freeLeft - records,
+          },
+        }),
+      );
     }
     if (account.plan === "invoice") {
       await options.store.addUsage(keyHash, month, records, due * weight);
-      return reply(200, {
-        ...result,
-        billing: { charged: "monthly invoice", month, unit, records: due },
-      });
+      return answered(
+        reply(200, {
+          ...result,
+          billing: { charged: "monthly invoice", month, unit, records: due },
+        }),
+      );
     }
   }
 
@@ -342,10 +416,12 @@ export async function handlePaidCheck(
     return reply(409, { error: "this payment was already used" });
   }
   if (account && keyHash) await options.store.addUsage(keyHash, month, records, 0);
-  return reply(200, {
-    ...result,
-    billing: { charged: true, unit, records: due, payment_tx: hash },
-  });
+  return answered(
+    reply(200, {
+      ...result,
+      billing: { charged: true, unit, records: due, payment_tx: hash },
+    }),
+  );
 }
 
 /** GET /api/v1/checks/usage: an account's month so far, and what an invoice would say. */
@@ -416,21 +492,35 @@ export function d1PaidCheckStore(db: D1Like): PaidCheckStore {
       return res.meta.changes > 0;
     },
     async account(keyHash) {
-      const row = (await db
-        .prepare("SELECT name, plan, free_until, partner FROM check_accounts WHERE key_hash = ?")
-        .bind(keyHash)
-        .first()) as {
+      interface Row {
         name: string;
         plan: "pay" | "invoice";
         free_until: number;
         partner: string | null;
-      } | null;
+        customer?: string | null;
+        revoked_at?: number | null;
+      }
+      const read = (columns: string) =>
+        db
+          .prepare(`SELECT ${columns} FROM check_accounts WHERE key_hash = ?`)
+          .bind(keyHash)
+          .first() as Promise<Row | null>;
+      let row: Row | null;
+      try {
+        row = await read("name, plan, free_until, partner, customer, revoked_at");
+      } catch {
+        // A database that does not have the customer columns yet (before 0014_pilot.sql): the
+        // key is served as before.
+        row = await read("name, plan, free_until, partner");
+      }
       if (!row) return undefined;
       return {
         name: row.name,
         plan: row.plan,
         freeUntil: row.free_until,
         ...(row.partner ? { partner: row.partner } : {}),
+        ...(row.customer ? { customer: row.customer } : {}),
+        ...(typeof row.revoked_at === "number" ? { revokedAt: row.revoked_at } : {}),
       };
     },
     async usage(keyHash, month) {

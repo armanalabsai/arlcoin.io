@@ -25,6 +25,7 @@ import {
   freeKeysFromEnv,
   handlePaidCheck,
 } from "../../../packages/mcp/src/paidChecks.ts";
+import { d1PilotStore } from "../../../packages/mcp/src/pilot.ts";
 import { envQueue, stakeReader } from "../../../packages/mcp/src/queueEnv.ts";
 import {
   REWARDS_PATH,
@@ -209,7 +210,8 @@ export function onRequest({ request, env }) {
   }
   // Paid record checks (packages/mcp/src/paidChecks.ts): one cent per order or shipment once
   // FEE_RECIPIENT and CHECK_FEE_USDC_PER_RECORD are set; free until then. PILOT_KEYS holds the
-  // SHA-256 of the keys that check free.
+  // SHA-256 of the keys that check free. The same path serves a customer's weekly report, its
+  // export and the health read (/api/v1/checks/report, /export, /health).
   if (PAID_CHECK_PATH.test(new URL(request.url).pathname)) {
     const fee = checkFeeFromEnv(env);
     return handlePaidCheck(request, {
@@ -229,6 +231,8 @@ export function onRequest({ request, env }) {
           }
         : {}),
       ...(env.VERIFICATION_DB ? { store: d1PaidCheckStore(env.VERIFICATION_DB) } : {}),
+      // Customers, their monthly quota and what is kept of each check (packages/mcp/src/pilot.ts).
+      ...(env.VERIFICATION_DB ? { pilot: d1PilotStore(env.VERIFICATION_DB) } : {}),
     });
   }
   if (QUEUE_PATH.test(new URL(request.url).pathname)) {
