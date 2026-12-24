@@ -81,6 +81,12 @@ events; the check stays the same. Signature recovery is shared with
 [`connectors/woocommerce`](connectors/woocommerce) turns WooCommerce's order webhook, into the
 `order` and `shipped` events of this record, signed by the shop.
 
+## Connect a carrier
+
+[`connectors/aftership-tracking`](connectors/aftership-tracking) turns the delivery update of
+AfterShip Tracking, which follows parcels across carriers, into the `delivered` event of this
+record.
+
 ## Connect a returns system
 
 [`connectors/loop`](connectors/loop) turns Loop Returns webhooks, and
