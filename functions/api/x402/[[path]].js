@@ -6,10 +6,13 @@
 // x402_payments), which all data centres share, so one signed payment is settled and answered once.
 // The Pages context goes to the app: it hands the handling of a payment to context.waitUntil, so a
 // settlement that completes after its client left still reaches the record.
+// A payment whose /settle answer was lost and that the facilitator then refuses is looked up on
+// Base (packages/x402-seller/src/chain.ts): the content goes out only for a transfer that is there.
 import { createFacilitatorConfig } from "@coinbase/x402";
 import { HTTPFacilitatorClient } from "@x402/core/server";
 
 import { createApp } from "../../../packages/x402-seller/src/app.ts";
+import { baseTransfers } from "../../../packages/x402-seller/src/chain.ts";
 import { HOLD_SECONDS, d1Payments } from "../../../packages/x402-seller/src/payments.ts";
 
 // ARL Treasury Safe on Base Mainnet (docs/mainnet-plan.md).
@@ -21,6 +24,15 @@ const FACILITATOR_TIMEOUT_MS = 30_000;
 if (3 * FACILITATOR_TIMEOUT_MS >= HOLD_SECONDS * 1000) {
   throw new Error("the facilitator timeout leaves no room inside HOLD_SECONDS");
 }
+
+// Public Base endpoints for the look-up, asked in order. They rate-limit Workers in bursts; a
+// look-up none of them answers leaves the payment open, and the buyer's next request asks again.
+const LOOKUP_RPCS = [
+  "https://base-rpc.publicnode.com",
+  "https://base.gateway.tenderly.co",
+  "https://mainnet.base.org",
+  "https://base.drpc.org",
+];
 
 let app;
 
@@ -39,6 +51,7 @@ export async function onRequest(context) {
       timeoutMs: FACILITATOR_TIMEOUT_MS,
     }),
     payments: d1Payments(db),
+    findTransfer: baseTransfers({ rpcs: LOOKUP_RPCS }),
     onUnavailable: (error) => console.error("x402 facilitator: getSupported failed", error),
   });
   return app.fetch(context.request, context.env, context);

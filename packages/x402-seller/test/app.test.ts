@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
 import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
 
 import {
   decodePaymentRequiredHeader,
@@ -11,8 +14,8 @@ import {
 import type { FacilitatorClient } from "@x402/core/server";
 import type { Hono } from "hono";
 
-import { AGENT_PRICE, createApp, routes } from "../src/app.ts";
-import { memoryPayments, type Payments } from "../src/payments.ts";
+import { AGENT_PRICE, createApp, routes, type FindTransfer } from "../src/app.ts";
+import { d1Payments, memoryPayments, type D1Like, type Payments } from "../src/payments.ts";
 
 const PAY_TO = "0x4d9be214f71b391574a3A8dbE145AeF142eB0c13";
 
@@ -142,20 +145,24 @@ describe("a facilitator that does not answer at the start", () => {
 const PAYER = "0x70997970C51812dc3A010C7d01b50e0d17dc79C8";
 const RECORD = { agentId: "1221687", registered: true, completed: 2 };
 
-type Fault = "lose" | "pending" | "hold" | undefined;
+type Fault = "lose" | "fail" | "pending" | "hold" | undefined;
 
 /**
  * A facilitator that verifies every payment and settles each one once: a second /settle for the
  * same payment is refused with `duplicate_settlement`. `fault` says what the nth /settle call does
  * instead: "lose" settles and then fails like a dropped connection, "pending" answers that the
- * settlement is not final yet, "hold" waits until `release()` is called. With `namesSpent` the
- * refusal of a spent payment names the transaction that spent it.
+ * settlement is not final yet, "hold" waits until `release()` is called, "fail" fails like a
+ * dropped connection and settles nothing. With `namesSpent` the refusal of a spent payment names
+ * the transaction that spent it. `refusal` is the reason every /settle call after a "lose" or a
+ * "fail" is refused with, whatever became of the payment (a facilitator that checks the expiry
+ * first, for one).
  */
 function double(
   fault: (call: number) => Fault = () => undefined,
-  opts: { namesSpent?: boolean } = {},
+  opts: { namesSpent?: boolean; refusal?: string } = {},
 ) {
   const spent = new Set<string>();
+  const dropped = new Set<string>();
   const calls = { verify: 0, settle: 0 };
   let release = (): void => undefined;
   let entered = (): void => undefined;
@@ -183,6 +190,13 @@ function double(
       const { signature } = payload.payload;
       const transaction = transactionOf(signature);
       const network = "eip155:8453";
+      if (opts.refusal !== undefined && dropped.has(signature)) {
+        return { success: false, errorReason: opts.refusal, transaction: "", network };
+      }
+      if (what === "fail") {
+        dropped.add(signature);
+        throw new TypeError("fetch failed");
+      }
       if (spent.has(signature)) {
         return {
           success: false,
@@ -199,7 +213,10 @@ function double(
         await held;
       }
       spent.add(signature);
-      if (what === "lose") throw new TypeError("fetch failed");
+      if (what === "lose") {
+        dropped.add(signature);
+        throw new TypeError("fetch failed");
+      }
       return { success: true, transaction, network, payer: PAYER };
     },
   } as unknown as FacilitatorClient;
@@ -216,12 +233,13 @@ function double(
 }
 
 /** A seller on the double, with a count of the answers read from the Agent API. */
-function seller(facilitator: FacilitatorClient, payments?: Payments) {
+function seller(facilitator: FacilitatorClient, payments?: Payments, findTransfer?: FindTransfer) {
   const upstream = { calls: 0 };
   const app = createApp({
     payTo: PAY_TO,
     facilitator,
     ...(payments === undefined ? {} : { payments }),
+    ...(findTransfer === undefined ? {} : { findTransfer }),
     fetch: () => {
       upstream.calls++;
       return Promise.resolve(Response.json(RECORD));
@@ -346,80 +364,6 @@ describe("one signed payment", () => {
     assert.equal(later.status, 409);
     assert.equal((await named(later)).transaction, f.transactionOf(pay.signature));
     assert.equal(f.calls.settle, 1);
-  });
-
-  it("is answered once when the facilitator's /settle answer was lost", async () => {
-    const f = double((call) => (call === 1 ? "lose" : undefined));
-    const { app } = seller(f.client);
-    const pay = await payment(app, 7);
-    const nonce = `0x${(7).toString(16).padStart(64, "0")}`;
-
-    const lost = await send(app, pay.header);
-    assert.equal(await served(lost), false);
-    assert.equal(lost.status, 503, "not a 402: the client must not sign a new payment");
-    assert.equal(lost.headers.get("Retry-After"), "2");
-    assert.equal((await named(lost)).nonce, nonce, "the refusal names the payment");
-
-    const second = await send(app, pay.header);
-    assert.equal(await served(second), true, "the settlement completed, so the answer goes out");
-    assert.equal(
-      second.headers.get("PAYMENT-RESPONSE"),
-      null,
-      "the facilitator named no transaction, so no receipt claims one",
-    );
-
-    const third = await send(app, pay.header);
-    assert.equal(third.status, 409);
-    assert.equal((await named(third)).nonce, nonce);
-    assert.equal(third.headers.get("PAYMENT-RESPONSE"), null);
-    assert.equal(third.headers.get("Retry-After"), null, "final: sending it again changes nothing");
-    assert.equal(f.calls.settle, 2, "asked once more, never a third time");
-    assert.equal(f.calls.verify, 1, "a payment already sent to /settle is not verified again");
-  });
-
-  it("gets a receipt with the transaction when the facilitator names it for a spent payment", async () => {
-    const f = double((call) => (call === 1 ? "lose" : undefined), { namesSpent: true });
-    const { app } = seller(f.client);
-    const pay = await payment(app, 19);
-    const transaction = f.transactionOf(pay.signature);
-
-    assert.equal((await send(app, pay.header)).status, 503);
-    const second = await send(app, pay.header);
-    assert.equal(await served(second), true);
-    const receipt = second.headers.get("PAYMENT-RESPONSE");
-    assert.ok(receipt);
-    assert.deepEqual(
-      [
-        decodePaymentResponseHeader(receipt).success,
-        decodePaymentResponseHeader(receipt).transaction,
-      ],
-      [true, transaction],
-    );
-
-    const third = await send(app, pay.header);
-    assert.equal(third.status, 409);
-    assert.equal((await named(third)).transaction, transaction);
-    assert.ok(third.headers.get("PAYMENT-RESPONSE"));
-  });
-
-  it("is answered from the record without a receipt when its transaction is not known", async () => {
-    const f = double((call) => (call === 1 ? "lose" : undefined));
-    const { app } = seller(f.client);
-    const pay = await payment(app, 21);
-
-    assert.equal((await send(app, pay.header)).status, 503);
-    // The settlement is found complete by a request whose client has already gone.
-    const client = new AbortController();
-    client.abort();
-    await send(app, pay.header, { signal: client.signal }).catch(() => undefined);
-
-    const back = await send(app, pay.header);
-    assert.equal(await served(back), true, "the answer that never arrived goes out once");
-    assert.equal(back.headers.get("PAYMENT-RESPONSE"), null);
-    const more = await send(app, pay.header);
-    assert.equal(more.status, 409);
-    assert.equal(more.headers.get("PAYMENT-RESPONSE"), null);
-    assert.equal(f.calls.settle, 2);
   });
 
   it("is handled to the end after its client has gone, where the platform can keep a request alive", async () => {
@@ -556,6 +500,217 @@ describe("one signed payment", () => {
     assert.equal(res.status, 503);
     assert.deepEqual(f.calls, { verify: 0, settle: 0 });
     assert.equal(upstream.calls, 0);
+  });
+});
+
+const TABLE = fileURLToPath(
+  new URL("../../../db/verification/0013_x402_payments.sql", import.meta.url),
+);
+
+/** The payments table as the hosted database has it, in a SQLite database in memory. */
+function database(): D1Like {
+  const db = new DatabaseSync(":memory:");
+  db.exec(readFileSync(TABLE, "utf8"));
+  type Value = null | number | bigint | string;
+  return {
+    prepare: (sql) => ({
+      bind: (...values) => {
+        const statement = db.prepare(sql);
+        const bound = values as Value[];
+        return {
+          first: () => Promise.resolve(statement.get(...bound) ?? null),
+          run: () =>
+            Promise.resolve({ meta: { changes: Number(statement.run(...bound).changes) } }),
+        };
+      },
+    }),
+  };
+}
+
+const ON_CHAIN = `0x${"c".repeat(64)}` as const;
+
+/** A look-up that answers what `said` holds, and keeps what it was asked. */
+function chain(said: { answer: Awaited<ReturnType<FindTransfer>> | Error }) {
+  const asked: Parameters<FindTransfer>[] = [];
+  const find: FindTransfer = (payment, offer) => {
+    asked.push([payment, offer]);
+    return said.answer instanceof Error
+      ? Promise.reject(said.answer)
+      : Promise.resolve(said.answer);
+  };
+  return { find, asked };
+}
+
+const lostRecords: [string, () => Payments][] = [
+  ["in memory", memoryPayments],
+  ["in the database", () => d1Payments(database())],
+];
+
+for (const [where, record] of lostRecords) {
+  describe(`a payment whose /settle answer was lost (record ${where})`, () => {
+    it("is answered once, with the transaction found on chain, when the money moved", async () => {
+      const f = double((call) => (call === 1 ? "lose" : undefined));
+      const look = chain({ answer: ON_CHAIN });
+      const { app } = seller(f.client, record(), look.find);
+      const pay = await payment(app, 7);
+      const nonce = `0x${(7).toString(16).padStart(64, "0")}`;
+
+      const lost = await send(app, pay.header);
+      assert.equal(await served(lost), false);
+      assert.equal(lost.status, 503, "not a 402: the client must not sign a new payment");
+      assert.equal(lost.headers.get("Retry-After"), "2");
+      assert.equal((await named(lost)).nonce, nonce, "the refusal names the payment");
+      assert.equal(
+        look.asked.length,
+        0,
+        "the chain is not read while /settle has given no refusal",
+      );
+
+      const second = await send(app, pay.header);
+      assert.equal(await served(second), true, "the transfer is on chain, so the answer goes out");
+      assert.equal((await named(second)).transaction, ON_CHAIN, "the receipt names what was found");
+      assert.deepEqual(look.asked, [
+        [
+          { from: PAYER, nonce, validAfter: 0n, validBefore: 99999999999n },
+          {
+            network: "eip155:8453",
+            asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+            payTo: PAY_TO,
+            amount: 10000n,
+          },
+        ],
+      ]);
+
+      const third = await send(app, pay.header);
+      assert.equal(third.status, 409);
+      assert.equal((await named(third)).transaction, ON_CHAIN);
+      assert.equal(
+        third.headers.get("Retry-After"),
+        null,
+        "final: sending it again changes nothing",
+      );
+      assert.equal(f.calls.settle, 2, "asked once more, never a third time");
+      assert.equal(f.calls.verify, 1, "a payment already sent to /settle is not verified again");
+    });
+
+    it("is not answered on the facilitator's word that it is spent, when no transfer reached the seller", async () => {
+      // The first /settle failed and moved nothing; the payer then used the nonce elsewhere. The
+      // facilitator calls the payment spent, and names a transaction, but the seller was not paid.
+      const f = double((call) => (call === 1 ? "fail" : undefined), {
+        refusal: "duplicate_settlement",
+        namesSpent: true,
+      });
+      const look = chain({ answer: "never" });
+      const { app } = seller(f.client, record(), look.find);
+      const pay = await payment(app, 31);
+
+      assert.equal((await send(app, pay.header)).status, 503);
+      const second = await send(app, pay.header);
+      assert.equal(await served(second), false);
+      assert.equal(second.status, 402, "nothing was paid and nothing can be: a definite refusal");
+      assert.equal(
+        second.headers.get("PAYMENT-RESPONSE") === null || !(await named(second)).transaction,
+        true,
+      );
+      assert.equal(look.asked.length, 1);
+    });
+
+    it("is answered once when the money moved and the resend is refused for another reason than spent", async () => {
+      // The facilitator checks the expiry before the nonce: the settled payment is "expired" to it.
+      const f = double((call) => (call === 1 ? "lose" : undefined), {
+        refusal: "invalid_exact_evm_payload_authorization_valid_before",
+      });
+      const look = chain({ answer: ON_CHAIN });
+      const { app } = seller(f.client, record(), look.find);
+      const pay = await payment(app, 33);
+
+      assert.equal((await send(app, pay.header)).status, 503);
+      const second = await send(app, pay.header);
+      assert.equal(await served(second), true, "paid once, answered once");
+      assert.equal((await named(second)).transaction, ON_CHAIN);
+      assert.equal((await send(app, pay.header)).status, 409);
+    });
+
+    it("stays open, with no content and no new offer, while the chain cannot say", async () => {
+      const f = double((call) => (call === 1 ? "lose" : undefined), {
+        refusal: "invalid_exact_evm_payload_authorization_valid_before",
+      });
+      const said: { answer: Awaited<ReturnType<FindTransfer>> | Error } = { answer: "unknown" };
+      const look = chain(said);
+      const { app } = seller(f.client, record(), look.find);
+      const pay = await payment(app, 35);
+
+      assert.equal((await send(app, pay.header)).status, 503);
+      for (const answer of ["unknown", new Error("rpc down")] as const) {
+        said.answer = answer;
+        const open = await send(app, pay.header);
+        assert.equal(await served(open), false);
+        assert.equal(open.status, 503, "the same payment is asked for again, not a new one");
+        assert.equal(open.headers.get("Retry-After"), "2");
+        assert.equal(open.headers.get("PAYMENT-REQUIRED"), null, "no new offer");
+      }
+      said.answer = ON_CHAIN;
+      const found = await send(app, pay.header);
+      assert.equal(await served(found), true);
+      assert.equal((await named(found)).transaction, ON_CHAIN);
+    });
+
+    it("stays open after every refusal when the seller has no look-up", async () => {
+      const f = double((call) => (call === 1 ? "lose" : undefined), { namesSpent: true });
+      const { app } = seller(f.client, record());
+      const pay = await payment(app, 37);
+
+      assert.equal((await send(app, pay.header)).status, 503);
+      for (let i = 0; i < 2; i++) {
+        const open = await send(app, pay.header);
+        assert.equal(await served(open), false, "the facilitator's word alone serves nothing");
+        assert.equal(open.status, 503);
+        assert.equal(open.headers.get("PAYMENT-REQUIRED"), null, "and offers no second payment");
+      }
+    });
+
+    it("is answered from the record when the transfer was found by a request whose client had gone", async () => {
+      const f = double((call) => (call === 1 ? "lose" : undefined));
+      const look = chain({ answer: ON_CHAIN });
+      const { app } = seller(f.client, record(), look.find);
+      const pay = await payment(app, 21);
+
+      assert.equal((await send(app, pay.header)).status, 503);
+      const client = new AbortController();
+      client.abort();
+      await send(app, pay.header, { signal: client.signal }).catch(() => undefined);
+
+      const back = await send(app, pay.header);
+      assert.equal(await served(back), true, "the answer that never arrived goes out once");
+      assert.equal((await named(back)).transaction, ON_CHAIN);
+      const more = await send(app, pay.header);
+      assert.equal(more.status, 409);
+      assert.equal((await named(more)).transaction, ON_CHAIN);
+      assert.equal(f.calls.settle, 2);
+    });
+  });
+}
+
+describe("the chain", () => {
+  it("is not read for a payment the facilitator refuses on first sight", async () => {
+    const f = double();
+    const look = chain({ answer: ON_CHAIN });
+    const { app } = seller(f.client, undefined, look.find);
+    const pay = await payment(app, 39);
+    f.spent.add(pay.signature);
+    const res = await send(app, pay.header);
+    assert.equal(await served(res), false);
+    assert.equal(res.status, 402);
+    assert.equal(look.asked.length, 0);
+  });
+
+  it("is not read on the paid path", async () => {
+    const f = double();
+    const look = chain({ answer: ON_CHAIN });
+    const { app } = seller(f.client, undefined, look.find);
+    const pay = await payment(app, 41);
+    assert.equal(await served(await send(app, pay.header)), true);
+    assert.equal(look.asked.length, 0);
   });
 });
 
