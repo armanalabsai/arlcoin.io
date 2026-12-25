@@ -7,5 +7,3 @@ CREATE TABLE operators (
   url TEXT CHECK (url IS NULL OR length(url) <= 200),
   declared_at INTEGER NOT NULL
 );
--- The independence report counts each signer's signatures in a window.
-CREATE INDEX IF NOT EXISTS signatures_posted_at_idx ON signatures (posted_at);
