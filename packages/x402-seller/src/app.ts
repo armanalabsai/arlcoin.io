@@ -15,15 +15,20 @@
 //     the facilitator is called;
 //   - a payment whose /settle call got no answer, or the answer "pending": answered 503 that names
 //     the payment and asks for the same one again, since a 402 would have the client sign a new
-//     one. Sent again, /settle is asked again, and when the facilitator says the payment is spent
-//     the earlier settlement completed, so the content goes out once. A payment the facilitator
-//     calls spent on first sight is never served;
+//     one. Sent again, /settle is asked again. A refusal of that second call, whatever its reason,
+//     does not say what the first call did: "spent" is also what a payer gets who used the nonce
+//     elsewhere, and a facilitator that checks the expiry first calls a settled payment expired.
+//     So the chain is asked (`findTransfer`): the transfer of this payment to `payTo` is there, and
+//     the content goes out once with a receipt that names it; or it can never be there any more,
+//     and the payment is let go; or the chain cannot say yet, and the payment stays open with the
+//     same 503. A seller without a look-up keeps such a payment open. A payment the facilitator
+//     refuses on first sight is never served, and the chain is not read for it or for a payment
+//     that settles;
 //   - a payment that settled after its client had gone, sent again: answered from the record with
 //     the original PAYMENT-RESPONSE, never settled twice;
 //   - any later copy: refused with 409 that names the payment and its settlement.
 // A HEAD answer carries no content, so a payment sent with HEAD is never verified or settled.
-// A PAYMENT-RESPONSE that says success names the transaction. A payment found settled by the
-// facilitator's word alone ("spent", with no transaction given) is answered without that header.
+// A PAYMENT-RESPONSE that says success names the transaction.
 // The handling of a payment is handed to the platform's waitUntil where there is one: Cloudflare
 // may end a request's work when its client goes, and a settlement that completes after that must
 // still reach the record as settled and not answered.
@@ -67,19 +72,83 @@ export interface SellerOptions {
    * in production); the default lives in this process's memory.
    */
   payments?: Payments;
+  /**
+   * Looks on chain for the transfer of a payment whose /settle answer was lost (`baseTransfers`
+   * in chain.ts). Without it such a payment stays open: no later refusal ends or serves it.
+   */
+  findTransfer?: FindTransfer;
   /** Told why the facilitator could not say what it supports; for the log. */
   onUnavailable?: (error: unknown) => void;
   /** Unix seconds; for tests. */
   now?: () => number;
 }
 
-const AGENT_PATH = "/api/x402/agents/:id";
+/** The signed EIP-3009 authorization of a payment, as far as the look-up needs it. */
+export interface SignedTransfer {
+  from: `0x${string}`;
+  nonce: `0x${string}`;
+  /** Unix seconds; the authorization can be used after `validAfter` and before `validBefore`. */
+  validAfter: bigint;
+  validBefore: bigint;
+}
+
+/** What the seller asked for: the token, who is paid, and the least amount (token units). */
+export interface Offer {
+  network: string;
+  asset: `0x${string}`;
+  payTo: `0x${string}`;
+  amount: bigint;
+}
 
 /**
- * What a facilitator answers when the payment it is asked to settle is already spent:
- * `duplicate_settlement` (x402 v2) and the EIP-3009 form `@x402/evm` reports.
+ * The transaction in which `payment` moved at least `offer.amount` from its payer to
+ * `offer.payTo`; "never" when it did not and no longer can (a block at or after `validBefore` was
+ * read and holds no such transfer); "unknown" in every other case (a node that lags, a range that
+ * could not be read).
  */
-const SPENT = new Set(["duplicate_settlement", "invalid_exact_evm_nonce_already_used"]);
+export type FindTransfer = (
+  payment: SignedTransfer,
+  offer: Offer,
+) => Promise<`0x${string}` | "never" | "unknown">;
+
+const AGENT_PATH = "/api/x402/agents/:id";
+
+const HEX = /^0x[0-9a-fA-F]*$/;
+const hex = (value: unknown, bytes: number): value is `0x${string}` =>
+  typeof value === "string" && HEX.test(value) && value.length === 2 + 2 * bytes;
+const whole = (value: unknown): bigint | null =>
+  typeof value === "string" && /^[0-9]{1,78}$/.test(value) ? BigInt(value) : null;
+
+/** What the look-up is asked about, or null when the payment or the offer cannot be read. */
+function lookedUp(
+  payload: unknown,
+  requirements: { network: string; asset: string; payTo: string; amount: string },
+): [SignedTransfer, Offer] | null {
+  const signed = (payload as { authorization?: Record<string, unknown> } | null)?.authorization;
+  const validAfter = whole(signed?.validAfter);
+  const validBefore = whole(signed?.validBefore);
+  const amount = whole(requirements.amount);
+  if (
+    !hex(signed?.from, 20) ||
+    !hex(signed.nonce, 32) ||
+    validAfter === null ||
+    validBefore === null ||
+    amount === null ||
+    !hex(requirements.asset, 20) ||
+    !hex(requirements.payTo, 20)
+  ) {
+    return null;
+  }
+  return [
+    { from: signed.from, nonce: signed.nonce, validAfter, validBefore },
+    {
+      network: requirements.network,
+      asset: requirements.asset,
+      payTo: requirements.payTo,
+      amount,
+    },
+  ];
+}
 
 interface Payment {
   /** SHA-256 of the signed payload, hex: the payment's name in the record. */
@@ -280,17 +349,33 @@ export function createApp(opts: SellerOptions): Hono {
       const mine = heldBy(ctx.transportContext);
       if (mine === null) return;
       // A refusal carries a reason; a call that got no answer (timeout, dropped connection) has none.
-      const failure = ctx.error as { errorReason?: unknown; transaction?: unknown };
+      const failure = ctx.error as { errorReason?: unknown };
       const reason = typeof failure.errorReason === "string" ? failure.errorReason : null;
-      if (!mine[1].resend || reason === null || !SPENT.has(reason)) {
-        if (reason !== null && reason !== "settlement_pending") mine[1].refused = true;
+      // No answer, or "pending": the outcome is not known, and the payment stays open.
+      if (reason === null || reason === "settlement_pending") return;
+      if (!mine[1].resend) {
+        mine[1].refused = true;
         return;
       }
-      // /settle was called for this payment before and gave no answer. The facilitator now says
-      // the payment is spent: that earlier settlement completed, so the payment is final.
+      // /settle was called for this payment before and gave no answer, and now refuses it. The
+      // refusal does not say whether that earlier call moved the money; the chain does.
+      const about = lookedUp(ctx.paymentPayload.payload, ctx.requirements);
+      let found: Awaited<ReturnType<FindTransfer>> = "unknown";
+      if (opts.findTransfer !== undefined && about !== null) {
+        try {
+          found = await opts.findTransfer(...about);
+        } catch {
+          // The chain could not be asked: not known.
+        }
+      }
+      if (found === "unknown") return;
+      if (found === "never") {
+        mine[1].refused = true;
+        return;
+      }
       const settlement: SettleResponse = {
         success: true,
-        transaction: typeof failure.transaction === "string" ? failure.transaction : "",
+        transaction: found,
         network: ctx.requirements.network,
         ...(mine[1].payer === undefined ? {} : { payer: mine[1].payer }),
       };
