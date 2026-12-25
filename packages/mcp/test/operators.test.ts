@@ -142,6 +142,43 @@ describe("validator operator statements", () => {
   });
 });
 
+describe("before the operators table exists", () => {
+  const missing = {
+    put: () => Promise.reject(new Error("D1_ERROR: no such table: operators: SQLITE_ERROR")),
+    list: () => Promise.reject(new Error("D1_ERROR: no such table: operators: SQLITE_ERROR")),
+  };
+
+  it("still answers the report and the list, with no statements", async () => {
+    const report = await handleOperators(new Request(`${BASE}/independence`), missing, {
+      now: NOW,
+      activity: () =>
+        Promise.resolve({ signatures: [{ signer: v1?.address ?? "0x", count: 2 }], online: [] }),
+    });
+    assert.equal(report.status, 200);
+    const body = (await report.json()) as { validators: { operator: string }[] };
+    assert.deepEqual(
+      body.validators.map((v) => v.operator),
+      ["not stated"],
+    );
+    const list = await handleOperators(new Request(`${BASE}/operator`), missing, { now: NOW });
+    assert.equal(list.status, 200);
+  });
+
+  it("answers 503 to a statement, and passes any other failure on", async () => {
+    const signed = await statement(v1, { operator: "Northwind Labs", network: "Hetzner FSN1" });
+    const res = await handleOperators(post(signed), missing, { now: NOW, readStake: staked });
+    assert.equal(res.status, 503);
+    const broken = {
+      put: () => Promise.reject(new Error("disk I/O error")),
+      list: () => Promise.reject(new Error("disk I/O error")),
+    };
+    await assert.rejects(
+      handleOperators(new Request(`${BASE}/operator`), broken, { now: NOW }),
+      /disk I\/O error/,
+    );
+  });
+});
+
 describe("independence report", () => {
   const row = (who: typeof v1, operator: string, network: string) => {
     assert.ok(who);

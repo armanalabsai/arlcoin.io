@@ -166,6 +166,19 @@ const reply = (status: number, body: unknown) =>
 
 const EVALUATORS = Object.values(BASE_MAINNET_TASK_DEPLOYMENTS).map((d) => d.evaluator);
 
+/** A database that does not have the operators table yet (before 0015_operators.sql). */
+const tableMissing = (error: unknown) =>
+  error instanceof Error && error.message.includes("no such table: operators");
+/** The statements, or none while the table does not exist; any other failure is passed on. */
+async function statementsOf(store: OperatorStore): Promise<OperatorRow[]> {
+  try {
+    return await store.list();
+  } catch (error) {
+    if (tableMissing(error)) return [];
+    throw error;
+  }
+}
+
 export interface OperatorOptions {
   now?: number;
   readStake?: StakeReader;
@@ -194,7 +207,7 @@ export async function handleOperators(
       200,
       independenceReport({
         now,
-        statements: await store.list(),
+        statements: await statementsOf(store),
         ...activity,
         ...(options.team ? { team: options.team } : {}),
         ...(options.distinctOperatorRule ? { distinctOperatorRule: true } : {}),
@@ -203,7 +216,7 @@ export async function handleOperators(
   }
 
   if (request.method === "GET") {
-    const rows = await store.list();
+    const rows = await statementsOf(store);
     return reply(200, {
       operators: rows,
       note: "Each row is the validator's own signed statement, not proof.",
@@ -274,7 +287,12 @@ export async function handleOperators(
     ...(url !== "" ? { url } : {}),
     declaredAt: now,
   };
-  await store.put(row);
+  try {
+    await store.put(row);
+  } catch (error) {
+    if (tableMissing(error)) return reply(503, { error: "statements are not open yet" });
+    throw error;
+  }
   return reply(200, { stored: true, ...row });
 }
 
