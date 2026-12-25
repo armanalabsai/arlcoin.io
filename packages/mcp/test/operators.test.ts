@@ -10,6 +10,7 @@ import {
   independenceReport,
   memoryOperatorStore,
   operatorDomain,
+  operatorKeys,
 } from "../src/operators.ts";
 import { MIN_POSTING_STAKE } from "../src/queue.ts";
 import { operatorStatement } from "../../verifier/src/start.ts";
@@ -176,6 +177,26 @@ describe("before the operators table exists", () => {
       handleOperators(new Request(`${BASE}/operator`), broken, { now: NOW }),
       /disk I\/O error/,
     );
+  });
+});
+
+describe("operator of a signer", () => {
+  it("groups team validators, stated operators and the rest", () => {
+    const a = [v1, v2, v3, v4, v5].map((v) => v?.address ?? "0x");
+    const keys = operatorKeys(a, {
+      statements: [
+        { validator: a[2] ?? "0x", operator: "Northwind  Labs", network: "n1", declaredAt: NOW },
+      ],
+      team: { operator: "ARL Protocol", validators: [a[0] ?? "0x", a[1] ?? "0x"] },
+    });
+    assert.deepEqual(keys, [
+      "arl protocol",
+      "arl protocol",
+      "northwind labs",
+      "not stated",
+      "not stated",
+    ]);
+    assert.equal(new Set(keys).size, 3);
   });
 });
 

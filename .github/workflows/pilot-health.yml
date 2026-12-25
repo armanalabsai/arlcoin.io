@@ -4,6 +4,7 @@ name: Record checks health
 #   1. GET /api/v1/checks/health answers {"ok": true} (the check records can be read);
 #   2. the demo orders (examples/order-proof/demo) are still checked: without a key the answer is
 #      the result (200) or the fee terms (402), never an error.
+#   3. no validator that signed in the last 30 days is offline (GET /api/v1/validators/independence).
 # A failed run notifies the owner by email. It sends no key and writes nothing.
 # The job skips, and does not fail, until the repository variable PILOT_MONITOR is "on"
 # (Settings → Secrets and variables → Actions → Variables): switch it on once
@@ -51,5 +52,17 @@ jobs:
           if [ "$code" != "200" ] && [ "$code" != "402" ]; then
             echo "::error::the order check answered $code"
             head -c 500 "$RUNNER_TEMP/answer.json"
+            exit 1
+          fi
+
+      - name: No validator that signed lately is offline
+        run: |
+          set -euo pipefail
+          url=https://arlcoin.io/api/v1/validators/independence
+          curl -sS --max-time 20 --retry 2 --retry-delay 5 -o "$RUNNER_TEMP/independence.json" "$url" || { echo "::error::$url is down"; exit 1; }
+          silent=$(jq -r '[.validators[] | select(.signatures > 0 and (.online | not)) | .validator] | join(" ")' "$RUNNER_TEMP/independence.json")
+          jq -c '.criteria' "$RUNNER_TEMP/independence.json"
+          if [ -n "$silent" ]; then
+            echo "::error::signed in the last 30 days but not online now: $silent"
             exit 1
           fi

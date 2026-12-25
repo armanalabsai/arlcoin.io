@@ -7,6 +7,7 @@ documents that back it. What is deployed on Base Mainnet is recorded in
 ## 2026-12-25
 
 - Validators: who runs each one. A validator states its operator and its network in a note signed by its own key (`arl-verifier operator "<who>" "<network>" [link]`, `POST /api/v1/validators/operator`; a signer without stake on a current evaluator is refused). `GET /api/v1/validators/independence` (`arl-independence/1`) groups the validators that signed in the last 30 days or are online now by operator, shows each operator's share of the signatures, and checks four criteria: at least five operators, no operator above a third of the signatures, at least three networks, and approvals that need two distinct operators (not switched on yet, so the report answers `independent: false`). A statement is the validator's own word, not proof; validators without one are counted together as one operator on one network, and the addresses in `TEAM_VALIDATORS` as one operator. Schema: `db/verification/0015_operators.sql`.
+- Verification requests: `GET /api/v1/requests/{requestId}` now carries `distinctOperators`, the number of distinct operators among the validators that approved. It is information only; what counts as approved is unchanged. The hourly health workflow also fails when a validator that signed in the last 30 days is not online.
 
 ## 2026-12-24
 

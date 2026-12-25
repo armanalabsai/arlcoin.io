@@ -81,6 +81,28 @@ export interface IndependenceInput extends Activity {
 const key = (name: string) => name.trim().replace(/\s+/g, " ").toLowerCase();
 const round = (n: number) => Math.round(n * 10_000) / 10_000;
 
+/**
+ * The operator of each signer, as a key to compare: its stated operator, the team's name for a
+ * team validator, and one shared key for every signer that stated nothing.
+ */
+export function operatorKeys(
+  signers: readonly Address[],
+  known: Pick<IndependenceInput, "statements" | "team">,
+): string[] {
+  const stated = new Map(known.statements.map((s) => [s.validator.toLowerCase(), s.operator]));
+  const team = new Set((known.team?.validators ?? []).map((a) => a.toLowerCase()));
+  return signers.map((signer) => {
+    const a = signer.toLowerCase();
+    return key(stated.get(a) ?? (team.has(a) && known.team ? known.team.operator : NOT_STATED));
+  });
+}
+
+/** Reads the statements once and answers `operatorKeys` for the queue. */
+export function operatorReader(store: OperatorStore, team?: IndependenceInput["team"]) {
+  return async (signers: Address[]): Promise<string[]> =>
+    operatorKeys(signers, { statements: await statementsOf(store), ...(team ? { team } : {}) });
+}
+
 /** Groups the active validators by operator and checks the four criteria. */
 export function independenceReport(input: IndependenceInput) {
   const stated = new Map(input.statements.map((s) => [s.validator.toLowerCase(), s]));

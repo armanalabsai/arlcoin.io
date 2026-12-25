@@ -143,6 +143,36 @@ describe("verification request queue", () => {
     assert.equal(read.signatures[0]?.signer.toLowerCase(), validator.address.toLowerCase());
   });
 
+  it("shows how many distinct operators approved, when operators can be read", async () => {
+    const store = memoryStore();
+    await handleQueue(
+      call("POST", "/api/v1/requests", { requestId: H(1), spec: SPEC, deliverable: H(3) }),
+      store,
+      NOW,
+    );
+    await handleQueue(
+      call("POST", `/api/v1/requests/${H(1)}/signatures`, await signed()),
+      store,
+      NOW,
+    );
+    const asked: string[][] = [];
+    const withOperators = (await (
+      await handleQueue(call("GET", `/api/v1/requests/${H(1)}`), store, {
+        now: NOW,
+        operatorOf: (signers) => {
+          asked.push(signers);
+          return Promise.resolve(signers.map(() => "northwind labs"));
+        },
+      })
+    ).json()) as { distinctOperators?: number };
+    assert.equal(withOperators.distinctOperators, 1);
+    assert.deepEqual(asked, [[validator.address.toLowerCase()]]);
+    const without = (await (
+      await handleQueue(call("GET", `/api/v1/requests/${H(1)}`), store, NOW)
+    ).json()) as { distinctOperators?: number };
+    assert.equal(without.distinctOperators, undefined);
+  });
+
   it("refuses a second request with the same id and bad input", async () => {
     const store = memoryStore();
     const body = { requestId: H(1), spec: SPEC, deliverable: H(3) };

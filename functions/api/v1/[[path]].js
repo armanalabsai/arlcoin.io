@@ -48,6 +48,7 @@ import {
   d1Activity,
   d1OperatorStore,
   handleOperators,
+  operatorReader,
 } from "../../../packages/mcp/src/operators.ts";
 import { arlTools } from "../../../packages/mcp/src/tools.ts";
 import {
@@ -270,6 +271,10 @@ export function onRequest({ request, env }) {
       fee: queueFee(env),
       readTransfers,
       readStake: stakeReader(chain),
+      operatorOf: operatorReader(d1OperatorStore(env.VERIFICATION_DB), {
+        operator: "ARL Protocol",
+        validators: [...teamValidatorsFromEnv(env.TEAM_VALIDATORS)],
+      }),
     });
   }
   if (
