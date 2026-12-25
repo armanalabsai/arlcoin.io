@@ -323,6 +323,53 @@ async function sayOnline(config: StartConfig, key: Hex): Promise<void> {
   }
 }
 
+/** EIP-712 form of the operator statement (packages/mcp/src/operators.ts reads the same). */
+export const OPERATOR_TYPES = {
+  Operator: [
+    { name: "operator", type: "string" },
+    { name: "network", type: "string" },
+    { name: "url", type: "string" },
+    { name: "at", type: "uint256" },
+  ],
+} as const;
+export const OPERATOR_DOMAIN = {
+  name: "ARL validator operator",
+  version: "1",
+  chainId: 8453,
+} as const;
+
+/** The signed statement of who runs this validator and on which network. */
+export async function operatorStatement(
+  key: Hex,
+  who: { operator: string; network: string; url?: string },
+  at: number,
+) {
+  const message = { operator: who.operator, network: who.network, url: who.url ?? "" };
+  const signature = await privateKeyToAccount(key).signTypedData({
+    domain: OPERATOR_DOMAIN,
+    types: OPERATOR_TYPES,
+    primaryType: "Operator",
+    message: { ...message, at: BigInt(at) },
+  });
+  return { ...message, at, signature };
+}
+
+/** Posts the statement and returns the API's answer. */
+export async function sayOperator(
+  config: Pick<StartConfig, "queueApi">,
+  key: Hex,
+  who: { operator: string; network: string; url?: string },
+): Promise<{ status: number; body: unknown }> {
+  const statement = await operatorStatement(key, who, Math.floor(Date.now() / 1000));
+  const res = await fetch(`${config.queueApi.replace(/\/$/, "")}/validators/operator`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(statement),
+    signal: AbortSignal.timeout(20_000),
+  });
+  return { status: res.status, body: await res.json().catch(() => null) };
+}
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
