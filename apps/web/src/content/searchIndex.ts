@@ -128,6 +128,13 @@ const PAGES: readonly SearchEntry[] = [
     keywords: "x402 sellers payment api usdc",
   },
   {
+    title: "The x402 Report",
+    href: "/x402-report",
+    hint: "Paid services for AI agents, measured",
+    group: "Pages",
+    keywords: "x402 report data statistics agents payments december 2026",
+  },
+  {
     title: "Proof",
     href: "/proof",
     hint: "Verified jobs and contracts on Base Mainnet",

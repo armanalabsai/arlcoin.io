@@ -71,6 +71,7 @@ export const SITE_PAGES = [
   "/agent",
   "/agents",
   "/sellers",
+  "/x402-report",
   "/explorer",
   "/open-source",
   "/education",
