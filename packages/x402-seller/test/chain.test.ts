@@ -222,10 +222,12 @@ describe("the look-up of a payment's transfer on Base", () => {
 
   it("asks the next endpoint when one refuses", async () => {
     const good = node(500, [used(480, 3), moved(480, 4, 10_000n)], true);
+    const FIRST = "https://first.invalid";
+    const SECOND = "https://second.invalid";
     const asked: string[] = [];
     const fetch = ((url: string, init: { body: string }) => {
       asked.push(url);
-      return url.includes("first")
+      return url === FIRST
         ? Promise.resolve(new Response("no", { status: 403 }))
         : (good.fetch as unknown as (u: string, i: { body: string }) => Promise<Response>)(
             url,
@@ -233,13 +235,13 @@ describe("the look-up of a payment's transfer on Base", () => {
           );
     }) as unknown as typeof globalThis.fetch;
     const look = baseTransfers({
-      rpcs: ["https://first.invalid", "https://second.invalid"],
+      rpcs: [FIRST, SECOND],
       fetch,
       span: 100,
       maxScans: 8,
     });
     assert.equal(await look(payment(1400, 1600), OFFER), TX);
-    assert.ok(asked.includes("https://second.invalid"));
+    assert.equal(asked.at(-1), SECOND, "the answer came from the second endpoint");
   });
 
   it("refuses a network it was not made for", async () => {
