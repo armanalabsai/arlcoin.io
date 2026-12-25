@@ -1,9 +1,10 @@
 # Bug bounty
 
 Status: **live since 2026-10-05**, with the public repository
-(https://github.com/armanalabsai/arlcoin.io). The scope is the contracts deployed on Base Mainnet,
-listed with their addresses in `contracts/deploy/` and on [arlcoin.io/build](https://arlcoin.io/build/);
-the review commit of each is named under Rules. The amounts below are paid only when a valid report
+(https://github.com/armanalabsai/arlcoin.io). The scope is the contracts deployed on Base Mainnet.
+Their addresses are in `contracts/deploy/` (escrows, evaluators, services), in the address table of
+[mainnet-plan.md](mainnet-plan.md) (token, vesting wallets, timelock) and on
+[arlcoin.io/build](https://arlcoin.io/build/); the review commit of each is named under Rules. The amounts below are paid only when a valid report
 is accepted; nothing is paid up front.
 
 Every confirmed finding so far, with its fix: [external independent security review report](security-review.md).
@@ -34,15 +35,16 @@ Bounty allocation never exceed its 400,000 ARL.
 ## Rules
 
 - In scope: the contracts in `contracts/src` as deployed on Base Mainnet, reviewed at the commit
-  their deployed bytecode matches: `00d9056` for the token, vesting, distributor and timelock;
+  their deployed bytecode matches: `00d9056` for the token, the two vesting wallets and the timelock;
   `99d41b4` for `ComputePayment` and `ARLStakingRewards` (deployed 12 November 2026); `42e4a56` for
   the current `ARLJobs` escrows and `ARLVerifiedEvaluator` v11
-  (deployed 19 December 2026, commit in `contracts/deploy/bytecode.json`): ARL
+  (deployed 19 December 2026): ARL
   escrow `0xb1Ce4aad231F35fEDa052a0baBD997153B8E69D1` with evaluator
   `0xb4e5957Db8A5718c5ed30249570dB11CD7A3d6b0`, USDC escrow
   `0x5c1F7cD72B9Bd215D2b10f1517a41af5C816B39f` with evaluator
   `0xE139D5822Ef69be67427b0AA60C1572f3A0a909b`. Retired escrows and evaluators (v2 to v10) are
   out of scope. Contracts not listed here (for example `ARLAnonymousSignal`) are out of scope.
+  `ARLMerkleDistributor` is not deployed and is out of scope until it is.
 - Out of scope: third-party code (OpenZeppelin, Safe, forge-std; report those upstream), the
   website, the dApp front end, social engineering, and denial of service against RPC providers.
 - Report privately to team@arlcoin.io (see `SECURITY.md`); do not disclose publicly before a fix is deployed or 90 days have passed.
