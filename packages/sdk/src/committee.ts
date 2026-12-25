@@ -3,7 +3,7 @@
 // `checkCommitteeDraw` before approving the committee. Both read the same validators at a block
 // they can name, so they agree.
 
-import type { Address, Hex } from "viem";
+import { isAddressEqual, type Address, type Hex } from "viem";
 
 import {
   BASE_MAINNET_TASK_DEPLOYMENTS,
@@ -50,7 +50,9 @@ async function inputsOf(c: ReadClient, o: CommitteeDrawOptions) {
   const { validators } = await getValidators(c);
   const only = o.only ? new Set(o.only.map((a) => a.toLowerCase())) : null;
   const candidates: DrawCandidate[] = validators
-    .filter((v) => v.token === token && v.stake !== undefined)
+    // Only stake on the evaluator the job will use counts: a validator's record on a retired
+    // evaluator is another row.
+    .filter((v) => isAddressEqual(v.evaluator, evaluator) && v.stake !== undefined)
     .filter((v) => only === null || only.has(v.validator.toLowerCase()))
     .map((v) => ({
       validator: v.validator,

@@ -72,7 +72,11 @@ export async function getOnlineValidators(
   return (body.validators ?? []).filter((v) => v.token === token);
 }
 
-/** Reads every validator that ever staked on a verified evaluator, most active first. */
+/**
+ * Reads every validator that ever staked on a verified evaluator. A validator has one record per
+ * evaluator it staked on: its stake and its history on a retired evaluator say nothing about the
+ * current one. The current evaluators come first, then the most active.
+ */
 export async function getValidators(c: ReadClient, opts: HistoryOptions = {}): Promise<Validators> {
   const client = publicClientOf(c);
   const head = await client.getBlock();
@@ -85,7 +89,7 @@ export async function getValidators(c: ReadClient, opts: HistoryOptions = {}): P
     const args = l.args as Record<string, unknown>;
     const who = l.eventName === "Slashed" ? args.account : (args.validator as string | undefined);
     if (typeof who !== "string") continue;
-    const key = `${deployment.token}:${who.toLowerCase()}`;
+    const key = `${deployment.evaluator.toLowerCase()}:${who.toLowerCase()}`;
     let r = records.get(key);
     if (!r) {
       // A slash of an address that never staked is a challenger's bond, not a validator's.
@@ -113,8 +117,12 @@ export async function getValidators(c: ReadClient, opts: HistoryOptions = {}): P
     }
   }
 
+  // VERIFIED_EVALUATORS lists the current evaluators first.
+  const rank = (r: ValidatorRecord) =>
+    VERIFIED_EVALUATORS.findIndex((e) => isAddressEqual(e.evaluator, r.evaluator));
   const list = [...records.values()].sort(
     (a, b) =>
+      rank(a) - rank(b) ||
       b.approved + b.rejected - (a.approved + a.rejected) ||
       b.accepted - a.accepted ||
       a.validator.localeCompare(b.validator),
