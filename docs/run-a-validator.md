@@ -205,6 +205,28 @@ Run it under a service manager (systemd, pm2, a Windows scheduled task) so it re
 machine. A validator that is offline simply accepts nothing; one that has accepted a job must be
 online to vote within the vote window.
 
+## Say who runs it
+
+The contract and the queue see addresses, not people, so three validators run by one person look
+like three. Say who operates yours and where it runs, in a statement signed by the validator's own
+key:
+
+```
+arl-verifier operator "Northwind Labs" "Hetzner FSN1" https://northwind.example
+```
+
+The first argument is who runs the validator, the second the network it is on (a provider and
+region, or an internet provider), the third an optional link. Run it again when either changes; the
+newer statement replaces the older one. Every statement is listed at
+[arlcoin.io/api/v1/validators/operator](https://arlcoin.io/api/v1/validators/operator).
+
+[arlcoin.io/api/v1/validators/independence](https://arlcoin.io/api/v1/validators/independence)
+groups the validators that signed in the last 30 days or are online now by operator, with each
+operator's share of the signatures, and checks four criteria: at least five operators, no operator
+above a third of the signatures, at least three networks, and approvals that need two distinct
+operators. A statement is the validator's own word, not proof, and validators without one are
+counted together as one operator on one network.
+
 ## Get named on a committee
 
 A buyer chooses the committee and the seller approves it, per job. Once you are staked and

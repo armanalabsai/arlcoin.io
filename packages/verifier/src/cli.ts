@@ -108,6 +108,7 @@ import { wikipediaFinder } from "./researchDesk.ts";
 import {
   nextStep,
   readStatus,
+  sayOperator,
   runValidator,
   startConfig,
   statusLine,
@@ -469,6 +470,7 @@ async function main(argv: readonly string[]): Promise<void> {
     }
     case "start":
     case "status":
+    case "operator":
     case "withdraw": {
       let key: `0x${string}`;
       try {
@@ -491,6 +493,22 @@ async function main(argv: readonly string[]): Promise<void> {
               ? "Ready: the ARL in the account is staked when the validator runs.\n"
               : "Ready: nothing is missing.\n",
         );
+        return;
+      }
+      if (command === "operator") {
+        const [operator, network, url] = args;
+        if (operator === undefined || network === undefined) {
+          fail(
+            'usage: operator "<who runs this validator>" "<provider and region, or ISP>" [https link]',
+          );
+        }
+        const { status, body } = await sayOperator(startConfig(process.env), key, {
+          operator,
+          network,
+          ...(url !== undefined ? { url } : {}),
+        });
+        process.stdout.write(`${JSON.stringify(body)}\n`);
+        if (status !== 200) process.exitCode = 1;
         return;
       }
       if (command === "withdraw") {
@@ -675,7 +693,7 @@ async function main(argv: readonly string[]): Promise<void> {
     }
     default:
       fail(
-        "commands: start, status, withdraw, make-spec, hash, run, check, vote, watch, serve-queue, observe, provide, bundle, verify-bundle",
+        "commands: start, status, withdraw, operator, make-spec, hash, run, check, vote, watch, serve-queue, observe, provide, bundle, verify-bundle",
       );
   }
 }

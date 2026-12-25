@@ -102,6 +102,11 @@ export interface QueueOptions {
   readTransfers?: TransferReader;
   /** When set, a signature is stored only from a signer holding MIN_POSTING_STAKE. */
   readStake?: StakeReader;
+  /**
+   * The operator of each signer, in the same order (packages/mcp/src/operators.ts). When set, a
+   * request's view says how many distinct operators approved it. It changes no verdict.
+   */
+  operatorOf?: (signers: Address[]) => Promise<string[]>;
 }
 
 export interface QueuedRequest {
@@ -299,10 +304,14 @@ export async function handleQueue(
       const r = await store.getRequest(requestId);
       if (!r) return reply(404, { error: "no such request" });
       const sigs = await store.listSignatures(requestId);
+      const approving = sigs.filter((s) => voteOf(s).approve).map((s) => s.signer);
+      const operators =
+        o.operatorOf && approving.length > 0 ? await o.operatorOf(approving) : undefined;
       return reply(200, {
         ...view(r),
         open: r.expiresAt > now,
         signatures: sigs.map((s) => s.verdict),
+        ...(o.operatorOf ? { distinctOperators: new Set(operators ?? []).size } : {}),
         check:
           "POST /api/v1/verdicts/check with these signatures, the requestId, your specHash and the deliverable",
       });

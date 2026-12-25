@@ -43,6 +43,13 @@ import {
   d1PresenceStore,
   handlePresence,
 } from "../../../packages/mcp/src/presence.ts";
+import {
+  OPERATOR_PATH,
+  d1Activity,
+  d1OperatorStore,
+  handleOperators,
+  operatorReader,
+} from "../../../packages/mcp/src/operators.ts";
 import { arlTools } from "../../../packages/mcp/src/tools.ts";
 import {
   X402_COUNT_PATH,
@@ -161,6 +168,24 @@ export function onRequest({ request, env }) {
       readStake: stakeReader(chain),
     });
   }
+  // Who runs each validator, and how independent the set is (packages/mcp/src/operators.ts).
+  // TEAM_VALIDATORS are counted as one operator whether or not they posted a statement.
+  if (OPERATOR_PATH.test(new URL(request.url).pathname)) {
+    if (!env.VERIFICATION_DB) {
+      return new Response(JSON.stringify({ error: "the operator list is not configured" }), {
+        status: 503,
+        headers: { "content-type": "application/json; charset=utf-8" },
+      });
+    }
+    return handleOperators(request, d1OperatorStore(env.VERIFICATION_DB), {
+      readStake: stakeReader(chain),
+      activity: d1Activity(env.VERIFICATION_DB),
+      team: {
+        operator: "ARL Protocol",
+        validators: [...teamValidatorsFromEnv(env.TEAM_VALIDATORS)],
+      },
+    });
+  }
   // ARL for universities: class codes (packages/mcp/src/classroom.ts), in the same database.
   // EDU_ADMIN_TOKEN lets the team issue a sign-in link until an email service is set up.
   if (CLASSROOM_PATH.test(new URL(request.url).pathname)) {
@@ -246,6 +271,10 @@ export function onRequest({ request, env }) {
       fee: queueFee(env),
       readTransfers,
       readStake: stakeReader(chain),
+      operatorOf: operatorReader(d1OperatorStore(env.VERIFICATION_DB), {
+        operator: "ARL Protocol",
+        validators: [...teamValidatorsFromEnv(env.TEAM_VALIDATORS)],
+      }),
     });
   }
   if (
