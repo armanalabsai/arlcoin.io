@@ -280,7 +280,9 @@ contract ARLVerifiedEvaluatorInvariant is ARLTestBase {
             10 ether,
             IERC8004Identity(address(0)),
             IERC8004Reputation(address(0)),
-            IERC20(address(0))
+            IERC20(address(0)),
+            address(0),
+            address(0)
         );
 
         address[] memory vs = new address[](5);
@@ -320,18 +322,17 @@ contract ARLVerifiedEvaluatorInvariant is ARLTestBase {
         assertEq(token.balanceOf(address(ev)), staked + handler.ghostOpenChallengeBonds());
     }
 
-    /// Every decision leaves at least one challenge window between the end of its own challenge
-    /// window and the job's deadline, so it can always be finalized before the deadline closes
-    /// the job (security report 2026-10-25).
+    /// Every decision's challenge window ends no later than the job's deadline. A decision
+    /// reached by voting leaves a further window before the deadline (security report
+    /// 2026-10-25); a late `closeUndecided` instead runs its challenge window from the closing
+    /// call, capped at the deadline, so closing late cannot erase the right to dispute
+    /// (Task 3).
     function invariant_decisionsSettleBeforeTheDeadline() public view {
         for (uint256 k; k < handler.idCount(); ++k) {
             uint256 id = handler.ids(k);
             ARLVerifiedEvaluator.Verdict memory v = ev.getVerdict(id);
             if (v.challengeEnds == 0) continue;
-            assertLe(
-                uint256(v.challengeEnds) + ev.getConfig(id).challengeWindow,
-                jobs.getJob(id).expiredAt
-            );
+            assertLe(uint256(v.challengeEnds), jobs.getJob(id).expiredAt);
         }
     }
 

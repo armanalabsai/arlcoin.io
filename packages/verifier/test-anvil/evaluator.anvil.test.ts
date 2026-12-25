@@ -166,7 +166,12 @@ before(async () => {
       grantsBugBounty: holder,
     },
   ]);
-  jobs = await deploy("ARLJobs", [token]);
+  jobs = await deploy("ARLJobs", [
+    token,
+    "0x0000000000000000000000000000000000000000",
+    "0x0000000000000000000000000000000000000000",
+    "0x0000000000000000000000000000000000000000",
+  ]);
   const zero = "0x0000000000000000000000000000000000000000";
   // The arbiter cannot be a party of a job (evaluator v5); no test here disputes, so any other
   // address serves.
@@ -176,6 +181,8 @@ before(async () => {
     arbiter,
     3600n,
     parseUnits("1", 18),
+    zero,
+    zero,
     zero,
     zero,
     zero,

@@ -45,7 +45,9 @@ contract ARLJobsHandler is Test {
     function create(uint256 c, uint256 p, uint256 e, uint256 duration) external {
         duration = bound(duration, 5 minutes, 30 days);
         vm.prank(_actor(c));
-        jobs.createJob(_actor(p), _actor(e), block.timestamp + duration, "job", address(0));
+        // Provider == evaluator is refused since Task 3, so creation can revert.
+        try jobs.createJob(_actor(p), _actor(e), block.timestamp + duration, "job", address(0)) {}
+            catch {}
     }
 
     function setBudget(uint256 j, uint256 who, uint256 amount) external {
@@ -72,7 +74,7 @@ contract ARLJobsHandler is Test {
         uint256 id = _jobId(j);
         if (id == 0) return;
         vm.prank(_caller(who, jobs.getJob(id).provider));
-        try jobs.submit(id, bytes32(j), "") {} catch {}
+        try jobs.submit(id, bytes32(j | 1), "") {} catch {}
     }
 
     function complete(uint256 j, uint256 who) external {

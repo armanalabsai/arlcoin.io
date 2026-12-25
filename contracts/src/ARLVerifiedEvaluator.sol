@@ -174,6 +174,15 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
     uint96 public immutable minBond;
     IERC8004Identity public immutable identity;
     IERC8004Reputation public immutable reputation;
+    /// @notice Escrow of the sibling pair, or zero when there is no second pair. The sibling
+    /// addresses are fixed at deployment: the two pairs are deployed together, each evaluator
+    /// naming the other pair, and neither can be changed afterwards.
+    address public immutable otherEscrow;
+    /// @notice Evaluator of the sibling pair, or zero when there is no second pair.
+    address public immutable otherEvaluator;
+    /// @notice Payment token of the sibling escrow, read from it in the constructor, or zero
+    /// when there is no second pair.
+    address public immutable otherPaymentToken;
 
     mapping(address validator => uint256) public stakeOf;
     mapping(address validator => uint256) public lockedOf;
@@ -200,6 +209,9 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
     /// @notice Feedback of a job that the registry refused: 0 none, 1 approved, 2 rejected.
     mapping(uint256 jobId => uint8) public feedbackPending;
     mapping(uint256 jobId => mapping(address validator => uint8)) private _votes;
+    /// When a member accepted, so release can tell whether a vote it could have started
+    /// would still have fitted after its acceptance (Task 3 item 2b).
+    mapping(uint256 jobId => mapping(address validator => uint64)) private _acceptedAt;
     /// Approvals per deliverable hash: a decision needs `threshold` approvals of the same hash.
     mapping(uint256 jobId => mapping(bytes32 deliverable => uint8)) private _approvalsFor;
 
@@ -264,6 +276,7 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
     error ArbiterWindowClosed();
     error InsufficientGas();
     error FeedbackRefused();
+    error BadSiblingPair();
 
     constructor(
         ARLJobs jobs_,
@@ -272,7 +285,9 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
         uint96 minBond_,
         IERC8004Identity identity_,
         IERC8004Reputation reputation_,
-        IERC20 stakeToken_
+        IERC20 stakeToken_,
+        address otherEscrow_,
+        address otherEvaluator_
     ) {
         if (address(jobs_) == address(0) || arbiter_ == address(0)) {
             revert ZeroAddress();
@@ -290,6 +305,33 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
         minBond = minBond_;
         identity = identity_;
         reputation = reputation_;
+        // The sibling pair is all-or-nothing: both addresses zero means no second pair, and
+        // exactly one of them set is a deployment mistake. A sibling equal to this pair would
+        // only restate this pair's own addresses, so it is refused too. The sibling payment
+        // token is read from the sibling escrow here, as this pair's is from `jobs_`, so a
+        // codeless sibling escrow fails the deployment. The sibling evaluator may have no
+        // code yet: the two pairs are deployed together and the first evaluator is given the
+        // second evaluator's address before it exists.
+        if ((otherEscrow_ == address(0)) != (otherEvaluator_ == address(0))) {
+            revert BadSiblingPair();
+        }
+        if (otherEscrow_ == address(jobs_) || otherEvaluator_ == address(this)) {
+            revert BadSiblingPair();
+        }
+        otherEscrow = otherEscrow_;
+        otherEvaluator = otherEvaluator_;
+        otherPaymentToken =
+            otherEscrow_ == address(0) ? address(0) : address(ARLJobs(otherEscrow_).paymentToken());
+    }
+
+    /// True for an address of the system that can never sit on a committee or receive unstaked
+    /// funds: this contract, the escrow, the slash sink, the stake and payment tokens, the two
+    /// registries, and the sibling pair's escrow, evaluator and payment token.
+    function _isSystemAddress(address account, address payment) private view returns (bool) {
+        return account == address(this) || account == address(jobs) || account == SLASH_SINK
+            || account == address(stakeToken) || account == payment || account == address(identity)
+            || account == address(reputation) || account == otherEscrow || account == otherEvaluator
+            || account == otherPaymentToken;
     }
 
     // ---------------------------------------------------------------- validator stake
@@ -314,14 +356,12 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
 
     /// @notice Like `unstake`, but sends the stake to `to`, for a validator or challenger whose own
     /// address can no longer receive the stake token (security report 2026-12-14, M-03). Never
-    /// to an address of the system where the stake would be stranded: this contract, the escrow,
-    /// the stake or payment token, the identity or reputation registry, or the slash sink.
+    /// to an address of the system where the stake would be stranded, this pair's or the
+    /// sibling pair's (`_isSystemAddress`).
     function unstakeTo(address to, uint256 amount) external nonReentrant {
-        if (
-            to == address(0) || to == address(this) || to == address(jobs) || to == SLASH_SINK
-                || to == address(stakeToken) || to == address(jobs.paymentToken())
-                || to == address(identity) || to == address(reputation)
-        ) revert ZeroAddress();
+        if (to == address(0) || _isSystemAddress(to, address(jobs.paymentToken()))) {
+            revert ZeroAddress();
+        }
         if (amount == 0) revert ZeroAmount();
         if (amount > stakeOf[msg.sender] - lockedOf[msg.sender]) revert InsufficientStake();
         stakeOf[msg.sender] -= amount;
@@ -368,9 +408,7 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
             // vote.
             if (
                 v == address(0) || v == job.client || v == job.provider || v == arbiter
-                    || v == address(this) || v == address(jobs) || v == SLASH_SINK
-                    || v == address(stakeToken) || v == payment || v == address(identity)
-                    || v == address(reputation) || _votes[jobId][v] != 0
+                    || _isSystemAddress(v, payment) || _votes[jobId][v] != 0
             ) revert BadCommittee();
             _votes[jobId][v] = MEMBER;
         }
@@ -463,6 +501,8 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
         if (stakeOf[msg.sender] - lockedOf[msg.sender] < bond) revert InsufficientStake();
         lockedOf[msg.sender] += bond;
         _votes[jobId][msg.sender] = ACCEPTED;
+        // slither-disable-next-line timestamp
+        _acceptedAt[jobId][msg.sender] = uint64(block.timestamp);
         emit Accepted(jobId, msg.sender, bond);
     }
 
@@ -535,8 +575,9 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
     /// job can still settle (security report 2026-12-05), the vote closes as a rejection with a
     /// challenge window instead: the seats that never accepted can no longer vote, so one member
     /// voting against the others cannot end the job without a decision anyone can dispute. The
-    /// challenge window runs from the end of the vote window, whenever this is called, so the
-    /// decision always settles before the job's deadline.
+    /// challenge window runs from the later of the vote window's end and this call, capped at
+    /// the job's deadline (Task 3): closing late cannot erase the right to dispute, and the
+    /// window never ends after the deadline.
     function closeUndecided(uint256 jobId) external nonReentrant {
         Verdict storage v = _verdicts[jobId];
         if (v.phase != Phase.Configured || v.voteEnds == 0) revert WrongPhase();
@@ -547,9 +588,13 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
             // slither-disable-next-line timestamp
             if (open.status == ARLJobs.JobStatus.Submitted && block.timestamp < open.expiredAt) {
                 v.phase = Phase.Rejected;
-                uint64 ends = v.voteEnds + _configs[jobId].challengeWindow;
-                v.challengeEnds = ends;
-                emit Decided(jobId, false, ends);
+                uint256 ends = uint256(v.voteEnds) + _configs[jobId].challengeWindow;
+                // slither-disable-next-line timestamp
+                uint256 fromNow = block.timestamp + _configs[jobId].challengeWindow;
+                if (fromNow > ends) ends = fromNow;
+                if (ends > open.expiredAt) ends = open.expiredAt;
+                v.challengeEnds = uint64(ends);
+                emit Decided(jobId, false, uint64(ends));
                 uint256 absent = _slashAbsent(jobId);
                 if (absent != 0) stakeToken.safeTransfer(SLASH_SINK, absent);
                 return;
@@ -730,10 +775,18 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
         // undecided (security report 2026-12-14, M-02): every member that accepted could have
         // voted, which starts the window, so those that did not are slashed as absent.
         uint256 submitted = jobs.submittedAt(jobId);
+        // Absent marking only when voting could have run (Task 3, draft PR 616): the committee
+        // was approved, the work was handed in while the vote span still fitted with a second
+        // to spare, and a started vote window has wholly elapsed. At the exact boundary
+        // (submitted + span == expiredAt) voting fitted for one second only, so nobody is
+        // slashed; the same holds for a late submission or a window still open.
         // slither-disable-next-line timestamp
-        bool missed = phase == Phase.Configured && v.voteEnds == 0 && submitted != 0
-            && submitted + _span(jobId) <= job.expiredAt;
-        bool undecided = (phase == Phase.Configured && v.voteEnds != 0) || missed;
+        bool missed = phase == Phase.Configured && v.voteEnds == 0 && v.providerApproved
+            && submitted != 0 && submitted + _span(jobId) < job.expiredAt;
+        // slither-disable-next-line timestamp
+        bool voteElapsed =
+            phase == Phase.Configured && v.voteEnds != 0 && block.timestamp >= v.voteEnds;
+        bool undecided = voteElapsed || missed;
         v.phase = undecided ? Phase.Failed : Phase.Released;
         if (undecided) emit Failed(jobId);
         else emit Released(jobId);
@@ -852,12 +905,32 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
         Config storage cfg = _configs[jobId];
         uint256 bond = _verdicts[jobId].bond;
         uint256 n = cfg.committee.length;
+        // An accepted member that did not vote is slashed as absent only when it could have
+        // voted (Task 3 item 2): a started vote window has wholly elapsed, or no vote started
+        // but one started after both the submission and the member's own acceptance still
+        // fitted with a second to spare. Both cases reduce to the member's acceptance time
+        // falling before `absentBefore`; at the exact boundary nobody is slashed. The escrow
+        // reads happen once, before the loop, not per member.
+        uint256 absentBefore = 0;
+        if (slash && slashState == ABSENT) {
+            Verdict storage v = _verdicts[jobId];
+            if (v.voteEnds != 0) {
+                // slither-disable-next-line timestamp
+                if (block.timestamp >= v.voteEnds) absentBefore = type(uint256).max;
+            } else if (v.providerApproved) {
+                uint256 submitted = jobs.submittedAt(jobId);
+                if (submitted != 0) {
+                    uint256 cutoff = jobs.getJob(jobId).expiredAt - _span(jobId);
+                    if (submitted < cutoff) absentBefore = cutoff;
+                }
+            }
+        }
         for (uint256 i; i < n; ++i) {
             address member = cfg.committee[i];
             uint8 state = _votes[jobId][member];
             if (state < ACCEPTED || state == ABSENT) continue;
             lockedOf[member] -= bond;
-            bool absent = state == ACCEPTED && slashState == ABSENT;
+            bool absent = state == ACCEPTED && _acceptedAt[jobId][member] < absentBefore;
             if (slash && (state == slashState || absent)) {
                 stakeOf[member] -= bond;
                 burned += bond;

@@ -98,7 +98,12 @@ before(async () => {
       grantsBugBounty: h,
     },
   ]);
-  jobs = await deploy("ARLJobs", [token]);
+  jobs = await deploy("ARLJobs", [
+    token,
+    "0x0000000000000000000000000000000000000000",
+    "0x0000000000000000000000000000000000000000",
+    "0x0000000000000000000000000000000000000000",
+  ]);
   const zero = "0x0000000000000000000000000000000000000000";
   // The arbiter cannot be a party of a job (evaluator v5); nothing here disputes.
   evaluator = await deploy("ARLVerifiedEvaluator", [
@@ -106,6 +111,8 @@ before(async () => {
     "0x000000000000000000000000000000000000A4b1",
     3600n,
     parseUnits("1", 18),
+    zero,
+    zero,
     zero,
     zero,
     zero,

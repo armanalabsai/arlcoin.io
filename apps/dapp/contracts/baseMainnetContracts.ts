@@ -1696,6 +1696,21 @@ const baseMainnetContracts = {
               type: "address",
               internalType: "contract IERC20",
             },
+            {
+              name: "identityRegistry_",
+              type: "address",
+              internalType: "address",
+            },
+            {
+              name: "reputationRegistry_",
+              type: "address",
+              internalType: "address",
+            },
+            {
+              name: "stakeToken_",
+              type: "address",
+              internalType: "address",
+            },
           ],
           stateMutability: "nonpayable",
         },
@@ -1959,6 +1974,19 @@ const baseMainnetContracts = {
         },
         {
           type: "function",
+          name: "identityRegistry",
+          inputs: [],
+          outputs: [
+            {
+              name: "",
+              type: "address",
+              internalType: "address",
+            },
+          ],
+          stateMutability: "view",
+        },
+        {
+          type: "function",
           name: "jobCounter",
           inputs: [],
           outputs: [
@@ -2027,6 +2055,19 @@ const baseMainnetContracts = {
         },
         {
           type: "function",
+          name: "reputationRegistry",
+          inputs: [],
+          outputs: [
+            {
+              name: "",
+              type: "address",
+              internalType: "address",
+            },
+          ],
+          stateMutability: "view",
+        },
+        {
+          type: "function",
           name: "setBudget",
           inputs: [
             {
@@ -2070,6 +2111,19 @@ const baseMainnetContracts = {
           ],
           outputs: [],
           stateMutability: "nonpayable",
+        },
+        {
+          type: "function",
+          name: "stakeToken",
+          inputs: [],
+          outputs: [
+            {
+              name: "",
+              type: "address",
+              internalType: "address",
+            },
+          ],
+          stateMutability: "view",
         },
         {
           type: "function",
@@ -2473,6 +2527,11 @@ const baseMainnetContracts = {
         },
         {
           type: "error",
+          name: "ProviderIsEvaluator",
+          inputs: [],
+        },
+        {
+          type: "error",
           name: "ProviderNotSet",
           inputs: [],
         },
@@ -2510,6 +2569,11 @@ const baseMainnetContracts = {
         {
           type: "error",
           name: "ZeroBudget",
+          inputs: [],
+        },
+        {
+          type: "error",
+          name: "ZeroDeliverable",
           inputs: [],
         },
       ],

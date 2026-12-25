@@ -52,7 +52,9 @@ contract DeniedProviderForkTest is Test {
             DEPLOYED.minBond(),
             DEPLOYED.identity(),
             DEPLOYED.reputation(),
-            DEPLOYED.stakeToken()
+            DEPLOYED.stakeToken(),
+            address(0),
+            address(0)
         );
         deal(USDC, client, 1_000e6);
         deal(ARL, validator, 1_000 ether);

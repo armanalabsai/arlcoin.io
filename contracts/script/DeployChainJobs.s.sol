@@ -129,7 +129,9 @@ contract DeployChainJobs is Script {
             minBond,
             IERC8004Identity(IDENTITY_REGISTRY),
             IERC8004Reputation(REPUTATION_REGISTRY),
-            IERC20(address(0))
+            IERC20(address(0)),
+            address(0),
+            address(0)
         );
         vm.stopBroadcast();
         checkArbiter(ARBITER);
