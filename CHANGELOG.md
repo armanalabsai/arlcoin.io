@@ -4,6 +4,10 @@ Notable changes to ARL Protocol, newest first. Dates are UTC. Every entry links 
 documents that back it. What is deployed on Base Mainnet is recorded in
 [docs/mainnet-services.md](docs/mainnet-services.md) and `contracts/deploy/`.
 
+## 2026-12-26
+
+- Crovia TACET check: template `arl-crovia-tacet/2` is the default from 26 December 2026. `tacetSpec`, `tacetCheckText` and `tacetCheckId` build template 2 when no template is named. Both templates were compared on the same Mistral-7B proof, one public record under each, and the change was agreed with Crovia in writing. Template 1 keeps its pinned image: a record made under it, the pilot's job among them, is rebuilt by naming template 1, and the tests pin its check id, spec hash and result as before ([tacet.ts](packages/verifier/src/tacet.ts), [README](examples/partners/crovia-tacet/README.md)).
+
 ## 2026-12-24
 
 - Validators (`GET /api/v1/validators`, `getValidators`, `arl_validators`, the committee draw): a validator now has one record per evaluator it staked on, and the current evaluators come first. Records were kept per token, so a validator that had staked on a retired evaluator before the current one was listed under the retired evaluator with the stake it holds there (zero after it withdrew), and its jobs and votes on both were added together. The committee draw read that stake too, so such a validator was left out of a draw on the current evaluator although it was staked there. Two tests reproduce the case.
