@@ -1,0 +1,19 @@
+{
+  "readAt": "2026-12-25",
+  "services": 3786,
+  "endpoints": 54134,
+  "answered": 3572,
+  "calls30d": 6196357,
+  "atMostTwoPayers": 2016,
+  "tenPayersOrMore": 208,
+  "hundredPayersOrMore": 12,
+  "medianCalls": 7,
+  "topShare": {
+    "one": 57.6,
+    "ten": 92.2,
+    "hundred": 98.1
+  },
+  "priceDiffers": 327,
+  "priceDiffersLargestWallet": 274,
+  "walletDiffers": 16
+}

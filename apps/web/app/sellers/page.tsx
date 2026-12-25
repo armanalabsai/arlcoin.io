@@ -45,6 +45,14 @@ export default function SellersPage() {
     >
       <JsonLd data={breadcrumbJsonLd([["x402 services on Base", "/sellers"]])} />
 
+      <p className="text-[16px] leading-[1.6] text-fg-muted">
+        All services in Coinbase&apos;s directory, measured:{" "}
+        <Link href="/x402-report" className={link}>
+          the x402 Report, December 2026
+        </Link>
+        .
+      </p>
+
       <div className="overflow-x-auto">
         <table className="w-full text-left text-[14px]" data-testid="seller-index">
           <thead className="text-[12px] text-fg-muted">
