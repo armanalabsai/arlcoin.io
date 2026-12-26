@@ -149,8 +149,8 @@ export const DEPLOY_ARTIFACTS = {
     ],
   },
   ARLVerifiedEvaluator: {
-    creationHash: "0x716b040ea6a9b6643e22d924d458c1b95cbf5a559c48179fba17412f0ddd7330",
-    creationSize: 23061,
+    creationHash: "0x41004140e7c7617f91184fe75501dc7d81bfcc1df4a006d2aa0878e2606319b8",
+    creationSize: 23372,
     constructorInputs: [
       {
         name: "jobs_",

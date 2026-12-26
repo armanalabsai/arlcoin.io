@@ -43,9 +43,9 @@
       "runtimeSize": 4180
     },
     "ARLVerifiedEvaluator": {
-      "creationHash": "0x716b040ea6a9b6643e22d924d458c1b95cbf5a559c48179fba17412f0ddd7330",
-      "runtimeHash": "0x6c1c5ef09ad5ba3824bf84800705308e999503eab989e75af568ca2815a68f17",
-      "runtimeSize": 21610
+      "creationHash": "0x41004140e7c7617f91184fe75501dc7d81bfcc1df4a006d2aa0878e2606319b8",
+      "runtimeHash": "0xb29800d71c36a5d9a1eb174bfd6e7deb7eee4a84e8a0e60297f20a12adc8ded2",
+      "runtimeSize": 21907
     }
   }
 }

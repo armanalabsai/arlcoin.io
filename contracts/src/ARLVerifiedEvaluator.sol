@@ -687,8 +687,8 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
             emit Slashed(jobId, challenger, bond);
             burned += bond;
         }
-        // The ruling closes at `arbiterDeadline`, which `_checkFits` keeps before the job's
-        // deadline, so the job is still open here and the escrow settles by the ruling.
+        // The ruling closes at `arbiterDeadline`, which never lies after the job's deadline
+        // (also after a late `closeUndecided`), so the job is open and the escrow settles here.
         _settle(jobId, v, approve);
         if (burned != 0) stakeToken.safeTransfer(SLASH_SINK, burned);
         if (overturned) _returnBond(jobId, challenger, bond);
@@ -698,9 +698,9 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
     /// window without ruling: closes the dispute as if the decision stood, without slashing anyone
     /// (the challenger did not lose the dispute, the arbiter did not rule), returns the
     /// challenger's bond and settles the escrow like `resolve` would. The job's deadline leaves at
-    /// least two challenge windows after the vote (`_checkFits`), so this is always possible before
-    /// the deadline: a dispute can neither lock the bonds for good nor run the job past its
-    /// deadline into a refund that would take the payment from a provider whose work was approved.
+    /// least two challenge windows after the vote (`_checkFits`), so after a decision this comes
+    /// before the deadline. After a late `closeUndecided` the arbiter's time ends at the deadline
+    /// and this then refunds the client: no dispute locks bonds or outlasts the deadline.
     function expireDispute(uint256 jobId) external nonReentrant {
         Verdict storage v = _verdicts[jobId];
         if (v.phase != Phase.Disputed) revert WrongPhase();
@@ -812,10 +812,10 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
         emit FeedbackRetried(jobId, agentId);
     }
 
-    /// @notice When the arbiter's time to rule on a disputed job ends: half a challenge window after
-    /// the challenge window. From then `expireDispute` is open.
-    function arbiterDeadline(uint256 jobId) public view returns (uint256) {
-        return uint256(_verdicts[jobId].challengeEnds) + _configs[jobId].challengeWindow / 2;
+    /// @notice When the arbiter's time to rule ends: never after the job's deadline (2026-12-26).
+    function arbiterDeadline(uint256 jobId) public view returns (uint256 end) {
+        end = uint256(_verdicts[jobId].challengeEnds) + _configs[jobId].challengeWindow / 2;
+        if (jobs.getJob(jobId).expiredAt < end) end = jobs.getJob(jobId).expiredAt;
     }
 
     function getConfig(uint256 jobId) external view returns (Config memory) {
