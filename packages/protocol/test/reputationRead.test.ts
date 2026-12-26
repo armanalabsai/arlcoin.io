@@ -350,6 +350,37 @@ describe("outcomesFromChain, feedback the registry refused", () => {
   });
 });
 
+describe("outcomesFromChain, agent id 0", () => {
+  // The evaluator reads a providerAgentId of 0 as "no agent": it binds nothing and writes no
+  // feedback. A job configured with 0 is a job without an agent, so the escrow-status fallback
+  // must not give it to the registry's agent 0 (security report 2026-12-26).
+  const noAgent = (over: Partial<EvaluatorLogs> = {}) =>
+    logs({
+      configured: [1n, 2n, 3n, 4n, 5n, 6n].map((jobId) => ({ jobId, providerAgentId: 0n })),
+      finalized: [
+        { jobId: 1n, voteHash: h(1), timestamp: 5_000 },
+        { jobId: 2n, voteHash: h(2), timestamp: 6_000 },
+      ],
+      ...over,
+    });
+
+  it("gives agent 0 no outcome from jobs that were configured without an agent", () => {
+    const { outcomes, skipped } = outcomesFromChain(0n, [], [noAgent()], jobs);
+    assert.deepEqual(outcomes, []);
+    assert.ok(skipped.some((x) => /without an agent/.test(x.reason)));
+  });
+
+  it("still counts the same jobs for the agent they name", () => {
+    const { outcomes } = outcomesFromChain(
+      AGENT,
+      [],
+      [logs(noAgent({ configured: logs().configured }))],
+      jobs,
+    );
+    assert.ok(outcomes.length > 0);
+  });
+});
+
 describe("a rejection the registry refused at settlement and retryFeedback wrote later", () => {
   const tx = (n: number) => `0x${n.toString(16).padStart(64, "0")}` as const;
   const SETTLE = tx(21);
