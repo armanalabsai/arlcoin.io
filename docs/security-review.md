@@ -15,7 +15,7 @@ Base Mainnet in the escrows and evaluators v11 of 2026-12-19.
 | Third-party review, 2026-12-13 (hrydarie)    | 12 (tools)                               | 12                            |
 | Third-party review, 2026-12-14 (Harsh)       | 14 (3 contracts, 11 tools)               | 14                            |
 | Bug bounty, smart contracts                  | 34 (1 High, 4 Medium, 27 Low, 2 unrated) | 34                            |
-| Bug bounty, tools (verifier, SDKs, deploy)   | 43                                       | 43                            |
+| Bug bounty, tools (verifier, SDKs, deploy)   | 46                                       | 46                            |
 | Automated analysis (Slither, Aderyn, Halmos) | see below                                | triaged on every change in CI |
 
 No finding ever led to a loss of funds. No job was affected by any of them: each fix was deployed
@@ -144,7 +144,7 @@ They concern the reference validator, the SDKs and the deploy tools, not the con
 All of them are fixed in the repository: the validator, SDK and evidence findings in pull requests #178,
 #181, #188, #189, #195, #198, #207, #219, #227, #248 and #327, and the six deploy-tool findings
 (bayualdo1999 and one other researcher) in pull request #350. The findings reported in December are
-fixed in pull requests #388, #398, #415, #535, #638, #658, #667 and #670.
+fixed in pull requests #388, #398, #415, #535, #638, #658, #667, #670 and #714.
 
 | Reporter      | Findings | Area                                                                                                                    |
 | ------------- | -------- | ----------------------------------------------------------------------------------------------------------------------- |
@@ -163,6 +163,7 @@ fixed in pull requests #388, #398, #415, #535, #638, #658, #667 and #670.
 | researcher    | 2        | Verifier address ranges (link-local, site-local and NAT64 IPv6), research judge reading rules from a brief              |
 | researcher    | 1        | Queue worker re-running a request that takes no more signatures                                                         |
 | andewa        | 2        | Handover settlement counting refused events, refund alerts of the deploy monitor                                        |
+| researcher    | 3        | Install step reading a checkout's `.npmrc`, usage page of a revoked key, Python task file check                         |
 
 ## Automated analysis and tests
 
