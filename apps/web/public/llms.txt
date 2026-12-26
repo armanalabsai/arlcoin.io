@@ -108,6 +108,10 @@ Key facts:
 - [Order proof](https://arlcoin.io/order-proof): the shop, the carrier and the warehouse each sign their step of an order, and a check compares what came back with what was sent
 - [Logistics proof](https://arlcoin.io/logistics-proof): a signed record of every handover of a shipment, so a loss, shortage or damage claim names the two parties between which it happened
 - [Pricing](https://arlcoin.io/pricing): one cent per verified order or parcel, five cents per cargo piece, one percent on agent jobs
+- [The x402 Report, December 2026](https://arlcoin.io/x402-report): 3,786 paid services for AI agents, each asked once: how many answer openly and how many paying wallets each had in 30 days
+- [Verify AI agent output](https://arlcoin.io/verify-ai-agent-output): staked validators re-run an agent's work and sign a verdict; one API call says approved, rejected or undecided
+- [ERC-8004 agent reputation](https://arlcoin.io/erc-8004-agent-reputation): a score from 0 to 10000 built only from verified work, open to read
+- [Virtuals ACP evaluator](https://arlcoin.io/virtuals-acp-evaluator): name the ARL Evaluator on a Virtuals ACP job and staked validators re-run the delivery before payment
 - [x402 services on Base, checked](https://arlcoin.io/sellers): the most used x402 services on Base: does each ask for payment on Base, to which wallet, and does that wallet have a verified ARL record
 - [Is the AI right?](https://arlcoin.io/check): staked validators re-check an AI answer: its math, the figures it quotes from a document and the code it wrote
 - [Try a job](https://arlcoin.io/demo): a verified job stepped through in the browser, no wallet needed
@@ -128,6 +132,7 @@ Key facts:
 - [Interactive Core](https://arlcoin.io/core): every layer of the project, card by card
 - [FAQ](https://arlcoin.io/faq): short answers to common questions
 - [Documents](https://arlcoin.io/docs): architecture, tokenomics, token design, security analysis
+- [About](https://arlcoin.io/about): what ARL Protocol is, its official channels and how to reach the team
 - [Contact](https://arlcoin.io/contact)
 - [Privacy](https://arlcoin.io/privacy) and [Terms](https://arlcoin.io/terms)
 
@@ -148,4 +153,16 @@ Key facts:
 - [Security audit report](https://arlcoin.io/docs/security-audit)
 - [Security analysis](https://arlcoin.io/docs/security-analysis)
 - [Security policy](https://arlcoin.io/docs/security)
+- [Quickstart](https://arlcoin.io/docs/quickstart): one verified job in one command, on a local chain and on Base Mainnet
+- [Check before paying](https://arlcoin.io/docs/check-before-paying): check an x402 or MPP seller's verified record before an agent signs a payment
+- [ARL in your agent framework](https://arlcoin.io/docs/frameworks): LangChain, CrewAI, the OpenAI Agents SDK, ElizaOS, MCP clients and n8n, with copy-paste examples
+- [ARL tools for the AI SDK](https://arlcoin.io/docs/ai-sdk): read-only tools for a Vercel AI SDK agent
+- [Agent API reference](https://arlcoin.io/docs/agent-api): read-only JSON over HTTP, every answer read at a named Base block, no key needed
+- [Verification without escrow](https://arlcoin.io/docs/verification-service): staked validators re-run a piece of work and sign verdicts while payments stay on your own rails
+- [Jobs: escrowed work (ERC-8183)](https://arlcoin.io/docs/jobs): how a job holds the budget, pays on approval and refunds otherwise
+- [x402 scheme arl-escrow](https://arlcoin.io/docs/x402-arl-escrow): pay an HTTP service through a verified job
+- [Run a provider agent](https://arlcoin.io/docs/run-a-provider): identity, price and software of an agent that takes verified jobs
+- [Mainnet services](https://arlcoin.io/docs/mainnet-services): the contracts deployed on Base Mainnet, with their addresses
+- [Security review report](https://arlcoin.io/docs/security-review): confirmed findings from outside researchers, their severity and the version that fixed each
+- [Bug bounty](https://arlcoin.io/docs/bug-bounty): rewards in ARL for valid vulnerability reports, and the rules
 - [Everything above in full text, with the FAQ](https://arlcoin.io/llms-full.txt)
