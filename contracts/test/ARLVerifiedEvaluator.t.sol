@@ -3148,6 +3148,76 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
         assertEq(_lockedTotal(), 0);
     }
 
+    /// Security reports 2026-12-19 and 2026-12-25: work handed in a few seconds before the
+    /// vote span stops fitting left members no real time to start a vote. An absent member is
+    /// slashed only when a whole vote window was open to it.
+    function test_releaseSubmissionSecondsBeforeCutoffDoesNotSlashAbsent() public {
+        uint256 id = _configured(_reexec());
+        _approveCommittee(id);
+        _fund(id, BUDGET);
+        _acceptAll(id);
+        uint256 cutoff = jobs.getJob(id).expiredAt - (uint256(VOTE_WINDOW) + 2 * uint256(WINDOW));
+        vm.warp(cutoff - 10);
+        _submit(id);
+        vm.warp(cutoff + 1);
+        ev.release(id);
+        assertEq(ev.stakeOf(v1), STAKE);
+        assertEq(ev.stakeOf(v2), STAKE);
+        assertEq(ev.stakeOf(v3), STAKE);
+        assertEq(token.balanceOf(SINK), 0);
+        assertEq(_lockedTotal(), 0);
+    }
+
+    /// One second short of a whole vote window slashes nobody; a whole window does.
+    function test_releaseAbsentNeedsWholeVoteWindow() public {
+        uint256 span = uint256(VOTE_WINDOW) + 2 * uint256(WINDOW);
+        uint256 short = _configured(_reexec());
+        _approveCommittee(short);
+        _fund(short, BUDGET);
+        _acceptAll(short);
+        uint256 cutoff = jobs.getJob(short).expiredAt - span;
+        vm.warp(cutoff - VOTE_WINDOW + 1);
+        _submit(short);
+        vm.warp(cutoff + 1);
+        ev.release(short);
+        assertEq(token.balanceOf(SINK), 0, "one second short: no slash");
+
+        uint256 whole = _configured(_reexec());
+        _approveCommittee(whole);
+        _fund(whole, BUDGET);
+        _acceptAll(whole);
+        cutoff = jobs.getJob(whole).expiredAt - span;
+        vm.warp(cutoff - VOTE_WINDOW);
+        _submit(whole);
+        vm.warp(cutoff + 1);
+        ev.release(whole);
+        assertEq(token.balanceOf(SINK), 3 * BOND, "a whole window: slash");
+        assertEq(_lockedTotal(), 0);
+    }
+
+    /// A member that accepted with less than a vote window left is not absent, the others are.
+    function test_releaseLateAcceptanceIsNotAbsent() public {
+        uint256 id = _configured(_reexec());
+        _approveCommittee(id);
+        _fund(id, BUDGET);
+        vm.prank(v1);
+        ev.accept(id);
+        vm.prank(v2);
+        ev.accept(id);
+        _submit(id);
+        uint256 cutoff = jobs.getJob(id).expiredAt - (uint256(VOTE_WINDOW) + 2 * uint256(WINDOW));
+        vm.warp(cutoff - VOTE_WINDOW + 1);
+        vm.prank(v3);
+        ev.accept(id);
+        vm.warp(cutoff + 1);
+        ev.release(id);
+        assertEq(ev.stakeOf(v1), STAKE - BOND);
+        assertEq(ev.stakeOf(v2), STAKE - BOND);
+        assertEq(ev.stakeOf(v3), STAKE, "accepted too late to be absent");
+        assertEq(token.balanceOf(SINK), 2 * BOND);
+        assertEq(_lockedTotal(), 0);
+    }
+
     function testFuzz_releaseAbsentOnlyWhenVoteFitted(uint256 slack) public {
         slack = bound(slack, 0, 2 days);
         uint256 id = _configured(_reexec());
@@ -3159,10 +3229,10 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
         _submit(id);
         vm.warp(jobs.getJob(id).expiredAt - span + 1);
         ev.release(id);
-        if (slack == 0) {
-            assertEq(token.balanceOf(SINK), 0, "exact boundary: no slash");
+        if (slack < VOTE_WINDOW) {
+            assertEq(token.balanceOf(SINK), 0, "less than a vote window: no slash");
         } else {
-            assertEq(token.balanceOf(SINK), 3 * BOND, "vote fitted with slack: slash");
+            assertEq(token.balanceOf(SINK), 3 * BOND, "a whole vote window: slash");
         }
         assertEq(_lockedTotal(), 0);
     }
