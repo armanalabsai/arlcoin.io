@@ -1313,6 +1313,92 @@ contract ARLVerifiedEvaluatorTest is ARLTestBase {
         ev.dispute(id, EVIDENCE);
     }
 
+    /// Security report 2026-12-26: a late close puts the end of the challenge window at the
+    /// job's deadline, and the arbiter's time then ran half a challenge window past it. In that
+    /// stretch a ruling reverted both ways (the escrow settles nothing after the deadline) while
+    /// `expireDispute` stayed closed. The arbiter's time now ends at the deadline at the latest.
+    function test_lateCloseArbiterDeadlineStopsAtTheJobDeadline() public {
+        uint256 id = _twoAccepted();
+        _vote(id, v1, true);
+        _vote(id, v2, false);
+        uint256 deadline = jobs.getJob(id).expiredAt;
+        vm.warp(deadline - WINDOW / 4);
+        ev.closeUndecided(id);
+        assertEq(ev.getVerdict(id).challengeEnds, deadline);
+        vm.prank(challenger);
+        ev.dispute(id, EVIDENCE);
+        assertEq(ev.arbiterDeadline(id), deadline);
+    }
+
+    /// From the deadline on the arbiter is told its time is over, and anyone can close the
+    /// dispute at once: the client is refunded, the challenger's bond comes back, nobody is
+    /// slashed and no bond stays locked.
+    function test_lateCloseDisputeExpiresAtTheJobDeadline() public {
+        uint256 id = _twoAccepted();
+        _vote(id, v1, true);
+        _vote(id, v2, false);
+        uint256 deadline = jobs.getJob(id).expiredAt;
+        vm.warp(deadline - WINDOW / 4);
+        ev.closeUndecided(id);
+        vm.prank(challenger);
+        ev.dispute(id, EVIDENCE);
+        uint256 clientBefore = token.balanceOf(client);
+        uint256 challengerBefore = token.balanceOf(challenger);
+
+        vm.warp(deadline);
+        vm.prank(arbiter);
+        vm.expectRevert(ARLVerifiedEvaluator.ArbiterWindowClosed.selector);
+        ev.resolve(id, true, WORK);
+        vm.prank(arbiter);
+        vm.expectRevert(ARLVerifiedEvaluator.ArbiterWindowClosed.selector);
+        ev.resolve(id, false, WORK);
+
+        vm.prank(stranger);
+        ev.expireDispute(id);
+        assertEq(token.balanceOf(client), clientBefore + BUDGET);
+        assertEq(token.balanceOf(challenger), challengerBefore + BOND);
+        assertEq(ev.stakeOf(v1), STAKE);
+        assertEq(ev.stakeOf(v2), STAKE);
+        assertEq(token.balanceOf(SINK), 0);
+        assertEq(_lockedTotal(), 0);
+    }
+
+    /// Until the deadline the arbiter can still rule after a late close: an overturned
+    /// rejection pays the provider and slashes the member that rejected.
+    function test_lateCloseArbiterRulesBeforeTheJobDeadline() public {
+        uint256 id = _twoAccepted();
+        _vote(id, v1, true);
+        _vote(id, v2, false);
+        uint256 deadline = jobs.getJob(id).expiredAt;
+        vm.warp(deadline - WINDOW / 4);
+        ev.closeUndecided(id);
+        vm.prank(challenger);
+        ev.dispute(id, EVIDENCE);
+        uint256 providerBefore = token.balanceOf(provider);
+        vm.warp(deadline - 1);
+        vm.prank(arbiter);
+        ev.resolve(id, true, WORK);
+        assertEq(token.balanceOf(provider), providerBefore + BUDGET);
+        assertEq(ev.stakeOf(v2), STAKE - BOND);
+        assertEq(_lockedTotal(), 0);
+    }
+
+    /// Wherever a late close lands, the arbiter's time never runs past the job's deadline, and
+    /// a dispute on the normal path keeps its half challenge window.
+    function testFuzz_arbiterDeadlineNeverPassesTheJobDeadline(uint256 lateBy) public {
+        uint256 id = _twoAccepted();
+        _vote(id, v1, true);
+        _vote(id, v2, false);
+        uint64 voteEnds = ev.getVerdict(id).voteEnds;
+        uint256 deadline = jobs.getJob(id).expiredAt;
+        lateBy = bound(lateBy, 0, deadline - voteEnds - 1);
+        vm.warp(uint256(voteEnds) + lateBy);
+        ev.closeUndecided(id);
+        uint256 ends = ev.getVerdict(id).challengeEnds;
+        uint256 full = ends + WINDOW / 2;
+        assertEq(ev.arbiterDeadline(id), full < deadline ? full : deadline);
+    }
+
     function testFuzz_closeUndecidedLateChallengeEnds(uint256 lateBy) public {
         uint256 id = _twoAccepted();
         _vote(id, v1, true);
