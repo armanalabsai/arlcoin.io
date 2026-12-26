@@ -23,6 +23,7 @@ import type { Tool } from "./server.ts";
 export const BASE_USDC = BASE_MAINNET_TASK_DEPLOYMENTS.USDC.token;
 
 const BASE_NETWORK = "eip155:8453";
+const EVM_ADDRESS = /^0x[0-9a-fA-F]{40}$/;
 
 export interface PaymentReason {
   code: string;
@@ -108,6 +109,12 @@ function parseAccepts(v: unknown): Payment {
   if (!isRecord(v)) throw new PaymentInputError("accepts must be an object");
   const network = text(v.network, "accepts.network", 64);
   const payTo = text(v.payTo, "accepts.payTo", 128);
+  // On an EVM network a seller that is not an address has no record to look up, and was judged
+  // as an unknown seller: the small amount was allowed (report 2026-12-26). Other networks keep
+  // their own address forms and stay with the guard.
+  if ((network === "base" || /^eip155:[0-9]+$/.test(network)) && !EVM_ADDRESS.test(payTo)) {
+    throw new PaymentInputError("accepts.payTo must be an EVM address on an EVM network");
+  }
   const amount = v.amount === undefined ? undefined : decimal(v.amount, "accepts.amount");
   const legacy =
     v.maxAmountRequired === undefined
@@ -385,7 +392,7 @@ export function mppPaymentTool(opts: PaymentToolOptions = {}): Tool {
       if (!isRecord(q)) throw new PaymentInputError("challenge must be an object");
       const network = text(q.network, "challenge.network", 64);
       const recipient = text(q.recipient, "challenge.recipient", 128);
-      if (!/^0x[0-9a-fA-F]{40}$/.test(recipient)) {
+      if (!EVM_ADDRESS.test(recipient)) {
         throw new PaymentInputError("challenge.recipient must be an EVM address");
       }
       const amount = decimal(q.amount, "challenge.amount");

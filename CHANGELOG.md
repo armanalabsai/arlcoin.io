@@ -9,6 +9,7 @@ documents that back it. What is deployed on Base Mainnet is recorded in
 - Verifier (`packages/verifier`, `install: npm`): a checkout's `.npmrc` is checked before the install. npm reads that file whatever flags it is given, so a proxy, a certificate setting, a scoped registry or a token named there would have applied to the validator's install. From the job's directory up to the checkout's root, an `.npmrc` may now only set `legacy-peer-deps`, `strict-peer-deps`, `engine-strict`, `save-exact`, `save-prefix`, `fund`, `audit`, `loglevel` and `progress`; anything else stops the install with the name of the setting. Reported privately on 2026-12-25.
 - Record checks: `GET /api/v1/checks/usage` answers 401 to a revoked key, like the checks themselves.
 - Python SDK (`open_task`): `check_create` takes the task file's address and refuses a prepared `createJob` whose description points to any other file. `open_task` passes it.
+- Payment check (`arl_check_x402_payment`): on an EVM network (`base` or `eip155:…`) a `payTo` that is not a 20-byte address is answered as an input error. Before, such text was judged as a seller without a record and the small unknown-seller amount was allowed, with a reason that named the chain. Reported on 2026-12-26.
 
 ## 2026-12-25
 
