@@ -190,9 +190,25 @@ export function outcomesFromChain(
     });
   }
 
+  // The evaluator reads a providerAgentId of 0 as "no agent": it binds nothing and never writes
+  // feedback for it. A job configured with 0 therefore names no agent, and its escrow status says
+  // nothing about the registry's agent 0 (security report 2026-12-26).
+  if (agentId === 0n) {
+    const without = evaluators.reduce(
+      (n, ev) => n + ev.configured.filter((c) => c.providerAgentId === 0n).length,
+      0,
+    );
+    if (without > 0) {
+      skipped.push({
+        what: `${String(without)} jobs configured with agent id 0`,
+        reason: "configured without an agent: the evaluator reads id 0 as no agent",
+      });
+    }
+  }
+
   for (const ev of evaluators) {
     for (const c of ev.configured) {
-      if (c.providerAgentId !== agentId) continue;
+      if (agentId === 0n || c.providerAgentId !== agentId) continue;
       const k = key(ev.escrow, c.jobId);
       if (counted.has(k)) continue;
       if (!ev.committeeApproved.includes(c.jobId) || ev.unbound.includes(c.jobId)) continue;

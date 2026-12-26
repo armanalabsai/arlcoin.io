@@ -10,6 +10,7 @@ documents that back it. What is deployed on Base Mainnet is recorded in
 - Record checks: `GET /api/v1/checks/usage` answers 401 to a revoked key, like the checks themselves.
 - Python SDK (`open_task`): `check_create` takes the task file's address and refuses a prepared `createJob` whose description points to any other file. `open_task` passes it.
 - Payment check (`arl_check_x402_payment`): on an EVM network (`base` or `eip155:…`) a `payTo` that is not a 20-byte address is answered as an input error. Before, such text was judged as a seller without a record and the small unknown-seller amount was allowed, with a reason that named the chain. Reported on 2026-12-26.
+- Verified record (`arl-reputation/1` read path): agent id 0 gets no outcome from jobs that were configured without an agent. The evaluator reads a `providerAgentId` of 0 as "no agent" and writes no feedback for it, so those jobs name nobody; the reader now says so in `skipped` instead of counting them for the registry's agent 0. Reported on 2026-12-26.
 
 ## 2026-12-25
 
