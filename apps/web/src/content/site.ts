@@ -90,7 +90,7 @@ export const SITE_PAGES = [
  * `openGraph` object replaces the inherited one. The file name carries a date: chat apps cache
  * a preview by its address for a long time, so a new image needs a new name. */
 export const OG_IMAGE = {
-  url: "/arl-share-2026-11.png",
+  url: "/arl-share-2026-12.png",
   width: 1200,
   height: 630,
   alt: "ARL Protocol: verification and public proof for AI agent work, live on Base Mainnet",
