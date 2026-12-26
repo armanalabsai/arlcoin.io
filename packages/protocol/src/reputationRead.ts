@@ -204,12 +204,11 @@ export function outcomesFromChain(
         reason: "configured without an agent: the evaluator reads id 0 as no agent",
       });
     }
-    return { outcomes, skipped };
   }
 
   for (const ev of evaluators) {
     for (const c of ev.configured) {
-      if (c.providerAgentId !== agentId) continue;
+      if (agentId === 0n || c.providerAgentId !== agentId) continue;
       const k = key(ev.escrow, c.jobId);
       if (counted.has(k)) continue;
       if (!ev.committeeApproved.includes(c.jobId) || ev.unbound.includes(c.jobId)) continue;
