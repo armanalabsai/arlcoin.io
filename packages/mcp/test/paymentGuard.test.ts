@@ -262,6 +262,15 @@ describe("arl_check_x402_payment", () => {
       assert.equal(bad.isError, true);
       assert.match(bad.content[0]?.text ?? "", /ToolInputError/);
     }
+    // On an EVM network the seller must be an address: text that is not one was judged as an
+    // unknown seller and allowed the small amount (report 2026-12-26).
+    for (const payTo of ["not-an-address", "0x1234", `0xZZ${"1".repeat(38)}`]) {
+      for (const network of ["eip155:8453", "base", "eip155:137"]) {
+        const bad = await call({ accepts: accepts({ payTo, network }), limits: limits() });
+        assert.equal(bad.isError, true, `${network} ${payTo}`);
+        assert.match(bad.content[0]?.text ?? "", /accepts\.payTo must be an EVM address/);
+      }
+    }
     assert.equal(calls.length, 0);
     const ok = await call({ accepts: accepts(), limits: limits() });
     assert.equal(ok.isError, false);
