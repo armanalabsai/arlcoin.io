@@ -775,11 +775,10 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
         // undecided (security report 2026-12-14, M-02): every member that accepted could have
         // voted, which starts the window, so those that did not are slashed as absent.
         uint256 submitted = jobs.submittedAt(jobId);
-        // Absent marking only when voting could have run (Task 3, draft PR 616; security
-        // reports 2026-12-19 and 2026-12-25): the committee was approved and, after the work
-        // was handed in, a vote could still be started for a whole vote window. Work handed in
-        // later than that leaves members seconds to react, so nobody is slashed; the same
-        // holds for a started window that is still open.
+        // Absent marking only when voting could have run (Task 3, draft PR 616; reports of
+        // 2026-12-19 and 2026-12-25): the committee was approved and, after the work was handed
+        // in, a vote could still be started for a whole vote window. Later work leaves members
+        // seconds to react, so nobody is slashed; the same holds for a window still open.
         // slither-disable-next-line timestamp
         bool missed = phase == Phase.Configured && v.voteEnds == 0 && v.providerApproved
             && submitted != 0
@@ -908,10 +907,9 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
         uint256 n = cfg.committee.length;
         // An accepted member that did not vote is slashed as absent only when it could have
         // voted (Task 3 item 2): a started vote window has wholly elapsed, or no vote started
-        // although one could have been started for a whole vote window after both the
-        // submission and the member's own acceptance. Both cases reduce to the member's
-        // acceptance time falling before `absentBefore`. The escrow reads happen once, before
-        // the loop, not per member.
+        // although one could have been started for a whole vote window after both the submission
+        // and the member's own acceptance. Both cases reduce to the member's acceptance time
+        // falling before `absentBefore`. The escrow is read once, before the loop.
         uint256 absentBefore = 0;
         if (slash && slashState == ABSENT) {
             Verdict storage v = _verdicts[jobId];
@@ -921,11 +919,9 @@ contract ARLVerifiedEvaluator is ReentrancyGuardTransient {
             } else if (v.providerApproved) {
                 uint256 submitted = jobs.submittedAt(jobId);
                 if (submitted != 0) {
-                    // The last moment a vote can start, less one vote window.
                     uint256 span = _span(jobId) + cfg.voteWindow;
-                    uint256 expiredAt = jobs.getJob(jobId).expiredAt;
-                    // slither-disable-next-line timestamp
-                    if (submitted + span <= expiredAt) absentBefore = expiredAt - span + 1;
+                    uint256 end = jobs.getJob(jobId).expiredAt;
+                    if (submitted + span <= end) absentBefore = end - span + 1;
                 }
             }
         }
