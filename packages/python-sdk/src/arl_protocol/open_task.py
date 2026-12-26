@@ -90,12 +90,18 @@ def _same(a: str, b: str) -> bool:
 
 
 def check_create(
-    task: dict, token: str, provider: str, answer: dict, now: int | None = None
+    task: dict,
+    token: str,
+    provider: str,
+    answer: dict,
+    now: int | None = None,
+    task_uri: str | None = None,
 ) -> dict:
     """The createJob transaction, after checking it opens exactly this task on its escrow.
 
     With `now` (the latest block's timestamp), the deadline must also be the task's
-    deadline_hours from now, within DEADLINE_TOLERANCE seconds."""
+    deadline_hours from now, within DEADLINE_TOLERANCE seconds. With `task_uri`, the job's
+    description must also point to that task file and nothing else."""
     txs = answer.get("transactions") or []
     if answer.get("chainId") != 8453 or len(txs) != 1 or txs[0].get("step") != "createJob":
         raise ArlError("the API did not return one createJob transaction for Base Mainnet")
@@ -110,6 +116,8 @@ def check_create(
         raise ArlError("createJob names another provider or evaluator")
     if not args["description"].startswith(f"arl-task:{task_hash(task)} "):
         raise ArlError("createJob does not carry this task's hash")
+    if task_uri is not None and args["description"] != f"arl-task:{task_hash(task)} {task_uri}":
+        raise ArlError("createJob does not point to this task file")
     if now is not None:
         expected = now + int(task["payment"]["deadline_hours"]) * 3600
         if abs(int(args["expiredAt"]) - expected) > DEADLINE_TOLERANCE:
@@ -219,7 +227,9 @@ def open_task(
         "committee": committee,
     }
     now = int(arl.w3.eth.get_block("latest")["timestamp"])
-    create = check_create(task, token, provider, post(f"{api_url}/jobs/prepare", body), now)
+    create = check_create(
+        task, token, provider, post(f"{api_url}/jobs/prepare", body), now, task_uri
+    )
     receipt = arl._send_raw(create["to"], create["data"])
     events = arl.jobs.events.JobCreated().process_receipt(receipt)
     if not events:

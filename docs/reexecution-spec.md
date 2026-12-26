@@ -44,7 +44,8 @@ Paths are relative, without `.` or `..` segments; input paths must not overlap.
 **`install`** is the one step with network access, so its command is the runner's, not the job's
 (`INSTALL_COMMANDS` in [`docker.ts`](../packages/verifier/src/docker.ts)). `"npm"` runs
 `npm ci --ignore-scripts` against the public npm registry and refuses a lockfile that names any
-other source. `"pip"` installs `requirements.txt` and pytest as wheels from PyPI into `.arl-deps`
+other source, or a checkout whose `.npmrc` sets anything beyond how versions resolve (a proxy, a
+certificate setting, a scoped registry or a token stop the install). `"pip"` installs `requirements.txt` and pytest as wheels from PyPI into `.arl-deps`
 and refuses a line that is not a plain package name with versions. It runs in the job's image
 with the job's limits and at most 300 seconds; if it fails, the run ends with exit code 126. The
 command then runs without network, as always. A runner that does not know the field refuses the

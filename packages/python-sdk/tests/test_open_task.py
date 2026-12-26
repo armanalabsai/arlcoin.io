@@ -78,6 +78,16 @@ def test_accepts_the_prepared_calls_for_this_task():
     assert steps == ["configure", "setBudget", "approve", "fund"]
 
 
+def test_refuses_a_create_call_that_points_to_another_task_file():
+    """Security report 2026-12-25: the hash matched, but the address after it was not compared."""
+    uri = "https://example.com/task.json"
+    assert check_create(TASK, "ARL", PROVIDER, create_answer(), NOW, uri)["step"] == "createJob"
+    for other in ("https://example.com/other.json", uri + " extra", ""):
+        answer = create_answer(description=f"arl-task:{task_hash(TASK)} {other}")
+        with pytest.raises(ArlError, match="task file"):
+            check_create(TASK, "ARL", PROVIDER, answer, NOW, uri)
+
+
 @pytest.mark.parametrize(
     "answer",
     [

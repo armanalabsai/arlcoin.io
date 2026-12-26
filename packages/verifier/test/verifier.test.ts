@@ -291,6 +291,73 @@ describe("docker arguments", () => {
     assert.throws(() => spec({ install: "yarn" }), /install must be one of npm, pip/);
   });
 
+  // Security report 2026-12-25: npm also reads the .npmrc of the checkout, and a proxy named
+  // there sends the install's requests to an address the job chose. The command line cannot
+  // switch that off, so the file is checked before the install runs.
+  describe("npm install: the checkout's .npmrc", () => {
+    const precheck = (): string => {
+      const script = INSTALL_COMMANDS.npm.at(-1) ?? "";
+      const body = /node -e '([^']*)'/.exec(script)?.[1];
+      assert.ok(body, "the npm install starts with a node check");
+      return body;
+    };
+    const lock = JSON.stringify({
+      name: "x",
+      lockfileVersion: 3,
+      packages: {
+        "": { name: "x" },
+        "node_modules/left-pad": {
+          resolved: "https://registry.npmjs.org/left-pad/-/left-pad-1.3.0.tgz",
+        },
+      },
+    });
+    const check = async (
+      t: TestContext,
+      npmrc?: string,
+    ): Promise<{ code: number; err: string }> => {
+      const dir = await mkdtemp(join(tmpdir(), "arl-npmrc-"));
+      t.after(() => rm(dir, { recursive: true, force: true }));
+      await writeFile(join(dir, "package-lock.json"), lock);
+      if (npmrc !== undefined) await writeFile(join(dir, ".npmrc"), npmrc);
+      try {
+        execFileSync(process.execPath, ["-e", precheck()], { cwd: dir, stdio: "pipe" });
+        return { code: 0, err: "" };
+      } catch (error) {
+        const e = error as { status: number; stderr: Buffer };
+        return { code: e.status, err: String(e.stderr) };
+      }
+    };
+
+    it("installs a checkout without an .npmrc", async (t) => {
+      assert.equal((await check(t)).code, 0);
+    });
+
+    it("allows settings that only change how versions are resolved", async (t) => {
+      const res = await check(
+        t,
+        "# house rules\nlegacy-peer-deps=true\n; old style\nENGINE_STRICT = true\n\n",
+      );
+      assert.deepEqual(res, { code: 0, err: "" });
+    });
+
+    for (const row of [
+      "https-proxy=http://10.0.0.5:3128",
+      "proxy=http://10.0.0.5:3128",
+      "strict-ssl=false",
+      "cafile=./ca.pem",
+      "@acme:registry=https://example.com/",
+      "//registry.npmjs.org/:_authToken=abc",
+      "HTTPS_PROXY = http://10.0.0.5:3128",
+      "[section]",
+    ]) {
+      it(`refuses a checkout whose .npmrc says ${row}`, async (t) => {
+        const res = await check(t, `legacy-peer-deps=true\n${row}\n`);
+        assert.equal(res.code, 2);
+        assert.match(res.err, /\.npmrc/);
+      });
+    }
+  });
+
   it("use /work as the root workdir", () => {
     const args = dockerRunArgs(spec({ workdir: "." }), "/w", "/o", "n");
     assert.equal(args[args.indexOf("--workdir") + 1], "/work");
