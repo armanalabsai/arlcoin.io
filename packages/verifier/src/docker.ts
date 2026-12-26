@@ -29,7 +29,10 @@ export const JOB_USER = "65534:65534";
 /**
  * Refuses a lockfile that names anything but the public npm registry (a git or http dependency
  * would make the installer fetch from a place the job chose), then installs exactly the locked
- * versions. Package scripts never run, and the flags win over an `.npmrc` in the checkout.
+ * versions. Package scripts never run, and the registry flag wins over an `.npmrc` in the
+ * checkout. npm reads the rest of that file whatever the flags say (security report 2026-12-25:
+ * a proxy named there receives the install's requests), so an `.npmrc` between the job's
+ * directory and the checkout's root may only carry settings that change how versions resolve.
  */
 const NPM_INSTALL = `set -e
 node -e '
@@ -44,6 +47,20 @@ for (const [path, p] of Object.entries(lock.packages)) {
   if (typeof p.resolved !== "string" || !p.resolved.startsWith("https://registry.npmjs.org/")) {
     stop("not from the npm registry: " + path);
   }
+}
+const up = require("path");
+const allowed = ["legacy-peer-deps", "strict-peer-deps", "engine-strict", "save-exact", "save-prefix", "fund", "audit", "loglevel", "progress"];
+for (let dir = process.cwd(); ; dir = up.dirname(dir)) {
+  const rc = up.join(dir, ".npmrc");
+  if (fs.existsSync(rc)) {
+    for (const line of fs.readFileSync(rc, "utf8").split(/\\r?\\n/)) {
+      const row = line.trim();
+      if (row === "" || row.startsWith("#") || row.startsWith(";")) continue;
+      const key = row.split("=")[0].trim().toLowerCase().replace(/_/g, "-");
+      if (!allowed.includes(key)) stop(".npmrc sets " + key + ": a checkout may only set " + allowed.join(", "));
+    }
+  }
+  if (!dir.startsWith("/work/")) break;
 }
 '
 npm ci --ignore-scripts --no-audit --no-fund --update-notifier=false --replace-registry-host=never --registry=https://registry.npmjs.org/

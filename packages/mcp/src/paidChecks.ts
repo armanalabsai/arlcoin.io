@@ -431,6 +431,7 @@ async function usageReply(request: Request, options: PaidCheckOptions): Promise<
   const keyHash = await sha256Hex(key);
   const account = await options.store.account(keyHash);
   if (!account) return reply(401, { error: "unknown key" });
+  if (account.revokedAt !== undefined) return reply(401, { error: "this key was revoked" });
   const now = options.now?.() ?? Math.floor(Date.now() / 1000);
   const month = monthOf(now);
   const used = await options.store.usage(keyHash, month);

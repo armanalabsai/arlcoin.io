@@ -149,6 +149,21 @@ describe("paid record checks", () => {
     };
   };
 
+  // Security report 2026-12-25: the usage page still answered a key that had been revoked.
+  it("refuses the usage page to a revoked key", async () => {
+    const key = "key-revoked";
+    const h = await sha256Hex(key);
+    const store = memoryPaidCheckStore({
+      [h]: { name: "Shop", plan: "pay", freeUntil: 0, revokedAt: NOW - 60 },
+    });
+    const u = await handlePaidCheck(
+      new Request("https://arlcoin.io/api/v1/checks/usage", { headers: { "x-arl-key": key } }),
+      { fee, store, now: () => NOW },
+    );
+    assert.equal(u.status, 401);
+    assert.deepEqual(await json(u), { error: "this key was revoked" });
+  });
+
   it("checks an account's first 1,000 records each month free", async () => {
     const a = await account("pay");
     const r = await handlePaidCheck(

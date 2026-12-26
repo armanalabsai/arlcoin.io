@@ -4,6 +4,12 @@ Notable changes to ARL Protocol, newest first. Dates are UTC. Every entry links 
 documents that back it. What is deployed on Base Mainnet is recorded in
 [docs/mainnet-services.md](docs/mainnet-services.md) and `contracts/deploy/`.
 
+## 2026-12-26
+
+- Verifier (`packages/verifier`, `install: npm`): a checkout's `.npmrc` is checked before the install. npm reads that file whatever flags it is given, so a proxy, a certificate setting, a scoped registry or a token named there would have applied to the validator's install. From the job's directory up to the checkout's root, an `.npmrc` may now only set `legacy-peer-deps`, `strict-peer-deps`, `engine-strict`, `save-exact`, `save-prefix`, `fund`, `audit`, `loglevel` and `progress`; anything else stops the install with the name of the setting. Reported privately on 2026-12-25.
+- Record checks: `GET /api/v1/checks/usage` answers 401 to a revoked key, like the checks themselves.
+- Python SDK (`open_task`): `check_create` takes the task file's address and refuses a prepared `createJob` whose description points to any other file. `open_task` passes it.
+
 ## 2026-12-25
 
 - Site: the x402 Report, December 2026 (`/x402-report`). Every service on Base in Coinbase's public x402 directory got one unpaid request, and its answer was compared with its listing: how many are open, how the paid calls spread, and how many ask for another price or another wallet than listed. Counts only, no service is named. The script is [scripts/x402-report.mjs](scripts/x402-report.mjs), the figures are [x402-report.json](apps/web/src/content/x402-report.json).
