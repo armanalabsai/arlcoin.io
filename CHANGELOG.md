@@ -4,6 +4,10 @@ Notable changes to ARL Protocol, newest first. Dates are UTC. Every entry links 
 documents that back it. What is deployed on Base Mainnet is recorded in
 [docs/mainnet-services.md](docs/mainnet-services.md) and `contracts/deploy/`.
 
+## 2026-12-27
+
+- SDK (`payVerified`): the offer's bond and expiry now have upper limits, `maxBond` (default 1,000 ARL) and `maxExpiresIn` (default 7 days), checked before any transaction. Both values come from the paid server; a bond above what the validators have staked gave a job nobody could accept, and the client's budget then waited for the deadline, up to 365 days. Reported through the bounty program. Code: [`packages/sdk/src/payVerified.ts`](packages/sdk/src/payVerified.ts), tests in [`packages/sdk/test/payVerified.test.ts`](packages/sdk/test/payVerified.test.ts).
+
 ## 2026-12-26
 
 - Verifier (`packages/verifier`, `install: npm`): a checkout's `.npmrc` is checked before the install. npm reads that file whatever flags it is given, so a proxy, a certificate setting, a scoped registry or a token named there would have applied to the validator's install. From the job's directory up to the checkout's root, an `.npmrc` may now only set `legacy-peer-deps`, `strict-peer-deps`, `engine-strict`, `save-exact`, `save-prefix`, `fund`, `audit`, `loglevel` and `progress`; anything else stops the install with the name of the setting. Reported privately on 2026-12-25.

@@ -105,3 +105,84 @@ describe("arl-escrow offers", () => {
     assert.equal(read, 1);
   });
 });
+
+describe("payVerified, the offer's bond and expiry (report 2026-12-26)", () => {
+  const clients = (calls: { sent: number }) =>
+    ({
+      publicClient: {
+        getChainId: () => Promise.resolve(8453),
+        readContract: () => Promise.resolve(BASE_MAINNET_VERIFIED.token),
+      },
+      walletClient: {
+        writeContract: () => {
+          calls.sent++;
+          return Promise.reject(new Error("a transaction was sent"));
+        },
+      },
+    }) as unknown as Parameters<typeof payVerified>[0];
+  const serve = (extra: Record<string, unknown>) => () =>
+    Promise.resolve(
+      new Response(
+        JSON.stringify({ accepts: [{ ...offer, extra: { ...offer.extra, ...extra } }] }),
+        {
+          status: 402,
+        },
+      ),
+    );
+  const options = { maxBudget: 10n ** 20n, validators: offer.extra.committee as `0x${string}`[] };
+
+  it("refuses a bond above the default limit before any transaction", async () => {
+    const calls = { sent: 0 };
+    await assert.rejects(
+      payVerified(clients(calls), "https://seller.example/x", {
+        ...options,
+        fetch: serve({ bond: "22000000000000000000000000" }),
+      }),
+      (e: unknown) => e instanceof VerifiedJobError && /bond is above maxBond/.test(e.message),
+    );
+    assert.equal(calls.sent, 0);
+  });
+
+  it("refuses an expiry above the default limit before any transaction", async () => {
+    const calls = { sent: 0 };
+    await assert.rejects(
+      payVerified(clients(calls), "https://seller.example/x", {
+        ...options,
+        fetch: serve({ expiresIn: "31536000" }),
+      }),
+      (e: unknown) =>
+        e instanceof VerifiedJobError && /expiry is above maxExpiresIn/.test(e.message),
+    );
+    assert.equal(calls.sent, 0);
+  });
+
+  it("applies the limits the client names", async () => {
+    const calls = { sent: 0 };
+    await assert.rejects(
+      payVerified(clients(calls), "https://seller.example/x", {
+        ...options,
+        maxBond: 99n * 10n ** 18n,
+        fetch: serve({}),
+      }),
+      (e: unknown) => e instanceof VerifiedJobError && /bond is above maxBond/.test(e.message),
+    );
+    await assert.rejects(
+      payVerified(clients(calls), "https://seller.example/x", {
+        ...options,
+        maxExpiresIn: 259_199n,
+        fetch: serve({}),
+      }),
+      (e: unknown) =>
+        e instanceof VerifiedJobError && /expiry is above maxExpiresIn/.test(e.message),
+    );
+    assert.equal(calls.sent, 0);
+  });
+
+  it("lets the seller's default offer past both limits", async () => {
+    const calls = { sent: 0 };
+    await assert.rejects(
+      payVerified(clients(calls), "https://seller.example/x", { ...options, fetch: serve({}) }),
+      (e: unknown) => !(e instanceof VerifiedJobError && /maxBond|maxExpiresIn/.test(e.message)),
+    );
+  });
+});

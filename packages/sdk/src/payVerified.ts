@@ -161,6 +161,9 @@ export async function fundVerifiedJob(
   return { fundTx };
 }
 
+const DEFAULT_MAX_BOND = 1_000n * 10n ** 18n;
+const DEFAULT_MAX_EXPIRES_IN = 604_800n;
+
 export interface PayVerifiedOptions {
   /** Largest budget the client accepts, in base units of `token`. */
   maxBudget: bigint;
@@ -178,6 +181,18 @@ export interface PayVerifiedOptions {
    * now (GET /api/v1/validators/online); required on the other chains.
    */
   validators?: readonly Address[];
+  /**
+   * Largest bond per validator the client accepts, in base units of the stake token. The bond
+   * comes from the paid server: one above what the validators have staked is a job nobody can
+   * accept, and the budget then waits for the deadline (security report 2026-12-26). Defaults to
+   * 1,000 ARL.
+   */
+  maxBond?: bigint;
+  /**
+   * Longest time to the job's deadline the client accepts, in seconds; the budget of a job nobody
+   * works on is refunded only then (security report 2026-12-26). Defaults to 7 days.
+   */
+  maxExpiresIn?: bigint;
   /** Request options for both the first and the repeated request. */
   init?: RequestInit;
   fetch?: typeof globalThis.fetch;
@@ -226,6 +241,10 @@ export async function payVerified(
   }
   if (offer.budget <= 0n || offer.budget > options.maxBudget)
     throw new VerifiedJobError("the offer's budget is zero or above maxBudget");
+  if (offer.bond > (options.maxBond ?? DEFAULT_MAX_BOND))
+    throw new VerifiedJobError("the offer's bond is above maxBond");
+  if (offer.expiresIn > (options.maxExpiresIn ?? DEFAULT_MAX_EXPIRES_IN))
+    throw new VerifiedJobError("the offer's expiry is above maxExpiresIn");
   let accepted = options.validators;
   if (accepted === undefined && chainId === BASE_MAINNET_VERIFIED.chainId) {
     const token =
