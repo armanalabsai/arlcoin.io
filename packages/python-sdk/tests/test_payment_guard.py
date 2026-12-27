@@ -55,6 +55,22 @@ def cart(*reqs):
     }
 
 
+def test_a_pay_to_that_is_not_an_address_on_an_evm_network_is_refused():
+    # Security report 2026-12-27: it was read as a seller without a record, small amount allowed.
+    calls: list[str] = []
+    for network in ("eip155:8453", "base", "eip155:1"):
+        for pay_to in ("", "not-an-address", "0x1234", GOOD + "00", " " + GOOD, "seller.eth", GOOD + "\n"):
+            d = check_payee(network, pay_to, 1, get=fake_get(calls))
+            assert not d.approve, (network, pay_to)
+            assert "not an address" in d.reason
+    assert calls == []
+
+
+def test_an_unknown_seller_on_another_kind_of_network_keeps_the_small_limit():
+    d = check_payee("solana", "So11111111111111111111111111111111111111112", 10_000, get=fake_get())
+    assert d.approve
+
+
 def test_ap2_cart_passes_only_when_every_option_passes():
     ok = {"network": "eip155:8453", "payTo": GOOD, "amount": "5000000"}
     bad = {"network": "eip155:8453", "payTo": BAD, "amount": "1"}

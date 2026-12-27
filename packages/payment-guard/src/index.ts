@@ -272,7 +272,19 @@ async function arlRecordDecision(
       amount <= maxUnknown ? `${reason}; small amount allowed` : `${reason}; amount above limit`,
   });
 
-  if (!covered(r.network, opts.anyEvmChain ?? false) || !/^0x[0-9a-fA-F]{40}$/.test(r.payTo)) {
+  // On an EVM network a payTo that is not a 20-byte address names no seller at all: refused,
+  // not read as a seller without a record (security report 2026-12-27).
+  if (covered(r.network, true) && !/^0x[0-9a-fA-F]{40}$/.test(r.payTo)) {
+    return {
+      ...base,
+      approve: false,
+      scoreBps: null,
+      agentId: null,
+      proof: null,
+      reason: "payTo is not an address on an EVM network",
+    };
+  }
+  if (!covered(r.network, opts.anyEvmChain ?? false)) {
     return unknown("seller is not on a covered chain, so ARL has no record");
   }
   // One time limit for the whole lookup: the seller decides how many agents its wallet stands

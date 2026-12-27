@@ -111,7 +111,12 @@ def check_payee(
         return PayeeDecision(pay_to, network, amount, ok, None, None,
                              f"{reason}; small amount allowed" if ok else f"{reason}; amount above limit", None)
 
-    if not _covered(network, any_evm_chain) or not _ADDRESS.match(pay_to or ""):
+    # On an EVM network a pay_to that is not a 20-byte address names no seller at all: refused,
+    # not read as a seller without a record (security report 2026-12-27).
+    if _covered(network, True) and not _ADDRESS.fullmatch(pay_to or ""):
+        return PayeeDecision(pay_to, network, amount, False, None, None,
+                             "payTo is not an address on an EVM network", None)
+    if not _covered(network, any_evm_chain):
         return unknown("seller is not on a covered chain, so ARL has no record")
     # One time limit for the whole lookup: the seller decides how many agents its wallet stands
     # behind, so a limit per call would not bound it.

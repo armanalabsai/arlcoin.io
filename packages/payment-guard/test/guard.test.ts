@@ -206,6 +206,44 @@ describe("ARL payment guard", () => {
   });
 });
 
+describe("a payTo that is not an address on an EVM network (security report 2026-12-27)", () => {
+  // The MCP tool refused these on 2026-12-26; the guard itself still read them as a seller
+  // without a record and let the small amount through.
+  const MALFORMED = ["", "not-an-address", "0x1234", `${GOOD}00`, ` ${GOOD}`, "seller.eth"];
+
+  it("refuses it, however small the amount, and looks nothing up", async () => {
+    const { calls, fetchFn } = fakeApi();
+    for (const network of ["eip155:8453", "base", "eip155:1"]) {
+      for (const payTo of MALFORMED) {
+        const d = await checkPayee(req(payTo, "1", network), { fetch: fetchFn });
+        assert.equal(d.approve, false, `${network} ${JSON.stringify(payTo)}`);
+        assert.match(d.reason, /not an address/);
+      }
+    }
+    assert.equal(calls.length, 0);
+  });
+
+  it("still pays an unknown seller on another kind of network up to the small limit", async () => {
+    const { fetchFn } = fakeApi();
+    const d = await checkPayee(
+      req("So11111111111111111111111111111111111111112", "10000", "solana"),
+      {
+        fetch: fetchFn,
+      },
+    );
+    assert.equal(d.approve, true);
+  });
+
+  it("refuses an mppx plan that names no recipient", async () => {
+    const { fetchFn } = fakeApi();
+    const authorize = arlMppAuthorize({ fetch: fetchFn });
+    await assert.rejects(
+      authorize({ requirement: { network: "eip155:8453", amount: 1n } }),
+      ArlPaymentRefused,
+    );
+  });
+});
+
 describe("ARL authorize hook for mppx", () => {
   it("lets a passing seller through and refuses a failing one before signing", async () => {
     const { fetchFn } = fakeApi();
