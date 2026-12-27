@@ -12,6 +12,7 @@ import {
   handoverPieces,
   memoryPaidCheckStore,
   MONTHLY_FREE_RECORDS,
+  type PaidCheckStore,
   sha256Hex,
   USDC_CENT,
 } from "../src/paidChecks.ts";
@@ -195,6 +196,94 @@ describe("paid record checks", () => {
     assert.equal(r.status, 402);
     const terms = (await json(r)).fee as { records: number };
     assert.equal(terms.records, ORDER_COUNT - 1);
+  });
+
+  // Security reports 2026-12-25 and 2026-12-27: two checks at the same moment both read the same
+  // month so far, and both took the last free records. This store holds the first two readers
+  // until both have read.
+  const racing = (store: PaidCheckStore): PaidCheckStore => {
+    let asked = 0;
+    let open = (): void => undefined;
+    const both = new Promise<void>((resolve) => {
+      open = resolve;
+    });
+    return {
+      ...store,
+      async usage(keyHash, month) {
+        const seen = await store.usage(keyHash, month);
+        asked += 1;
+        if (asked === 2) open();
+        if (asked <= 2) await both;
+        return seen;
+      },
+    };
+  };
+  const check = (key: string, store: PaidCheckStore, body: unknown = orders, more = {}) =>
+    handlePaidCheck(post("/api/v1/checks/order-proof", body, { "x-arl-key": key }), {
+      fee,
+      store,
+      now: () => NOW,
+      ...more,
+    });
+
+  it("gives the last free records to one of two checks made at the same moment", async () => {
+    const a = await account("pay");
+    await a.store.addUsage(a.hash, "2027-01", MONTHLY_FREE_RECORDS - ORDER_COUNT, 0);
+    const store = racing(a.store);
+    const [r1, r2] = await Promise.all([check(a.key, store), check(a.key, store)]);
+    assert.deepEqual([r1.status, r2.status].sort(), [200, 402]);
+    const asked = r1.status === 402 ? r1 : r2;
+    assert.equal(((await json(asked)).fee as { records: number }).records, ORDER_COUNT);
+    assert.equal((await a.store.usage(a.hash, "2027-01")).records, MONTHLY_FREE_RECORDS);
+  });
+
+  it("bills an invoice account for the check that came after the free records", async () => {
+    const a = await account("invoice");
+    await a.store.addUsage(a.hash, "2027-01", MONTHLY_FREE_RECORDS - ORDER_COUNT, 0);
+    const store = racing(a.store);
+    const [r1, r2] = await Promise.all([check(a.key, store), check(a.key, store)]);
+    assert.deepEqual([r1.status, r2.status], [200, 200]);
+    assert.deepEqual(await a.store.usage(a.hash, "2027-01"), {
+      records: MONTHLY_FREE_RECORDS + ORDER_COUNT,
+      billable: ORDER_COUNT,
+    });
+  });
+
+  it("asks a paying check again when another check took the free records it counted on", async () => {
+    const a = await account("pay");
+    await a.store.addUsage(a.hash, "2027-01", MONTHLY_FREE_RECORDS - 1, 0);
+    const store = racing(a.store);
+    const paying = (tx: string) =>
+      check(
+        a.key,
+        store,
+        { ...orders, paymentTx: tx },
+        {
+          readTransfers: pays(USDC_CENT * BigInt(ORDER_COUNT - 1)),
+        },
+      );
+    const [r1, r2] = await Promise.all([paying(TX), paying(`0x${"cd".repeat(32)}`)]);
+    assert.deepEqual([r1.status, r2.status].sort(), [200, 402]);
+    const asked = r1.status === 402 ? r1 : r2;
+    assert.equal(((await json(asked)).fee as { records: number }).records, ORDER_COUNT);
+    assert.equal(
+      (await a.store.usage(a.hash, "2027-01")).records,
+      MONTHLY_FREE_RECORDS - 1 + ORDER_COUNT,
+    );
+  });
+
+  it("takes back the month's count when the payment was already used", async () => {
+    const a = await account("pay");
+    await a.store.addUsage(a.hash, "2027-01", MONTHLY_FREE_RECORDS, 0);
+    const more = { readTransfers: pays(USDC_CENT * BigInt(ORDER_COUNT)) };
+    const first = await check(a.key, a.store, { ...orders, paymentTx: TX }, more);
+    assert.equal(first.status, 200);
+    const again = await check(a.key, a.store, { ...orders, paymentTx: TX }, more);
+    assert.equal(again.status, 409);
+    assert.equal(
+      (await a.store.usage(a.hash, "2027-01")).records,
+      MONTHLY_FREE_RECORDS + ORDER_COUNT,
+    );
   });
 
   it("bills an invoice account monthly instead of per check", async () => {

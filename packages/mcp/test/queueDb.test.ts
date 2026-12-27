@@ -217,4 +217,24 @@ describe("one transfer pays one thing, across paid checks and the queue", () => 
     assert.equal(await d1PaidCheckStore(d1(db)).claim(other, "order-proof", 1, NOW, income), true);
     assert.equal(await d1Store(d1(db)).insertRequest(request(H(2))), true);
   });
+
+  // Two checks at the same moment must not both count on the same free records: the month's
+  // count is added only if it still is what the check read.
+  it("adds to a month's usage only if the month still stands where the check read it", async () => {
+    const db = database();
+    const key = "ab".repeat(32);
+    db.prepare("INSERT INTO check_accounts (key_hash, name, created_at) VALUES (?, ?, ?)").run(
+      key,
+      "Shop",
+      NOW,
+    );
+    const store = d1PaidCheckStore(d1(db));
+    assert.equal(await store.commitUsage(key, "2027-01", 0, 5, 0), true);
+    assert.equal(await store.commitUsage(key, "2027-01", 0, 5, 0), false);
+    assert.deepEqual({ ...(await store.usage(key, "2027-01")) }, { records: 5, billable: 0 });
+    assert.equal(await store.commitUsage(key, "2027-01", 5, 3, 2), true);
+    assert.deepEqual({ ...(await store.usage(key, "2027-01")) }, { records: 8, billable: 2 });
+    assert.equal(await store.commitUsage(key, "2027-02", 0, 4, 0), true);
+    assert.deepEqual({ ...(await store.usage(key, "2027-02")) }, { records: 4, billable: 0 });
+  });
 });

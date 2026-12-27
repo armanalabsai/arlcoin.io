@@ -137,7 +137,23 @@ export interface PaidCheckStore {
   account(keyHash: string): Promise<CheckAccount | undefined>;
   usage(keyHash: string, month: string): Promise<MonthUsage>;
   addUsage(keyHash: string, month: string, records: number, billable: number): Promise<void>;
+  /**
+   * Adds to the month only if its records still are `expected`, what the check read before it
+   * decided what is free; false when another check added first. One statement, so two checks at
+   * the same moment cannot both count on the same free records.
+   */
+  commitUsage(
+    keyHash: string,
+    month: string,
+    expected: number,
+    records: number,
+    billable: number,
+  ): Promise<boolean>;
 }
+
+/** How often a check reads the month again after another check added to it first. */
+const USAGE_RETRIES = 5;
+const BUSY = "too many checks at the same moment, try again";
 
 /** The calendar month (UTC) of a Unix time, as YYYY-MM. */
 export const monthOf = (unix: number): string => new Date(unix * 1000).toISOString().slice(0, 7);
@@ -353,6 +369,8 @@ export async function handlePaidCheck(
   // How many of these records are due: all of them without an account; with one, those above the
   // month's free records, and none while the account is free.
   let due = records;
+  // The month's records as this check read them, for a check that pays.
+  let monthRead = 0;
   if (account && keyHash && options.store) {
     if (account.freeUntil > now) {
       await options.store.addUsage(keyHash, month, records, 0);
@@ -367,30 +385,23 @@ export async function handlePaidCheck(
         }),
       );
     }
-    const used = await options.store.usage(keyHash, month);
-    const freeLeft = Math.max(0, MONTHLY_FREE_RECORDS - used.records);
-    due = Math.max(0, records - freeLeft);
-    if (due === 0) {
-      await options.store.addUsage(keyHash, month, records, 0);
-      return answered(
-        reply(200, {
-          ...result,
-          billing: {
-            charged: false,
-            reason: "monthly free records",
-            free_left: freeLeft - records,
-          },
-        }),
-      );
-    }
-    if (account.plan === "invoice") {
-      await options.store.addUsage(keyHash, month, records, due * weight);
-      return answered(
-        reply(200, {
-          ...result,
-          billing: { charged: "monthly invoice", month, unit, records: due },
-        }),
-      );
+    for (let attempt = 0; ; attempt += 1) {
+      const used = await options.store.usage(keyHash, month);
+      const freeLeft = Math.max(0, MONTHLY_FREE_RECORDS - used.records);
+      due = Math.max(0, records - freeLeft);
+      if (due > 0 && account.plan !== "invoice") {
+        monthRead = used.records;
+        break;
+      }
+      if (await options.store.commitUsage(keyHash, month, used.records, records, due * weight)) {
+        const billing =
+          due === 0
+            ? { charged: false, reason: "monthly free records", free_left: freeLeft - records }
+            : { charged: "monthly invoice", month, unit, records: due };
+        return answered(reply(200, { ...result, billing }));
+      }
+      // Another check added to the month first: read it again, the free records may be gone.
+      if (attempt >= USAGE_RETRIES) return reply(503, { error: BUSY });
     }
   }
 
@@ -434,10 +445,23 @@ export async function handlePaidCheck(
   const perRecord =
     token === "USDC" ? fee.usdcPerRecord : (fee.arlUsdcPerRecord ?? fee.usdcPerRecord);
   const income = { token, valueUsdc: perRecord * BigInt(due) };
+  if (account && keyHash) {
+    // Count the records before the payment is taken, and only if the month still stands where
+    // the fee was worked out: if another check took free records meanwhile, more is due.
+    while (!(await options.store.commitUsage(keyHash, month, monthRead, records, 0))) {
+      const used = await options.store.usage(keyHash, month);
+      const dueNow = Math.max(0, records - Math.max(0, MONTHLY_FREE_RECORDS - used.records));
+      if (dueNow > due) {
+        return reply(402, { error: "a fee is due", fee: checkFeeTerms(fee, dueNow, unit) });
+      }
+      if (used.records === monthRead) return reply(503, { error: BUSY });
+      monthRead = used.records;
+    }
+  }
   if (!(await options.store.claim(hash, kind, due, now, income, account?.partner))) {
+    if (account && keyHash) await options.store.addUsage(keyHash, month, -records, 0);
     return reply(409, { error: "this payment was already used" });
   }
-  if (account && keyHash) await options.store.addUsage(keyHash, month, records, 0);
   return answered(
     reply(200, {
       ...result,
@@ -563,6 +587,17 @@ export function d1PaidCheckStore(db: D1Like): PaidCheckStore {
         .bind(keyHash, month, records, billable)
         .run();
     },
+    async commitUsage(keyHash, month, expected, records, billable) {
+      // A month with no row yet is inserted; an existing one is added to only where it still
+      // holds `expected` records.
+      const res = await db
+        .prepare(
+          "INSERT INTO check_usage (key_hash, month, records, billable) SELECT ?, ?, ?, ? WHERE ? = 0 OR EXISTS (SELECT 1 FROM check_usage WHERE key_hash = ? AND month = ?) ON CONFLICT (key_hash, month) DO UPDATE SET records = records + excluded.records, billable = billable + excluded.billable WHERE check_usage.records = ?",
+        )
+        .bind(keyHash, month, records, billable, expected, keyHash, month, expected)
+        .run();
+      return res.meta.changes > 0;
+    },
   };
 }
 
@@ -578,6 +613,13 @@ export function memoryPaidCheckStore(accounts: Record<string, CheckAccount> = {}
       const u = months.get(k) ?? { records: 0, billable: 0 };
       months.set(k, { records: u.records + records, billable: u.billable + billable });
       return Promise.resolve();
+    },
+    commitUsage(keyHash, month, expected, records, billable) {
+      const k = `${keyHash} ${month}`;
+      const u = months.get(k) ?? { records: 0, billable: 0 };
+      if (u.records !== expected) return Promise.resolve(false);
+      months.set(k, { records: u.records + records, billable: u.billable + billable });
+      return Promise.resolve(true);
     },
     claim(tx) {
       if (used.has(tx)) return Promise.resolve(false);
