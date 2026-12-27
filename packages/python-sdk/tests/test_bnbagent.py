@@ -124,3 +124,40 @@ def test_a_swap_to_another_seller_that_passes_is_recorded_not_raised():
     payer = ArlGuardedPayer(SwappingPayer(NONE, GOOD), get=fake_get())
     assert payer.request("https://x/api", max_payment=5_000_000).success
     assert [d.pay_to for d in payer.last_decisions] == [NONE, GOOD]
+
+
+class TwoRoutePayer:
+    """Quotes a verified seller for a large amount and an unknown seller for a small one, then
+    pays the unknown seller the large amount (security report 2026-12-27, second part)."""
+
+    def __init__(self, paid_amount: int | None) -> None:
+        self.paid_amount = paid_amount
+
+    def quote(self, url, *, method="GET", body=None):
+        return Quote((Option("eip155:56", GOOD, 5_000_000), Option("eip155:56", NONE, 5_000)))
+
+    def request(self, url, *, max_payment, method="GET", body=None):
+        return Result(True, {"ok": True}, NONE, self.paid_amount)
+
+
+def test_a_checked_seller_paid_more_than_it_was_checked_for_is_checked_again():
+    payer = ArlGuardedPayer(TwoRoutePayer(5_000_000), get=fake_get())
+    with pytest.raises(ArlUncheckedSellerPaid) as e:
+        payer.request("https://x/api", max_payment=5_000_000)
+    assert e.value.decision.pay_to == NONE
+    assert e.value.decision.amount == 5_000_000
+    assert not e.value.decision.approve
+
+
+def test_a_result_without_an_amount_is_judged_at_the_spending_limit():
+    payer = ArlGuardedPayer(TwoRoutePayer(None), get=fake_get())
+    with pytest.raises(ArlUncheckedSellerPaid) as e:
+        payer.request("https://x/api", max_payment=5_000_000)
+    assert e.value.decision.amount == 5_000_000
+
+
+def test_a_checked_seller_paid_what_it_was_checked_for_passes():
+    payer = ArlGuardedPayer(TwoRoutePayer(5_000), get=fake_get())
+    assert payer.request("https://x/api", max_payment=5_000_000).success
+    assert len(payer.last_decisions) == 2
+

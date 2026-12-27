@@ -486,7 +486,7 @@ export const INTEGRATIONS: readonly Integration[] = [
     kind: "Proof checks for BNB Chain agents",
     what: "Agents built with BNB Chain's BNBAgent SDK pay over x402 and hire through ERC-8183 jobs. ARL checks the seller or provider's verified record first, and reads any ERC-8004 agent registered on BNB Chain.",
     how: [
-      "ArlGuardedPayer wraps a BNBAgent x402 payer: it reads the quote, checks every seller in it against ARL and pays only when all of them pass.",
+      "ArlGuardedPayer wraps a BNBAgent x402 payer: it reads the quote, checks every seller in it against ARL, pays only when all of them pass, lets the payer spend no more than the checked quote and checks the seller that was paid.",
       "check_provider checks an ERC-8183 provider before the job is funded and returns the provider's public ARL record.",
       "GET arlcoin.io/api/v1/agents/bnb/{agentId} reads a BNB Chain ERC-8004 agent and its ARL record by the owner's wallet.",
     ],

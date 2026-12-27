@@ -61,8 +61,9 @@ class ArlGuardedPayer:
     A payer may fetch the challenge again inside ``request``, and a seller can answer that second
     fetch with other terms. So the payer is allowed to spend no more than the largest amount in
     the quote that was checked, and when its result names the seller it paid, a seller that was
-    not in that quote is checked then, and one that fails raises
-    :class:`ArlUncheckedSellerPaid`. A payer that pins the seller itself (bnbagent's
+    not in that quote, or that was paid more than the amount it was checked for, is checked then
+    at the amount it was paid (the spending limit when the result names no amount), and one that
+    fails raises :class:`ArlUncheckedSellerPaid`. A payer that pins the seller itself (bnbagent's
     ``TwakX402Payer`` takes ``expected_pay_to``) closes the gap before paying."""
 
     def __init__(self, inner: Any, **options: Any) -> None:
@@ -88,10 +89,16 @@ class ArlGuardedPayer:
             max_payment = min(max_payment, max(d.amount for d in decisions))
         result = self._inner.request(url, max_payment=max_payment, method=method, body=body, **extra)
         paid = getattr(result, "pay_to", None)
-        if paid and str(paid).lower() not in {d.pay_to.lower() for d in decisions}:
-            network = getattr(result, "network", None) or (decisions[0].network if decisions else BSC)
-            amount = getattr(result, "amount", None)
-            decision = check_payee(str(network), str(paid), int(amount or max_payment), **self._options)
+        if not paid:
+            return result
+        amount = int(getattr(result, "amount", None) or max_payment)
+        checked = [d for d in decisions if d.pay_to.lower() == str(paid).lower()]
+        # Each seller was approved for its own amount, and the spending limit is the largest of
+        # them: a seller paid more than it was checked for is checked again at what it was paid.
+        if not checked or amount > max(d.amount for d in checked):
+            known = checked or decisions
+            network = getattr(result, "network", None) or (known[0].network if known else BSC)
+            decision = check_payee(str(network), str(paid), amount, **self._options)
             self.last_decisions = [*decisions, decision]
             if not decision.approve:
                 raise ArlUncheckedSellerPaid(decision, result)
