@@ -34,7 +34,9 @@ export interface CommitteeDrawOptions {
   token?: "ARL" | "USDC";
   /**
    * Draw only among these validators, for example the ones running now (`getOnlineValidators`).
-   * The provider repeats the draw with the same list, so publish it with the job.
+   * Both sides agree the list before the job is created: the provider repeats the draw with the
+   * list it agreed to, never with one named after the seed block, when a list could be tried
+   * until the draw suits its author.
    */
   only?: readonly Address[];
 }

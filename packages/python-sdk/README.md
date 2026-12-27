@@ -326,7 +326,8 @@ print(decision.proof)  # the provider's public ARL record
 ```
 
 The check is made on the payer's quote. A payer may fetch the challenge again when it pays, so
-the wrapper lets it spend no more than the largest amount in the checked quote, and when the
+the wrapper lets it spend no more than the largest amount in the checked quote (nothing when the
+quote names no seller), and when the
 payer's result names another seller than the quote did, or a seller of the quote that was paid
 more than the amount it was checked for, that seller is checked at the amount it was paid (the
 spending limit when the result names no amount) and a failing one raises

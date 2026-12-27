@@ -253,16 +253,23 @@ describe("paid record checks", () => {
     const a = await account("pay");
     await a.store.addUsage(a.hash, "2027-01", MONTHLY_FREE_RECORDS - 1, 0);
     const store = racing(a.store);
-    const paying = (tx: string) =>
+    const paying = async (tx: `0x${string}`) =>
       check(
         a.key,
         store,
-        { ...orders, paymentTx: tx },
+        {
+          ...orders,
+          paymentTx: tx,
+          paymentSig: await PAYER.signMessage({ message: paymentClaimMessage(tx) }),
+        },
         {
           readTransfers: pays(USDC_CENT * BigInt(ORDER_COUNT - 1)),
         },
       );
-    const [r1, r2] = await Promise.all([paying(TX), paying(`0x${"cd".repeat(32)}`)]);
+    const [r1, r2] = await Promise.all([
+      paying(TX as `0x${string}`),
+      paying(`0x${"cd".repeat(32)}`),
+    ]);
     assert.deepEqual([r1.status, r2.status].sort(), [200, 402]);
     const asked = r1.status === 402 ? r1 : r2;
     assert.equal(((await json(asked)).fee as { records: number }).records, ORDER_COUNT);
@@ -276,9 +283,9 @@ describe("paid record checks", () => {
     const a = await account("pay");
     await a.store.addUsage(a.hash, "2027-01", MONTHLY_FREE_RECORDS, 0);
     const more = { readTransfers: pays(USDC_CENT * BigInt(ORDER_COUNT)) };
-    const first = await check(a.key, a.store, { ...orders, paymentTx: TX }, more);
+    const first = await check(a.key, a.store, { ...orders, paymentTx: TX, paymentSig: SIG }, more);
     assert.equal(first.status, 200);
-    const again = await check(a.key, a.store, { ...orders, paymentTx: TX }, more);
+    const again = await check(a.key, a.store, { ...orders, paymentTx: TX, paymentSig: SIG }, more);
     assert.equal(again.status, 409);
     assert.equal(
       (await a.store.usage(a.hash, "2027-01")).records,
@@ -456,16 +463,29 @@ describe("a fee payment belongs to the wallet that sent it (security report 2026
     assert.equal((await check({ paymentTx: TX, paymentSig: SIG }, opts)).status, 200);
   });
 
-  it("takes an account's key in place of the signature", async () => {
+  // Security report 2026-12-27: a check made with a partner's key counts toward that partner's
+  // share, so a key must not stand in for the payer: it says who claims, not who paid.
+  it("asks an account for the paying wallet's signature as well", async () => {
     const NOW = 1_800_000_000;
     const store = memoryPaidCheckStore({
-      [await sha256Hex("pay-key")]: { name: "shop", plan: "pay", freeUntil: 0 },
+      [await sha256Hex("pay-key")]: { name: "shop", plan: "pay", freeUntil: 0, partner: "shop" },
     });
     await store.addUsage(await sha256Hex("pay-key"), "2027-01", MONTHLY_FREE_RECORDS, 0);
-    const r = await handlePaidCheck(
-      post("/api/v1/checks/order-proof", { ...orders, paymentTx: TX }, { "x-arl-key": "pay-key" }),
-      { fee, store, now: () => NOW, readTransfers: pays(USDC_CENT * BigInt(ORDER_COUNT)) },
+    const paying = (more: object) =>
+      handlePaidCheck(
+        post(
+          "/api/v1/checks/order-proof",
+          { ...orders, paymentTx: TX, ...more },
+          { "x-arl-key": "pay-key" },
+        ),
+        { fee, store, now: () => NOW, readTransfers: pays(USDC_CENT * BigInt(ORDER_COUNT)) },
+      );
+    const unsigned = await paying({});
+    assert.equal(unsigned.status, 402);
+    assert.equal(
+      ((await json(unsigned)).fee as { sign: string }).sign,
+      paymentClaimMessage(TX as `0x${string}`),
     );
-    assert.equal(r.status, 200);
+    assert.equal((await paying({ paymentSig: SIG })).status, 200);
   });
 });

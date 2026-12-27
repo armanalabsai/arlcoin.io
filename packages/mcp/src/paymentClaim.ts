@@ -4,9 +4,10 @@
 // transfer by its transaction hash. The hash is public the moment the transfer is mined, so the
 // hash alone proves that somebody paid, not that the caller did: anyone watching the recipient
 // could present another payer's transfer first (security report 2026-12-27). The caller therefore
-// signs a short message with the wallet that sent the transfer. A caller with an account is
-// known by its key instead, which also covers wallets that cannot sign a message this way
-// (a Safe, an exchange withdrawal).
+// signs a short message with the wallet that sent the transfer. An account's key does not stand
+// in for the signature: the key says who claims, and a partner's key earns a share of what its
+// checks bring in. So a fee is paid from a wallet that can sign a message (not a Safe or an
+// exchange withdrawal).
 
 import { verifyMessage, type Address, type Hex } from "viem";
 

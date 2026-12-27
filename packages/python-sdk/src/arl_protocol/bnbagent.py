@@ -60,7 +60,7 @@ class ArlGuardedPayer:
 
     A payer may fetch the challenge again inside ``request``, and a seller can answer that second
     fetch with other terms. So the payer is allowed to spend no more than the largest amount in
-    the quote that was checked, and when its result names the seller it paid, a seller that was
+    the quote that was checked (nothing when the quote names no seller), and when its result names the seller it paid, a seller that was
     not in that quote, or that was paid more than the amount it was checked for, is checked then
     at the amount it was paid (the spending limit when the result names no amount), and one that
     fails raises :class:`ArlUncheckedSellerPaid`. A payer that pins the seller itself (bnbagent's
@@ -85,8 +85,8 @@ class ArlGuardedPayer:
         for d in decisions:
             if not d.approve:
                 raise ArlPaymentRefused(d)
-        if decisions:
-            max_payment = min(max_payment, max(d.amount for d in decisions))
+        # A quote that names no seller leaves nothing to check: the payer may then spend nothing.
+        max_payment = min(max_payment, max((d.amount for d in decisions), default=0))
         result = self._inner.request(url, max_payment=max_payment, method=method, body=body, **extra)
         paid = getattr(result, "pay_to", None)
         if not paid:

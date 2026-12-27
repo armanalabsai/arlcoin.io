@@ -3,9 +3,9 @@
 //
 // Tariff (owner, 13 Dec 2026): one cent per verified record (an order or a shipment), paid in USDC
 // (or ARL, when an ARL price is set) by a plain ERC-20 transfer to the fee recipient on Base
-// Mainnet. The caller sends the transfer's hash as paymentTx; each transfer pays once. A caller
-// without an account key also sends paymentSig, the sending wallet's signature for that transfer
-// (paymentClaim.ts). Without a payment the endpoint answers 402 with the amount due. With no recipient or price configured, every check
+// Mainnet. The caller sends the transfer's hash as paymentTx; each transfer pays once. The caller
+// also sends paymentSig, the sending wallet's signature for that transfer, with or without an
+// account key (paymentClaim.ts). Without a payment the endpoint answers 402 with the amount due. With no recipient or price configured, every check
 // is free. The MCP tools and the demo stay free either way.
 //
 // Handover checks (owner, 19 Dec 2026) are priced per piece when a piece price is set: five cents
@@ -208,7 +208,7 @@ export function checkFeeTerms(fee: CheckFee, records: number, unit: "record" | "
     unit,
     records,
     accepted,
-    how: "Transfer the amount to the recipient on Base Mainnet, then send the same request again with paymentTx set to the transaction hash. Without an account key, also send paymentSig: the sending wallet's signature (personal_sign) of the text `ARL fee payment <that hash in lower case>`. Each transfer pays for one check.",
+    how: "Transfer the amount to the recipient on Base Mainnet, then send the same request again with paymentTx set to the transaction hash and paymentSig: the sending wallet's signature (personal_sign) of the text `ARL fee payment <that hash in lower case>`. Each transfer pays for one check.",
   };
 }
 
@@ -424,22 +424,21 @@ export async function handlePaidCheck(
       fee: checkFeeTerms(fee, due, unit),
     });
   }
-  // The hash is public, so it does not say who paid (paymentClaim.ts). A caller without an
-  // account signs for the transfer with the wallet that sent it; an account is known by its key.
-  if (!account) {
-    payment = undefined;
-    for (const p of paying) {
-      if (await signedBySender(hash, p.from, body.paymentSig)) {
-        payment = p;
-        break;
-      }
+  // The hash is public, so it does not say who paid (paymentClaim.ts): the wallet that sent the
+  // transfer signs for it. An account's key does not stand in for that. It says who claims, and
+  // a partner's key earns a share of what its checks bring in (security report 2026-12-27).
+  payment = undefined;
+  for (const p of paying) {
+    if (await signedBySender(hash, p.from, body.paymentSig)) {
+      payment = p;
+      break;
     }
-    if (!payment) {
-      return reply(402, {
-        error: "sign for the payment with the sending wallet",
-        fee: { ...checkFeeTerms(fee, due, unit), sign: paymentClaimMessage(hash), how: CLAIM_HOW },
-      });
-    }
+  }
+  if (!payment) {
+    return reply(402, {
+      error: "sign for the payment with the sending wallet",
+      fee: { ...checkFeeTerms(fee, due, unit), sign: paymentClaimMessage(hash), how: CLAIM_HOW },
+    });
   }
   const token = payment.token;
   const perRecord =

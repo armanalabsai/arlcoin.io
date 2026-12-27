@@ -161,3 +161,15 @@ def test_a_checked_seller_paid_what_it_was_checked_for_passes():
     assert payer.request("https://x/api", max_payment=5_000_000).success
     assert len(payer.last_decisions) == 2
 
+
+def test_a_quote_that_names_no_seller_lets_the_payer_spend_nothing():
+    """Security report 2026-12-27: with no seller to check, the full limit went to the payer."""
+
+    class EmptyQuotePayer(SwappingPayer):
+        def quote(self, url, *, method="GET", body=None):
+            return Quote(())
+
+    inner = EmptyQuotePayer(GOOD, None)
+    assert ArlGuardedPayer(inner, get=fake_get()).request("https://x/api", max_payment=5_000_000).success
+    assert inner.max_payment_seen == 0
+

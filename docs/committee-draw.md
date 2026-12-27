@@ -54,9 +54,12 @@ the seed block, which needs an endpoint that still serves that block's state: a 
 before it approves, soon after the job is opened, and an archive endpoint answers at any later
 time.
 
-The bond, the committee size and the excluded addresses are the provider's own inputs to the
-check: a provider passes the values it agreed to, and compares the job's configured spec hash and
-bond with them before it approves.
+The bond, the committee size, the excluded addresses and, when the draw is limited to a list of
+validators (`only`), that list are the provider's own inputs to the check: a provider passes the
+values it agreed to before the job was created, never a list or a value the client names after
+the job exists, and compares the job's configured spec hash and bond with them before it
+approves. A list chosen after the seed block is public can be tried until the draw suits its
+author, so `checkCommitteeDraw` with a list the provider did not agree to proves nothing.
 
 A client that dislikes a draw can still abandon the job and open another. Each try costs a
 `createJob` and its seed is unknown until the job exists, and the provider sees every job the
