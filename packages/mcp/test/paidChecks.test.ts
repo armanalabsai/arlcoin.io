@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
+
 import { BASE_MAINNET_TASK_DEPLOYMENTS } from "../../protocol/src/index.ts";
 import {
   checkFeeFromEnv,
@@ -13,6 +15,7 @@ import {
   sha256Hex,
   USDC_CENT,
 } from "../src/paidChecks.ts";
+import { paymentClaimMessage } from "../src/paymentClaim.ts";
 import type { Transfer } from "../src/queue.ts";
 
 const load = (dir: string, name: string) =>
@@ -30,6 +33,10 @@ const RECIPIENT = "0x4d9be214f71b391574a3A8dbE145AeF142eB0c13";
 const fee = { recipient: RECIPIENT, usdcPerRecord: USDC_CENT } as const;
 const TX = `0x${"ab".repeat(32)}`;
 const usdc = BASE_MAINNET_TASK_DEPLOYMENTS.USDC.token;
+// The wallet that sent the fee, and its signature claiming the transfer (security report
+// 2026-12-27: a transaction hash alone is public, so it proves nothing about who paid).
+const PAYER = privateKeyToAccount(generatePrivateKey());
+const SIG = await PAYER.signMessage({ message: paymentClaimMessage(TX as `0x${string}`) });
 
 const post = (path: string, body: unknown, headers: Record<string, string> = {}) =>
   new Request(`https://arlcoin.io${path}`, {
@@ -40,7 +47,7 @@ const post = (path: string, body: unknown, headers: Record<string, string> = {})
 const pays =
   (amount: bigint, to = RECIPIENT, token = usdc) =>
   (): Promise<Transfer[]> =>
-    Promise.resolve([{ token, to, amount } as Transfer]);
+    Promise.resolve([{ token, to, amount, from: PAYER.address } as Transfer]);
 const json = async (r: Response) => (await r.json()) as Record<string, unknown>;
 
 describe("paid record checks", () => {
@@ -62,13 +69,13 @@ describe("paid record checks", () => {
     const store = memoryPaidCheckStore();
     const opts = { fee, store, readTransfers: pays(USDC_CENT * BigInt(ORDER_COUNT)) };
     const ok = await handlePaidCheck(
-      post("/api/v1/checks/order-proof", { ...orders, paymentTx: TX }),
+      post("/api/v1/checks/order-proof", { ...orders, paymentTx: TX, paymentSig: SIG }),
       opts,
     );
     assert.equal(ok.status, 200);
     assert.equal(((await json(ok)).billing as { charged: boolean }).charged, true);
     const again = await handlePaidCheck(
-      post("/api/v1/checks/order-proof", { ...orders, paymentTx: TX }),
+      post("/api/v1/checks/order-proof", { ...orders, paymentTx: TX, paymentSig: SIG }),
       opts,
     );
     assert.equal(again.status, 409);
@@ -77,12 +84,12 @@ describe("paid record checks", () => {
   it("refuses a transfer that is too small or goes elsewhere", async () => {
     const store = memoryPaidCheckStore();
     const short = await handlePaidCheck(
-      post("/api/v1/checks/order-proof", { ...orders, paymentTx: TX }),
+      post("/api/v1/checks/order-proof", { ...orders, paymentTx: TX, paymentSig: SIG }),
       { fee, store, readTransfers: pays(USDC_CENT) },
     );
     assert.equal(short.status, 402);
     const elsewhere = await handlePaidCheck(
-      post("/api/v1/checks/order-proof", { ...orders, paymentTx: TX }),
+      post("/api/v1/checks/order-proof", { ...orders, paymentTx: TX, paymentSig: SIG }),
       {
         fee,
         store,
@@ -112,7 +119,7 @@ describe("paid record checks", () => {
       return claim(...args);
     };
     const ok = await handlePaidCheck(
-      post("/api/v1/checks/order-proof", { ...orders, paymentTx: TX }),
+      post("/api/v1/checks/order-proof", { ...orders, paymentTx: TX, paymentSig: SIG }),
       {
         ...opts,
         fee: { ...fee, arlUsdcPerRecord: 8_000n },
@@ -228,7 +235,7 @@ describe("paid record checks", () => {
     const r = await handlePaidCheck(
       post(
         "/api/v1/checks/order-proof",
-        { ...orders, paymentTx: TX },
+        { ...orders, paymentTx: TX, paymentSig: SIG },
         { "x-arl-key": "partner-key" },
       ),
       { fee, store, now: () => NOW, readTransfers: pays(USDC_CENT * BigInt(ORDER_COUNT)) },
@@ -267,12 +274,12 @@ describe("paid record checks", () => {
 
     const store = memoryPaidCheckStore();
     const short = await handlePaidCheck(
-      post("/api/v1/checks/handover", { ...handover, paymentTx: TX }),
+      post("/api/v1/checks/handover", { ...handover, paymentTx: TX, paymentSig: SIG }),
       { fee: pieceFee, store, readTransfers: pays(749_999n) },
     );
     assert.equal(short.status, 402);
     const ok = await handlePaidCheck(
-      post("/api/v1/checks/handover", { ...handover, paymentTx: TX }),
+      post("/api/v1/checks/handover", { ...handover, paymentTx: TX, paymentSig: SIG }),
       { fee: pieceFee, store, readTransfers: pays(750_000n) },
     );
     assert.equal(ok.status, 200);
@@ -328,5 +335,48 @@ describe("paid record checks", () => {
     );
     const h = await sha256Hex("k");
     assert.deepEqual([...freeKeysFromEnv(` ${h} , nope`)], [h]);
+  });
+});
+
+describe("a fee payment belongs to the wallet that sent it (security report 2026-12-27)", () => {
+  const paying = () => ({
+    fee,
+    store: memoryPaidCheckStore(),
+    readTransfers: pays(USDC_CENT * BigInt(ORDER_COUNT)),
+  });
+  const check = (body: Record<string, unknown>, opts: ReturnType<typeof paying>) =>
+    handlePaidCheck(post("/api/v1/checks/order-proof", { ...orders, ...body }), opts);
+
+  it("asks a caller without an account to sign for the transfer, and says what to sign", async () => {
+    const opts = paying();
+    const r = await check({ paymentTx: TX }, opts);
+    assert.equal(r.status, 402);
+    const out = await json(r);
+    assert.match(String(out.error), /sending wallet/);
+    assert.equal((out.fee as { sign: string }).sign, paymentClaimMessage(TX as `0x${string}`));
+    // Nothing was claimed: the sender can still use its payment.
+    assert.equal((await check({ paymentTx: TX, paymentSig: SIG }, opts)).status, 200);
+  });
+
+  it("refuses a signature by a wallet that did not send the transfer", async () => {
+    const thief = privateKeyToAccount(generatePrivateKey());
+    const forged = await thief.signMessage({ message: paymentClaimMessage(TX as `0x${string}`) });
+    const opts = paying();
+    assert.equal((await check({ paymentTx: TX, paymentSig: forged }, opts)).status, 402);
+    assert.equal((await check({ paymentTx: TX, paymentSig: "0x1234" }, opts)).status, 402);
+    assert.equal((await check({ paymentTx: TX, paymentSig: SIG }, opts)).status, 200);
+  });
+
+  it("takes an account's key in place of the signature", async () => {
+    const NOW = 1_800_000_000;
+    const store = memoryPaidCheckStore({
+      [await sha256Hex("pay-key")]: { name: "shop", plan: "pay", freeUntil: 0 },
+    });
+    await store.addUsage(await sha256Hex("pay-key"), "2027-01", MONTHLY_FREE_RECORDS, 0);
+    const r = await handlePaidCheck(
+      post("/api/v1/checks/order-proof", { ...orders, paymentTx: TX }, { "x-arl-key": "pay-key" }),
+      { fee, store, now: () => NOW, readTransfers: pays(USDC_CENT * BigInt(ORDER_COUNT)) },
+    );
+    assert.equal(r.status, 200);
   });
 });

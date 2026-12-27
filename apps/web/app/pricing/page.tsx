@@ -101,7 +101,9 @@ export default function PricingPage() {
           <>
             Paid checks run at <code>POST /api/v1/checks/order-proof</code> and{" "}
             <code>POST /api/v1/checks/handover</code>. Without an account, the answer names the
-            amount due; transfer it on Base and send the transaction hash with the same request.
+            amount due; transfer it on Base and send the transaction hash with the same request. A
+            caller without an account key also sends the paying wallet&apos;s signature for that
+            transfer, so nobody else can use the payment.
           </>,
           "Trying it stays free: the demo, the open-source checker and the AI agent tools on arlcoin.io/mcp cost nothing.",
           <>

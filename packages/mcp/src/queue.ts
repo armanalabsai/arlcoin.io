@@ -46,6 +46,7 @@ import {
 } from "../../protocol/src/index.ts";
 import { SpecError, parseSpec, specHash } from "../../verifier/src/spec.ts";
 import { badgeSvg } from "./http.ts";
+import { CLAIM_HOW, paymentClaimMessage, signedBySender } from "./paymentClaim.ts";
 import { toJson } from "./server.ts";
 
 export const QUEUE_PATH =
@@ -86,6 +87,8 @@ export interface QueueFee {
 /** One ERC-20 transfer read from a successful transaction. */
 export interface Transfer {
   token: Address;
+  /** The wallet the tokens left: the one that may claim the transfer as a fee payment. */
+  from: Address;
   to: Address;
   amount: bigint;
 }
@@ -208,10 +211,13 @@ async function readBody(request: Request): Promise<Record<string, unknown>> {
   return value as Record<string, unknown>;
 }
 
+/** The fee terms of a 402, with the text to sign once a payment is named. */
+type FeeTerms = ReturnType<typeof feeTerms> & { sign?: string };
+
 class QueueError extends Error {
   readonly status: number;
-  readonly fee: ReturnType<typeof feeTerms> | undefined;
-  constructor(status: number, message: string, fee?: ReturnType<typeof feeTerms>) {
+  readonly fee: FeeTerms | undefined;
+  constructor(status: number, message: string, fee?: FeeTerms) {
     super(message);
     this.status = status;
     this.fee = fee;
@@ -253,7 +259,7 @@ export function feeTerms(fee: QueueFee) {
     chainId: 8453,
     recipient: fee.recipient,
     accepts,
-    how: "transfer one of these amounts to the recipient on Base, then send the transaction hash as paymentTx",
+    how: "transfer one of these amounts to the recipient on Base, then send the transaction hash as paymentTx and, as paymentSig, the sending wallet's signature (personal_sign) of the text `ARL fee payment <that hash in lower case>`",
   };
 }
 
@@ -398,15 +404,22 @@ async function checkPayment(
   const to = fee.recipient.toLowerCase();
   const usdc = BASE_MAINNET_TASK_DEPLOYMENTS.USDC.token.toLowerCase();
   const arl = BASE_MAINNET_TASK_DEPLOYMENTS.ARL.token.toLowerCase();
-  const paid = transfers.some((t) => {
+  const paying = transfers.filter((t) => {
     if (t.to.toLowerCase() !== to) return false;
     const token = t.token.toLowerCase();
     if (token === usdc && fee.usdc) return t.amount >= fee.usdc;
     if (token === arl && fee.arl) return t.amount >= fee.arl;
     return false;
   });
-  if (!paid) throw new QueueError(402, "the transaction does not pay the fee", feeTerms(fee));
-  return hash;
+  if (paying.length === 0)
+    throw new QueueError(402, "the transaction does not pay the fee", feeTerms(fee));
+  // The hash is public: only the wallet that sent the transfer may spend it (paymentClaim.ts).
+  for (const t of paying) if (await signedBySender(hash, t.from, b.paymentSig)) return hash;
+  throw new QueueError(402, "sign for the payment with the sending wallet", {
+    ...feeTerms(fee),
+    sign: paymentClaimMessage(hash),
+    how: CLAIM_HOW,
+  });
 }
 
 async function openRequest(
@@ -686,9 +699,16 @@ export function d1Store(db: D1Like): QueueStore {
       return row?.n ?? 0;
     },
     async insertRequest(r, paymentTx) {
+      // The paid checks are paid to the same recipient and keep their own table: a payment one of
+      // them holds is refused here, in the same statement that stores the request (security
+      // report 2026-12-27). A request without a payment does not look at that table.
+      const columns =
+        "(request_id, spec, deliverable, token, created_at, expires_at, payment_tx, agent_id, assistant, subject_platform, subject_account)";
       const res = await db
         .prepare(
-          "INSERT OR IGNORE INTO requests (request_id, spec, deliverable, token, created_at, expires_at, payment_tx, agent_id, assistant, subject_platform, subject_account) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+          paymentTx === undefined
+            ? `INSERT OR IGNORE INTO requests ${columns} VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+            : `INSERT OR IGNORE INTO requests ${columns} SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM paid_checks WHERE payment_tx = ?)`,
         )
         .bind(
           r.requestId,
@@ -702,14 +722,17 @@ export function d1Store(db: D1Like): QueueStore {
           r.assistant ?? null,
           r.subject?.platform ?? null,
           r.subject?.account ?? null,
+          ...(paymentTx === undefined ? [] : [paymentTx]),
         )
         .run();
       return res.meta.changes > 0;
     },
     async paymentUsed(tx) {
       const row = await db
-        .prepare("SELECT 1 AS x FROM requests WHERE payment_tx = ?")
-        .bind(tx)
+        .prepare(
+          "SELECT 1 AS x FROM requests WHERE payment_tx = ? UNION ALL SELECT 1 AS x FROM paid_checks WHERE payment_tx = ?",
+        )
+        .bind(tx, tx)
         .first();
       return row !== null;
     },

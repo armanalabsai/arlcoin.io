@@ -21,6 +21,7 @@ import {
   verdictDomain,
 } from "../../protocol/src/index.ts";
 import { nodeTestSpec, specHash } from "../../verifier/src/index.ts";
+import { d1PaidCheckStore } from "../src/paidChecks.ts";
 import { MAX_QUEUE_BODY, d1Store, handleQueue, type D1Like } from "../src/queue.ts";
 
 /** A spec validators can run: the queue stores a verdict only about its request's own spec. */
@@ -181,5 +182,39 @@ describe("verification request queue on the database", () => {
       ((await refused.json()) as { error: string }).error,
       /could not be stored; post it again later/,
     );
+  });
+});
+
+// Security report 2026-12-27: the paid checks and the queue are paid to the same recipient, so one
+// transfer must not pay once in each. Both keep their own table; each insert looks at the other.
+describe("one transfer pays one thing, across paid checks and the queue", () => {
+  const TX = `0x${"7a".repeat(32)}` as const;
+  const request = (id: `0x${string}`) => ({
+    requestId: id,
+    spec: SPEC,
+    deliverable: H(3),
+    token: "ARL" as const,
+    createdAt: NOW,
+    expiresAt: NOW + 3_600,
+  });
+  const income = { token: "USDC" as const, valueUsdc: 10_000n };
+
+  it("refuses for a request a payment a paid check already used", async () => {
+    const db = database();
+    assert.equal(await d1PaidCheckStore(d1(db)).claim(TX, "order-proof", 1, NOW, income), true);
+    const queue = d1Store(d1(db));
+    assert.equal(await queue.paymentUsed(TX), true);
+    assert.equal(await queue.insertRequest(request(H(1)), TX), false);
+    assert.equal(await queue.getRequest(H(1)), undefined);
+  });
+
+  it("refuses for a paid check a payment a request already used", async () => {
+    const db = database();
+    assert.equal(await d1Store(d1(db)).insertRequest(request(H(1)), TX), true);
+    assert.equal(await d1PaidCheckStore(d1(db)).claim(TX, "order-proof", 1, NOW, income), false);
+    // Another payment still pays, and a request without a payment is still stored.
+    const other = `0x${"7b".repeat(32)}` as const;
+    assert.equal(await d1PaidCheckStore(d1(db)).claim(other, "order-proof", 1, NOW, income), true);
+    assert.equal(await d1Store(d1(db)).insertRequest(request(H(2))), true);
   });
 });

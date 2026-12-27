@@ -524,6 +524,7 @@ export function verificationTools(opts: VerifyOptions): Tool[] {
       ...(args.subject !== undefined ? { subject: args.subject } : {}),
       ...(args.assistant !== undefined ? { assistant: args.assistant } : {}),
       ...(args.paymentTx !== undefined ? { paymentTx: args.paymentTx } : {}),
+      ...(args.paymentSig !== undefined ? { paymentSig: args.paymentSig } : {}),
     };
     const res = await queue(
       new Request(`${QUEUE_API}/requests`, {
@@ -538,7 +539,7 @@ export function verificationTools(opts: VerifyOptions): Tool[] {
         status: "payment_required",
         claim: built.claim,
         fee: out.fee,
-        next: "Nothing was opened. Transfer one of the listed amounts to the recipient on Base from the user's own wallet, then call this tool again with the same arguments and paymentTx set to the transaction hash.",
+        next: "Nothing was opened. Transfer one of the listed amounts to the recipient on Base from the user's own wallet, then call this tool again with the same arguments, paymentTx set to the transaction hash and paymentSig set to that wallet's signature (personal_sign) of the text `ARL fee payment <the hash in lower case>`.",
       };
     }
     if (res.status === 400 || res.status === 409) {
@@ -611,6 +612,11 @@ export function verificationTools(opts: VerifyOptions): Tool[] {
           paymentTx: {
             type: "string",
             description: "Hash of the fee payment on Base, when the queue asked for one",
+          },
+          paymentSig: {
+            type: "string",
+            description:
+              "The paying wallet's signature (personal_sign) of the text the queue named in fee.sign, proving the payment is the caller's",
           },
         },
         required: ["repository", "commit"],
@@ -829,6 +835,11 @@ export function verificationTools(opts: VerifyOptions): Tool[] {
             type: "string",
             description: "Hash of the fee payment on Base, when the queue asked for one",
           },
+          paymentSig: {
+            type: "string",
+            description:
+              "The paying wallet's signature (personal_sign) of the text the queue named in fee.sign, proving the payment is the caller's",
+          },
         },
         required: ["file", "sha256", "checks"],
         additionalProperties: false,
@@ -874,6 +885,11 @@ export function verificationTools(opts: VerifyOptions): Tool[] {
           paymentTx: {
             type: "string",
             description: "Hash of the fee payment on Base, when the queue asked for one",
+          },
+          paymentSig: {
+            type: "string",
+            description:
+              "The paying wallet's signature (personal_sign) of the text the queue named in fee.sign, proving the payment is the caller's",
           },
         },
         required: ["checks"],
@@ -924,6 +940,11 @@ export function verificationTools(opts: VerifyOptions): Tool[] {
             type: "string",
             description: "Hash of the fee payment on Base, when the queue asked for one",
           },
+          paymentSig: {
+            type: "string",
+            description:
+              "The paying wallet's signature (personal_sign) of the text the queue named in fee.sign, proving the payment is the caller's",
+          },
         },
         required: ["source", "figures"],
         additionalProperties: false,
@@ -964,6 +985,11 @@ export function verificationTools(opts: VerifyOptions): Tool[] {
           paymentTx: {
             type: "string",
             description: "Hash of the fee payment on Base, when the queue asked for one",
+          },
+          paymentSig: {
+            type: "string",
+            description:
+              "The paying wallet's signature (personal_sign) of the text the queue named in fee.sign, proving the payment is the caller's",
           },
         },
         required: ["code"],

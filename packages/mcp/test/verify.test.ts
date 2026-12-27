@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-import { privateKeyToAccount } from "viem/accounts";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 
 import {
   ATTESTATION_VERSION,
@@ -66,6 +66,7 @@ const REPO = "https://github.com/armanalabsai/arlcoin.io";
 const COMMIT = "07d6c7859852c1d7657867bdfb3cee452e9420d6";
 const DIRECTORY = "examples/partners/epochrail-signed-diff";
 const ID: Hex = `0x${"ab".repeat(32)}`;
+import { paymentClaimMessage } from "../src/paymentClaim.ts";
 
 const first = privateKeyToAccount(
   "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d",
@@ -439,13 +440,16 @@ describe("verification tools", () => {
     assert.equal(feeFromEnv({ FEE_ARL: "1" }), undefined);
     const arl = BASE_MAINNET_TASK_DEPLOYMENTS.ARL.token;
     const paid: Hex = `0x${"cd".repeat(32)}`;
+    const payer = privateKeyToAccount(generatePrivateKey());
     const t = tools(store, {
       queue: queueOf(store, {
         now: NOW,
         fee,
         readTransfers: (tx) =>
           Promise.resolve(
-            tx === paid ? [{ token: arl, to: recipient, amount: 5000000000000000000n }] : [],
+            tx === paid
+              ? [{ token: arl, to: recipient, amount: 5000000000000000000n, from: payer.address }]
+              : [],
           ),
       }),
     });
@@ -462,6 +466,7 @@ describe("verification tools", () => {
       repository: REPO,
       commit: COMMIT,
       paymentTx: paid,
+      paymentSig: await payer.signMessage({ message: paymentClaimMessage(paid) }),
     });
     assert.equal(opened.status, "open");
     assert.equal(await store.countOpen(NOW), 1);

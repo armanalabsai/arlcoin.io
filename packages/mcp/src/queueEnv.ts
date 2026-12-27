@@ -77,6 +77,7 @@ export function transferReader(
       .filter((l) => l.topics[0] === TRANSFER_TOPIC && l.topics.length === 3)
       .map((l): Transfer => ({
         token: l.address,
+        from: `0x${(l.topics[1] as string).slice(26)}`,
         to: `0x${(l.topics[2] as string).slice(26)}`,
         amount: BigInt(l.data),
       }));

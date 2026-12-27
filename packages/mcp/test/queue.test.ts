@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import { describe, it } from "node:test";
 
-import { privateKeyToAccount } from "viem/accounts";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 
 import {
   ATTESTATION_VERSION,
@@ -23,7 +23,9 @@ import {
   openListCache,
   subjectBadgeText,
   withOpenListCache,
+  type Transfer,
 } from "../src/queue.ts";
+import { paymentClaimMessage } from "../src/paymentClaim.ts";
 
 const H = (n: number): `0x${string}` => `0x${n.toString(16).padStart(64, "0")}`;
 const EVAL = BASE_MAINNET_TASK_DEPLOYMENTS.ARL.evaluator;
@@ -260,25 +262,36 @@ describe("verification request queue", () => {
     const recipient = "0x00000000000000000000000000000000000000fe" as const;
     const fee = { recipient, usdc: 100_000n, arl: 10n ** 18n };
     const usdc = BASE_MAINNET_TASK_DEPLOYMENTS.USDC.token;
-    const txs: Record<string, { token: `0x${string}`; to: `0x${string}`; amount: bigint }[]> = {
-      [H(50)]: [{ token: usdc, to: recipient, amount: 100_000n }],
-      [H(51)]: [{ token: usdc, to: recipient, amount: 99_999n }],
+    const payer = privateKeyToAccount(generatePrivateKey());
+    const from = payer.address;
+    const txs: Record<string, Transfer[]> = {
+      [H(50)]: [{ token: usdc, to: recipient, amount: 100_000n, from }],
+      [H(51)]: [{ token: usdc, to: recipient, amount: 99_999n, from }],
       [H(52)]: [
-        { token: usdc, to: "0x0000000000000000000000000000000000000001", amount: 10n ** 9n },
+        { token: usdc, to: "0x0000000000000000000000000000000000000001", amount: 10n ** 9n, from },
       ],
     };
+    const sign = (tx: `0x${string}`, who = payer) =>
+      who.signMessage({ message: paymentClaimMessage(tx) });
     const opts = {
       now: NOW,
       fee,
       readTransfers: (tx: `0x${string}`) => Promise.resolve(txs[tx] ?? []),
     };
-    const open = (requestId: `0x${string}`, paymentTx?: `0x${string}`) =>
+    const open = async (
+      requestId: `0x${string}`,
+      paymentTx?: `0x${string}`,
+      paymentSig?: string | null,
+    ) =>
       handleQueue(
         call("POST", "/api/v1/requests", {
           requestId,
           spec: SPEC,
           deliverable: H(3),
           ...(paymentTx ? { paymentTx } : {}),
+          ...(paymentTx && paymentSig !== null
+            ? { paymentSig: paymentSig ?? (await sign(paymentTx)) }
+            : {}),
         }),
         store,
         opts,
@@ -290,6 +303,14 @@ describe("verification request queue", () => {
     assert.equal(terms.fee.accepts.length, 2);
     assert.equal((await open(H(1), H(51))).status, 402);
     assert.equal((await open(H(1), H(52))).status, 402);
+    // Security report 2026-12-27: the hash alone is public; the sending wallet signs for it.
+    const unsigned = await open(H(1), H(50), null);
+    assert.equal(unsigned.status, 402);
+    const ask = (await unsigned.json()) as { error: string; fee: { sign: string } };
+    assert.match(ask.error, /sending wallet/);
+    assert.equal(ask.fee.sign, paymentClaimMessage(H(50)));
+    const thief = privateKeyToAccount(generatePrivateKey());
+    assert.equal((await open(H(1), H(50), await sign(H(50), thief))).status, 402);
     assert.equal((await open(H(1), H(50))).status, 201);
     assert.equal((await open(H(2), H(50))).status, 409);
   });

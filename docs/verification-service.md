@@ -71,7 +71,10 @@ signatures back:
    deliverable, on chain 8453 and for the request's evaluator; one per signer.
    When the queue charges a fee, `POST /api/v1/requests` without `paymentTx` answers `402` with
    the terms (recipient, and the amount in USDC or ARL). Transfer one of those amounts to the
-   recipient on Base and send the transaction hash as `paymentTx`; each payment opens one request.
+   recipient on Base and send the transaction hash as `paymentTx`, with `paymentSig`: the sending
+   wallet's signature (`personal_sign`) of the text `ARL fee payment <that hash in lower case>`.
+   The hash is public once the transfer is mined, so the signature is what shows the payment is
+   the caller's. Each payment opens one request, and a payment that paid a record check opens none.
 3. The platform reads `GET /api/v1/requests/{requestId}` and decides with the signatures it holds,
    as above (`/verdicts/check`, `checkVerdict`, `check_verdict`). Stake is checked then, at the
    block read, so the queue itself never decides.

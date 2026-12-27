@@ -3,8 +3,9 @@
 //
 // Tariff (owner, 13 Dec 2026): one cent per verified record (an order or a shipment), paid in USDC
 // (or ARL, when an ARL price is set) by a plain ERC-20 transfer to the fee recipient on Base
-// Mainnet. The caller sends the transfer's hash as paymentTx; each transfer pays once. Without it
-// the endpoint answers 402 with the amount due. With no recipient or price configured, every check
+// Mainnet. The caller sends the transfer's hash as paymentTx; each transfer pays once. A caller
+// without an account key also sends paymentSig, the sending wallet's signature for that transfer
+// (paymentClaim.ts). Without a payment the endpoint answers 402 with the amount due. With no recipient or price configured, every check
 // is free. The MCP tools and the demo stay free either way.
 //
 // Handover checks (owner, 19 Dec 2026) are priced per piece when a piece price is set: five cents
@@ -29,6 +30,7 @@ import type { Address, Hex } from "viem";
 import { BASE_MAINNET_TASK_DEPLOYMENTS } from "../../protocol/src/index.ts";
 import { checkHandover, HandoverInputError } from "./handoverProof.ts";
 import { checkOrders, OrderProofInputError } from "./orderProof.ts";
+import { CLAIM_HOW, paymentClaimMessage, signedBySender } from "./paymentClaim.ts";
 import { handlePilot, summarize, type PilotStore } from "./pilot.ts";
 import type { D1Like, TransferReader } from "./queue.ts";
 
@@ -190,7 +192,7 @@ export function checkFeeTerms(fee: CheckFee, records: number, unit: "record" | "
     unit,
     records,
     accepted,
-    how: "Transfer the amount to the recipient on Base Mainnet, then send the same request again with paymentTx set to the transaction hash. Each transfer pays for one check.",
+    how: "Transfer the amount to the recipient on Base Mainnet, then send the same request again with paymentTx set to the transaction hash. Without an account key, also send paymentSig: the sending wallet's signature (personal_sign) of the text `ARL fee payment <that hash in lower case>`. Each transfer pays for one check.",
   };
 }
 
@@ -199,27 +201,28 @@ export async function sha256Hex(text: string): Promise<string> {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-/** The token that paid the fee, or null when the transaction does not pay it. */
+/** The transfers of the transaction that pay the fee: the token of each and the wallet it left. */
 async function paid(
   tx: Hex,
   fee: CheckFee,
   records: number,
   read: TransferReader,
-): Promise<"USDC" | "ARL" | null> {
+): Promise<{ token: "USDC" | "ARL"; from: Address }[]> {
   const n = BigInt(records);
   const to = fee.recipient.toLowerCase();
   const usdc = BASE_MAINNET_TASK_DEPLOYMENTS.USDC.token.toLowerCase();
   const arl = BASE_MAINNET_TASK_DEPLOYMENTS.ARL.token.toLowerCase();
-  const transfers = await read(tx);
-  for (const t of transfers) {
+  const paying: { token: "USDC" | "ARL"; from: Address }[] = [];
+  for (const t of await read(tx)) {
     if (t.to.toLowerCase() !== to) continue;
     const token = t.token.toLowerCase();
-    if (token === usdc && t.amount >= fee.usdcPerRecord * n) return "USDC";
+    if (token === usdc && t.amount >= fee.usdcPerRecord * n)
+      paying.push({ token: "USDC", from: t.from });
     // The ARL price moves between the quote and the transfer: 5% less is still accepted.
-    if (token === arl && fee.arlPerRecord && t.amount * 100n >= fee.arlPerRecord * n * 95n)
-      return "ARL";
+    else if (token === arl && fee.arlPerRecord && t.amount * 100n >= fee.arlPerRecord * n * 95n)
+      paying.push({ token: "ARL", from: t.from });
   }
-  return null;
+  return paying;
 }
 
 export async function handlePaidCheck(
@@ -402,13 +405,32 @@ export async function handlePaidCheck(
     return reply(503, { error: "payments cannot be checked right now" });
   }
   const hash = tx.toLowerCase() as Hex;
-  const token = await paid(hash, fee, due, options.readTransfers);
-  if (token === null) {
+  const paying = await paid(hash, fee, due, options.readTransfers);
+  let payment = paying[0];
+  if (!payment) {
     return reply(402, {
       error: "the transaction does not pay the fee",
       fee: checkFeeTerms(fee, due, unit),
     });
   }
+  // The hash is public, so it does not say who paid (paymentClaim.ts). A caller without an
+  // account signs for the transfer with the wallet that sent it; an account is known by its key.
+  if (!account) {
+    payment = undefined;
+    for (const p of paying) {
+      if (await signedBySender(hash, p.from, body.paymentSig)) {
+        payment = p;
+        break;
+      }
+    }
+    if (!payment) {
+      return reply(402, {
+        error: "sign for the payment with the sending wallet",
+        fee: { ...checkFeeTerms(fee, due, unit), sign: paymentClaimMessage(hash), how: CLAIM_HOW },
+      });
+    }
+  }
+  const token = payment.token;
   const perRecord =
     token === "USDC" ? fee.usdcPerRecord : (fee.arlUsdcPerRecord ?? fee.usdcPerRecord);
   const income = { token, valueUsdc: perRecord * BigInt(due) };
@@ -486,9 +508,11 @@ export function d1PaidCheckStore(db: D1Like): PaidCheckStore {
     async claim(tx, kind, records, at, income, partner) {
       const res = await db
         .prepare(
-          "INSERT OR IGNORE INTO paid_checks (payment_tx, kind, records, paid_at, token, value_usdc, partner) VALUES (?, ?, ?, ?, ?, ?, ?)",
+          // The queue's fee goes to the same recipient: a payment a request already used is
+          // refused in the statement that claims it (security report 2026-12-27).
+          "INSERT OR IGNORE INTO paid_checks (payment_tx, kind, records, paid_at, token, value_usdc, partner) SELECT ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM requests WHERE payment_tx = ?)",
         )
-        .bind(tx, kind, records, at, income.token, Number(income.valueUsdc), partner ?? null)
+        .bind(tx, kind, records, at, income.token, Number(income.valueUsdc), partner ?? null, tx)
         .run();
       return res.meta.changes > 0;
     },

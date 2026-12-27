@@ -3847,6 +3847,9 @@
           },
           "paymentTx": {
             "type": "string"
+          },
+          "paymentSig": {
+            "type": "string"
           }
         },
         "required": ["repository", "commit"],
@@ -3899,6 +3902,9 @@
           },
           "paymentTx": {
             "type": "string"
+          },
+          "paymentSig": {
+            "type": "string"
           }
         },
         "required": ["file", "sha256", "checks"],
@@ -3934,6 +3940,9 @@
             "default": "ARL"
           },
           "paymentTx": {
+            "type": "string"
+          },
+          "paymentSig": {
             "type": "string"
           }
         },
@@ -3974,6 +3983,9 @@
           },
           "paymentTx": {
             "type": "string"
+          },
+          "paymentSig": {
+            "type": "string"
           }
         },
         "required": ["source", "figures"],
@@ -4007,6 +4019,9 @@
             "default": "ARL"
           },
           "paymentTx": {
+            "type": "string"
+          },
+          "paymentSig": {
             "type": "string"
           }
         },
