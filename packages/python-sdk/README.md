@@ -325,6 +325,12 @@ if not decision.approve:
 print(decision.proof)  # the provider's public ARL record
 ```
 
+The check is made on the payer's quote. A payer may fetch the challenge again when it pays, so
+the wrapper lets it spend no more than the largest amount in the checked quote, and when the
+payer's result names another seller than the quote did, that seller is checked too and a failing
+one raises `ArlUncheckedSellerPaid`. A payer that pins the seller itself (`TwakX402Payer` takes
+`expected_pay_to`) closes that gap before any payment.
+
 A seller with no ARL record is paid only up to `max_unknown_amount` atomic units. The record
 itself lives on Base, where staked validators re-ran the seller's past work and signed public
 proofs; a BNB Chain wallet is looked up by the same address. To read an ERC-8004 agent registered

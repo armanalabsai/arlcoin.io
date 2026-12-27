@@ -34,6 +34,20 @@ class ArlPaymentRefused(RuntimeError):
         self.decision = decision
 
 
+class ArlUncheckedSellerPaid(ArlPaymentRefused):
+    """Raised after a payment when the payer reports a seller that was not in the quote ARL
+    checked. The money has left; ``decision`` is ARL's check of the seller that was paid and
+    ``result`` is the payer's own result."""
+
+    def __init__(self, decision: PayeeDecision, result: Any) -> None:
+        RuntimeError.__init__(
+            self,
+            f"paid {decision.pay_to}, which was not in the checked quote: {decision.reason}",
+        )
+        self.decision = decision
+        self.result = result
+
+
 def check_provider(provider: str, amount: int, *, network: str = BSC, **options: Any) -> PayeeDecision:
     """Check an ERC-8183 provider (or any seller wallet) on BNB Chain before funding its job."""
     options.setdefault("any_evm_chain", True)
@@ -42,7 +56,14 @@ def check_provider(provider: str, amount: int, *, network: str = BSC, **options:
 
 class ArlGuardedPayer:
     """An ``X402Payer`` that quotes first and pays only when every payable route's seller passes
-    the ARL check. Every other call goes to the wrapped payer unchanged."""
+    the ARL check. Every other call goes to the wrapped payer unchanged.
+
+    A payer may fetch the challenge again inside ``request``, and a seller can answer that second
+    fetch with other terms. So the payer is allowed to spend no more than the largest amount in
+    the quote that was checked, and when its result names the seller it paid, a seller that was
+    not in that quote is checked then, and one that fails raises
+    :class:`ArlUncheckedSellerPaid`. A payer that pins the seller itself (bnbagent's
+    ``TwakX402Payer`` takes ``expected_pay_to``) closes the gap before paying."""
 
     def __init__(self, inner: Any, **options: Any) -> None:
         self._inner = inner
@@ -63,7 +84,18 @@ class ArlGuardedPayer:
         for d in decisions:
             if not d.approve:
                 raise ArlPaymentRefused(d)
-        return self._inner.request(url, max_payment=max_payment, method=method, body=body, **extra)
+        if decisions:
+            max_payment = min(max_payment, max(d.amount for d in decisions))
+        result = self._inner.request(url, max_payment=max_payment, method=method, body=body, **extra)
+        paid = getattr(result, "pay_to", None)
+        if paid and str(paid).lower() not in {d.pay_to.lower() for d in decisions}:
+            network = getattr(result, "network", None) or (decisions[0].network if decisions else BSC)
+            amount = getattr(result, "amount", None)
+            decision = check_payee(str(network), str(paid), int(amount or max_payment), **self._options)
+            self.last_decisions = [*decisions, decision]
+            if not decision.approve:
+                raise ArlUncheckedSellerPaid(decision, result)
+        return result
 
     def __getattr__(self, name: str) -> Any:
         return getattr(self._inner, name)
