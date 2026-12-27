@@ -162,6 +162,7 @@ export async function fundVerifiedJob(
 }
 
 const DEFAULT_MAX_BOND = 1_000n * 10n ** 18n;
+const bondAbi = parseAbi(["function bondFollowsBudget() view returns (bool)"]);
 const DEFAULT_MAX_EXPIRES_IN = 604_800n;
 
 export interface PayVerifiedOptions {
@@ -184,7 +185,9 @@ export interface PayVerifiedOptions {
   /**
    * Largest bond per validator the client accepts, in base units of the stake token. The bond
    * comes from the paid server: one above what the validators have staked is a job nobody can
-   * accept, and the budget then waits for the deadline (security report 2026-12-26). Defaults to
+   * accept, and the budget then waits for the deadline (security report 2026-12-26). Where the
+   * job is paid in the stake token, the bond is at least a tenth of the budget, and that figure
+   * is the one compared: a budget above 10,000 ARL needs a higher `maxBond`. Defaults to
    * 1,000 ARL.
    */
   maxBond?: bigint;
@@ -241,7 +244,14 @@ export async function payVerified(
   }
   if (offer.budget <= 0n || offer.budget > options.maxBudget)
     throw new VerifiedJobError("the offer's budget is zero or above maxBudget");
-  if (offer.bond > (options.maxBond ?? DEFAULT_MAX_BOND))
+  // What a validator locks is the larger of the offer's bond and a tenth of the budget where the
+  // stake and the payment are one token (the evaluator's BOND_BPS; security report 2026-12-27).
+  // An evaluator that does not answer is taken as one whose bond follows the budget.
+  const follows = await clients.publicClient
+    .readContract({ address: offer.evaluator, abi: bondAbi, functionName: "bondFollowsBudget" })
+    .catch(() => true);
+  const share = follows ? offer.budget / 10n : 0n;
+  if ((share > offer.bond ? share : offer.bond) > (options.maxBond ?? DEFAULT_MAX_BOND))
     throw new VerifiedJobError("the offer's bond is above maxBond");
   if (offer.expiresIn > (options.maxExpiresIn ?? DEFAULT_MAX_EXPIRES_IN))
     throw new VerifiedJobError("the offer's expiry is above maxExpiresIn");

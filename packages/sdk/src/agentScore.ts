@@ -541,6 +541,8 @@ export async function getAgentsByWallet(
     for (const l of history.protocolLogs) {
       if (l.eventName !== "Configured" || !isAddressEqual(l.address, e.evaluator)) continue;
       const a = l.args as { jobId: bigint; providerAgentId: bigint };
+      // Agent id 0 means the job was configured without an agent: it ties no wallet to an agent.
+      if (a.providerAgentId === 0n) continue;
       const entry = ids.get(a.providerAgentId) ?? { provider: false, owner: false };
       const provider = providerOf.get(`${e.escrow.toLowerCase()}:${a.jobId.toString()}`);
       if (provider && isAddressEqual(provider, wallet)) entry.provider = true;

@@ -107,11 +107,16 @@ describe("arl-escrow offers", () => {
 });
 
 describe("payVerified, the offer's bond and expiry (report 2026-12-26)", () => {
-  const clients = (calls: { sent: number }) =>
+  const clients = (calls: { sent: number; follows?: boolean }) =>
     ({
       publicClient: {
         getChainId: () => Promise.resolve(8453),
-        readContract: () => Promise.resolve(BASE_MAINNET_VERIFIED.token),
+        readContract: (a: { functionName: string }) =>
+          Promise.resolve(
+            a.functionName === "bondFollowsBudget"
+              ? (calls.follows ?? true)
+              : BASE_MAINNET_VERIFIED.token,
+          ),
       },
       walletClient: {
         writeContract: () => {
@@ -120,15 +125,19 @@ describe("payVerified, the offer's bond and expiry (report 2026-12-26)", () => {
         },
       },
     }) as unknown as Parameters<typeof payVerified>[0];
-  const serve = (extra: Record<string, unknown>) => () =>
-    Promise.resolve(
-      new Response(
-        JSON.stringify({ accepts: [{ ...offer, extra: { ...offer.extra, ...extra } }] }),
-        {
-          status: 402,
-        },
-      ),
-    );
+  const serve =
+    (extra: Record<string, unknown>, amount = offer.amount) =>
+    () =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify({
+            accepts: [{ ...offer, amount, extra: { ...offer.extra, ...extra } }],
+          }),
+          {
+            status: 402,
+          },
+        ),
+      );
   const options = { maxBudget: 10n ** 20n, validators: offer.extra.committee as `0x${string}`[] };
 
   it("refuses a bond above the default limit before any transaction", async () => {
@@ -176,6 +185,34 @@ describe("payVerified, the offer's bond and expiry (report 2026-12-26)", () => {
         e instanceof VerifiedJobError && /expiry is above maxExpiresIn/.test(e.message),
     );
     assert.equal(calls.sent, 0);
+  });
+
+  it("judges the bond a validator really locks: a tenth of the budget when that is larger", async () => {
+    // Security report 2026-12-27: the evaluator locks max(floor, budget / 10) where the stake
+    // and the payment are the same token, so a floor of 100 ARL on a 20,000 ARL budget is a
+    // bond of 2,000 ARL.
+    const calls = { sent: 0 };
+    await assert.rejects(
+      payVerified(clients(calls), "https://seller.example/x", {
+        ...options,
+        maxBudget: 20_000n * 10n ** 18n,
+        fetch: serve({}, "20000000000000000000000"),
+      }),
+      (e: unknown) => e instanceof VerifiedJobError && /bond is above maxBond/.test(e.message),
+    );
+    assert.equal(calls.sent, 0);
+  });
+
+  it("keeps to the floor where the bond does not follow the budget", async () => {
+    const calls = { sent: 0, follows: false };
+    await assert.rejects(
+      payVerified(clients(calls), "https://seller.example/x", {
+        ...options,
+        maxBudget: 20_000n * 10n ** 18n,
+        fetch: serve({}, "20000000000000000000000"),
+      }),
+      (e: unknown) => !(e instanceof VerifiedJobError && /maxBond|maxExpiresIn/.test(e.message)),
+    );
   });
 
   it("lets the seller's default offer past both limits", async () => {

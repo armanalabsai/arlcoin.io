@@ -7,6 +7,7 @@ import {
   REPUTATION_REGISTRY,
   VERIFIED_EVALUATORS,
   getAgentScore,
+  getAgentsByWallet,
   getJobAudit,
   getTrustGraph,
 } from "../src/index.ts";
@@ -216,5 +217,45 @@ describe("verified history, a job that expired after the work was handed in", ()
         ["3", "expired"],
       ],
     );
+  });
+});
+
+describe("agents by wallet, a job configured without an agent (security report 2026-12-27)", () => {
+  // The evaluator reads a providerAgentId of 0 as "no agent". The provider of such a job stands
+  // behind no agent, and the registry's agent 0 took no verified job through it.
+  const PROVIDER = "0x00000000000000000000000000000000000000C3";
+  const client = {
+    getBlock: (a?: { blockNumber?: bigint }) =>
+      Promise.resolve({ number: a?.blockNumber ?? HEAD, timestamp: NOW }),
+    getLogs: (a: { address: unknown; fromBlock: bigint }) =>
+      Promise.resolve(
+        a.fromBlock !== ARL.fromBlock || a.address === REPUTATION_REGISTRY
+          ? []
+          : [
+              {
+                address: ARL.escrow,
+                eventName: "JobCreated",
+                logIndex: 0,
+                blockNumber: ARL.fromBlock,
+                transactionHash: hash(901),
+                args: { jobId: 1n, provider: PROVIDER },
+              },
+              {
+                address: ARL.evaluator,
+                eventName: "Configured",
+                logIndex: 1,
+                blockNumber: ARL.fromBlock,
+                transactionHash: hash(902),
+                args: { jobId: 1n, providerAgentId: 0n },
+              },
+            ],
+      ),
+    // The registry has an agent 0, owned by the same wallet in the worst case.
+    readContract: () => Promise.resolve(PROVIDER),
+  } as unknown as PublicClient;
+
+  it("lists no agent for the provider of that job", async () => {
+    const r = await getAgentsByWallet(client, PROVIDER);
+    assert.deepEqual(r.agents, []);
   });
 });
