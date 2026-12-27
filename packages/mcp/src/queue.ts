@@ -590,6 +590,14 @@ async function addSignature(
     if (kept !== undefined && /^[0-9]+$/.test(kept) && issuedAt < BigInt(kept)) {
       throw new QueueError(409, "this signer already posted a newer verdict");
     }
+    // The same verdict without the post-quantum signature the stored one carries: refused, the
+    // store would keep the stored one anyway (security report 2026-12-27).
+    if (kept === issuedAt.toString() && hasPq(earlier) && signed.pq === undefined) {
+      throw new QueueError(
+        409,
+        "this signer already posted this verdict with its post-quantum signature",
+      );
+    }
   }
   // Stored as JSON-safe values: issuedAt as a decimal string.
   const verdict = {
@@ -609,7 +617,13 @@ async function addSignature(
 /** When a stored verdict says it was issued, as SQLite reads it (0 when it does not say). */
 const ISSUED = (column: string): string =>
   `COALESCE(CAST(json_extract(${column}, '$.verdict.issuedAt') AS INTEGER), 0)`;
-/** The same for the memory store. */
+/** Whether a stored verdict carries a post-quantum signature, as SQLite reads it. */
+const HAS_PQ = (column: string): string => `json_extract(${column}, '$.pq') IS NOT NULL`;
+const hasPq = (s: StoredSignature): boolean => {
+  const pq = (s.verdict as { pq?: unknown }).pq;
+  return pq !== undefined && pq !== null;
+};
+/** The issue time, for the memory store. */
 function issuedOf(s: StoredSignature): bigint {
   const at = voteOf(s).issuedAt;
   return at !== undefined && /^[0-9]+$/.test(at) ? BigInt(at) : 0n;
@@ -765,10 +779,12 @@ export function d1Store(db: D1Like): QueueStore {
       // A signature keeps the time it was first posted: the monthly validator report counts by
       // it, and a public verdict posted again must not move (security report 2026-12-27). The
       // verdict is replaced only by one issued at the same time or later, in the one statement:
-      // two posts at the same moment cannot leave the older decision in place.
+      // two posts at the same moment cannot leave the older decision in place. At the same issue
+      // time a verdict that carries the post-quantum signature is never replaced by one without:
+      // that field stands beside the signed verdict, so anyone could post a copy that drops it.
       await db
         .prepare(
-          `INSERT INTO signatures (request_id, signer, verdict, posted_at) VALUES (?, ?, ?, ?) ON CONFLICT (request_id, signer) DO UPDATE SET verdict = excluded.verdict WHERE ${ISSUED("signatures.verdict")} <= ${ISSUED("excluded.verdict")}`,
+          `INSERT INTO signatures (request_id, signer, verdict, posted_at) VALUES (?, ?, ?, ?) ON CONFLICT (request_id, signer) DO UPDATE SET verdict = excluded.verdict WHERE ${ISSUED("signatures.verdict")} < ${ISSUED("excluded.verdict")} OR (${ISSUED("signatures.verdict")} = ${ISSUED("excluded.verdict")} AND NOT (${HAS_PQ("signatures.verdict")} AND NOT ${HAS_PQ("excluded.verdict")}))`,
         )
         .bind(requestId, s.signer, JSON.stringify(s.verdict), s.postedAt)
         .run();
@@ -857,7 +873,10 @@ export function memoryStore(): QueueStore {
     putSignature(id, s) {
       const m = sigs.get(id) ?? new Map<string, StoredSignature>();
       const kept = m.get(s.signer);
-      if (kept !== undefined && issuedOf(kept) > issuedOf(s)) return Promise.resolve();
+      if (kept !== undefined) {
+        const [was, is] = [issuedOf(kept), issuedOf(s)];
+        if (was > is || (was === is && hasPq(kept) && !hasPq(s))) return Promise.resolve();
+      }
       m.set(s.signer, { ...s, postedAt: kept?.postedAt ?? s.postedAt });
       sigs.set(id, m);
       return Promise.resolve();

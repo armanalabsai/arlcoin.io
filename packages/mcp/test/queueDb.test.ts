@@ -287,6 +287,28 @@ describe("one transfer pays one thing, across paid checks and the queue", () => 
       });
       assert.equal(kept?.postedAt, NOW);
     });
+
+    // Security report 2026-12-27: the post-quantum signature is an optional field beside the
+    // signed verdict, so a copy without it, with the same issue time, replaced the stored one.
+    it(`at the same issue time keeps the post-quantum signature (${name})`, async () => {
+      const queue = make();
+      assert.equal(await queue.insertRequest(request(H(1))), true);
+      const signer = validator.address;
+      const plain = (v: unknown) => JSON.parse(JSON.stringify(v)) as unknown;
+      const bare = { verdict: { approve: true, issuedAt: "2000" }, signature: "0x" };
+      const both = { ...bare, pq: { scheme: "ml-dsa-65", signature: "0xaa" } };
+      // A validator may add the post-quantum signature to a verdict it already posted.
+      await queue.putSignature(H(1), { signer, verdict: bare, postedAt: NOW });
+      await queue.putSignature(H(1), { signer, verdict: both, postedAt: NOW + 1 });
+      assert.deepEqual(plain((await queue.listSignatures(H(1)))[0]?.verdict), both);
+      // Nobody can take it away again with a copy that leaves it out.
+      await queue.putSignature(H(1), { signer, verdict: bare, postedAt: NOW + 2 });
+      assert.deepEqual(plain((await queue.listSignatures(H(1)))[0]?.verdict), both);
+      // A verdict issued later replaces it either way.
+      const later = { verdict: { approve: false, issuedAt: "2001" }, signature: "0x" };
+      await queue.putSignature(H(1), { signer, verdict: later, postedAt: NOW + 3 });
+      assert.deepEqual(plain((await queue.listSignatures(H(1)))[0]?.verdict), later);
+    });
   }
 
   // Two checks at the same moment must not both count on the same free records: the month's
