@@ -22,6 +22,7 @@ import {
   MATCH_TEXT,
   matchDeliverable,
   EARLIER_NUMBERS_SCRIPTS,
+  EARLIER_SCRIPTS_UNTIL,
   numbersMatchSpec,
   numbersOf,
 } from "../../verifier/src/numbers.ts";
@@ -631,6 +632,38 @@ describe("numbers-match claim", () => {
       t.all,
     );
     assert.match(await badge.text(), /figures match/);
+  });
+
+  // Security report 2026-12-27: the earlier script is public, so a new request could carry it
+  // and still be shown as a numbers claim, checked the looser way.
+  it("reads the earlier script as a claim only on a request opened before the change", async () => {
+    const store = memoryStore();
+    const t = tools(store);
+    const [earlier] = EARLIER_NUMBERS_SCRIPTS;
+    const spec = numbersMatchSpec({ file: FILE, sha256: SHA, checks }, earlier);
+    const put = async (id: string, createdAt: number) => {
+      const requestId = `0x${id.repeat(32)}`;
+      await store.insertRequest({
+        requestId,
+        spec,
+        deliverable: matchDeliverable(spec),
+        token: "ARL",
+        createdAt,
+        expiresAt: NOW + 7 * 86_400,
+      });
+      return t.run("arl_get_verification", { requestId });
+    };
+    const before = await put("a1", EARLIER_SCRIPTS_UNTIL - 1);
+    assert.deepEqual(before.claim, {
+      kind: "numbers-match",
+      file: FILE,
+      sha256: SHA,
+      checks: [...checks],
+    });
+    const after = await put("a2", EARLIER_SCRIPTS_UNTIL + 60);
+    assert.equal(after.status, "pending");
+    // Not a numbers claim: shown as any spec the service did not write.
+    assert.deepEqual(after.claim, { kind: "custom" });
   });
 
   it("refuses figures that cannot be pinned, also over the HTTP API", async () => {

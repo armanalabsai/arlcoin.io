@@ -10,7 +10,7 @@ import type { Hex } from "viem";
 
 import { PYTHON_IMAGE } from "./claim.ts";
 import { VERIFIER_DIGEST } from "./make.ts";
-import { PLAIN_NUMBER } from "./numbers.ts";
+import { PLAIN_NUMBER, scriptsAt } from "./numbers.ts";
 import { RESULT_VERSION, resultHash } from "./result.ts";
 import { SpecError, parseSpec, specHash, type ReexecSpec } from "./spec.ts";
 
@@ -168,9 +168,13 @@ export function sourceDeliverable(spec: ReexecSpec): Hex {
 /** Reads a spec back as a source-match claim, when it is exactly what `sourceMatchSpec` builds. */
 export function sourceOf(
   spec: ReexecSpec,
+  openedAt?: number,
 ): { source: string; figures: SourceFigure[] } | undefined {
-  // A claim made before the script changed is still that claim, read with the script it carries.
-  const script = [SOURCE_SCRIPT, ...EARLIER_SOURCE_SCRIPTS].find((s) => s === spec.command[2]);
+  // A request opened before the script changed is read with the earlier script it carries; any
+  // other request must carry today's (see EARLIER_SCRIPTS_UNTIL).
+  const script = scriptsAt(SOURCE_SCRIPT, EARLIER_SOURCE_SCRIPTS, openedAt).find(
+    (s) => s === spec.command[2],
+  );
   if (spec.inputs.length !== 0 || spec.command.length !== 5 || script === undefined) {
     return undefined;
   }

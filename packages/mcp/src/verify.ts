@@ -299,8 +299,9 @@ export function numbersFromArgs(args: Record<string, unknown>): {
 export function numbersClaimOf(
   spec: ReexecSpec,
   deliverable: string,
+  openedAt?: number,
 ): NumbersMatchClaim | undefined {
-  const read = numbersOf(spec);
+  const read = numbersOf(spec, openedAt);
   if (!read) return undefined;
   if (matchDeliverable(spec).toLowerCase() !== deliverable.toLowerCase()) return undefined;
   return { kind: "numbers-match", file: read.file, sha256: read.sha256, checks: [...read.checks] };
@@ -392,8 +393,12 @@ export function sourceFromArgs(args: Record<string, unknown>): {
 }
 
 /** Reads a queued request back as a source-match claim. */
-export function sourceClaimOf(spec: ReexecSpec, deliverable: string): SourceMatchClaim | undefined {
-  const read = sourceOf(spec);
+export function sourceClaimOf(
+  spec: ReexecSpec,
+  deliverable: string,
+  openedAt?: number,
+): SourceMatchClaim | undefined {
+  const read = sourceOf(spec, openedAt);
   if (!read) return undefined;
   if (sourceDeliverable(spec).toLowerCase() !== deliverable.toLowerCase()) return undefined;
   return { kind: "source-match", ...read };
@@ -730,9 +735,12 @@ export function verificationTools(opts: VerifyOptions): Tool[] {
         const status =
           decision.outcome === "undecided" ? (open ? "pending" : "undecided") : decision.outcome;
         const claim = claimOf(spec, deliverable);
-        const numbers = claim ? undefined : numbersClaimOf(spec, deliverable);
+        // When the request was opened decides whether an earlier check script still reads as a claim.
+        const openedAt = typeof r.createdAt === "number" ? r.createdAt : undefined;
+        const numbers = claim ? undefined : numbersClaimOf(spec, deliverable, openedAt);
         const calc = claim || numbers ? undefined : calcClaimOf(spec, deliverable);
-        const source = claim || numbers || calc ? undefined : sourceClaimOf(spec, deliverable);
+        const source =
+          claim || numbers || calc ? undefined : sourceClaimOf(spec, deliverable, openedAt);
         const code =
           claim || numbers || calc || source ? undefined : codeClaimOf(spec, deliverable);
         return {

@@ -104,6 +104,12 @@ const numbersScript = (strict: boolean): string =>
  * doubt (security report 2026-12-27).
  */
 export const NUMBERS_SCRIPT = numbersScript(true);
+/**
+ * Until when a request may carry an earlier script and still be read as the claim (unix seconds,
+ * 2026-12-27T11:00:00Z, just after the scripts changed). The earlier scripts are public: without
+ * this bound a new request could carry one and be shown as the claim, checked the looser way.
+ */
+export const EARLIER_SCRIPTS_UNTIL = 1_798_369_200;
 /** The scripts earlier requests carry: such a request is still read back as the claim it made. */
 export const EARLIER_NUMBERS_SCRIPTS: readonly string[] = [numbersScript(false)];
 
@@ -163,8 +169,17 @@ export function matchDeliverable(spec: ReexecSpec): Hex {
   });
 }
 
+/** The scripts a request opened at `openedAt` (unix seconds) may carry and be read as a claim. */
+export function scriptsAt(
+  now: string,
+  earlier: readonly string[],
+  openedAt: number | undefined,
+): readonly string[] {
+  return openedAt !== undefined && openedAt < EARLIER_SCRIPTS_UNTIL ? [now, ...earlier] : [now];
+}
+
 /** Reads a spec back as a numbers-match claim, when it is exactly what `numbersMatchSpec` builds. */
-export function numbersOf(spec: ReexecSpec): NumbersMatchInput | undefined {
+export function numbersOf(spec: ReexecSpec, openedAt?: number): NumbersMatchInput | undefined {
   const input = spec.inputs[0];
   if (spec.inputs.length !== 1 || input?.kind !== "file" || spec.command.length !== 4) {
     return undefined;
@@ -173,9 +188,11 @@ export function numbersOf(spec: ReexecSpec): NumbersMatchInput | undefined {
     const checks = JSON.parse(spec.command[3] ?? "") as NumberCheck[];
     if (!Array.isArray(checks)) return undefined;
     const claim = { file: input.url, sha256: input.sha256, checks: normalizeChecks(checks) };
-    // A claim made before the script changed is still that claim: it is read with the script it
-    // carries, when that is one this code has shipped.
-    const script = [NUMBERS_SCRIPT, ...EARLIER_NUMBERS_SCRIPTS].find((s) => s === spec.command[2]);
+    // A claim made before the script changed is still that claim: a request opened before the
+    // change is read with the earlier script it carries. Any other request must carry today's.
+    const script = scriptsAt(NUMBERS_SCRIPT, EARLIER_NUMBERS_SCRIPTS, openedAt).find(
+      (s) => s === spec.command[2],
+    );
     if (script === undefined) return undefined;
     return specHash(numbersMatchSpec(claim, script)) === specHash(spec) ? claim : undefined;
   } catch {

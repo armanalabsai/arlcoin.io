@@ -11,6 +11,7 @@ import { describe, it } from "node:test";
 
 import {
   EARLIER_NUMBERS_SCRIPTS,
+  EARLIER_SCRIPTS_UNTIL,
   NUMBERS_SCRIPT,
   numbersMatchSpec,
   numbersOf,
@@ -94,21 +95,44 @@ describe("claims made with the earlier scripts", () => {
     ]);
   });
 
-  it("are still read back as the claims they made", () => {
+  it("are read back as the claims they made, for a request opened before the change", () => {
     const claim = {
       file: "https://x.y/d.csv",
       sha256: SHA,
       checks: [{ column: "a", is: "sum" as const, equals: "1" }],
     };
+    const before = EARLIER_SCRIPTS_UNTIL - 1;
     for (const script of EARLIER_NUMBERS_SCRIPTS) {
-      assert.deepEqual(numbersOf(numbersMatchSpec(claim, script)), claim);
+      assert.deepEqual(numbersOf(numbersMatchSpec(claim, script), before), claim);
     }
     const figures = [{ label: "t", equals: "5" }];
     for (const script of EARLIER_SOURCE_SCRIPTS) {
-      assert.deepEqual(sourceOf(sourceMatchSpec("total 5", figures, script)), {
+      assert.deepEqual(sourceOf(sourceMatchSpec("total 5", figures, script), before), {
         source: "total 5",
         figures,
       });
+    }
+  });
+
+  // Security report 2026-12-27: the earlier scripts are public, so a new request could carry one
+  // and still be shown as the claim, with the looser check the change removed.
+  it("are not read as a claim on a request opened after the change, or of unknown age", () => {
+    const claim = {
+      file: "https://x.y/d.csv",
+      sha256: SHA,
+      checks: [{ column: "a", is: "sum" as const, equals: "1" }],
+    };
+    const figures = [{ label: "t", equals: "5" }];
+    for (const openedAt of [EARLIER_SCRIPTS_UNTIL, EARLIER_SCRIPTS_UNTIL + 86_400, undefined]) {
+      for (const script of EARLIER_NUMBERS_SCRIPTS) {
+        assert.equal(numbersOf(numbersMatchSpec(claim, script), openedAt), undefined);
+      }
+      for (const script of EARLIER_SOURCE_SCRIPTS) {
+        assert.equal(sourceOf(sourceMatchSpec("total 5", figures, script), openedAt), undefined);
+      }
+      // The scripts of today are read at any age.
+      assert.deepEqual(numbersOf(numbersMatchSpec(claim), openedAt), claim);
+      assert.ok(sourceOf(sourceMatchSpec("total 5", figures), openedAt));
     }
   });
 
