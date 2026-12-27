@@ -176,6 +176,31 @@ describe("spec", () => {
         ],
       },
     ],
+    // Security report 2026-12-27: on a file system that ignores case (Windows, macOS) these are
+    // one path, so the second input lands inside the first.
+    [
+      "inputs that differ only in case",
+      {
+        inputs: [
+          { kind: "git", path: "Repo", url: "https://x.y/a", commit: "a".repeat(40) },
+          { kind: "file", path: "repo/link", url: "https://x.y/b", sha256: FILE_SHA },
+        ],
+      },
+    ],
+    [
+      "two files that differ only in case",
+      {
+        inputs: [
+          { kind: "file", path: "Data.txt", url: "https://x.y/a", sha256: FILE_SHA },
+          { kind: "file", path: "data.txt", url: "https://x.y/b", sha256: FILE_SHA },
+        ],
+      },
+    ],
+    [
+      "a path segment that ends in a dot",
+      { inputs: [{ kind: "file", path: "repo./a", url: "https://x.y/a", sha256: FILE_SHA }] },
+    ],
+    ["outputs that differ only in case", { outputs: ["Out.txt", "out.txt"] }],
     ["empty command", { command: [] }],
     ["empty entrypoint", { command: [""] }],
     ["non-string argument", { command: ["node", 1] }],

@@ -397,7 +397,17 @@ async function materializeFile(input: FileInput, target: string, fetcher: Fetche
   const got = sha256(data);
   if (got !== input.sha256) throw new InputError(`${input.path}: sha256 ${got} != ${input.sha256}`);
   await mkdir(dirname(target), { recursive: true });
-  await writeFile(target, data, { mode: 0o644 });
+  // Created, never replaced: the work directory starts empty and input paths do not overlap, so
+  // nothing stands here. If something does (a symlink from a checkout), the write is refused and
+  // not followed (security report 2026-12-27).
+  try {
+    await writeFile(target, data, { mode: 0o644, flag: "wx" });
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === "EEXIST") {
+      throw new InputError(`${input.path}: something already stands at this path`);
+    }
+    throw e;
+  }
 }
 
 async function materializeGit(input: GitInput, target: string, fetcher: Fetcher): Promise<void> {

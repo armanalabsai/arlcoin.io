@@ -122,11 +122,24 @@ function str(v: unknown, what: string): string {
 /** A relative path inside its mount: no leading slash, no `.` or `..` segment. */
 export function checkPath(p: unknown, what: string): string {
   const s = str(p, what);
-  if (!PATH.test(s) || s.split("/").some((seg) => seg === "." || seg === "..")) {
-    throw new SpecError(`${what} must be a relative path without . or ..`);
+  // A segment that ends in a dot is the same file without it on Windows ("repo." is "repo").
+  if (
+    !PATH.test(s) ||
+    s.split("/").some((seg) => seg === "." || seg === ".." || seg.endsWith("."))
+  ) {
+    throw new SpecError(
+      `${what} must be a relative path without . or .. and no segment ending in a dot`,
+    );
   }
   return s;
 }
+
+/**
+ * A path as a file system that ignores case sees it. Validators run on Windows and macOS too,
+ * where "Repo" and "repo" are one directory: paths are compared this way, so a spec means the
+ * same work tree on every host (security report 2026-12-27).
+ */
+const folded = (p: string): string => p.toLowerCase();
 
 function url(v: unknown, what: string): string {
   const s = str(v, what);
@@ -234,10 +247,10 @@ export function parseSpec(raw: unknown): ReexecSpec {
   if (!Array.isArray(raw.inputs)) throw new SpecError("inputs must be an array");
   if (raw.inputs.length > MAX_INPUTS) throw new SpecError(`at most ${MAX_INPUTS} inputs`);
   const inputs = raw.inputs.map(input);
-  const paths = inputs.map((x) => x.path);
+  const paths = inputs.map((x) => folded(x.path));
   for (const [i, p] of paths.entries()) {
     if (paths.some((q, j) => j !== i && (q === p || q.startsWith(`${p}/`)))) {
-      throw new SpecError(`input paths overlap: ${p}`);
+      throw new SpecError(`input paths overlap: ${inputs[i]?.path ?? p}`);
     }
   }
 
@@ -266,7 +279,9 @@ export function parseSpec(raw: unknown): ReexecSpec {
   }
   if (raw.outputs.length > MAX_OUTPUTS) throw new SpecError(`at most ${MAX_OUTPUTS} outputs`);
   const outputs = raw.outputs.map((o, i) => checkPath(o, `outputs[${i}]`));
-  if (new Set(outputs).size !== outputs.length) throw new SpecError("outputs must be distinct");
+  if (new Set(outputs.map(folded)).size !== outputs.length) {
+    throw new SpecError("outputs must be distinct");
+  }
 
   if (!isRecord(raw.limits)) throw new SpecError("limits must be an object");
   onlyKeys(raw.limits, ["seconds", "memory_mb", "cpus"], "limits");
