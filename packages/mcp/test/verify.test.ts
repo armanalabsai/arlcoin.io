@@ -642,7 +642,7 @@ describe("numbers-match claim", () => {
     const [earlier] = EARLIER_NUMBERS_SCRIPTS;
     const spec = numbersMatchSpec({ file: FILE, sha256: SHA, checks }, earlier);
     const put = async (id: string, createdAt: number) => {
-      const requestId = `0x${id.repeat(32)}`;
+      const requestId: Hex = `0x${id.repeat(32)}`;
       await store.insertRequest({
         requestId,
         spec,
