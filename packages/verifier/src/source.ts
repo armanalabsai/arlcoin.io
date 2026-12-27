@@ -38,48 +38,63 @@ export const SOURCE_SHA256 = "10a684071b321ee6ae404427764e4da6347369de0efe9feb4d
  * the same value (40.8 and 40,80 are equal). A figure not found ends the run without the result
  * file.
  */
-export const SOURCE_SCRIPT = [
-  "import json, re, sys",
-  "from decimal import Decimal, InvalidOperation",
-  "text = sys.argv[1]",
-  "figures = json.loads(sys.argv[2])",
-  "def plain(s):",
-  '    s = s.replace("\'", "")',
-  "    neg = s.startswith('-')",
-  "    s = s.lstrip('-')",
-  "    dot = s.rfind('.')",
-  "    comma = s.rfind(',')",
-  "    if dot >= 0 and comma >= 0:",
-  "        dec = '.' if dot > comma else ','",
-  "        grp = ',' if dec == '.' else '.'",
-  "        s = s.replace(grp, '')",
-  "        s = s.replace(dec, '.')",
-  "    elif dot >= 0 or comma >= 0:",
-  "        sep = '.' if dot >= 0 else ','",
-  "        parts = s.split(sep)",
-  "        if len(parts) > 2 or len(parts[-1]) == 3:",
-  "            s = ''.join(parts)",
-  "        else:",
-  "            s = '.'.join(parts)",
-  "    try:",
-  "        v = Decimal(('-' if neg else '') + s)",
-  "    except InvalidOperation:",
-  "        return None",
-  "    return v if v.is_finite() else None",
-  "found = set()",
-  'for m in re.finditer(r"-?\\d[\\d.,\']*\\d|-?\\d", text):',
-  "    for token in (m.group(0), m.group(0).lstrip('-')):",
-  "        v = plain(token)",
-  "        if v is not None:",
-  "            found.add(v.normalize())",
-  "for f in figures:",
-  "    want = Decimal(f['equals']).normalize()",
-  "    if want not in found:",
-  "        sys.exit(f['equals'] + ' is not in the document')",
-  `with open("/out/${SOURCE_OUTPUT}", "w", newline="") as f:`,
-  '    f.write("source-match\\n")',
-  "",
-].join("\n");
+const sourceScript = (exact: boolean): string =>
+  [
+    "import json, re, sys",
+    ...(exact
+      ? [
+          "from decimal import Decimal, InvalidOperation, getcontext",
+          "text = sys.argv[1]",
+          "getcontext().prec = len(text) + 60",
+        ]
+      : ["from decimal import Decimal, InvalidOperation", "text = sys.argv[1]"]),
+    "figures = json.loads(sys.argv[2])",
+    "def plain(s):",
+    '    s = s.replace("\'", "")',
+    "    neg = s.startswith('-')",
+    "    s = s.lstrip('-')",
+    "    dot = s.rfind('.')",
+    "    comma = s.rfind(',')",
+    "    if dot >= 0 and comma >= 0:",
+    "        dec = '.' if dot > comma else ','",
+    "        grp = ',' if dec == '.' else '.'",
+    "        s = s.replace(grp, '')",
+    "        s = s.replace(dec, '.')",
+    "    elif dot >= 0 or comma >= 0:",
+    "        sep = '.' if dot >= 0 else ','",
+    "        parts = s.split(sep)",
+    "        if len(parts) > 2 or len(parts[-1]) == 3:",
+    "            s = ''.join(parts)",
+    "        else:",
+    "            s = '.'.join(parts)",
+    "    try:",
+    "        v = Decimal(('-' if neg else '') + s)",
+    "    except InvalidOperation:",
+    "        return None",
+    "    return v if v.is_finite() else None",
+    "found = set()",
+    'for m in re.finditer(r"-?\\d[\\d.,\']*\\d|-?\\d", text):',
+    "    for token in (m.group(0), m.group(0).lstrip('-')):",
+    "        v = plain(token)",
+    "        if v is not None:",
+    "            found.add(v.normalize())",
+    "for f in figures:",
+    "    want = Decimal(f['equals']).normalize()",
+    "    if want not in found:",
+    "        sys.exit(f['equals'] + ' is not in the document')",
+    `with open("/out/${SOURCE_OUTPUT}", "w", newline="") as f:`,
+    '    f.write("source-match\\n")',
+    "",
+  ].join("\n");
+
+/**
+ * The check as requests carry it now. Values are compared exactly: the precision is set above the
+ * number of digits any figure in the text or the claim can have, so two long figures that differ
+ * in their last digit are never taken for one (security report 2026-12-27).
+ */
+export const SOURCE_SCRIPT = sourceScript(true);
+/** The scripts earlier requests carry: such a request is still read back as the claim it made. */
+export const EARLIER_SOURCE_SCRIPTS: readonly string[] = [sourceScript(false)];
 
 /** The document text in the one form the spec carries: line ends as \n, no outer blank space. */
 export function normalizeSource(text: string): string {
@@ -114,7 +129,11 @@ export function normalizeFigures(figures: readonly SourceFigure[]): SourceFigure
 }
 
 /** The spec of the claim "these figures appear in this document". */
-export function sourceMatchSpec(source: string, figures: readonly SourceFigure[]): ReexecSpec {
+export function sourceMatchSpec(
+  source: string,
+  figures: readonly SourceFigure[],
+  script = SOURCE_SCRIPT,
+): ReexecSpec {
   return parseSpec({
     version: "arl-reexec/1",
     container_digest: PYTHON_IMAGE,
@@ -122,7 +141,7 @@ export function sourceMatchSpec(source: string, figures: readonly SourceFigure[]
     command: [
       "python",
       "-c",
-      SOURCE_SCRIPT,
+      script,
       normalizeSource(source),
       JSON.stringify(normalizeFigures(figures)),
     ],
@@ -150,7 +169,9 @@ export function sourceDeliverable(spec: ReexecSpec): Hex {
 export function sourceOf(
   spec: ReexecSpec,
 ): { source: string; figures: SourceFigure[] } | undefined {
-  if (spec.inputs.length !== 0 || spec.command.length !== 5 || spec.command[2] !== SOURCE_SCRIPT) {
+  // A claim made before the script changed is still that claim, read with the script it carries.
+  const script = [SOURCE_SCRIPT, ...EARLIER_SOURCE_SCRIPTS].find((s) => s === spec.command[2]);
+  if (spec.inputs.length !== 0 || spec.command.length !== 5 || script === undefined) {
     return undefined;
   }
   try {
@@ -158,7 +179,7 @@ export function sourceOf(
     const figures = JSON.parse(spec.command[4] ?? "") as SourceFigure[];
     if (!Array.isArray(figures)) return undefined;
     const normal = normalizeFigures(figures);
-    return specHash(sourceMatchSpec(source, normal)) === specHash(spec)
+    return specHash(sourceMatchSpec(source, normal, script)) === specHash(spec)
       ? { source, figures: normal }
       : undefined;
   } catch {

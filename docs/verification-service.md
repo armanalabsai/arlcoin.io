@@ -149,6 +149,8 @@ curl -s https://arlcoin.io/api/v1/verifications/numbers -H 'content-type: applic
   cannot be swapped after the check.
 - A check is `sum`, `count`, `mean`, `min` or `max` of one column; up to 16 in one request. Empty
   cells are skipped. A cell that is not a plain number, or a missing column, fails the claim.
+- The file must be a plain table: a column name used twice, or a row with more or fewer fields
+  than the header, fails the claim, so which cell a figure is read from is never in doubt.
 - `equals` is the stated figure as text. The computed value is rounded half up to the number of
   decimals it is written with: `"5000"` and `"5000.00"` both match a sum of 5000.004.
 - The answer, the proof page and the badge ("figures match" or "figures differ") work as for a

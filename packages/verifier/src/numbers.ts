@@ -39,50 +39,73 @@ const DATA_PATH = "data.csv";
  * number, or a figure that differs ends the run without the result file. Empty cells are skipped.
  * A computed value is rounded half up to the number of decimals the stated figure is written with.
  */
-export const NUMBERS_SCRIPT = [
-  "import csv, json, sys",
-  "from decimal import Decimal, ROUND_HALF_UP, getcontext",
-  "getcontext().prec = 60",
-  "checks = json.loads(sys.argv[1])",
-  `with open("${DATA_PATH}", newline="", encoding="utf-8-sig") as f:`,
-  "    reader = csv.DictReader(f)",
-  "    names = reader.fieldnames or []",
-  "    rows = list(reader)",
-  "for c in checks:",
-  '    if c["column"] not in names:',
-  '        sys.exit("no column " + c["column"])',
-  "    values = []",
-  "    for row in rows:",
-  '        cell = (row.get(c["column"]) or "").strip()',
-  '        if cell == "":',
-  "            continue",
-  "        value = Decimal(cell)",
-  "        if not value.is_finite():",
-  '            sys.exit("not a number: " + cell)',
-  "        values.append(value)",
-  '    op = c["is"]',
-  '    if op == "count":',
-  "        got = Decimal(len(values))",
-  "    elif not values:",
-  '        sys.exit("no values in " + c["column"])',
-  '    elif op == "sum":',
-  "        got = sum(values, Decimal(0))",
-  '    elif op == "mean":',
-  "        got = sum(values, Decimal(0)) / len(values)",
-  '    elif op == "min":',
-  "        got = min(values)",
-  '    elif op == "max":',
-  "        got = max(values)",
-  "    else:",
-  '        sys.exit("unknown check " + op)',
-  '    want = Decimal(c["equals"])',
-  "    step = Decimal(1).scaleb(want.as_tuple().exponent)",
-  "    if got.quantize(step, rounding=ROUND_HALF_UP) != want:",
-  '        sys.exit(c["column"] + " " + op + " is " + str(got) + ", not " + c["equals"])',
-  `with open("/out/${MATCH_OUTPUT}", "w", newline="") as f:`,
-  '    f.write("numbers-match\\n")',
-  "",
-].join("\n");
+const numbersScript = (strict: boolean): string =>
+  [
+    "import csv, json, sys",
+    "from decimal import Decimal, ROUND_HALF_UP, getcontext",
+    "getcontext().prec = 60",
+    "checks = json.loads(sys.argv[1])",
+    `with open("${DATA_PATH}", newline="", encoding="utf-8-sig") as f:`,
+    "    reader = csv.DictReader(f)",
+    "    names = reader.fieldnames or []",
+    ...(strict
+      ? [
+          "    for n in names:",
+          "        if names.count(n) > 1:",
+          '            sys.exit("column " + n + " is named more than once")',
+          "    rows = []",
+          "    for row in reader:",
+          "        extra = row.pop(None, None)",
+          "        n = len(names) + len(extra) if extra else sum(1 for v in row.values() if v is not None)",
+          "        if n != len(names):",
+          '            sys.exit("row %d has %d fields, the header has %d" % (reader.line_num, n, len(names)))',
+          "        rows.append(row)",
+        ]
+      : ["    rows = list(reader)"]),
+    "for c in checks:",
+    '    if c["column"] not in names:',
+    '        sys.exit("no column " + c["column"])',
+    "    values = []",
+    "    for row in rows:",
+    '        cell = (row.get(c["column"]) or "").strip()',
+    '        if cell == "":',
+    "            continue",
+    "        value = Decimal(cell)",
+    "        if not value.is_finite():",
+    '            sys.exit("not a number: " + cell)',
+    "        values.append(value)",
+    '    op = c["is"]',
+    '    if op == "count":',
+    "        got = Decimal(len(values))",
+    "    elif not values:",
+    '        sys.exit("no values in " + c["column"])',
+    '    elif op == "sum":',
+    "        got = sum(values, Decimal(0))",
+    '    elif op == "mean":',
+    "        got = sum(values, Decimal(0)) / len(values)",
+    '    elif op == "min":',
+    "        got = min(values)",
+    '    elif op == "max":',
+    "        got = max(values)",
+    "    else:",
+    '        sys.exit("unknown check " + op)',
+    '    want = Decimal(c["equals"])',
+    "    step = Decimal(1).scaleb(want.as_tuple().exponent)",
+    "    if got.quantize(step, rounding=ROUND_HALF_UP) != want:",
+    '        sys.exit(c["column"] + " " + op + " is " + str(got) + ", not " + c["equals"])',
+    `with open("/out/${MATCH_OUTPUT}", "w", newline="") as f:`,
+    '    f.write("numbers-match\\n")',
+    "",
+  ].join("\n");
+
+/**
+ * The check as requests carry it now. A file that names a column twice, or has a row with more or
+ * fewer fields than the header, ends the run: which cell a figure is read from is then never in
+ * doubt (security report 2026-12-27).
+ */
+export const NUMBERS_SCRIPT = numbersScript(true);
+/** The scripts earlier requests carry: such a request is still read back as the claim it made. */
+export const EARLIER_NUMBERS_SCRIPTS: readonly string[] = [numbersScript(false)];
 
 export interface NumbersMatchInput {
   /** https URL of the CSV file (UTF-8, first row holds the column names). */
@@ -114,12 +137,12 @@ export function normalizeChecks(checks: readonly NumberCheck[]): NumberCheck[] {
 }
 
 /** The spec of the claim "these figures hold for this file". */
-export function numbersMatchSpec(input: NumbersMatchInput): ReexecSpec {
+export function numbersMatchSpec(input: NumbersMatchInput, script = NUMBERS_SCRIPT): ReexecSpec {
   return parseSpec({
     version: "arl-reexec/1",
     container_digest: PYTHON_IMAGE,
     inputs: [{ kind: "file", path: DATA_PATH, url: input.file, sha256: input.sha256 }],
-    command: ["python", "-c", NUMBERS_SCRIPT, JSON.stringify(normalizeChecks(input.checks))],
+    command: ["python", "-c", script, JSON.stringify(normalizeChecks(input.checks))],
     workdir: ".",
     env: { TZ: "UTC" },
     outputs: [MATCH_OUTPUT],
@@ -150,7 +173,11 @@ export function numbersOf(spec: ReexecSpec): NumbersMatchInput | undefined {
     const checks = JSON.parse(spec.command[3] ?? "") as NumberCheck[];
     if (!Array.isArray(checks)) return undefined;
     const claim = { file: input.url, sha256: input.sha256, checks: normalizeChecks(checks) };
-    return specHash(numbersMatchSpec(claim)) === specHash(spec) ? claim : undefined;
+    // A claim made before the script changed is still that claim: it is read with the script it
+    // carries, when that is one this code has shipped.
+    const script = [NUMBERS_SCRIPT, ...EARLIER_NUMBERS_SCRIPTS].find((s) => s === spec.command[2]);
+    if (script === undefined) return undefined;
+    return specHash(numbersMatchSpec(claim, script)) === specHash(spec) ? claim : undefined;
   } catch {
     return undefined;
   }

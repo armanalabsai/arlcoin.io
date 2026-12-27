@@ -21,6 +21,7 @@ import {
   MATCH_SHA256,
   MATCH_TEXT,
   matchDeliverable,
+  EARLIER_NUMBERS_SCRIPTS,
   numbersMatchSpec,
   numbersOf,
 } from "../../verifier/src/numbers.ts";
@@ -549,14 +550,22 @@ describe("numbers-match claim", () => {
     assert.deepEqual(spec.inputs, [{ kind: "file", path: "data.csv", url: FILE, sha256: SHA }]);
     assert.deepEqual(spec.outputs, ["result.txt"]);
     assert.equal(spec.expected_exit_code, 0);
-    // The hashes a real container run of this spec produced (recorded 2026-12-05).
+    // The hashes a real container run produced with the script of that day (recorded
+    // 2026-12-05): a request made then is still this spec, byte for byte.
+    const [earlier] = EARLIER_NUMBERS_SCRIPTS;
+    const before = numbersMatchSpec({ file: FILE, sha256: SHA, checks }, earlier);
     assert.equal(
-      specHash(spec),
+      specHash(before),
       "0xd5f96faf67d72a9c3b2f98dc956717f2283cde008b6666f89d52ca1bf4aa63e1",
     );
     assert.equal(
-      matchDeliverable(spec),
+      matchDeliverable(before),
       "0x877e0fc865bce9fc4a3575f5053ffe31a7cb8a2744147684bf2311daa788aceb",
+    );
+    // The script that refuses a repeated column or a ragged row (2026-12-27) is another spec.
+    assert.equal(
+      matchDeliverable(spec),
+      "0x0b4ff4643d76f78037f89b190d24388f850b7f9720cb16a4bab3292a0158d8bf",
     );
   });
 
@@ -597,7 +606,7 @@ describe("numbers-match claim", () => {
     const requestId = opened.requestId as Hex;
     assert.equal(
       opened.deliverable,
-      "0x877e0fc865bce9fc4a3575f5053ffe31a7cb8a2744147684bf2311daa788aceb",
+      "0x0b4ff4643d76f78037f89b190d24388f850b7f9720cb16a4bab3292a0158d8bf",
     );
     const about = {
       requestId,
