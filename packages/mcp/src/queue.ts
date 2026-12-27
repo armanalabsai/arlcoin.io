@@ -606,6 +606,15 @@ async function addSignature(
   return reply(200, { stored: true, requestId, signer });
 }
 
+/** When a stored verdict says it was issued, as SQLite reads it (0 when it does not say). */
+const ISSUED = (column: string): string =>
+  `COALESCE(CAST(json_extract(${column}, '$.verdict.issuedAt') AS INTEGER), 0)`;
+/** The same for the memory store. */
+function issuedOf(s: StoredSignature): bigint {
+  const at = voteOf(s).issuedAt;
+  return at !== undefined && /^[0-9]+$/.test(at) ? BigInt(at) : 0n;
+}
+
 /** The parts of a Cloudflare D1 binding the queue uses. */
 export interface D1Like {
   prepare(sql: string): {
@@ -754,10 +763,12 @@ export function d1Store(db: D1Like): QueueStore {
     },
     async putSignature(requestId, s) {
       // A signature keeps the time it was first posted: the monthly validator report counts by
-      // it, and a public verdict posted again must not move (security report 2026-12-27).
+      // it, and a public verdict posted again must not move (security report 2026-12-27). The
+      // verdict is replaced only by one issued at the same time or later, in the one statement:
+      // two posts at the same moment cannot leave the older decision in place.
       await db
         .prepare(
-          "INSERT INTO signatures (request_id, signer, verdict, posted_at) VALUES (?, ?, ?, ?) ON CONFLICT (request_id, signer) DO UPDATE SET verdict = excluded.verdict",
+          `INSERT INTO signatures (request_id, signer, verdict, posted_at) VALUES (?, ?, ?, ?) ON CONFLICT (request_id, signer) DO UPDATE SET verdict = excluded.verdict WHERE ${ISSUED("signatures.verdict")} <= ${ISSUED("excluded.verdict")}`,
         )
         .bind(requestId, s.signer, JSON.stringify(s.verdict), s.postedAt)
         .run();
@@ -845,7 +856,9 @@ export function memoryStore(): QueueStore {
       ),
     putSignature(id, s) {
       const m = sigs.get(id) ?? new Map<string, StoredSignature>();
-      m.set(s.signer, { ...s, postedAt: m.get(s.signer)?.postedAt ?? s.postedAt });
+      const kept = m.get(s.signer);
+      if (kept !== undefined && issuedOf(kept) > issuedOf(s)) return Promise.resolve();
+      m.set(s.signer, { ...s, postedAt: kept?.postedAt ?? s.postedAt });
       sigs.set(id, m);
       return Promise.resolve();
     },

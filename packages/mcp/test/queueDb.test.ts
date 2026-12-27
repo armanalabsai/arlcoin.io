@@ -261,6 +261,32 @@ describe("one transfer pays one thing, across paid checks and the queue", () => 
       const [kept] = await queue.listSignatures(H(1));
       assert.equal(kept?.postedAt, NOW);
     });
+
+    // Security report 2026-12-27: the queue read the signer's stored verdict and wrote the new
+    // one in two steps, so an older public verdict posted at the same moment as a newer one could
+    // be written last. The write itself now keeps the newer verdict.
+    it(`never writes an older verdict over a newer one (${name})`, async () => {
+      const queue = make();
+      assert.equal(await queue.insertRequest(request(H(1))), true);
+      const signer = validator.address;
+      // Rows from node:sqlite have no prototype: compared as plain JSON.
+      const plain = (v: unknown) => JSON.parse(JSON.stringify(v)) as unknown;
+      const at = (issuedAt: string, approve: boolean) =>
+        ({ verdict: { approve, issuedAt }, signature: "0x" }) as never;
+      await queue.putSignature(H(1), { signer, verdict: at("2000", false), postedAt: NOW });
+      await queue.putSignature(H(1), { signer, verdict: at("1000", true), postedAt: NOW + 1 });
+      assert.deepEqual(
+        (await queue.listSignatures(H(1))).map((x) => plain(x.verdict)),
+        [{ verdict: { approve: false, issuedAt: "2000" }, signature: "0x" }],
+      );
+      await queue.putSignature(H(1), { signer, verdict: at("3000", true), postedAt: NOW + 2 });
+      const [kept] = await queue.listSignatures(H(1));
+      assert.deepEqual(plain(kept?.verdict), {
+        verdict: { approve: true, issuedAt: "3000" },
+        signature: "0x",
+      });
+      assert.equal(kept?.postedAt, NOW);
+    });
   }
 
   // Two checks at the same moment must not both count on the same free records: the month's
