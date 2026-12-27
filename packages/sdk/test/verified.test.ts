@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
+import { encodeAbiParameters, encodeEventTopics } from "viem";
+
 import {
   BASE_MAINNET_TASK_DEPLOYMENTS,
   BASE_MAINNET_VERIFIED,
@@ -9,6 +11,8 @@ import {
   checkOpenParams,
   defaultWindows,
   getOutcomes,
+  openVerifiedJob,
+  verifiedJobsAbi,
 } from "../src/index.ts";
 
 const ok = {
@@ -112,5 +116,87 @@ describe("getOutcomes", () => {
 
     const localClient = { getChainId: () => Promise.resolve(31_337) } as never;
     await assert.rejects(() => getOutcomes(localClient, 1n), VerifiedJobError);
+  });
+});
+
+// Security report 2026-12-27: a drawn committee is drawn after the job exists, from the block
+// that created it, so openVerifiedJob takes the draw as a function of the new job.
+describe("openVerifiedJob with a drawn committee", () => {
+  const { jobs, evaluator } = BASE_MAINNET_VERIFIED;
+  const me = "0x00000000000000000000000000000000000000c1";
+  const clients = (sent: { functionName: string; args: readonly unknown[] }[]) =>
+    ({
+      publicClient: {
+        getChainId: () => Promise.resolve(8453),
+        getCode: () => Promise.resolve("0x60"),
+        getBlock: () => Promise.resolve({ timestamp: 1_800_000_000n }),
+        readContract: (a: { functionName: string }) =>
+          Promise.resolve(a.functionName === "minChallengeWindow" ? 86_400n : 100n * 10n ** 18n),
+        waitForTransactionReceipt: () =>
+          Promise.resolve({
+            status: "success",
+            blockNumber: 4_321n,
+            logs: [
+              {
+                address: jobs,
+                blockNumber: 4_321n,
+                logIndex: 0,
+                topics: encodeEventTopics({
+                  abi: verifiedJobsAbi,
+                  eventName: "JobCreated",
+                  args: { jobId: 9n, client: me, provider: ok.provider },
+                }),
+                data: encodeAbiParameters(
+                  [{ type: "address" }, { type: "uint256" }, { type: "address" }],
+                  [evaluator, 1_800_500_000n, "0x0000000000000000000000000000000000000000"],
+                ),
+              },
+            ],
+          }),
+      },
+      walletClient: {
+        account: { address: me },
+        writeContract: (a: { functionName: string; args: readonly unknown[] }) => {
+          sent.push({ functionName: a.functionName, args: a.args });
+          return Promise.resolve(`0x${"0".repeat(64)}`);
+        },
+      },
+    }) as unknown as Parameters<typeof openVerifiedJob>[0];
+
+  it("draws after createJob, from the new job and its block, and configures that committee", async () => {
+    const sent: { functionName: string; args: readonly unknown[] }[] = [];
+    const seen: unknown[] = [];
+    const { jobId } = await openVerifiedJob(clients(sent), {
+      ...ok,
+      committee: (job) => {
+        seen.push(
+          job,
+          sent.map((t) => t.functionName),
+        );
+        return Promise.resolve(ok.committee);
+      },
+    });
+    assert.equal(jobId, 9n);
+    assert.deepEqual(seen, [{ jobId: 9n, createdBlock: 4_321n }, ["createJob"]]);
+    assert.deepEqual(
+      sent.map((t) => t.functionName),
+      ["createJob", "configure"],
+    );
+    assert.deepEqual((sent[1]?.args[1] as { committee: string[] }).committee, [...ok.committee]);
+  });
+
+  it("does not configure a drawn committee the evaluator would reject", async () => {
+    const sent: { functionName: string; args: readonly unknown[] }[] = [];
+    await assert.rejects(
+      openVerifiedJob(clients(sent), {
+        ...ok,
+        committee: () => Promise.resolve(ok.committee.slice(0, 2)),
+      }),
+      /committee must have 3 to 7/,
+    );
+    assert.deepEqual(
+      sent.map((t) => t.functionName),
+      ["createJob"],
+    );
   });
 });

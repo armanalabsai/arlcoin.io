@@ -118,8 +118,12 @@ export interface OpenVerifiedJobParams {
   specUri: string;
   /** `specHash` of that spec (`arl-verifier hash`); validators refuse any other document. */
   specHash: Hex;
-  /** Staked validators; 3 to 7 for re-execution. */
-  committee: readonly Address[];
+  /**
+   * Staked validators; 3 to 7 for re-execution. For a drawn committee give a function: it is
+   * called once the job exists, with the job and the block that created it, which is what
+   * `drawVerifiedCommittee` needs (a draw made before the job exists proves nothing).
+   */
+  committee: readonly Address[] | CommitteeForJob;
   /** Approvals needed: a strict majority of the committee, at least 2. */
   threshold: number;
   /** Seconds until the job expires; it must leave room for the vote and two challenge windows. */
@@ -133,6 +137,12 @@ export interface OpenVerifiedJobParams {
   jobs?: Address;
   evaluator?: Address;
 }
+
+/** Names a job's committee once the job exists. */
+export type CommitteeForJob = (job: {
+  jobId: bigint;
+  createdBlock: bigint;
+}) => Promise<readonly Address[]>;
 
 export class VerifiedJobError extends Error {
   override name = "VerifiedJobError";
@@ -196,14 +206,20 @@ export function walletAccount(wallet: VerifiedClients["walletClient"]): Account 
   return wallet.account;
 }
 
+function checkCommittee(committee: readonly Address[], threshold: number): void {
+  const n = committee.length;
+  if (n < 3 || n > 7) throw new VerifiedJobError("committee must have 3 to 7 validators");
+  if (new Set(committee.map((a) => a.toLowerCase())).size !== n)
+    throw new VerifiedJobError("committee has duplicates");
+  if (threshold < 2 || threshold > n || 2 * threshold <= n)
+    throw new VerifiedJobError("threshold must be a strict majority of at least 2");
+}
+
 /** Checks the parameters the evaluator would reject, before any transaction is sent. */
 export function checkOpenParams(p: OpenVerifiedJobParams): void {
-  const n = p.committee.length;
-  if (n < 3 || n > 7) throw new VerifiedJobError("committee must have 3 to 7 validators");
-  if (new Set(p.committee.map((a) => a.toLowerCase())).size !== n)
-    throw new VerifiedJobError("committee has duplicates");
-  if (p.threshold < 2 || p.threshold > n || 2 * p.threshold <= n)
-    throw new VerifiedJobError("threshold must be a strict majority of at least 2");
+  // A drawn committee does not exist yet: it is checked when the draw returns it.
+  if (typeof p.committee !== "function") checkCommittee(p.committee, p.threshold);
+  else if (p.threshold < 2) throw new VerifiedJobError("threshold must be at least 2");
   if (!/^(https|ipfs):\/\//.test(p.specUri))
     throw new VerifiedJobError("specUri must be https or ipfs");
   if (!/^0x[0-9a-fA-F]{64}$/.test(p.specHash))
@@ -232,7 +248,8 @@ export function defaultWindows(
 }
 
 /**
- * Creates the job (the caller is its client) and configures the committee in two transactions.
+ * Creates the job (the caller is its client) and configures the committee in two transactions;
+ * a committee given as a function is drawn between the two.
  * The provider then approves the committee and sets the budget; the client funds the job.
  */
 export async function openVerifiedJob(
@@ -300,6 +317,11 @@ export async function openVerifiedJob(
   }).find((l) => l.address.toLowerCase() === jobs.toLowerCase());
   if (!created) throw new VerifiedJobError("JobCreated event missing");
   const jobId = created.args.jobId;
+  let committee: readonly Address[];
+  if (typeof p.committee === "function") {
+    committee = await p.committee({ jobId, createdBlock: receipt.blockNumber });
+    checkCommittee(committee, p.threshold);
+  } else committee = p.committee;
 
   const configureTx = await walletClient.writeContract({
     account: from,
@@ -317,7 +339,7 @@ export async function openVerifiedJob(
         bond,
         providerAgentId: p.providerAgentId ?? 0n,
         specHash: p.specHash,
-        committee: [...p.committee],
+        committee: [...committee],
       },
     ],
   });

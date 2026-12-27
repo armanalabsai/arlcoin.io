@@ -1,9 +1,10 @@
 // A verified job's committee drawn from every staked validator (arl-committee-draw/1), instead of
-// hand-picked. The client draws it before `openVerifiedJob`; the provider checks it with
-// `checkCommitteeDraw` before approving the committee. Both read the same validators at a block
-// they can name, so they agree.
+// hand-picked. The client creates the job, then draws: the seed is the hash of the block a fixed
+// number of blocks after the job's creation, and the validators' stake is read at that block. The
+// provider repeats the draw with `checkCommitteeDraw` before approving the committee. Neither
+// side picks the block, so neither can try blocks until the draw suits it.
 
-import { isAddressEqual, type Address, type Hex } from "viem";
+import { isAddressEqual, parseAbi, type Address, type Hex } from "viem";
 
 import {
   BASE_MAINNET_TASK_DEPLOYMENTS,
@@ -15,6 +16,9 @@ import {
 import { publicClientOf, type ReadClient } from "./client.ts";
 import { getValidators } from "./validators.ts";
 
+/** Blocks between the job's creation and the block whose hash seeds its draw (five seconds on Base). */
+export const SEED_DELAY_BLOCKS = 25n;
+
 export interface CommitteeDrawOptions {
   specHash: Hex;
   /** Seats; 3 to 7 on the verified evaluator. Default 3. */
@@ -23,8 +27,11 @@ export interface CommitteeDrawOptions {
   bond: bigint;
   /** Client, provider and arbiter: never drawn. */
   exclude: readonly Address[];
-  /** A block mined after the job was created; its hash seeds the draw. Default: the latest. */
-  blockNumber?: bigint;
+  /**
+   * The job the committee is for and the block that created it. The seed is the hash of the block
+   * `SEED_DELAY_BLOCKS` after that one: fixed by the job, chosen by nobody.
+   */
+  job: { jobId: bigint; createdBlock: bigint };
   token?: "ARL" | "USDC";
   /**
    * Draw only among these validators, for example the ones running now (`getOnlineValidators`).
@@ -40,24 +47,73 @@ export interface CommitteeDraw {
   candidates: DrawCandidate[];
 }
 
-async function inputsOf(c: ReadClient, o: CommitteeDrawOptions) {
+const createdAbi = parseAbi([
+  "event JobCreated(uint256 indexed jobId, address indexed client, address indexed provider, address evaluator, uint256 expiredAt, address hook)",
+]);
+const stakeAbi = parseAbi([
+  "function stakeOf(address) view returns (uint256)",
+  "function lockedOf(address) view returns (uint256)",
+]);
+
+export class CommitteeDrawError extends Error {
+  override name = "CommitteeDrawError";
+}
+
+/** How long the client's draw waits for the seed block, in one-second steps. */
+const SEED_WAIT_STEPS = 30;
+
+async function inputsOf(c: ReadClient, o: CommitteeDrawOptions, wait: boolean) {
   const client = publicClientOf(c);
   const token = o.token ?? "ARL";
-  const evaluator = BASE_MAINNET_TASK_DEPLOYMENTS[token].evaluator;
-  const block = await client.getBlock(
-    o.blockNumber === undefined ? {} : { blockNumber: o.blockNumber },
-  );
+  const { evaluator, jobs, arbiter } = BASE_MAINNET_TASK_DEPLOYMENTS[token];
+  // The seed block follows from the job (security report 2026-12-27). A block the client may pick
+  // lets it try blocks until the draw names the validators it wants; so does a draw made before
+  // the job exists. The escrow's own event proves the block the job was created in.
+  const { jobId, createdBlock } = o.job;
+  const created = await client.getContractEvents({
+    address: jobs,
+    abi: createdAbi,
+    eventName: "JobCreated",
+    args: { jobId },
+    fromBlock: createdBlock,
+    toBlock: createdBlock,
+  });
+  if (created.length === 0)
+    throw new CommitteeDrawError(
+      `job ${String(jobId)} was not created in block ${String(createdBlock)}`,
+    );
+  const seedBlock = createdBlock + SEED_DELAY_BLOCKS;
+  const seed = () => client.getBlock({ blockNumber: seedBlock }).catch(() => undefined);
+  let block = await seed();
+  // A client that draws right after createJob is ahead of the seed block by five seconds.
+  for (let i = 0; wait && !block?.hash && i < SEED_WAIT_STEPS; i++) {
+    await new Promise((r) => setTimeout(r, 1_000));
+    block = await seed();
+  }
+  if (!block?.hash)
+    throw new CommitteeDrawError(`seed block ${String(seedBlock)} is not mined yet`);
   const { validators } = await getValidators(c);
   const only = o.only ? new Set(o.only.map((a) => a.toLowerCase())) : null;
-  const candidates: DrawCandidate[] = validators
+  const candidates: DrawCandidate[] = [];
+  for (const v of validators) {
     // Only stake on the evaluator the job will use counts: a validator's record on a retired
     // evaluator is another row.
-    .filter((v) => isAddressEqual(v.evaluator, evaluator) && v.stake !== undefined)
-    .filter((v) => only === null || only.has(v.validator.toLowerCase()))
-    .map((v) => ({
-      validator: v.validator,
-      freeStake: BigInt(v.stake ?? "0") - BigInt(v.locked ?? "0"),
-    }));
+    if (!isAddressEqual(v.evaluator, evaluator)) continue;
+    if (only !== null && !only.has(v.validator.toLowerCase())) continue;
+    // Stake and locked bonds as they stood at the seed block, so the draw depends on nothing that
+    // happened after it: a validator that staked or unstaked later changes no committee.
+    const read = (functionName: "stakeOf" | "lockedOf") =>
+      client.readContract({
+        address: evaluator,
+        abi: stakeAbi,
+        functionName,
+        args: [v.validator],
+        blockNumber: seedBlock,
+      });
+    const stake = await read("stakeOf");
+    if (stake === 0n) continue;
+    candidates.push({ validator: v.validator, freeStake: stake - (await read("lockedOf")) });
+  }
   const inputs: DrawInputs = {
     chainId: 8453,
     evaluator,
@@ -65,26 +121,29 @@ async function inputsOf(c: ReadClient, o: CommitteeDrawOptions) {
     blockHash: block.hash,
     size: o.size ?? 3,
     minFreeStake: o.bond,
-    exclude: [...o.exclude, BASE_MAINNET_TASK_DEPLOYMENTS[token].arbiter],
+    exclude: [...o.exclude, arbiter],
   };
   return { inputs, candidates };
 }
 
-/** Draws a committee from the validators staked on the evaluator now. */
+/**
+ * Draws the job's committee from the validators staked on the evaluator at the seed block. Called
+ * before that block is mined it waits for it, up to thirty seconds.
+ */
 export async function drawVerifiedCommittee(
   c: ReadClient,
   o: CommitteeDrawOptions,
 ): Promise<CommitteeDraw> {
-  const { inputs, candidates } = await inputsOf(c, o);
+  const { inputs, candidates } = await inputsOf(c, o, true);
   return { committee: drawCommittee(candidates, inputs), inputs, candidates };
 }
 
-/** Whether a proposed committee is the draw for the named block (the provider's check). */
+/** Whether a proposed committee is the draw for this job (the provider's check). */
 export async function checkCommitteeDraw(
   c: ReadClient,
   committee: readonly Address[],
-  o: CommitteeDrawOptions & { blockNumber: bigint },
+  o: CommitteeDrawOptions,
 ): Promise<boolean> {
-  const { inputs, candidates } = await inputsOf(c, o);
+  const { inputs, candidates } = await inputsOf(c, o, false);
   return checkDraw(committee, candidates, inputs);
 }

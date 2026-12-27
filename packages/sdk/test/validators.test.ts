@@ -3,7 +3,13 @@ import { describe, it } from "node:test";
 
 import type { PublicClient } from "viem";
 
-import { VERIFIED_EVALUATORS, drawVerifiedCommittee, getValidators } from "../src/index.ts";
+import {
+  SEED_DELAY_BLOCKS,
+  VERIFIED_EVALUATORS,
+  checkCommitteeDraw,
+  drawVerifiedCommittee,
+  getValidators,
+} from "../src/index.ts";
 
 // The ARL evaluator v9: the earliest block the history reads from.
 const ARL = VERIFIED_EVALUATORS[4];
@@ -131,11 +137,15 @@ describe("validators", () => {
       readContract: (a: { address: string; functionName: string }) =>
         Promise.resolve(a.functionName === "stakeOf" && a.address === NOW.evaluator ? 300n : 0n),
     } as unknown as PublicClient;
-    const draw = await drawVerifiedCommittee(client, {
-      specHash: `0x${"11".repeat(32)}`,
-      bond: 100n,
-      exclude: [],
-    });
+    const draw = await drawVerifiedCommittee(
+      { ...client, getContractEvents: () => Promise.resolve([{}]) } as unknown as PublicClient,
+      {
+        specHash: `0x${"11".repeat(32)}`,
+        bond: 100n,
+        exclude: [],
+        job: { jobId: 1n, createdBlock: HEAD - SEED_DELAY_BLOCKS },
+      },
+    );
     assert.deepEqual(
       draw.candidates.map((c) => [c.validator.toLowerCase(), c.freeStake]).sort(),
       [
@@ -145,5 +155,107 @@ describe("validators", () => {
       ].sort(),
     );
     assert.equal(draw.committee.length, 3);
+  });
+
+  // Security report 2026-12-27: the seed block is fixed by the job, not chosen by the client.
+  describe("committee draw bound to the job", () => {
+    const NOW = VERIFIED_EVALUATORS[0];
+    const VS = [
+      V1,
+      V2,
+      "0x00000000000000000000000000000000000000d4",
+      "0x00000000000000000000000000000000000000E5",
+    ];
+    const CREATED = NOW.fromBlock + 100n;
+    const SEED = CREATED + SEED_DELAY_BLOCKS;
+    const TOP = SEED + 500n;
+    const hashOf = (n: bigint) => `0x${n.toString(16).padStart(64, "0")}`;
+    const spec = `0x${"11".repeat(32)}` as const;
+    const reads: (bigint | undefined)[] = [];
+    const client = (o: { createdIn?: bigint; lateStaker?: string | undefined } = {}) =>
+      ({
+        getBlock: (a?: { blockNumber?: bigint }) => {
+          const n = a?.blockNumber ?? TOP;
+          return n > TOP
+            ? Promise.reject(new Error("block not found"))
+            : Promise.resolve({ number: n, timestamp: 1_800_000_000n, hash: hashOf(n) });
+        },
+        getLogs: () =>
+          Promise.resolve(
+            VS.map((v, i) => ({
+              ...log("Staked", { validator: v, amount: 300n }, BigInt(i + 1)),
+              address: NOW.evaluator,
+            })),
+          ),
+        getContractEvents: (a: { fromBlock: bigint; toBlock: bigint }) =>
+          Promise.resolve(
+            a.fromBlock === (o.createdIn ?? CREATED) && a.toBlock === a.fromBlock ? [{}] : [],
+          ),
+        readContract: (a: {
+          functionName: string;
+          args: readonly [string];
+          blockNumber?: bigint;
+        }) => {
+          if (a.functionName !== "stakeOf") return Promise.resolve(0n);
+          reads.push(a.blockNumber);
+          // The late staker holds stake at the head and none at the seed block.
+          const late = a.args[0] === o.lateStaker && a.blockNumber === SEED;
+          return Promise.resolve(late ? 0n : 300n);
+        },
+      }) as unknown as PublicClient;
+    const opts = {
+      specHash: spec,
+      bond: 100n,
+      exclude: [],
+      job: { jobId: 7n, createdBlock: CREATED },
+    };
+
+    it("seeds the draw with the block a fixed number of blocks after the job's creation", async () => {
+      const draw = await drawVerifiedCommittee(client(), opts);
+      assert.equal(draw.inputs.blockHash, hashOf(SEED));
+      assert.equal(await checkCommitteeDraw(client(), draw.committee, opts), true);
+    });
+
+    it("refuses a job that was not created in the block the client names", async () => {
+      await assert.rejects(
+        checkCommitteeDraw(client({ createdIn: CREATED - 40n }), VS.slice(0, 3) as never, opts),
+        /was not created in block/,
+      );
+    });
+
+    it("refuses while the seed block is not mined", async () => {
+      const early = { ...opts, job: { jobId: 7n, createdBlock: TOP } };
+      await assert.rejects(
+        checkCommitteeDraw(client({ createdIn: TOP }), VS.slice(0, 3) as never, early),
+        /not mined yet/,
+      );
+    });
+
+    it("waits for the seed block when the client draws right after createJob", async () => {
+      let asked = 0;
+      const base = client();
+      const slow = {
+        ...base,
+        getBlock: (a?: { blockNumber?: bigint }) =>
+          a?.blockNumber === SEED && asked++ === 0
+            ? Promise.reject(new Error("block not found"))
+            : base.getBlock(a),
+      } as unknown as PublicClient;
+      const draw = await drawVerifiedCommittee(slow, opts);
+      assert.equal(draw.inputs.blockHash, hashOf(SEED));
+      assert.equal(asked, 2);
+    });
+
+    it("reads each candidate's stake at the seed block, so a later staker is not eligible", async () => {
+      reads.length = 0;
+      const draw = await drawVerifiedCommittee(client({ lateStaker: VS[3] }), opts);
+      assert.ok(reads.includes(SEED));
+      assert.deepEqual(
+        draw.candidates.map((c) => c.validator.toLowerCase()).sort(),
+        VS.slice(0, 3)
+          .map((v) => v.toLowerCase())
+          .sort(),
+      );
+    });
   });
 });

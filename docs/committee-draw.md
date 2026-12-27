@@ -8,11 +8,13 @@ configured and approved exactly like a hand-picked one.
 ## The rule
 
 - **Seed:** `keccak256(abi.encode("arl-committee-draw/1", chainId, evaluator, specHash, blockHash))`.
-  `blockHash` is the hash of a block mined after the job was created. The client names the block;
-  the provider checks that it is not older than the job.
-- **Eligible:** every validator whose free stake (stake minus locked bonds) on the evaluator is at
-  least the job's bond, except the client, the provider and the arbiter. Each address counts once,
-  and the list is sorted by address.
+  `blockHash` is the hash of the block 25 blocks (five seconds on Base) after the block that
+  created the job. The job fixes the block: neither side names it, so neither can try blocks until
+  the draw suits it. The escrow's `JobCreated` event proves the block the job was created in.
+- **Eligible:** every validator whose free stake (stake minus locked bonds) on the evaluator, read
+  at the seed block, is at least the job's bond, except the client, the provider and the arbiter.
+  Each address counts once, and the list is sorted by address. Stake added or withdrawn after the
+  seed block changes no committee.
 - **Committee:** the first `size` entries of a Fisher–Yates shuffle of the eligible list. Swap `i`
   draws `keccak256(abi.encode(seed, i)) mod (n - i)`.
 
@@ -24,24 +26,37 @@ Anyone with the same inputs gets the same committee. The code is
 ```ts
 import { checkCommitteeDraw, drawVerifiedCommittee, openVerifiedJob } from "arl-protocol-sdk";
 
-// Client: draw, then open the job with that committee.
-const draw = await drawVerifiedCommittee(client, { specHash, bond, exclude: [me, provider] });
-await openVerifiedJob(clients, {
+// Client: the job is created first; the committee is drawn from the block that created it and
+// then configured. `job` is { jobId, createdBlock }.
+const { jobId, createTx } = await openVerifiedJob(clients, {
   provider,
   specUri,
   specHash,
-  committee: draw.committee,
   threshold: 2,
+  committee: async (job) =>
+    (await drawVerifiedCommittee(client, { specHash, bond, exclude: [me, provider], job }))
+      .committee,
 });
 
-// Provider: approve only if the committee is the draw for the block the client named.
+// Provider: approve only if the committee is the draw for this job. The created block is the
+// block of the client's createJob transaction; the check refuses one the job was not created in.
 const ok = await checkCommitteeDraw(client, committee, {
   specHash,
   bond,
   exclude: [jobClient, me],
-  blockNumber,
+  job: { jobId, createdBlock },
 });
 ```
+
+`drawVerifiedCommittee` waits for the seed block (five seconds after `createJob`, at most thirty);
+`checkCommitteeDraw` does not wait and throws while that block is not mined. Both read stake at
+the seed block, which needs an endpoint that still serves that block's state: a provider checks
+before it approves, soon after the job is opened, and an archive endpoint answers at any later
+time.
+
+A client that dislikes a draw can still abandon the job and open another. Each try costs a
+`createJob` and its seed is unknown until the job exists, and the provider sees every job the
+client opened.
 
 ## Next
 

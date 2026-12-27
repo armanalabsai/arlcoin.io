@@ -48,6 +48,7 @@ export {
   verifiedJobsAbi,
   walletAccount,
   type AgentOutcomes,
+  type CommitteeForJob,
   type OpenVerifiedJobParams,
   type VerifiedClients,
 } from "./verified.ts";
@@ -153,6 +154,8 @@ export {
 } from "./receipt.ts";
 export { checkVerdict, type CheckVerdictOptions } from "./verdict.ts";
 export {
+  CommitteeDrawError,
+  SEED_DELAY_BLOCKS,
   checkCommitteeDraw,
   drawVerifiedCommittee,
   type CommitteeDraw,

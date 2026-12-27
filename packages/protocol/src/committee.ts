@@ -3,11 +3,11 @@
 // the committee. The rule is deterministic: anyone with the same inputs gets the same committee.
 //
 //   seed      = keccak256(abi.encode("arl-committee-draw/1", chainId, evaluator, specHash, blockHash))
-//               blockHash: the hash of a block mined after the job was created (the client names it;
-//               the provider checks it is not older than the job, so the client cannot shop for a seed
-//               long in advance).
-//   eligible  = validators with free stake (stake minus locked bonds) of at least the job's bond,
-//               not the client, the provider or the arbiter, each once, sorted by address.
+//               blockHash: the hash of the block 25 blocks after the one that created the job.
+//               The job fixes it, so neither side can try blocks until the draw suits it.
+//   eligible  = validators with free stake (stake minus locked bonds) at that block of at least
+//               the job's bond, not the client, the provider or the arbiter, each once, sorted by
+//               address.
 //   committee = the first `size` of a Fisher–Yates shuffle of `eligible`, where swap i draws
 //               keccak256(abi.encode(seed, i)) mod (n - i).
 //
@@ -32,7 +32,7 @@ export interface DrawInputs {
   chainId: number;
   evaluator: Address;
   specHash: Hex;
-  /** Hash of a block mined after the job was created. */
+  /** Hash of the block 25 blocks after the one that created the job. */
   blockHash: Hex;
   /** Seats to fill (3 to 7 on the verified evaluator). */
   size: number;
