@@ -3,7 +3,8 @@
 //
 //   1. finalize: settle its jobs whose verdict is in and whose challenge window has passed, so a
 //      provider that did the work is paid before the job's deadline;
-//   2. fund: escrow the budget of its jobs whose provider has set one, if it is within the cap;
+//   2. fund: escrow the budget of its jobs whose provider has set the planned one and approved
+//      the committee (policy.ts, fundRefusal);
 //   3. hire: open verified jobs with new agents listed on ARL Network (policy.ts decides who).
 //
 // ARL comes from the Ecosystem & Growth Safe through the Safe AllowanceModule: the agent pulls only
@@ -21,8 +22,8 @@ import {
 import { parseSpecText, specHash } from "../../verifier/src/spec.ts";
 import { getAddress, parseAbi, type Address, type PublicClient } from "viem";
 
-import { emptyHistory, syncHistory, type History } from "./history.ts";
-import { DEFAULT_CAPS, planHires, type Caps, type Listing } from "./policy.ts";
+import { emptyHistory, recordHire, syncHistory, type History } from "./history.ts";
+import { DEFAULT_CAPS, fundRefusal, planHires, type Caps, type Listing } from "./policy.ts";
 
 export const ECOSYSTEM_SAFE: Address = "0x90D8c082e9AdABE96804Ae9c6117Fd5b245F4cb1";
 export const ALLOWANCE_MODULE: Address = "0xAA46724893dedD72658219405185Fb0Fc91e091C";
@@ -66,6 +67,7 @@ const minBondAbi = parseAbi(["function minBond() view returns (uint96)"]);
 
 const STATUS_OPEN = 0;
 const STATUS_COMPLETED = 3;
+const PHASE_CONFIGURED = 1;
 const PHASE_APPROVED = 2;
 const PHASE_REJECTED = 3;
 
@@ -164,7 +166,7 @@ export async function runOnce(clients: VerifiedClients, opts: RunOptions): Promi
   const now = head.timestamp;
   // Read only the blocks the stored history has not seen (history.ts); a run without one starts
   // from the agent's first block.
-  const history = await syncHistory(
+  let history = await syncHistory(
     publicClient,
     opts.history ?? emptyHistory(self, AGENT_FROM_BLOCK),
     IDENTITY_REGISTRY,
@@ -211,8 +213,17 @@ export async function runOnce(clients: VerifiedClients, opts: RunOptions): Promi
       continue;
     }
     if (job.status === STATUS_OPEN && job.budget > 0n && job.expiredAt > now) {
-      if (job.budget > caps.maxBudget) {
-        skip(`job ${String(jobId)}: budget ${String(job.budget)} is over the cap`);
+      const refusal = fundRefusal(
+        {
+          budget: job.budget,
+          planned: entry.budget === undefined ? undefined : BigInt(entry.budget),
+          configured: v.phase === PHASE_CONFIGURED,
+          providerApproved: v.providerApproved,
+        },
+        caps,
+      );
+      if (refusal) {
+        skip(`job ${String(jobId)}: ${refusal}`);
         continue;
       }
       try {
@@ -245,7 +256,11 @@ export async function runOnce(clients: VerifiedClients, opts: RunOptions): Promi
   }
 
   // 3: hire new agents.
-  const opened = history.jobs.map((j) => ({ provider: j.provider, openedAt: BigInt(j.openedAt) }));
+  const opened = history.jobs.map((j) => ({
+    provider: j.provider,
+    owner: j.owner,
+    openedAt: BigInt(j.openedAt),
+  }));
   const spendable =
     (await balance(publicClient, token, self)) + (await allowanceLeft(publicClient, self, token));
   const hires = planHires(
@@ -280,6 +295,16 @@ export async function runOnce(clients: VerifiedClients, opts: RunOptions): Promi
         provider: h.listing.payTo,
         budget: h.budget,
       });
+      // The owner and the planned budget go into the history now: the fund step and the
+      // one-job-per-owner cap of later runs read them from there.
+      history = recordHire(history, {
+        jobId,
+        provider: h.listing.payTo,
+        owner: h.listing.owner,
+        budget: h.budget,
+        openedAt: now,
+      });
+      report.history = history;
       log(`opened job ${String(jobId)} with agent ${String(h.listing.agentId)}`);
     } catch (e) {
       skip(`hire agent ${String(h.listing.agentId)}: ${firstLines(e)}`);

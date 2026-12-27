@@ -17,7 +17,15 @@ export interface History {
   /** agentId → latest registration URI. */
   uris: Record<string, string>;
   /** The agent's jobs, in creation order. */
-  jobs: { jobId: string; provider: Address; openedAt: string }[];
+  jobs: {
+    jobId: string;
+    provider: Address;
+    openedAt: string;
+    /** Owner of the hired listing, when the agent recorded the hire itself. */
+    owner?: Address;
+    /** Budget the hire was planned at, in ARL base units. */
+    budget?: string;
+  }[];
   /** Jobs that are settled for good: never read again. */
   done: string[];
 }
@@ -59,6 +67,27 @@ export function loadHistory(text: string | undefined, agent: Address, startBlock
   } catch {
     return emptyHistory(agent, startBlock);
   }
+}
+
+/**
+ * The history with one hire the agent just made: the listing's owner and the planned budget are
+ * known only at that moment (the job's event carries neither). A job the event scan recorded
+ * first keeps its entry and gains the two fields.
+ */
+export function recordHire(
+  h: History,
+  hire: { jobId: bigint; provider: Address; owner: Address; budget: bigint; openedAt: bigint },
+): History {
+  const id = String(hire.jobId);
+  const extra = { owner: hire.owner, budget: String(hire.budget) };
+  const known = h.jobs.some((j) => j.jobId === id);
+  const jobs = known
+    ? h.jobs.map((j) => (j.jobId === id ? { ...j, ...extra } : j))
+    : [
+        ...h.jobs,
+        { jobId: id, provider: hire.provider, openedAt: String(hire.openedAt), ...extra },
+      ];
+  return { ...h, jobs };
 }
 
 const MAX_SPAN = 50_000n;

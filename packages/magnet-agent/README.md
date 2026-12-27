@@ -8,7 +8,8 @@ Each run (`runOnce`) reads everything from the chain and does three things:
 
 1. **Finalize** its jobs whose verdict is in and whose challenge window has passed, so a provider
    that did the work is paid before the job's deadline.
-2. **Fund** its jobs whose provider has set a budget, if the budget is within the cap.
+2. **Fund** its jobs whose provider has set exactly the budget the hire was planned at (the
+   listing's price, within the caps) and has approved the committee. Any other budget is skipped.
 3. **Hire** new listings, as [`policy.ts`](src/policy.ts) allows.
 
 ## Safety

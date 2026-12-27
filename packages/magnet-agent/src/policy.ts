@@ -42,8 +42,8 @@ export interface State {
   self: Address;
   /** Addresses the agent must never pay (team wallets, Safes, validators). */
   excluded: readonly Address[];
-  /** Jobs the agent already opened, with the provider they named. */
-  opened: readonly { provider: Address; openedAt: bigint }[];
+  /** Jobs the agent already opened: the provider they named and, when known, the listing's owner. */
+  opened: readonly { provider: Address; owner?: Address | undefined; openedAt: bigint }[];
   /** ARL the agent can still spend: its balance plus what is left of the allowance. */
   spendable: bigint;
   /** Now, in seconds (chain time). */
@@ -66,7 +66,12 @@ export function planHires(
 ): Hire[] {
   const blocked = new Set([s.self, ...s.excluded].map(key));
   const perOwner = new Map<Address, number>();
-  for (const o of s.opened) perOwner.set(key(o.provider), (perOwner.get(key(o.provider)) ?? 0) + 1);
+  // Security report 2026-12-27: a past job counts against the listing's owner as well as its
+  // payee, so an owner is not hired again by naming a new payTo.
+  for (const o of s.opened) {
+    const who = new Set([key(o.provider), ...(o.owner ? [key(o.owner)] : [])]);
+    for (const w of who) perOwner.set(w, (perOwner.get(w) ?? 0) + 1);
+  }
   const dayStart = s.now - (s.now % DAY);
   let today = s.opened.filter((o) => o.openedAt >= dayStart).length;
   let left = s.spendable;
@@ -94,4 +99,32 @@ export function planHires(
     today += 1;
   }
   return hires;
+}
+
+export interface FundFacts {
+  /** The budget the job carries now (the provider sets it). */
+  budget: bigint;
+  /** The budget the hire was planned at, or undefined when the history holds none. */
+  planned: bigint | undefined;
+  /** The evaluator holds this job's committee. */
+  configured: boolean;
+  /** The provider approved that committee. */
+  providerApproved: boolean;
+}
+
+/**
+ * Why an open job of the agent's is not funded, or undefined when it may be.
+ *
+ * Security report 2026-12-27: the provider sets the budget on the job, so a listing priced at the
+ * minimum could ask for the cap. The agent pays the budget its hire was planned at and no other,
+ * and only once the provider has approved the committee.
+ */
+export function fundRefusal(f: FundFacts, caps: Caps = DEFAULT_CAPS): string | undefined {
+  if (f.planned === undefined) return "no planned budget on record";
+  if (f.budget !== f.planned)
+    return `budget ${String(f.budget)} is not the planned ${String(f.planned)}`;
+  if (f.budget > caps.maxBudget) return `budget ${String(f.budget)} is over the cap`;
+  if (f.budget < caps.minBudget) return `budget ${String(f.budget)} is below the minimum`;
+  if (!f.configured || !f.providerApproved) return "the provider has not approved the committee";
+  return undefined;
 }

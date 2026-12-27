@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { DEFAULT_CAPS, planHires, type Listing, type State } from "../src/policy.ts";
+import { DEFAULT_CAPS, fundRefusal, planHires, type Listing, type State } from "../src/policy.ts";
 
 const ARL = 10n ** 18n;
 const addr = (n: number): `0x${string}` => `0x${n.toString(16).padStart(40, "0")}`;
@@ -65,6 +65,16 @@ describe("planHires", () => {
     assert.equal(planHires([listing(5), twin], later).length, 0);
   });
 
+  // Security report 2026-12-27: the owner of a hired listing counts, not only its payTo.
+  it("does not hire an owner again when its next listing names a new payTo", () => {
+    const first = { provider: addr(2001), owner: addr(1005), openedAt: NOW - 10n * 86_400n };
+    const rotated = listing(7, 50n, { owner: addr(1005), payTo: addr(2002) });
+    assert.equal(planHires([rotated], { ...base, opened: [first] }).length, 0);
+    // Control: another owner with a new payTo is still hired.
+    const other = listing(8, 50n, { owner: addr(1008), payTo: addr(2003) });
+    assert.equal(planHires([other], { ...base, opened: [first] }).length, 1);
+  });
+
   it("stops at the daily cap, counting jobs already opened today", () => {
     const many = Array.from({ length: 30 }, (_, i) => listing(100 + i, 10n));
     assert.equal(planHires(many, base).length, DEFAULT_CAPS.maxJobsPerDay);
@@ -79,5 +89,34 @@ describe("planHires", () => {
     });
     assert.equal(hires.length, 2);
     assert.ok(hires.reduce((s, h) => s + h.budget, 0n) <= 120n * ARL);
+  });
+});
+
+// Security report 2026-12-27: the fund step pays only the budget the hire was planned at.
+describe("fundRefusal", () => {
+  const ok = { budget: 50n * ARL, planned: 50n * ARL, configured: true, providerApproved: true };
+
+  it("funds a job at its planned budget once the provider approved the committee", () => {
+    assert.equal(fundRefusal(ok), undefined);
+  });
+
+  it("refuses a budget that is not the planned one, higher or lower", () => {
+    assert.match(fundRefusal({ ...ok, budget: 100n * ARL }) ?? "", /not the planned/);
+    assert.match(fundRefusal({ ...ok, budget: 1n }) ?? "", /not the planned/);
+  });
+
+  it("refuses a job with no planned budget on record", () => {
+    assert.match(fundRefusal({ ...ok, planned: undefined }) ?? "", /no planned budget/);
+  });
+
+  it("refuses a planned budget outside the caps", () => {
+    const over = DEFAULT_CAPS.maxBudget + 1n;
+    assert.match(fundRefusal({ ...ok, budget: over, planned: over }) ?? "", /over the cap/);
+    assert.match(fundRefusal({ ...ok, budget: 1n, planned: 1n }) ?? "", /below the minimum/);
+  });
+
+  it("refuses until the job is configured and the provider approved the committee", () => {
+    assert.match(fundRefusal({ ...ok, providerApproved: false }) ?? "", /not approved/);
+    assert.match(fundRefusal({ ...ok, configured: false }) ?? "", /not approved/);
   });
 });
