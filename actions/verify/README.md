@@ -1,7 +1,7 @@
 # ARL Verify (GitHub Action)
 
-Your pipeline says the tests pass. This step has it checked by someone else: staked validators
-with ARL at stake re-run the tests of the exact commit in an isolated container and sign what they
+Your pipeline says the tests pass. This step has it checked by someone else: validators with
+ARL at stake re-run the tests of the exact commit in an isolated container and sign what they
 got. The result has a public proof page and a badge.
 
 ```yaml
