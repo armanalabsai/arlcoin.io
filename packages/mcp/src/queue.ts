@@ -753,9 +753,11 @@ export function d1Store(db: D1Like): QueueStore {
       return results.map((row) => ({ ...fromRow(row), signatures: row.signatures ?? 0 }));
     },
     async putSignature(requestId, s) {
+      // A signature keeps the time it was first posted: the monthly validator report counts by
+      // it, and a public verdict posted again must not move (security report 2026-12-27).
       await db
         .prepare(
-          "INSERT INTO signatures (request_id, signer, verdict, posted_at) VALUES (?, ?, ?, ?) ON CONFLICT (request_id, signer) DO UPDATE SET verdict = excluded.verdict, posted_at = excluded.posted_at",
+          "INSERT INTO signatures (request_id, signer, verdict, posted_at) VALUES (?, ?, ?, ?) ON CONFLICT (request_id, signer) DO UPDATE SET verdict = excluded.verdict",
         )
         .bind(requestId, s.signer, JSON.stringify(s.verdict), s.postedAt)
         .run();
@@ -843,7 +845,7 @@ export function memoryStore(): QueueStore {
       ),
     putSignature(id, s) {
       const m = sigs.get(id) ?? new Map<string, StoredSignature>();
-      m.set(s.signer, s);
+      m.set(s.signer, { ...s, postedAt: m.get(s.signer)?.postedAt ?? s.postedAt });
       sigs.set(id, m);
       return Promise.resolve();
     },

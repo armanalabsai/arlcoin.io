@@ -22,7 +22,7 @@ import {
 } from "../../protocol/src/index.ts";
 import { nodeTestSpec, specHash } from "../../verifier/src/index.ts";
 import { d1PaidCheckStore } from "../src/paidChecks.ts";
-import { MAX_QUEUE_BODY, d1Store, handleQueue, type D1Like } from "../src/queue.ts";
+import { MAX_QUEUE_BODY, d1Store, handleQueue, memoryStore, type D1Like } from "../src/queue.ts";
 
 /** A spec validators can run: the queue stores a verdict only about its request's own spec. */
 const SPEC = nodeTestSpec({
@@ -244,6 +244,24 @@ describe("one transfer pays one thing, across paid checks and the queue", () => 
     assert.equal(await queue.paymentUsed(other), false);
     assert.equal(await d1PaidCheckStore(d1(db)).claim(other, "order-proof", 1, NOW, income), true);
   });
+
+  // Security report 2026-12-27: anyone could post a public signed verdict again, and the repost
+  // moved the time the monthly validator report counts it by.
+  for (const [name, make] of [
+    ["database", () => d1Store(d1(database()))],
+    ["memory", () => memoryStore()],
+  ] as const) {
+    it(`keeps the time a signature was first posted (${name})`, async () => {
+      const queue = make();
+      assert.equal(await queue.insertRequest(request(H(1))), true);
+      const signer = validator.address;
+      const verdict = { any: "thing" } as never;
+      await queue.putSignature(H(1), { signer, verdict, postedAt: NOW });
+      await queue.putSignature(H(1), { signer, verdict, postedAt: NOW + 5 * 86_400 });
+      const [kept] = await queue.listSignatures(H(1));
+      assert.equal(kept?.postedAt, NOW);
+    });
+  }
 
   // Two checks at the same moment must not both count on the same free records: the month's
   // count is added only if it still is what the check read.
