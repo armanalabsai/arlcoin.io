@@ -58,10 +58,10 @@ def test_job_lifecycle_on_a_fork():
     assert client.get_job(job).status == "Open"
 
     with pytest.raises(ArlError):
-        client.fund(job)  # no budget yet
+        client.fund(job, "10")  # no budget yet
 
     client.set_budget(job, "10")
-    client.fund(job)
+    client.fund(job, "10")
     assert client.get_job(job).status == "Funded"
 
     before = token.functions.balanceOf(provider.address).call()

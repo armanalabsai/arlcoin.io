@@ -15,7 +15,8 @@ export interface ArlClient {
   createJob(specUri: string, providerAgentId: string): Promise<string>;
   getJob(jobId: string): Promise<JobView>;
   setBudget(jobId: string, budget: string): Promise<void>;
-  fund(jobId: string): Promise<void>;
+  /** Funds the job only if its budget on chain is exactly `budget`, the agreed price. */
+  fund(jobId: string, budget: string): Promise<void>;
   submit(jobId: string, deliverable: string): Promise<void>;
   readVerdict(jobId: string): Promise<VerdictView>;
   readJobReceipt(jobId: string): Promise<Record<string, unknown>>;

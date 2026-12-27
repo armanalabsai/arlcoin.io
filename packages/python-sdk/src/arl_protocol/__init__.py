@@ -5,7 +5,7 @@
     arl = Arl(private_key=os.environ["ARL_WALLET_KEY"])
     job = arl.create_job(provider="0xProvider", hours=24, description="Summarise 10 documents")
     arl.set_budget(job, "10")          # 10 ARL
-    arl.fund(job)                      # approves and escrows
+    arl.fund(job, "10")                # escrows the agreed 10, and only that
     arl.complete(job, "checked")       # pays the provider
 
 Amounts are plain token units ("10" is 10 ARL, or 10 USDC with token="USDC").

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from decimal import Decimal
 from typing import Any
 
 from arl_protocol import Arl, agent_passport, check_verdict
@@ -27,7 +28,16 @@ class SdkArlClient:
     def set_budget(self, job_id: int, amount: str) -> None:
         self.arl.set_budget(job_id, amount)
 
-    def fund(self, job_id: int) -> None:
+    def fund(self, job_id: int, budget: str) -> None:
+        # The provider may set the budget too, until the job is funded. Fund only the agreed
+        # price: the pinned SDK funds whatever budget stands on chain, so the adapter compares
+        # first. From the release after 0.7.11, Arl.fund takes the agreed amount itself.
+        on_chain = Decimal(str(self.arl.get_job(job_id).budget))
+        if on_chain != Decimal(str(budget)):
+            raise ValueError(
+                f"job {job_id}: the budget on chain is {on_chain}, not the agreed {budget}; "
+                "not funded"
+            )
         self.arl.fund(job_id)
 
     def get_job_status(self, job_id: int) -> str:

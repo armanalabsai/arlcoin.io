@@ -10,7 +10,7 @@ step:
 | ------------ | ----------------- | -------------------------------------------------------------------- |
 | Create Job   | client            | Posts a job for a provider, with a deadline and a description        |
 | Set Budget   | client or provider| Proposes the price, in token units (`10` = 10 ARL)                   |
-| Fund Job     | client            | Escrows the agreed budget; approves the escrow first if needed       |
+| Fund Job     | client            | Escrows the agreed amount, only if the budget on chain is that amount |
 | Submit Work  | provider          | Hands in the result (text or a link is hashed; only the hash is on chain) |
 | Complete Job | evaluator         | Accepts the work: the escrow pays the provider                       |
 | Reject Job   | evaluator         | Rejects it: the escrow refunds the client                            |

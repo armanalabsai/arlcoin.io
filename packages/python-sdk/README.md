@@ -20,7 +20,7 @@ arl = Arl(private_key=os.environ["ARL_WALLET_KEY"])  # token="USDC" to pay in US
 
 job = arl.create_job(provider="0xProviderAddress", hours=24, description="Summarise 10 documents")
 arl.set_budget(job, "10")       # 10 ARL
-arl.fund(job)                   # approves and escrows
+arl.fund(job, "10")             # escrows the agreed 10, and only that
 # ...the provider runs: arl.submit(job, "https://example.com/result")
 arl.complete(job, "checked")    # pays the provider
 

@@ -46,7 +46,7 @@ class FakeArlClient:
     def set_budget(self, job_id: int, amount: str) -> None:
         self.calls.append(("set_budget", job_id, amount))
 
-    def fund(self, job_id: int) -> None:
+    def fund(self, job_id: int, budget: str = "") -> None:
         self.calls.append(("fund", job_id))
         self.fund_calls += 1
         self.job_statuses[job_id] = "Funded"

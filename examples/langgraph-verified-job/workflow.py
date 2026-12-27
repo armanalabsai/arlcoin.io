@@ -168,7 +168,8 @@ def build_escrow_graph(
                 "error": f"Job {job_id} has unexpected status {status!r}; funding stopped.",
                 "final_outcome": "funding_blocked",
             }
-        client.fund(job_id)
+        # The agreed budget goes with the call: a budget changed on chain is not funded.
+        client.fund(job_id, state["budget"])
         return {"funding_status": "funded"}
 
     def after_funding(state: JobState, config: RunnableConfig) -> dict[str, Any]:

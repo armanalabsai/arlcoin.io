@@ -272,12 +272,20 @@ export async function setBudget(
   return { txHash: await send(c, escrow, "setBudget", [jobId, value, "0x"]) };
 }
 
-/** Funds the agreed budget, approving the escrow first when its allowance is too low. */
+/**
+ * Funds the agreed budget, approving the escrow first when its allowance is too low. `amount` is
+ * the price the caller agreed to, in whole tokens: the job is funded only if the budget on chain is
+ * exactly that (security report 2026-12-27, a budget raised by the provider before funding).
+ */
 export async function fundJob(
   c: Clients,
   escrow: Address,
   jobId: bigint,
+  amount: string,
 ): Promise<{ txHash: Hash; approveTxHash?: Hash; budget: string }> {
+  if (typeof amount !== "string") {
+    throw new ArlJobError("name the agreed amount: fundJob(clients, escrow, jobId, amount)");
+  }
   await checkChain(c);
   const job = await c.publicClient.readContract({
     address: escrow,
@@ -291,6 +299,18 @@ export async function fundJob(
     abi: jobsAbi,
     functionName: "paymentToken",
   });
+  const decimals = await c.publicClient.readContract({
+    address: token,
+    abi: erc20Abi,
+    functionName: "decimals",
+  });
+  // The provider may set the budget too, until the job is funded. Only the agreed amount is
+  // approved and escrowed: a budget changed in the meantime ends here, with nothing signed.
+  if (job.budget !== parseAmount(amount, decimals)) {
+    throw new ArlJobError(
+      `the budget on chain is ${formatUnits(job.budget, decimals)}, not the agreed ${amount}: nothing was approved or funded`,
+    );
+  }
   const me = sender(c);
   const allowance = await c.publicClient.readContract({
     address: token,
@@ -311,11 +331,6 @@ export async function fundJob(
     await c.publicClient.waitForTransactionReceipt({ hash: approveTxHash });
   }
   const txHash = await send(c, escrow, "fund", [jobId, job.budget, "0x"]);
-  const decimals = await c.publicClient.readContract({
-    address: token,
-    abi: erc20Abi,
-    functionName: "decimals",
-  });
   return {
     txHash,
     ...(approveTxHash ? { approveTxHash } : {}),

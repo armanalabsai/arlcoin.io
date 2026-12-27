@@ -44,7 +44,8 @@ export class VerifiedJobWorkflow {
       // Reread immediately before the irreversible fund call.
       job = await this.client.getJob(jobId);
       if (job.status === "Open") {
-        await this.client.fund(jobId);
+        // The agreed budget goes with the call: a budget changed on chain is not funded.
+        await this.client.fund(jobId, input.budget);
         job = { ...job, status: "Funded" };
       } else if (!FUNDED_OR_LATER.has(job.status)) {
         throw new Error(

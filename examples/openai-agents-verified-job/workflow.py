@@ -58,7 +58,7 @@ class VerifiedJobWorkflow:
             # Read again immediately before the irreversible fund call.
             status = self.client.get_job(known_job_id)["status"]
             if status == "Open":
-                self.client.fund(known_job_id)
+                self.client.fund(known_job_id, budget)
                 status = "Funded"
             elif status not in _FUNDED_OR_LATER:
                 raise RuntimeError(f"Job {known_job_id} has unexpected status {status!r}; funding stopped.")

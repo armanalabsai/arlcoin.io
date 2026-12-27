@@ -127,7 +127,16 @@ export class SdkArlClient implements ArlClient {
     await setBudget(this.clients, ESCROWS.ARL, BigInt(jobId), budget);
   }
 
-  async fund(jobId: string): Promise<void> {
+  async fund(jobId: string, budget: string): Promise<void> {
+    // The provider may set the budget too, until the job is funded. Fund only the agreed price:
+    // the pinned SDK funds whatever budget stands on chain, so the adapter compares first. From
+    // the SDK release after 0.4.7, fundJob takes the agreed amount and checks it itself.
+    const job = await getJob(this.publicClient, "ARL", BigInt(jobId));
+    if (Number(job.budget) !== Number(budget)) {
+      throw new Error(
+        `job ${jobId}: the budget on chain is ${job.budget}, not the agreed ${budget}; not funded`,
+      );
+    }
     await fundJob(this.clients, ESCROWS.ARL, BigInt(jobId));
   }
 

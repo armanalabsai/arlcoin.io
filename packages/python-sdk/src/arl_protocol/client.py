@@ -285,12 +285,23 @@ class Arl:
         units = to_units(amount, self.decimals)
         return self._send(self.jobs.functions.setBudget(job_id, units, b"")).transactionHash.hex()
 
-    def fund(self, job_id: int) -> str:
-        """Escrows the agreed budget, approving the escrow first when needed."""
+    def fund(self, job_id: int, amount: str | int | float | Decimal) -> str:
+        """Escrows the agreed budget, approving the escrow first when needed.
+
+        `amount` is the price you agreed to, in whole tokens. The provider may set the budget
+        too, until the job is funded: the job is funded only if the budget on chain is exactly
+        this amount, and nothing is approved otherwise.
+        """
         self._check_chain()
         budget = self.jobs.functions.getJob(job_id).call()[5]
         if budget == 0:
             raise ArlError("no budget is set: call set_budget first")
+        if budget != to_units(amount, self.decimals):
+            on_chain = Decimal(budget) / (Decimal(10) ** self.decimals)
+            raise ArlError(
+                f"the budget on chain is {on_chain:f}, not the agreed {amount}: "
+                "nothing was approved or funded"
+            )
         allowance = self.token.functions.allowance(self.address, self.jobs.address).call()
         if allowance < budget:
             self._send(self.token.functions.approve(self.jobs.address, budget))

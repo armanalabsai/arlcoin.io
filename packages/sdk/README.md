@@ -27,7 +27,7 @@ const { jobId } = await createJob(clients, ESCROWS.ARL, {
   description: "Summarise these 10 documents",
 });
 await setBudget(clients, ESCROWS.ARL, BigInt(jobId), "10"); // 10 ARL
-await fundJob(clients, ESCROWS.ARL, BigInt(jobId)); // approves and escrows
+await fundJob(clients, ESCROWS.ARL, BigInt(jobId), "10"); // escrows the agreed 10, and only that
 // …the provider calls submitWork(clients, ESCROWS.ARL, jobId, "https://…/result")
 await settleJob(clients, ESCROWS.ARL, BigInt(jobId), "complete", "checked"); // pays the provider
 ```

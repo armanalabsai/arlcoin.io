@@ -233,8 +233,9 @@ export class Arl implements INodeType {
         default: "",
         required: true,
         placeholder: "10",
-        description: "In token units: 10 means 10 ARL (or 10 USDC)",
-        displayOptions: { show: { operation: ["setBudget"] } },
+        description:
+          "In token units: 10 means 10 ARL (or 10 USDC). For Fund Job this is the agreed price: the job is funded only if its budget on chain is exactly this amount.",
+        displayOptions: { show: { operation: ["setBudget", "fund"] } },
       },
       {
         displayName: "Deliverable",
@@ -309,7 +310,8 @@ export class Arl implements INodeType {
           const jobId = parseJobId(param("jobId"));
           if (operation === "setBudget")
             json = await setBudget(clients, await escrow(), jobId, param("amount"));
-          else if (operation === "fund") json = await fundJob(clients, await escrow(), jobId);
+          else if (operation === "fund")
+            json = await fundJob(clients, await escrow(), jobId, param("amount"));
           else if (operation === "submit")
             json = await submitWork(clients, await escrow(), jobId, param("deliverable"));
           else if (

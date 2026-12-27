@@ -112,3 +112,69 @@ def test_outcomes_of_reads_evaluator_without_private_key():
     with pytest.raises(ArlError):
         outcomes_of(1, token="DAI", w3=DummyW3())
 
+
+
+def _client_over_budget(budget_units: int):
+    """An Arl whose job has `budget_units` on chain; `sent` lists what it would have signed."""
+    sent: list[tuple] = []
+
+    class Call:
+        def __init__(self, name, args, result=None):
+            self.name, self.args, self.result = name, args, result
+
+        def call(self, *_):
+            return self.result
+
+    class JobFunctions:
+        def getJob(self, job_id):
+            return Call("getJob", (job_id,), (job_id, None, None, None, "", budget_units))
+
+        def fund(self, job_id, amount, data):
+            return Call("fund", (job_id, amount, data))
+
+    class TokenFunctions:
+        def allowance(self, owner, spender):
+            return Call("allowance", (owner, spender), 0)
+
+        def approve(self, spender, amount):
+            return Call("approve", (spender, amount))
+
+    class Contract:
+        def __init__(self, functions, address):
+            self.functions, self.address = functions, address
+
+    arl = Arl(private_key=TEST_KEY)
+    arl._check_chain = lambda: None
+    arl.jobs = Contract(JobFunctions(), "0xJobs")
+    arl._token = Contract(TokenFunctions(), "0xToken")
+    arl._decimals = 18
+
+    class Receipt:
+        class transactionHash:  # noqa: N801
+            @staticmethod
+            def hex():
+                return "0x" + "11" * 32
+
+    def send(call):
+        sent.append((call.name, call.args))
+        return Receipt()
+
+    arl._send = send
+    return arl, sent
+
+
+def test_fund_escrows_the_agreed_amount_only():
+    # Security report 2026-12-27: fund() read the budget on chain and escrowed that, so a
+    # provider who raised the budget after the price was agreed got the raised amount.
+    arl, sent = _client_over_budget(10 * 10**18)
+    arl.fund(7, "10")
+    assert [name for name, _ in sent] == ["approve", "fund"]
+    assert sent[1][1] == (7, 10 * 10**18, b"")
+
+    arl, sent = _client_over_budget(10_000 * 10**18)
+    with pytest.raises(ArlError, match="the budget on chain is 10000, not the agreed 10"):
+        arl.fund(7, "10")
+    assert sent == []
+
+    with pytest.raises(TypeError):
+        arl.fund(7)

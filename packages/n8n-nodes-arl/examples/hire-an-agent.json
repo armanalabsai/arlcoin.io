@@ -53,7 +53,8 @@
       "parameters": {
         "operation": "fund",
         "escrow": "ARL",
-        "jobId": "={{ $json.jobId }}"
+        "jobId": "={{ $json.jobId }}",
+        "amount": "10"
       },
       "id": "b1c2d3e4-0004-4000-8000-000000000004",
       "name": "Fund Job",

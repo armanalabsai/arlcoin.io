@@ -82,7 +82,7 @@ describe("job lifecycle on a Base Mainnet fork", { skip: !RPC }, () => {
     });
     const jobId = BigInt(created.jobId);
     await setBudget(provider, ESCROWS.ARL, jobId, "10");
-    const funded = await fundJob(client, ESCROWS.ARL, jobId);
+    const funded = await fundJob(client, ESCROWS.ARL, jobId, "10");
     assert.equal(funded.budget, "10");
     assert.ok(funded.approveTxHash, "the first funding approves the escrow");
     await submitWork(provider, ESCROWS.ARL, jobId, "https://example.org/result.json");
@@ -109,7 +109,7 @@ describe("job lifecycle on a Base Mainnet fork", { skip: !RPC }, () => {
       ).jobId,
     );
     await setBudget(client, ESCROWS.ARL, second, "5");
-    await fundJob(client, ESCROWS.ARL, second);
+    await fundJob(client, ESCROWS.ARL, second, "5");
     await settleJob(client, ESCROWS.ARL, second, "reject", "");
     assert.equal((await getJob(client, ESCROWS.ARL, second)).status, "Rejected");
     assert.equal(
