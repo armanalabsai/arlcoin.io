@@ -47,6 +47,11 @@ Bounty allocation never exceed its 400,000 ARL.
   `ARLMerkleDistributor` is not deployed and is out of scope until it is.
 - Out of scope: third-party code (OpenZeppelin, Safe, forge-std; report those upstream), the
   website, the dApp front end, social engineering, and denial of service against RPC providers.
+- Tools around the contracts (the SDKs, the MCP server, the payment guard, the verifier, the
+  agents and the examples in this repository) are outside the reward table. Reports on them are
+  welcome and are read and answered like any other. A reward for one is decided by the team case
+  by case, is smaller than the table's amounts, and is at most 2,000 ARL per reporter in a
+  calendar month.
 - Report privately to team@arlcoin.io (see `SECURITY.md`); do not disclose publicly before a fix is deployed or 90 days have passed.
 - Testing on Base Mainnet must not touch other users' funds. Use a local fork.
 - The first valid report of an issue is rewarded; duplicates are not.
