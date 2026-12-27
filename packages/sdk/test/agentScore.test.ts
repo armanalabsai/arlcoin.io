@@ -259,3 +259,76 @@ describe("agents by wallet, a job configured without an agent (security report 2
     assert.deepEqual(r.agents, []);
   });
 });
+
+describe("agents by wallet, the provider tie (security report 2026-12-27)", () => {
+  // The payment guard takes the score of every agent a wallet is listed with. A wallet is listed
+  // as an agent's provider only through the agent's latest job whose committee the provider
+  // approved: a job that was only configured ties nothing, and a tie ends when the agent's next
+  // approved job names another provider.
+  const A = "0x00000000000000000000000000000000000000A7";
+  const B = "0x00000000000000000000000000000000000000b8";
+  const OWNER = "0x00000000000000000000000000000000000000d9";
+  const log = (address: string, eventName: string, n: bigint, args: object) => ({
+    address,
+    eventName,
+    logIndex: 0,
+    blockNumber: ARL.fromBlock + n,
+    transactionHash: hash(1_000 + Number(n)),
+    args,
+  });
+  const chain = (logs: object[]) =>
+    ({
+      getBlock: (a?: { blockNumber?: bigint }) =>
+        Promise.resolve({ number: a?.blockNumber ?? HEAD, timestamp: NOW }),
+      getLogs: (a: { address: unknown; fromBlock: bigint }) =>
+        Promise.resolve(
+          a.fromBlock !== ARL.fromBlock || a.address === REPUTATION_REGISTRY ? [] : logs,
+        ),
+      readContract: () => Promise.resolve(OWNER),
+    }) as unknown as PublicClient;
+  const created = (jobId: bigint, provider: string, n: bigint) =>
+    log(ARL.escrow, "JobCreated", n, { jobId, provider });
+  const configured = (jobId: bigint, n: bigint) =>
+    log(ARL.evaluator, "Configured", n, { jobId, providerAgentId: 21n });
+  const approved = (jobId: bigint, n: bigint) =>
+    log(ARL.evaluator, "CommitteeApproved", n, { jobId });
+
+  it("does not tie a wallet to an agent through a job that was only configured", async () => {
+    const r = await getAgentsByWallet(chain([created(1n, A, 1n), configured(1n, 2n)]), A);
+    assert.deepEqual(r.agents, []);
+  });
+
+  it("ties the provider of the agent's latest approved job, and nobody before it", async () => {
+    const logs = [
+      created(1n, A, 1n),
+      configured(1n, 2n),
+      approved(1n, 3n),
+      created(2n, B, 4n),
+      configured(2n, 5n),
+      approved(2n, 6n),
+    ];
+    assert.deepEqual((await getAgentsByWallet(chain(logs), A)).agents, []);
+    assert.deepEqual((await getAgentsByWallet(chain(logs), B)).agents, [
+      { agentId: 21n, provider: true, owner: false },
+    ]);
+  });
+
+  it("keeps the tie of an approved job when a later job is only configured", async () => {
+    const logs = [
+      created(1n, A, 1n),
+      configured(1n, 2n),
+      approved(1n, 3n),
+      created(2n, B, 4n),
+      configured(2n, 5n),
+    ];
+    assert.deepEqual((await getAgentsByWallet(chain(logs), A)).agents, [
+      { agentId: 21n, provider: true, owner: false },
+    ]);
+    assert.deepEqual((await getAgentsByWallet(chain(logs), B)).agents, []);
+  });
+
+  it("still lists an agent for its current owner", async () => {
+    const r = await getAgentsByWallet(chain([created(1n, A, 1n), configured(1n, 2n)]), OWNER);
+    assert.deepEqual(r.agents, [{ agentId: 21n, provider: false, owner: true }]);
+  });
+});

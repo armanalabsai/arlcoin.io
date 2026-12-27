@@ -1186,7 +1186,7 @@
         "operationId": "getAgentsByWallet",
         "tags": ["Agents"],
         "summary": "The agents a wallet stands behind on ARL",
-        "description": "Agents whose verified jobs named the wallet as provider, and agents the wallet owns. Only agents that took an ARL verified job are listed. Same answer as arl_get_agents_by_wallet.",
+        "description": "Agents whose latest committee-approved verified job named the wallet as provider, and agents the wallet owns. Only agents that took an ARL verified job are listed. Same answer as arl_get_agents_by_wallet.",
         "parameters": [
           {
             "name": "wallet",

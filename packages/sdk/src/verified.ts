@@ -253,6 +253,16 @@ export async function openVerifiedJob(
     functionName: "minChallengeWindow",
   });
   const { voteWindow, challengeWindow, expiresIn } = defaultWindows(minChallengeWindow, p);
+  // The evaluator refuses these at configure (_checkWindows), which runs after createJob: refuse
+  // them here, before any transaction is sent (security report 2026-12-27).
+  if (voteWindow < 600n || voteWindow > 604_800n)
+    throw new VerifiedJobError("vote window must be 10 minutes to 7 days");
+  if (challengeWindow < minChallengeWindow || challengeWindow > 2_592_000n)
+    throw new VerifiedJobError(
+      `challenge window must be ${String(minChallengeWindow)} seconds to 30 days`,
+    );
+  if (expiresIn <= voteWindow + 2n * challengeWindow)
+    throw new VerifiedJobError("the windows do not fit before the deadline");
   // The evaluator refuses a bond below its minimum (100 ARL on Base Mainnet): default to it and
   // refuse a lower one here, before any transaction is sent.
   const minBond = await publicClient.readContract({

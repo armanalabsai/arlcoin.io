@@ -58,8 +58,9 @@ curl https://arlcoin.io/api/v1/jobs/ARL/1/audit          # every event of the jo
 ```
 
 Every answer names the block it was read at. `by-wallet` reports separately whether the wallet
-was the provider on a job and whether it owns the agent today: agents can be transferred, so the
-provider link shows who owned the agent when the job was approved.
+is the provider of the agent's latest job with an approved committee and whether it owns the
+agent today. A job that was only configured ties no wallet to an agent, and the provider link
+moves on when the agent's next approved job names another provider.
 
 ## What to weigh
 

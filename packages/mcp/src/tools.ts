@@ -788,7 +788,7 @@ export function arlTools(opts: ToolOptions): Tool[] {
     {
       name: "arl_get_agents_by_wallet",
       description:
-        "Find the ERC-8004 agents a wallet stands behind on ARL Protocol (Base Mainnet): agents whose verified jobs named the wallet as provider, and agents the wallet owns in the IdentityRegistry. Only agents that took an ARL verified job are considered, since only they can have an ARL record; an empty list means the wallet has no ARL signal. Read at one block that the answer names.",
+        "Find the ERC-8004 agents a wallet stands behind on ARL Protocol (Base Mainnet): agents whose latest committee-approved verified job named the wallet as provider, and agents the wallet owns in the IdentityRegistry. Only agents that took an ARL verified job are considered, since only they can have an ARL record; an empty list means the wallet has no ARL signal. Read at one block that the answer names.",
       inputSchema: {
         type: "object",
         properties: {

@@ -537,17 +537,40 @@ export async function getAgentsByWallet(
       providerOf.set(`${l.address.toLowerCase()}:${String(a.jobId)}`, a.provider as Address);
   }
   const ids = new Map<bigint, { provider: boolean; owner: boolean }>();
-  for (const e of VERIFIED_EVALUATORS) {
-    for (const l of history.protocolLogs) {
-      if (l.eventName !== "Configured" || !isAddressEqual(l.address, e.evaluator)) continue;
-      const a = l.args as { jobId: bigint; providerAgentId: bigint };
+  // A wallet is an agent's provider through the agent's latest job whose committee the provider
+  // approved, on any evaluator. A job that was only configured ties nothing (anyone can configure
+  // a job naming any wallet), and the tie ends when the agent's next approved job names another
+  // provider, so a wallet does not keep the record of an agent that moved on (security report
+  // 2026-12-27).
+  const escrowOf = new Map(VERIFIED_EVALUATORS.map((e) => [e.evaluator.toLowerCase(), e.escrow]));
+  const agentOf = new Map<string, bigint>();
+  const latest = new Map<bigint, Address | undefined>();
+  const inOrder = [...history.protocolLogs].sort((x, y) =>
+    x.blockNumber === y.blockNumber
+      ? x.logIndex - y.logIndex
+      : x.blockNumber < y.blockNumber
+        ? -1
+        : 1,
+  );
+  for (const l of inOrder) {
+    const escrow = escrowOf.get(l.address.toLowerCase());
+    if (escrow === undefined) continue;
+    const a = l.args as { jobId: bigint; providerAgentId: bigint };
+    const job = `${escrow.toLowerCase()}:${String(a.jobId)}`;
+    if (l.eventName === "Configured") {
       // Agent id 0 means the job was configured without an agent: it ties no wallet to an agent.
       if (a.providerAgentId === 0n) continue;
-      const entry = ids.get(a.providerAgentId) ?? { provider: false, owner: false };
-      const provider = providerOf.get(`${e.escrow.toLowerCase()}:${a.jobId.toString()}`);
-      if (provider && isAddressEqual(provider, wallet)) entry.provider = true;
-      ids.set(a.providerAgentId, entry);
+      agentOf.set(job, a.providerAgentId);
+      if (!ids.has(a.providerAgentId))
+        ids.set(a.providerAgentId, { provider: false, owner: false });
+    } else if (l.eventName === "CommitteeApproved") {
+      const agentId = agentOf.get(job);
+      if (agentId !== undefined) latest.set(agentId, providerOf.get(job));
     }
+  }
+  for (const [agentId, entry] of ids) {
+    const provider = latest.get(agentId);
+    if (provider && isAddressEqual(provider, wallet)) entry.provider = true;
   }
   const agents: WalletAgents["agents"] = [];
   for (const [agentId, entry] of [...ids].sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0))) {

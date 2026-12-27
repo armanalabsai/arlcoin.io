@@ -223,3 +223,78 @@ describe("payVerified, the offer's bond and expiry (report 2026-12-26)", () => {
     );
   });
 });
+
+describe("payVerified, the offer's windows (security report 2026-12-27)", () => {
+  // The evaluator refuses these at configure, which runs after createJob: the client paid for a
+  // job that could never be configured. They are refused before any transaction.
+  const client = (calls: { sent: number }) =>
+    ({
+      publicClient: {
+        getChainId: () => Promise.resolve(8453),
+        getCode: () => Promise.resolve("0x60"),
+        getBlock: () => Promise.resolve({ timestamp: 1_800_000_000n }),
+        readContract: (a: { functionName: string }) =>
+          Promise.resolve(
+            a.functionName === "bondFollowsBudget"
+              ? true
+              : a.functionName === "minChallengeWindow"
+                ? 86_400n
+                : a.functionName === "minBond"
+                  ? 100n * 10n ** 18n
+                  : BASE_MAINNET_VERIFIED.token,
+          ),
+      },
+      walletClient: {
+        account: { address: "0x00000000000000000000000000000000000000c1" },
+        writeContract: () => {
+          calls.sent++;
+          return Promise.reject(new Error("a transaction was sent"));
+        },
+      },
+    }) as unknown as Parameters<typeof payVerified>[0];
+  const serve = (extra: Record<string, unknown>) => () =>
+    Promise.resolve(
+      new Response(
+        JSON.stringify({ accepts: [{ ...offer, extra: { ...offer.extra, ...extra } }] }),
+        {
+          status: 402,
+        },
+      ),
+    );
+  const options = { maxBudget: 10n ** 20n, validators: offer.extra.committee as `0x${string}`[] };
+  const refused = async (extra: Record<string, unknown>, why: RegExp) => {
+    const calls = { sent: 0 };
+    await assert.rejects(
+      payVerified(client(calls), "https://seller.example/x", { ...options, fetch: serve(extra) }),
+      (e: unknown) => e instanceof VerifiedJobError && why.test(e.message),
+      JSON.stringify(extra),
+    );
+    assert.equal(calls.sent, 0);
+  };
+
+  it("refuses a vote window outside 10 minutes to 7 days", async () => {
+    await refused({ voteWindow: "1" }, /vote window/);
+    await refused({ voteWindow: "604801", expiresIn: "604800" }, /vote window/);
+  });
+
+  it("refuses a challenge window below the evaluator's minimum or above 30 days", async () => {
+    await refused({ challengeWindow: "1" }, /challenge window/);
+    await refused({ challengeWindow: "2592001" }, /challenge window/);
+  });
+
+  it("refuses windows that do not fit before the deadline", async () => {
+    await refused(
+      { voteWindow: "604800", challengeWindow: "86400", expiresIn: "604800" },
+      /do not fit/,
+    );
+  });
+
+  it("sends the seller's default offer on to createJob", async () => {
+    const calls = { sent: 0 };
+    await assert.rejects(
+      payVerified(client(calls), "https://seller.example/x", { ...options, fetch: serve({}) }),
+      /a transaction was sent/,
+    );
+    assert.equal(calls.sent, 1);
+  });
+});
