@@ -30,7 +30,7 @@ import type { Address, Hex } from "viem";
 import { BASE_MAINNET_TASK_DEPLOYMENTS } from "../../protocol/src/index.ts";
 import { checkHandover, HandoverInputError } from "./handoverProof.ts";
 import { checkOrders, OrderProofInputError } from "./orderProof.ts";
-import { CLAIM_HOW, paymentClaimMessage, signedBySender } from "./paymentClaim.ts";
+import { CLAIM_HOW, paymentClaimMessage, signedBySender, X402_UNSETTLED } from "./paymentClaim.ts";
 import { handlePilot, summarize, type PilotStore } from "./pilot.ts";
 import type { D1Like, TransferReader } from "./queue.ts";
 
@@ -533,10 +533,22 @@ export function d1PaidCheckStore(db: D1Like): PaidCheckStore {
       const res = await db
         .prepare(
           // The queue's fee goes to the same recipient: a payment a request already used is
-          // refused in the statement that claims it (security report 2026-12-27).
-          "INSERT OR IGNORE INTO paid_checks (payment_tx, kind, records, paid_at, token, value_usdc, partner) SELECT ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM requests WHERE payment_tx = ?)",
+          // refused in the statement that claims it (security report 2026-12-27). So is the
+          // transfer an x402 payment settled with.
+          "INSERT OR IGNORE INTO paid_checks (payment_tx, kind, records, paid_at, token, value_usdc, partner) SELECT ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM requests WHERE payment_tx = ?) AND " +
+            X402_UNSETTLED,
         )
-        .bind(tx, kind, records, at, income.token, Number(income.valueUsdc), partner ?? null, tx)
+        .bind(
+          tx,
+          kind,
+          records,
+          at,
+          income.token,
+          Number(income.valueUsdc),
+          partner ?? null,
+          tx,
+          tx,
+        )
         .run();
       return res.meta.changes > 0;
     },

@@ -218,6 +218,33 @@ describe("one transfer pays one thing, across paid checks and the queue", () => 
     assert.equal(await d1Store(d1(db)).insertRequest(request(H(2))), true);
   });
 
+  // Security report 2026-12-27: the paid x402 routes settle to the same recipient, so the
+  // transfer behind an x402 purchase could be claimed once more as a fee.
+  const settled = (db: DatabaseSync, tx: string) =>
+    db
+      .prepare(
+        "INSERT INTO x402_payments (payment, path, held_at, sent, settlement, served) VALUES (?, ?, ?, 1, ?, 1)",
+      )
+      .run(
+        "9c".repeat(32),
+        "/api/x402/agents/1",
+        NOW,
+        JSON.stringify({ success: true, transaction: tx, network: "eip155:8453" }),
+      );
+
+  it("refuses as a fee a transfer an x402 payment settled with", async () => {
+    const db = database();
+    settled(db, TX.toUpperCase().replace("0X", "0x"));
+    assert.equal(await d1PaidCheckStore(d1(db)).claim(TX, "order-proof", 1, NOW, income), false);
+    const queue = d1Store(d1(db));
+    assert.equal(await queue.paymentUsed(TX), true);
+    assert.equal(await queue.insertRequest(request(H(1)), TX), false);
+    // An x402 payment that has not settled, and another transfer, do not stand in the way.
+    const other = `0x${"7b".repeat(32)}` as const;
+    assert.equal(await queue.paymentUsed(other), false);
+    assert.equal(await d1PaidCheckStore(d1(db)).claim(other, "order-proof", 1, NOW, income), true);
+  });
+
   // Two checks at the same moment must not both count on the same free records: the month's
   // count is added only if it still is what the check read.
   it("adds to a month's usage only if the month still stands where the check read it", async () => {

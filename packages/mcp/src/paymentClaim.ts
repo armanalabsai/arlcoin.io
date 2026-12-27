@@ -33,3 +33,11 @@ export async function signedBySender(
 
 export const CLAIM_HOW =
   "Sign the text in `sign` with the wallet that sent the transfer (personal_sign) and send the signature as paymentSig.";
+
+/**
+ * SQL: no paid x402 route settled with this transaction. Those routes are paid to the same
+ * recipient, so the transfer behind an x402 purchase is not a fee as well (security report
+ * 2026-12-27). One parameter: the transaction hash.
+ */
+export const X402_UNSETTLED =
+  "NOT EXISTS (SELECT 1 FROM x402_payments WHERE settlement IS NOT NULL AND lower(json_extract(settlement, '$.transaction')) = lower(?))";

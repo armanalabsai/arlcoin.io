@@ -46,7 +46,7 @@ import {
 } from "../../protocol/src/index.ts";
 import { SpecError, parseSpec, specHash } from "../../verifier/src/spec.ts";
 import { badgeSvg } from "./http.ts";
-import { CLAIM_HOW, paymentClaimMessage, signedBySender } from "./paymentClaim.ts";
+import { CLAIM_HOW, paymentClaimMessage, signedBySender, X402_UNSETTLED } from "./paymentClaim.ts";
 import { toJson } from "./server.ts";
 
 export const QUEUE_PATH =
@@ -708,7 +708,7 @@ export function d1Store(db: D1Like): QueueStore {
         .prepare(
           paymentTx === undefined
             ? `INSERT OR IGNORE INTO requests ${columns} VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-            : `INSERT OR IGNORE INTO requests ${columns} SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM paid_checks WHERE payment_tx = ?)`,
+            : `INSERT OR IGNORE INTO requests ${columns} SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM paid_checks WHERE payment_tx = ?) AND ${X402_UNSETTLED}`,
         )
         .bind(
           r.requestId,
@@ -722,7 +722,7 @@ export function d1Store(db: D1Like): QueueStore {
           r.assistant ?? null,
           r.subject?.platform ?? null,
           r.subject?.account ?? null,
-          ...(paymentTx === undefined ? [] : [paymentTx]),
+          ...(paymentTx === undefined ? [] : [paymentTx, paymentTx]),
         )
         .run();
       return res.meta.changes > 0;
@@ -730,9 +730,9 @@ export function d1Store(db: D1Like): QueueStore {
     async paymentUsed(tx) {
       const row = await db
         .prepare(
-          "SELECT 1 AS x FROM requests WHERE payment_tx = ? UNION ALL SELECT 1 AS x FROM paid_checks WHERE payment_tx = ?",
+          `SELECT 1 AS x FROM requests WHERE payment_tx = ? UNION ALL SELECT 1 AS x FROM paid_checks WHERE payment_tx = ? UNION ALL SELECT 1 AS x WHERE NOT ${X402_UNSETTLED}`,
         )
-        .bind(tx, tx)
+        .bind(tx, tx, tx)
         .first();
       return row !== null;
     },
