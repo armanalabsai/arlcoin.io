@@ -112,7 +112,7 @@ database or KV store. On runtimes that stop work when the response ends, pass `w
 | `getJobReceipt` | A finalized job's portable receipt and the unsigned EAS `attest` call that records it |
 | `getTrustGraph` | Every agent with a verified outcome, its score, and an edge per client and agent |
 | `checkVerdict` | Verification without escrow: approved, rejected or undecided from the `arl-attestation/1` verdicts staked validators signed; your payment stays on your own rails |
-| `drawVerifiedCommittee`, `checkCommitteeDraw` | Draw a job's validator committee from the block that created the job (`arl-committee-draw/1`) and check a committee is that draw |
+| `drawVerifiedCommittee`, `checkCommitteeDraw` | Draw a job's validator committee from the block that created the job (`arl-committee-draw/2`) and check a committee is that draw |
 
 ## Contracts on Base Mainnet
 

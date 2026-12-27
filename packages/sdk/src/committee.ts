@@ -1,10 +1,10 @@
-// A verified job's committee drawn from every staked validator (arl-committee-draw/1), instead of
+// A verified job's committee drawn from every staked validator (arl-committee-draw/2), instead of
 // hand-picked. The client creates the job, then draws: the seed is the hash of the block a fixed
 // number of blocks after the job's creation, and the validators' stake is read at that block. The
 // provider repeats the draw with `checkCommitteeDraw` before approving the committee. Neither
 // side picks the block, so neither can try blocks until the draw suits it.
 
-import { isAddressEqual, parseAbi, type Address, type Hex } from "viem";
+import { isAddressEqual, parseAbi, type Address } from "viem";
 
 import {
   BASE_MAINNET_TASK_DEPLOYMENTS,
@@ -20,7 +20,6 @@ import { getValidators } from "./validators.ts";
 export const SEED_DELAY_BLOCKS = 25n;
 
 export interface CommitteeDrawOptions {
-  specHash: Hex;
   /** Seats; 3 to 7 on the verified evaluator. Default 3. */
   size?: number;
   /** The job's bond per member, in base units of the stake token: the free stake each needs. */
@@ -117,7 +116,7 @@ async function inputsOf(c: ReadClient, o: CommitteeDrawOptions, wait: boolean) {
   const inputs: DrawInputs = {
     chainId: 8453,
     evaluator,
-    specHash: o.specHash,
+    jobId,
     blockHash: block.hash,
     size: o.size ?? 3,
     minFreeStake: o.bond,

@@ -281,7 +281,7 @@ export const DOCS: readonly DocEntry[] = [
   {
     slug: "committee-draw",
     source: "docs/committee-draw.md",
-    title: "Committee draw (arl-committee-draw/1)",
+    title: "Committee draw (arl-committee-draw/2)",
     description:
       "How a job's validator committee is drawn from the chain, so anyone can check that neither side picked its validators.",
   },

@@ -53,8 +53,9 @@ Key facts:
   request to https://arlcoin.io/api/v1/requests, staked ARL validators re-run the work and sign a
   verdict, and POST /api/v1/verdicts/check returns approved, rejected or undecided. Naming the
   agent adds the result to its attested record at /api/v1/agents/{id}/attested. Free to use.
-- Committee draw (arl-committee-draw/1): anyone can check that a job's validator committee was
-  drawn from a seed block the job itself fixes, 25 blocks after the block that created it
+- Committee draw (arl-committee-draw/2): anyone can check that a job's validator committee was
+  drawn from the job's id and a seed block the job itself fixes, 25 blocks after the block
+  that created it
   (drawVerifiedCommittee and checkCommitteeDraw in the SDK).
 - Pay on proof: a service sells an HTTP API through a verified job with the x402 arl-escrow scheme
   (payOnProof and payVerified in the TypeScript SDK); the buyer's money stays in escrow until a

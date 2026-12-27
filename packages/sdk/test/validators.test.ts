@@ -140,7 +140,6 @@ describe("validators", () => {
     const draw = await drawVerifiedCommittee(
       { ...client, getContractEvents: () => Promise.resolve([{}]) } as unknown as PublicClient,
       {
-        specHash: `0x${"11".repeat(32)}`,
         bond: 100n,
         exclude: [],
         job: { jobId: 1n, createdBlock: HEAD - SEED_DELAY_BLOCKS },
@@ -170,7 +169,6 @@ describe("validators", () => {
     const SEED = CREATED + SEED_DELAY_BLOCKS;
     const TOP = SEED + 500n;
     const hashOf = (n: bigint) => `0x${n.toString(16).padStart(64, "0")}`;
-    const spec = `0x${"11".repeat(32)}` as const;
     const reads: (bigint | undefined)[] = [];
     const client = (o: { createdIn?: bigint; lateStaker?: string | undefined } = {}) =>
       ({
@@ -204,7 +202,6 @@ describe("validators", () => {
         },
       }) as unknown as PublicClient;
     const opts = {
-      specHash: spec,
       bond: 100n,
       exclude: [],
       job: { jobId: 7n, createdBlock: CREATED },

@@ -25,14 +25,14 @@ const candidates: DrawCandidate[] = Array.from({ length: 10 }, (_, k) => ({
 const inputs: DrawInputs = {
   chainId: 8453,
   evaluator: "0xb4e5957Db8A5718c5ed30249570dB11CD7A3d6b0",
-  specHash: H(2),
+  jobId: 7n,
   blockHash: H(77),
   size: 3,
   minFreeStake: 100n * ARL,
   exclude: [A(2)],
 };
 
-describe("arl-committee-draw/1", () => {
+describe("arl-committee-draw/2", () => {
   it("draws only validators with enough free stake, never an excluded party", () => {
     const pool = eligible(candidates, inputs);
     // 1, 4, 7, 10 hold 50 ARL; 2 is excluded.
@@ -51,7 +51,16 @@ describe("arl-committee-draw/1", () => {
     for (let k = 0; k < 20; k++)
       seen.add(drawCommittee(candidates, { ...inputs, blockHash: H(k) }).join());
     assert.ok(seen.size > 5, "different blocks should give different committees");
-    assert.notEqual(drawSeed(inputs), drawSeed({ ...inputs, specHash: H(3) }));
+  });
+
+  // Security report 2026-12-27: the spec hash reaches the chain at configure, after the seed block
+  // is public, so a client could try spec hashes until the draw suited it. The seed names the
+  // job, which exists before the seed block, and nothing chosen later.
+  it("seeds the draw with the job, not with anything chosen after the seed block", () => {
+    assert.notEqual(drawSeed(inputs), drawSeed({ ...inputs, jobId: 8n }));
+    const later = { ...inputs, specHash: H(3) };
+    assert.equal(drawSeed(later), drawSeed(inputs));
+    assert.deepEqual(drawCommittee(candidates, later), drawCommittee(candidates, inputs));
   });
 
   it("checks a proposed committee against the rule", () => {

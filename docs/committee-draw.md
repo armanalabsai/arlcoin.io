@@ -1,4 +1,4 @@
-# Committee draw (arl-committee-draw/1)
+# Committee draw (arl-committee-draw/2)
 
 A verified job's committee can be drawn from every staked validator by a published rule instead of
 being picked by the client. The provider checks the draw before it approves the committee, so
@@ -7,10 +7,12 @@ configured and approved exactly like a hand-picked one.
 
 ## The rule
 
-- **Seed:** `keccak256(abi.encode("arl-committee-draw/1", chainId, evaluator, specHash, blockHash))`.
+- **Seed:** `keccak256(abi.encode("arl-committee-draw/2", chainId, evaluator, jobId, blockHash))`.
   `blockHash` is the hash of the block 25 blocks (five seconds on Base) after the block that
   created the job. The job fixes the block: neither side names it, so neither can try blocks until
   the draw suits it. The escrow's `JobCreated` event proves the block the job was created in.
+  The seed names the job and nothing that is chosen later: the spec hash reaches the chain at
+  `configure`, after the seed block is public, so it is not part of the seed.
 - **Eligible:** every validator whose free stake (stake minus locked bonds) on the evaluator, read
   at the seed block, is at least the job's bond, except the client, the provider and the arbiter.
   Each address counts once, and the list is sorted by address. Stake added or withdrawn after the
@@ -34,14 +36,12 @@ const { jobId, createTx } = await openVerifiedJob(clients, {
   specHash,
   threshold: 2,
   committee: async (job) =>
-    (await drawVerifiedCommittee(client, { specHash, bond, exclude: [me, provider], job }))
-      .committee,
+    (await drawVerifiedCommittee(client, { bond, exclude: [me, provider], job })).committee,
 });
 
 // Provider: approve only if the committee is the draw for this job. The created block is the
 // block of the client's createJob transaction; the check refuses one the job was not created in.
 const ok = await checkCommitteeDraw(client, committee, {
-  specHash,
   bond,
   exclude: [jobClient, me],
   job: { jobId, createdBlock },
@@ -53,6 +53,10 @@ const ok = await checkCommitteeDraw(client, committee, {
 the seed block, which needs an endpoint that still serves that block's state: a provider checks
 before it approves, soon after the job is opened, and an archive endpoint answers at any later
 time.
+
+The bond, the committee size and the excluded addresses are the provider's own inputs to the
+check: a provider passes the values it agreed to, and compares the job's configured spec hash and
+bond with them before it approves.
 
 A client that dislikes a draw can still abandon the job and open another. Each try costs a
 `createJob` and its seed is unknown until the job exists, and the provider sees every job the
