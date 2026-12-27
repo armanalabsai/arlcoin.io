@@ -381,6 +381,28 @@ describe("outcomesFromChain, agent id 0", () => {
   });
 });
 
+describe("outcomesFromChain, a job that expired after the work was handed in", () => {
+  // The escrow ends as Expired whoever let the deadline pass. A provider who handed the work in
+  // with the whole vote and challenge time left did its part: a committee that never accepted or
+  // a dispute nobody ruled on is not the provider's missed deadline (security report 2026-12-26).
+  const handedIn = (jobId: bigint) =>
+    jobs.map((j) => (j.jobId === jobId ? { ...j, handedInOnTime: true } : j));
+
+  it("counts an expiry when the work was not handed in on time", () => {
+    const { outcomes } = outcomesFromChain(AGENT, [], [logs()], jobs);
+    assert.ok(outcomes.some((o) => o.job.endsWith(":3") && o.outcome === "expired"));
+  });
+
+  it("does not count an expiry when the work was handed in on time", () => {
+    const { outcomes, skipped } = outcomesFromChain(AGENT, [], [logs()], handedIn(3n));
+    assert.equal(
+      outcomes.some((o) => o.job.endsWith(":3")),
+      false,
+    );
+    assert.ok(skipped.some((x) => x.what === "job 3" && /handed in on time/.test(x.reason)));
+  });
+});
+
 describe("a rejection the registry refused at settlement and retryFeedback wrote later", () => {
   const tx = (n: number) => `0x${n.toString(16).padStart(64, "0")}` as const;
   const SETTLE = tx(21);

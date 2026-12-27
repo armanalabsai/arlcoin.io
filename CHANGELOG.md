@@ -6,6 +6,7 @@ documents that back it. What is deployed on Base Mainnet is recorded in
 
 ## 2026-12-27
 
+- Verified record (`packages/protocol`, SDK `getAgentScore`): an expired job is no longer counted against the provider when the work was handed in with the vote window and both challenge windows left before the deadline, the evaluator's own test for a committee that missed its time. The escrow ends as Expired whoever let the deadline pass, so a committee that never accepted, or a dispute nobody ruled on, appeared as the provider's expiry. Reported through the bounty program. Code: [`packages/protocol/src/reputationRead.ts`](packages/protocol/src/reputationRead.ts), [`packages/sdk/src/agentScore.ts`](packages/sdk/src/agentScore.ts), tests beside them.
 - SDK (`payVerified`): the offer's bond and expiry now have upper limits, `maxBond` (default 1,000 ARL) and `maxExpiresIn` (default 7 days), checked before any transaction. Both values come from the paid server; a bond above what the validators have staked gave a job nobody could accept, and the client's budget then waited for the deadline, up to 365 days. Reported through the bounty program. Code: [`packages/sdk/src/payVerified.ts`](packages/sdk/src/payVerified.ts), tests in [`packages/sdk/test/payVerified.test.ts`](packages/sdk/test/payVerified.test.ts).
 
 ## 2026-12-26

@@ -152,3 +152,69 @@ describe("verified history", () => {
     assert.equal((await getJobAudit(client, "USDC", 2n)).entries.length, 0);
   });
 });
+
+describe("verified history, a job that expired after the work was handed in", () => {
+  // Agent 11, three expired jobs with a deadline at 1,000,000 and windows of 3,600 + 2 x 86,400:
+  // job 1 handed in with the whole span left, job 2 handed in too late for a vote, job 3 never.
+  const DEADLINE = 1_000_000n;
+  const SPAN = 3_600n + 2n * 86_400n;
+  const SUBMIT_BLOCK = new Map<bigint, bigint>([
+    [1n, ARL.fromBlock + 7_001n],
+    [2n, ARL.fromBlock + 7_002n],
+  ]);
+  const EXPIRE_BLOCK = ARL.fromBlock + 7_009n;
+  const TIME = new Map<bigint, bigint>([
+    [ARL.fromBlock + 7_001n, DEADLINE - SPAN],
+    [ARL.fromBlock + 7_002n, DEADLINE - SPAN + 1n],
+    [EXPIRE_BLOCK, DEADLINE + 60n],
+  ]);
+  const ids = [1n, 2n, 3n];
+  const client = {
+    getBlock: (a?: { blockNumber?: bigint }) =>
+      Promise.resolve({
+        number: a?.blockNumber ?? HEAD,
+        timestamp: TIME.get(a?.blockNumber ?? HEAD) ?? NOW,
+      }),
+    getLogs: (a: { address: unknown; fromBlock: bigint }) => {
+      if (a.fromBlock !== ARL.fromBlock || a.address === REPUTATION_REGISTRY)
+        return Promise.resolve([]);
+      const log = (address: string, eventName: string, block: bigint, args: object, n: number) => ({
+        address,
+        eventName,
+        logIndex: 0,
+        blockNumber: block,
+        transactionHash: hash(n),
+        args,
+      });
+      return Promise.resolve(
+        ids.flatMap((jobId) => [
+          log(
+            ARL.evaluator,
+            "Configured",
+            ARL.fromBlock,
+            { jobId, providerAgentId: 11n, voteWindow: 3_600n, challengeWindow: 86_400n },
+            500 + Number(jobId),
+          ),
+          log(ARL.evaluator, "CommitteeApproved", ARL.fromBlock, { jobId }, 600 + Number(jobId)),
+          ...[SUBMIT_BLOCK.get(jobId)]
+            .filter((b) => b !== undefined)
+            .map((b) => log(ARL.escrow, "JobSubmitted", b, { jobId }, 700 + Number(jobId))),
+          log(ARL.escrow, "JobExpired", EXPIRE_BLOCK, { jobId }, 800 + Number(jobId)),
+        ]),
+      );
+    },
+    readContract: () =>
+      Promise.resolve({ client: CLIENT_A, budget: 10n, status: 5, expiredAt: DEADLINE }),
+  } as unknown as PublicClient;
+
+  it("leaves out the expiry of a job whose work came with the whole span left", async () => {
+    const r = await getAgentScore(client, 11n);
+    assert.deepEqual(
+      r.outcomes.map((o) => [o.job.split(":")[1], o.outcome]),
+      [
+        ["2", "expired"],
+        ["3", "expired"],
+      ],
+    );
+  });
+});

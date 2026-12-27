@@ -71,6 +71,12 @@ export interface JobRecord {
   status: string;
   /** Unix seconds of the JobExpired event, when the job was refunded after its deadline. */
   expiredAt?: number;
+  /**
+   * The provider handed the work in with the whole vote window and both challenge windows left
+   * before the deadline (the evaluator's own test for a committee that missed its time). An
+   * expiry after that is not the provider's missed deadline.
+   */
+  handedInOnTime?: boolean;
 }
 
 export interface ReadResult {
@@ -260,6 +266,13 @@ export function outcomesFromChain(
         continue;
       }
       if (job.status !== "Expired") continue;
+      if (job.handedInOnTime === true) {
+        skipped.push({
+          what: `job ${c.jobId.toString()}`,
+          reason: "expired after the work was handed in on time: not the provider's deadline",
+        });
+        continue;
+      }
       if (job.expiredAt === undefined) {
         skipped.push({
           what: `job ${c.jobId.toString()}`,

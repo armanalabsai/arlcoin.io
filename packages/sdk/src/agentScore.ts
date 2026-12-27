@@ -309,12 +309,16 @@ async function agentOutcomes(client: PublicClient, history: History, agentId: bi
     const logs = of(e.evaluator);
     const approvedTx = new Map<string, bigint>();
     const finalizedBlock = new Map<bigint, bigint>();
+    // Vote window plus both challenge windows: the time the evaluator needs after a hand-in.
+    const span = new Map<bigint, bigint>();
     for (const l of logs) {
       const a = l.args as Record<string, unknown>;
       const jobId = a.jobId as bigint;
       switch (l.eventName) {
         case "Configured":
           ev.configured.push({ jobId, providerAgentId: a.providerAgentId as bigint });
+          if (typeof a.voteWindow === "bigint" && typeof a.challengeWindow === "bigint")
+            span.set(jobId, a.voteWindow + 2n * a.challengeWindow);
           break;
         case "CommitteeApproved":
           ev.committeeApproved.push(jobId);
@@ -353,10 +357,12 @@ async function agentOutcomes(client: PublicClient, history: History, agentId: bi
         f.timestamp = await blockTime(client, block);
     }
     const expiredBlock = new Map<bigint, bigint>();
+    const submittedBlock = new Map<bigint, bigint>();
     for (const l of of(e.escrow)) {
       const id = (l.args as { jobId?: bigint }).jobId;
-      if (l.eventName === "JobExpired" && id !== undefined && mine.includes(id))
-        expiredBlock.set(id, l.blockNumber);
+      if (id === undefined || !mine.includes(id)) continue;
+      if (l.eventName === "JobExpired") expiredBlock.set(id, l.blockNumber);
+      if (l.eventName === "JobSubmitted") submittedBlock.set(id, l.blockNumber);
     }
     for (const jobId of mine) {
       const j = await client.readContract({
@@ -367,6 +373,15 @@ async function agentOutcomes(client: PublicClient, history: History, agentId: bi
         blockNumber: to,
       });
       const at = expiredBlock.get(jobId);
+      // The evaluator's own test for a committee that missed its time (release): the work came
+      // with the vote window and both challenge windows left before the deadline.
+      const handedIn = submittedBlock.get(jobId);
+      const needs = span.get(jobId);
+      const onTime =
+        at !== undefined &&
+        handedIn !== undefined &&
+        needs !== undefined &&
+        BigInt(await blockTime(client, handedIn)) + needs <= j.expiredAt;
       jobs.push({
         escrow: e.escrow,
         jobId,
@@ -374,6 +389,7 @@ async function agentOutcomes(client: PublicClient, history: History, agentId: bi
         budget: j.budget,
         status: STATUS[j.status] ?? `Status ${String(j.status)}`,
         ...(at === undefined ? {} : { expiredAt: await blockTime(client, at) }),
+        ...(onTime ? { handedInOnTime: true } : {}),
       });
     }
   }
