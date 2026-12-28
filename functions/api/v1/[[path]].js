@@ -14,6 +14,7 @@ import {
 } from "../../../packages/mcp/src/queue.ts";
 import {
   CLASSROOM_PATH,
+  checkOpener,
   d1ClassroomStore,
   handleClassroom,
 } from "../../../packages/mcp/src/classroom.ts";
@@ -171,6 +172,8 @@ export function onRequest({ request, env }) {
     return handleClassroom(request, d1ClassroomStore(env.VERIFICATION_DB), {
       origin: "https://arlcoin.io",
       queue: d1Store(env.VERIFICATION_DB),
+      // A hand-in opens its own check: the opener the tests cover, on the tools served here.
+      open: checkOpener(tools),
       ...(env.EDU_ADMIN_TOKEN ? { adminToken: env.EDU_ADMIN_TOKEN } : {}),
     });
   }

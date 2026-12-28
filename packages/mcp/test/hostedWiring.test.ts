@@ -53,3 +53,12 @@ describe("the hosted wiring of fee payments", () => {
     assert.equal(t.amount, 10_000n);
   });
 });
+
+// Security report 2026-12-27: a classroom hand-in named a check by its public id. The classroom
+// now opens the check itself, which only works when the hosted function gives it the opener.
+describe("the hosted wiring of the classroom", () => {
+  it("gives the classroom the tested opener on the served tools", () => {
+    assert.match(hosted, /open: checkOpener\(tools\),/);
+    assert.match(hosted, /import \{\s+CLASSROOM_PATH,\s+checkOpener,/);
+  });
+});

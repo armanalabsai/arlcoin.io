@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 
 import {
   academicDomain,
+  checkOpener,
   classCode,
   handleClassroom,
   memoryClassroomStore,
@@ -168,8 +169,8 @@ describe("classroom: courses, codes and joining", () => {
     assert.equal(after.status, 409);
   });
 
-  it("records a student's check and shows it to the teacher with its votes", async () => {
-    const s = setup();
+  /** A course with one student in it, and an opener that puts the check on the queue. */
+  async function course(s: ReturnType<typeof setup>) {
     const session = await signedIn(s);
     const id = (await s.call("POST", "courses", { title: "BBM 101" }, {}, session)).body
       .id as string;
@@ -178,36 +179,158 @@ describe("classroom: courses, codes and joining", () => {
       .code as string;
     const member = (await s.call("POST", "join", { course: id, code: k, nickname: "ali" })).body
       .member as string;
-    const requestId = `0x${"1".repeat(64)}` as const;
+    const opened: unknown[] = [];
+    const open: NonNullable<ClassroomOptions["open"]> = async (check) => {
+      opened.push(check);
+      const requestId = `0x${String(opened.length).repeat(64)}` as const;
+      await s.queue.insertRequest({
+        requestId,
+        spec: { inputs: [{ kind: "git", url: check.repository, commit: check.commit }] },
+        deliverable: `0x${"2".repeat(64)}`,
+        token: "ARL",
+        createdAt: T0,
+        expiresAt: T0 + 86400,
+      });
+      return requestId;
+    };
+    const submissions = async () => {
+      const view = await s.call("GET", `courses/${id}`, undefined, {}, session);
+      const members = view.body.members as {
+        nickname: string;
+        submissions: { requestId: string; repository: string; result: string }[];
+      }[];
+      return members.flatMap((m) => m.submissions.map((x) => ({ ...x, nickname: m.nickname })));
+    };
+    return { id, session, member, open, opened, submissions };
+  }
+
+  const WORK = {
+    repository: "https://github.com/ali/odev",
+    commit: "a".repeat(40),
+    runtime: "node",
+  };
+
+  it("opens a student's check itself and shows it to the teacher with its votes", async () => {
+    const s = setup();
+    const c = await course(s);
+    const sub = await s.call("POST", "submit", { member: c.member, ...WORK }, { open: c.open });
+    assert.equal(sub.status, 200);
+    assert.deepEqual(c.opened, [WORK]);
+    const [first] = await c.submissions();
+    assert.ok(first);
+    assert.equal(first.nickname, "ali");
+    assert.equal(first.requestId, `0x${"1".repeat(64)}`);
+    assert.equal(first.repository, "https://github.com/ali/odev");
+    assert.equal(first.result, "checking");
+    // A wrong member token cannot hand in, and no check is opened for it.
+    assert.equal(
+      (await s.call("POST", "submit", { member: "0".repeat(64), ...WORK }, { open: c.open }))
+        .status,
+      401,
+    );
+    assert.equal(c.opened.length, 1);
+  });
+
+  // Security report 2026-12-27: a hand-in named a request by its id, and ids are public on the
+  // queue, so a member could hand in a check somebody else had opened.
+  it("does not take a check by its id: the ids on the queue are public", async () => {
+    const s = setup();
+    const c = await course(s);
+    const requestId = `0x${"7".repeat(64)}` as const;
     await s.queue.insertRequest({
       requestId,
       spec: {
-        inputs: [{ kind: "git", url: "https://github.com/ali/odev", commit: "a".repeat(40) }],
+        inputs: [{ kind: "git", url: "https://github.com/veli/odev", commit: "b".repeat(40) }],
       },
       deliverable: `0x${"2".repeat(64)}`,
       token: "ARL",
       createdAt: T0 - 60,
       expiresAt: T0 + 86400,
     });
-    const sub = await s.call("POST", "submit", { member, requestId });
-    assert.equal(sub.status, 200);
-    assert.equal((await s.call("POST", "submit", { member, requestId })).status, 409);
-    const view = await s.call("GET", `courses/${id}`, undefined, {}, session);
-    const members = view.body.members as {
-      nickname: string;
-      submissions: { repository: string; result: string }[];
-    }[];
-    const first = members[0];
-    assert.ok(first);
-    assert.equal(first.nickname, "ali");
-    const sub0 = first.submissions[0];
-    assert.ok(sub0);
-    assert.equal(sub0.repository, "https://github.com/ali/odev");
-    assert.equal(sub0.result, "checking");
-    // A wrong member token cannot hand in.
-    assert.equal(
-      (await s.call("POST", "submit", { member: "0".repeat(64), requestId })).status,
-      401,
+    const taken = await s.call("POST", "submit", { member: c.member, requestId }, { open: c.open });
+    assert.equal(taken.status, 400);
+    const both = await s.call(
+      "POST",
+      "submit",
+      { member: c.member, requestId, ...WORK },
+      { open: c.open },
     );
+    assert.equal(both.status, 400);
+    assert.deepEqual(c.opened, []);
+    assert.deepEqual(await c.submissions(), []);
+  });
+
+  it("passes on why a check could not be opened and records nothing", async () => {
+    const s = setup();
+    const c = await course(s);
+    const refuse = () => {
+      const e = new Error("repository must be a public https URL");
+      e.name = "ToolInputError";
+      return Promise.reject(e);
+    };
+    const r = await s.call("POST", "submit", { member: c.member, ...WORK }, { open: refuse });
+    assert.equal(r.status, 400);
+    assert.equal(r.body.error, "repository must be a public https URL");
+    const down = await s.call(
+      "POST",
+      "submit",
+      { member: c.member, ...WORK },
+      { open: () => Promise.reject(new Error("rpc down at 10.0.0.1")) },
+    );
+    assert.equal(down.status, 502);
+    assert.equal(down.body.error, "the check could not be opened, try again");
+    assert.deepEqual(await c.submissions(), []);
+    // Without an opener the classroom cannot take a hand-in at all.
+    assert.equal((await s.call("POST", "submit", { member: c.member, ...WORK })).status, 503);
+  });
+
+  it("stops at the limit before it opens another check", async () => {
+    const s = setup();
+    const c = await course(s);
+    const memberId = (await s.store.listMembers(c.id))[0]?.id ?? "";
+    for (let i = 0; i < 50; i++) {
+      await s.store.putSubmission({
+        requestId: `0x${i.toString(16).padStart(64, "c")}`,
+        memberId,
+        courseId: c.id,
+        repository: "",
+        commit: "",
+        submittedAt: T0,
+      });
+    }
+    const r = await s.call("POST", "submit", { member: c.member, ...WORK }, { open: c.open });
+    assert.equal(r.status, 429);
+    assert.deepEqual(c.opened, []);
   });
 });
+
+describe("the classroom's opener", () => {
+  it("opens the check with the request-verification tool and returns its id", async () => {
+    const seen: unknown[] = [];
+    const open = checkOpener([
+      {
+        name: "arl_request_verification",
+        run: (args) => {
+          seen.push(args);
+          return Promise.resolve({ requestId: `0x${"9".repeat(64)}`, status: "open" });
+        },
+      },
+    ]);
+    assert.equal(await open(WORK_ARGS), `0x${"9".repeat(64)}`);
+    assert.deepEqual(seen, [WORK_ARGS]);
+  });
+
+  it("fails when the tool is missing or answers without an id", async () => {
+    await assert.rejects(checkOpener([])(WORK_ARGS), /could not be opened/);
+    const fee = checkOpener([
+      { name: "arl_request_verification", run: () => Promise.resolve({ fee: { usdc: "1" } }) },
+    ]);
+    await assert.rejects(fee(WORK_ARGS), /could not be opened/);
+  });
+});
+
+const WORK_ARGS = {
+  repository: "https://github.com/ali/odev",
+  commit: "a".repeat(40),
+  runtime: "node",
+};

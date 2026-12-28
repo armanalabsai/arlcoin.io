@@ -4,6 +4,10 @@ Notable changes to ARL Protocol, newest first. Dates are UTC. Every entry links 
 documents that back it. What is deployed on Base Mainnet is recorded in
 [docs/mainnet-services.md](docs/mainnet-services.md) and `contracts/deploy/`.
 
+## 2026-12-28
+
+- Classroom: a hand-in opens its own check. A student handed in a check by its request id, and request ids are public on the queue, so a course member could hand in a check that somebody else had opened. The classroom now takes the repository, commit and runtime, opens the check itself and records it in the same call; a hand-in that names a request id is refused ([packages/mcp/src/classroom.ts](packages/mcp/src/classroom.ts), [apps/web/src/site/Classroom.tsx](apps/web/src/site/Classroom.tsx), [functions/api/v1/[[path]].js](functions/api/v1/%5B%5Bpath%5D%5D.js)).
+
 ## 2026-12-27
 
 - Verification queue: a stored verdict keeps its post-quantum signature. The `arl-pq/1` signature is an optional field beside the signed verdict, so anyone could post a copy of a public verdict without it; with the same issue time the copy replaced the stored one, and a platform that counts only verdicts signed both ways lost that signer. At an equal issue time the write now never replaces a verdict that carries the post-quantum signature with one that does not, and the queue answers 409 to such a post. A validator can still add the signature to a verdict it posted without it. Reported through the bounty program. Code: [`packages/mcp/src/queue.ts`](packages/mcp/src/queue.ts).

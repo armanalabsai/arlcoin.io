@@ -468,24 +468,16 @@ export function StudentJoin() {
     const data = new FormData(event.currentTarget);
     const text = (n: string) => String(data.get(n) ?? "").trim();
     setBusy(true);
-    fetch("/api/v1/verifications", {
+    // One call: the classroom opens the check and records it, so nobody else can hand it in.
+    call("submit", {
       method: "POST",
-      headers: { "content-type": "application/json" },
       body: JSON.stringify({
+        member,
         repository: text("repository"),
         commit: text("commit").toLowerCase(),
         runtime: text("runtime"),
       }),
     })
-      .then(async (r) => {
-        const b = (await r.json()) as { requestId?: string; status?: string; error?: string };
-        if (!r.ok || !b.requestId)
-          throw new Error((b.error ?? "failed").replace(/^ToolInputError: /, ""));
-        return call("submit", {
-          method: "POST",
-          body: JSON.stringify({ member, requestId: b.requestId }),
-        });
-      })
       .then(() => {
         refresh(member);
         setNote("");
