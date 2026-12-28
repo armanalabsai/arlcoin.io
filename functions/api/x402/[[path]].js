@@ -13,7 +13,11 @@ import { HTTPFacilitatorClient } from "@x402/core/server";
 
 import { createApp } from "../../../packages/x402-seller/src/app.ts";
 import { baseTransfers } from "../../../packages/x402-seller/src/chain.ts";
-import { HOLD_SECONDS, d1Payments } from "../../../packages/x402-seller/src/payments.ts";
+import {
+  FEE_PAYMENTS,
+  HOLD_SECONDS,
+  d1Payments,
+} from "../../../packages/x402-seller/src/payments.ts";
 
 // ARL Treasury Safe on Base Mainnet (docs/mainnet-plan.md).
 const TREASURY_SAFE = "0x4d9be214f71b391574a3A8dbE145AeF142eB0c13";
@@ -50,7 +54,9 @@ export async function onRequest(context) {
       ...createFacilitatorConfig(id, secret),
       timeoutMs: FACILITATOR_TIMEOUT_MS,
     }),
-    payments: d1Payments(db),
+    // Fee payments reach the same Safe and are kept in the same database: a transaction that
+    // already paid a fee does not also buy an answer here.
+    payments: d1Payments(db, FEE_PAYMENTS),
     findTransfer: baseTransfers({ rpcs: LOOKUP_RPCS }),
     onUnavailable: (error) => console.error("x402 facilitator: getSupported failed", error),
   });

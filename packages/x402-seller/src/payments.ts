@@ -9,6 +9,21 @@
 
 import type { SettleResponse } from "@x402/core/types";
 
+/** A column of the shared database that holds transactions already used for something else. */
+export interface SpentIn {
+  table: string;
+  column: string;
+}
+
+/**
+ * Where the hosted database keeps the fee payments it has accepted (packages/mcp: the request
+ * queue and the paid record checks). They arrive at the address the paid routes are paid to.
+ */
+export const FEE_PAYMENTS: readonly SpentIn[] = [
+  { table: "requests", column: "payment_tx" },
+  { table: "paid_checks", column: "payment_tx" },
+];
+
 /** Seconds a request may hold a payment before another request may take it over. */
 export const HOLD_SECONDS = 180;
 
@@ -27,8 +42,12 @@ export interface Payments {
   claim(payment: string, path: string, now: number): Promise<Claim>;
   /** /settle is about to be called for a held payment. */
   sent(payment: string): Promise<void>;
-  /** /settle answered success. `served`: the content goes out with this answer. */
-  settled(payment: string, settlement: SettleResponse, served: boolean): Promise<void>;
+  /**
+   * /settle answered success. `served`: the content goes out with this answer. Answers false when
+   * the settlement's transaction was already used for something else (a fee): the payment is then
+   * on record as answered, and its content must not go out.
+   */
+  settled(payment: string, settlement: SettleResponse, served: boolean): Promise<boolean>;
   /** Takes the one answer a settled payment still has to give. False when it has gone out. */
   serve(payment: string): Promise<boolean>;
   /**
@@ -52,8 +71,11 @@ const MEMORY_ROWS = 10_000;
 /** A row older than this (seconds) is past any authorization's validity. */
 const MEMORY_SECONDS = 86_400;
 
-/** The record in this process's memory: for tests and for a seller that runs as one process. */
-export function memoryPayments(): Payments {
+/**
+ * The record in this process's memory: for tests and for a seller that runs as one process.
+ * `spent` says whether a transaction (lower case) was already used for something else.
+ */
+export function memoryPayments(spent: (transaction: string) => boolean = () => false): Payments {
   const rows = new Map<string, Row>();
   return {
     claim(payment, path, now) {
@@ -84,8 +106,9 @@ export function memoryPayments(): Payments {
     },
     settled(payment, settlement, served) {
       const row = rows.get(payment);
-      if (row !== undefined) Object.assign(row, { sent: true, settlement, served });
-      return Promise.resolve();
+      const used = settlement.transaction !== "" && spent(settlement.transaction.toLowerCase());
+      if (row !== undefined) Object.assign(row, { sent: true, settlement, served: served || used });
+      return Promise.resolve(!used);
     },
     serve(payment) {
       const row = rows.get(payment);
@@ -114,6 +137,9 @@ export interface D1Like {
   };
 }
 
+/** A table or column name, as this file writes them into a statement. */
+const NAME = /^[a-z][a-z0-9_]{0,62}$/;
+
 interface Seen {
   path: string;
   settlement: string | null;
@@ -123,9 +149,18 @@ interface Seen {
 /**
  * The record in a D1 database (table `x402_payments`, db/verification/0013_x402_payments.sql), which
  * every data centre reads and writes. Taking a payment is one statement, so two instances cannot
- * both take it.
+ * both take it. `spentIn` names the columns of the same database that hold transactions already
+ * used for something else: recording a settlement and looking there is one statement too, so a
+ * transaction cannot be taken there and answered here.
  */
-export function d1Payments(db: D1Like): Payments {
+export function d1Payments(db: D1Like, spentIn: readonly SpentIn[] = []): Payments {
+  for (const { table, column } of spentIn) {
+    if (!NAME.test(table) || !NAME.test(column)) throw new RangeError("not a column name");
+  }
+  const used =
+    spentIn.length === 0
+      ? "0"
+      : spentIn.map((s) => `EXISTS (SELECT 1 FROM ${s.table} WHERE ${s.column} = ?)`).join(" OR ");
   return {
     async claim(payment, path, now) {
       const taken = (await db
@@ -155,10 +190,16 @@ export function d1Payments(db: D1Like): Payments {
       await db.prepare("UPDATE x402_payments SET sent = 1 WHERE payment = ?").bind(payment).run();
     },
     async settled(payment, settlement, served) {
-      await db
-        .prepare("UPDATE x402_payments SET sent = 1, settlement = ?, served = ? WHERE payment = ?")
-        .bind(JSON.stringify(settlement), served ? 1 : 0, payment)
-        .run();
+      const transaction = settlement.transaction.toLowerCase();
+      const looked = spentIn.map(() => transaction);
+      const row = (await db
+        .prepare(
+          `UPDATE x402_payments SET sent = 1, settlement = ?, served = CASE WHEN ${used} THEN 1 ELSE ? END ` +
+            `WHERE payment = ? RETURNING CASE WHEN ${used} THEN 1 ELSE 0 END AS used`,
+        )
+        .bind(JSON.stringify(settlement), ...looked, served ? 1 : 0, payment, ...looked)
+        .first()) as { used: number } | null;
+      return row?.used !== 1;
     },
     async serve(payment) {
       const { meta } = await db

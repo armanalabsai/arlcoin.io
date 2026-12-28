@@ -189,6 +189,8 @@ interface Held {
   /** Aborted when the client has gone. */
   signal: AbortSignal;
   settlement?: SettleResponse;
+  /** The settlement's transaction was already used for something else: nothing goes out. */
+  spent?: boolean;
 }
 
 /** The receipt header of a settlement whose transaction is known; none otherwise. */
@@ -343,7 +345,7 @@ export function createApp(opts: SellerOptions): Hono {
       if (mine === null || !ctx.result.success) return;
       const settlement = structuredClone(ctx.result) as SettleResponse;
       mine[1].settlement = settlement;
-      await payments.settled(mine[0], settlement, !mine[1].signal.aborted);
+      mine[1].spent = !(await payments.settled(mine[0], settlement, !mine[1].signal.aborted));
     })
     .onSettleFailure(async (ctx) => {
       const mine = heldBy(ctx.transportContext);
@@ -380,7 +382,7 @@ export function createApp(opts: SellerOptions): Hono {
         ...(mine[1].payer === undefined ? {} : { payer: mine[1].payer }),
       };
       mine[1].settlement = settlement;
-      await payments.settled(mine[0], settlement, !mine[1].signal.aborted);
+      mine[1].spent = !(await payments.settled(mine[0], settlement, !mine[1].signal.aborted));
       return { recovered: true as const, result: settlement };
     });
 
@@ -469,6 +471,15 @@ export function createApp(opts: SellerOptions): Hono {
       mine.resend = claim.sent;
       await next();
       if (mine.settlement !== undefined) {
+        // One transfer buys one thing: a transaction that already paid a fee does not also buy
+        // this answer. The record holds it as answered.
+        if (mine.spent) {
+          c.res = refuse(
+            "this payment's transaction was already used to pay a fee, so it buys nothing here",
+            mine.settlement,
+          );
+          return;
+        }
         if (!mine.settlement.transaction) c.res.headers.delete("PAYMENT-RESPONSE");
         return;
       }

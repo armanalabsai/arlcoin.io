@@ -322,6 +322,30 @@ describe("one signed payment", () => {
     assert.equal(upstream.calls, 1);
   });
 
+  // Security report 2026-12-27: one transfer to the Treasury could pay a fee and buy this answer.
+  it("is not answered when its transaction was already used to pay a fee", async () => {
+    const f = double();
+    const pay = await payment(seller(f.client).app);
+    const transaction = f.transactionOf(pay.signature);
+    const { app, upstream } = seller(
+      f.client,
+      memoryPayments((tx) => tx === transaction),
+    );
+    const first = await send(app, pay.header);
+    assert.equal(first.status, 409);
+    assert.equal(await served(first), false);
+    assert.match(
+      ((await first.clone().json()) as { error: string }).error,
+      /already used to pay a fee/,
+    );
+    assert.equal((await named(first)).transaction, transaction);
+    const again = await send(app, pay.header);
+    assert.equal(again.status, 409);
+    assert.equal(await served(again), false);
+    assert.equal(f.calls.settle, 1);
+    assert.equal(upstream.calls <= 1, true);
+  });
+
   it("is not verified or settled when it comes with HEAD, and still works with GET", async () => {
     const f = double();
     const { app, upstream } = seller(f.client);
