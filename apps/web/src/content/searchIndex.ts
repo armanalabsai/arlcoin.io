@@ -170,6 +170,14 @@ const PAGES: readonly SearchEntry[] = [
     keywords: "university academic students teacher lab",
   },
   {
+    title: "ARLCAD",
+    href: "/arlcad",
+    hint: "Drawing and survey program",
+    group: "Pages",
+    keywords:
+      "cad drawing survey surveyor civil engineer dwg dxf ncz ncn gsi landxml download harita çizim indir",
+  },
+  {
     title: "Network status",
     href: "/status",
     hint: "Validators, contracts and API, live",

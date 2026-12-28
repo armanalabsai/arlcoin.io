@@ -11,11 +11,13 @@ import { NavGroup, type NavItem } from "./NavGroup.tsx";
 import { HomeLink } from "./HomeLink.tsx";
 import { SiteLinks } from "./SiteLinks.tsx";
 
-/** The three products, first in the header: each opens the page of a working feature. */
+/** The three products, first in the header: each opens the page of a working feature. ARLCAD,
+ * a program of its own, closes the list. */
 export const PRODUCTS: readonly NavItem[] = [
   { label: "Verify AI work", href: "/verify-ai-agent-output", note: "Staked validators re-run it" },
   { label: "Order Proof", href: "/order-proof", note: "Refunds: approve or hold" },
   { label: "Logistics Proof", href: "/logistics-proof", note: "Who handed what to whom" },
+  { label: "ARLCAD", href: "/arlcad", note: "Drawing and survey program" },
 ];
 const MAIN: readonly NavItem[] = [
   { label: "Team", href: "/team" },
@@ -156,6 +158,9 @@ export function FooterLinks() {
       </Link>
       <Link href="/education" prefetch={false} className={link}>
         Education
+      </Link>
+      <Link href="/arlcad" prefetch={false} className={link}>
+        ARLCAD
       </Link>
       <Link href="/status" prefetch={false} className={link}>
         Status
