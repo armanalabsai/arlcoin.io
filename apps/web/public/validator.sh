@@ -10,8 +10,8 @@
 #   ~/.arl-validator/arl-validator status | logs | stop | start | withdraw <address> | uninstall
 #
 # It keeps itself up to date: once a day it looks at the main branch and moves to code that it
-# first saw at least 48 hours earlier, checks that the new code reads its status, and puts the
-# earlier code back if it does not. `arl-validator auto-update off` turns that off,
+# first saw at least 48 hours earlier and that continues from the code it runs, checks that the
+# new code reads its status, and puts the earlier code back if it does not. `arl-validator auto-update off` turns that off,
 # `arl-validator update now` takes the newest code at once. ARL_VALIDATOR_AUTO_UPDATE=0 installs
 # with it off.
 #
@@ -154,6 +154,18 @@ case "${1:-status}" in
         echo "Newer code is waiting out its delay, or is older than what runs; nothing to do yet."
       fi
       exit 0
+    fi
+    # The order of sight is not enough: a main branch moved back to an older commit that this
+    # machine never saw would pass it. The new commit must continue from the one that runs,
+    # with nothing of it left behind; when that cannot be read, nothing is changed.
+    if [ -n "$have" ]; then
+      relation="$(curl -fsSL "$api/repos/$REPO/compare/$have...$want" || true)"
+      ahead="$(printf '%s' "$relation" | sed -n 's/.*"ahead_by": *\([0-9][0-9]*\).*/\1/p' | head -n 1)"
+      behind="$(printf '%s' "$relation" | sed -n 's/.*"behind_by": *\([0-9][0-9]*\).*/\1/p' | head -n 1)"
+      if [ "${behind:-unread}" != 0 ] || [ "${ahead:-0}" = 0 ]; then
+        echo "$want does not continue from the code that runs ($have). Nothing was changed."
+        exit 1
+      fi
     fi
     tmp="$(mktemp -d)"
     trap 'rm -rf "$tmp"' EXIT

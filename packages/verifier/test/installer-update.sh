@@ -33,11 +33,24 @@ pack() {
   tar -czf "$fake/$R/tar.gz/$1" -C "$work/src-$1" "arlcoin.io-$1"
 }
 head_is() { printf '%s' "$1" >"$fake/repos/$R/commits/main"; }
+# follows <from> <to> <ahead> <behind>: what GitHub's compare says about the two commits.
+mkdir -p "$fake/repos/$R/compare"
+follows() {
+  printf '{"status": "x", "ahead_by": %s, "behind_by": %s, "total_commits": %s}\n' "$3" "$4" "$3" \
+    >"$fake/repos/$R/compare/$1...$2"
+}
+D=dddddddddddddddddddddddddddddddddddddddd
+E=eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
 commit() { cat "$ROOT/app/COMMIT"; }
 fail() { echo "FAIL: $*" >&2; exit 1; }
 v="$ROOT/arl-validator"
 
-pack "$A"; pack "$B"; pack "$C" broken
+pack "$A"; pack "$B"; pack "$C" broken; pack "$D"; pack "$E"
+follows "$A" "$B" 3 0
+follows "$B" "$C" 1 0
+# D is an ancestor of B that this machine never saw as the head; E is on another line.
+follows "$B" "$D" 0 5
+follows "$B" "$E" 2 1
 
 echo "== install commit A"
 ARL_VALIDATOR_TARBALL="$fake/$R/tar.gz/$A" ARL_VALIDATOR_COMMIT="$A" sh "$repo/apps/web/public/validator.sh" >"$work/install.log" 2>&1 ||
@@ -73,5 +86,23 @@ echo "== an older commit is never put back over a newer one"
 head_is "$A"
 "$v" update now >"$work/out" 2>&1 || true
 [ "$(commit)" = "$B" ] || fail "it went back to A"
+
+# Security report 2026-12-28: the order of sight alone let a main branch reset to an older commit
+# the machine had never seen put that commit over newer code.
+echo "== an ancestor never seen before is not installed, even at once"
+head_is "$D"
+if "$v" update now >"$work/out" 2>&1; then cat "$work/out"; fail "the ancestor was accepted"; fi
+grep -q "does not continue" "$work/out" || { cat "$work/out"; fail "it did not say why"; }
+[ "$(commit)" = "$B" ] || fail "it went back to the ancestor D"
+
+echo "== a commit on another line is not installed"
+head_is "$E"
+if "$v" update now >"$work/out" 2>&1; then cat "$work/out"; fail "the other line was accepted"; fi
+[ "$(commit)" = "$B" ] || fail "it moved to the other line"
+
+echo "== a commit whose relation cannot be read is not installed"
+rm "$fake/repos/$R/compare/$B...$E"
+if "$v" update now >"$work/out" 2>&1; then cat "$work/out"; fail "an unread relation was accepted"; fi
+[ "$(commit)" = "$B" ] || fail "it moved without knowing the relation"
 
 echo "ok"

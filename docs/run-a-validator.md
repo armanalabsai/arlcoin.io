@@ -42,7 +42,8 @@ the machine. Fund the address it shows, as above. Afterwards
 
 It keeps itself up to date. Once a day it looks at the main branch and moves to code that it first
 saw at least 48 hours earlier; the delay leaves time to notice a bad change before any validator
-runs it. The new code must read the validator's status before it stays: if it cannot, the code
+runs it. The commit must continue from the one that runs: a main branch moved back to older code
+is not followed. The new code must read the validator's status before it stays: if it cannot, the code
 that ran before is put back and started again. The key, the stake and the mode are not touched.
 `arl-validator update now` takes the newest code at once, `arl-validator auto-update off` turns
 the daily update off, and a number in the file `update-delay-hours` changes the delay.
