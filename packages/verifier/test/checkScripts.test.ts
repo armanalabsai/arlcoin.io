@@ -55,6 +55,48 @@ describe("source-match script", { skip: python === undefined }, () => {
   });
 });
 
+// Security report 2026-12-27: a run of digits and separators was joined into one number without
+// looking at its groups, so "version 1.2.3" stated the figure 123, and the hyphen of a date was
+// read as a minus sign.
+describe("source-match script, what counts as a number", { skip: python === undefined }, () => {
+  const inText = (text: string, equals: string) =>
+    !/is not in the document/.test(
+      run(SOURCE_SCRIPT, [text, JSON.stringify([{ label: "x", equals }])]).err,
+    );
+
+  it("does not join a version, an address or a list into one figure", () => {
+    assert.equal(inText("version 1.2.3 released", "123"), false);
+    assert.equal(inText("host 192.168.1.1 answered", "19216811"), false);
+    assert.equal(inText("values 1,2,3 follow", "123"), false);
+    assert.equal(inText("she is 5'6 tall", "56"), false);
+    // The numbers written there are still found one by one.
+    assert.equal(inText("version 1.2.3 released", "3"), true);
+    assert.equal(inText("values 1,2,3 follow", "2"), true);
+  });
+
+  it("does not read the hyphen of a date or a range as a minus sign", () => {
+    assert.equal(inText("signed on 2026-12-27", "-12"), false);
+    assert.equal(inText("signed on 2026-12-27", "-27"), false);
+    assert.equal(inText("signed on 2026-12-27", "12"), true);
+    assert.equal(inText("signed on 2026-12-27", "2026"), true);
+    assert.equal(inText("pages 10-20", "-20"), false);
+    assert.equal(inText("a loss of -5 units", "-5"), true);
+    assert.equal(inText("change: -1,250.50", "-1250.5"), true);
+  });
+
+  it("reads thousands only in groups of three", () => {
+    assert.equal(inText("total 1.234.567,89 EUR", "1234567.89"), true);
+    assert.equal(inText("total 1,234,567.89 USD", "1234567.89"), true);
+    assert.equal(inText("total 1'234'567.50 CHF", "1234567.5"), true);
+    assert.equal(inText("total 1,234", "1234"), true);
+    assert.equal(inText("total 12.34.567", "1234567"), false);
+    assert.equal(inText("total 1.2.3,4", "123.4"), false);
+    // Four digits before the only separator cannot be a group of thousands: it is the decimal.
+    assert.equal(inText("weight 1234,567 kg", "1234567"), false);
+    assert.equal(inText("weight 1234,567 kg", "1234.567"), true);
+  });
+});
+
 describe("numbers-match script", { skip: python === undefined }, () => {
   const withCsv = (csv: string, checks: unknown) => {
     const dir = mkdtempSync(join(tmpdir(), "arl-numbers-"));
@@ -190,7 +232,10 @@ describe("claims made with the earlier scripts", () => {
     );
     assert.deepEqual(
       EARLIER_SOURCE_SCRIPTS.map((e) => [sha(e.script), e.until]),
-      [["96611c59d1e8ed01b1c2f4ca3d42b2c00a49dccc9fce72795876cfa5f6a68da6", EARLIER_SCRIPTS_UNTIL]],
+      [
+        ["96611c59d1e8ed01b1c2f4ca3d42b2c00a49dccc9fce72795876cfa5f6a68da6", EARLIER_SCRIPTS_UNTIL],
+        ["c3313ba3dc843f8c7233e6b3fca4083ea3ed7f4eeee9887651b9fd4635dd0b13", ROUNDED_SCRIPTS_UNTIL],
+      ],
     );
   });
 
