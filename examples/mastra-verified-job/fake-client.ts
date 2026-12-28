@@ -41,7 +41,7 @@ export class FakeArlClient implements ArlClient {
     return Promise.resolve();
   }
 
-  fund(jobId: string, _budget?: string): Promise<void> {
+  fund(jobId: string): Promise<void> {
     this.calls.push(["fund", jobId]);
     this.fundCalls += 1;
     const job = this.jobs.get(jobId);
