@@ -256,9 +256,7 @@ contract ARLGasTankTest is Test {
     }
 
     function testOnlyTheOwnerListsWallets() public {
-        vm.expectRevert(
-            abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, anyone)
-        );
+        vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, anyone));
         vm.prank(anyone);
         tank.setListed(anyone, true);
 
@@ -274,9 +272,7 @@ contract ARLGasTankTest is Test {
     }
 
     function testOnlyTheOwnerWithdrawsTheStablecoin() public {
-        vm.expectRevert(
-            abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, anyone)
-        );
+        vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, anyone));
         vm.prank(anyone);
         tank.withdraw(anyone, 1);
 

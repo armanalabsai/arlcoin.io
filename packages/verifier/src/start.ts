@@ -21,6 +21,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import { base, baseSepolia } from "viem/chains";
 
 import { checkChain, rpcTransport } from "./chain.ts";
+import { gasTankOf, refillWhenLow } from "./gasTank.ts";
 
 /** Base Mainnet: the ARL-escrow evaluator and the verification queue. */
 export const START_DEFAULTS = {
@@ -296,6 +297,7 @@ export const PRESENCE_DOMAIN = {
   chainId: 8453,
 } as const;
 const PRESENCE_INTERVAL_MS = 5 * 60_000;
+const GAS_INTERVAL_MS = 60 * 60_000;
 
 /** The signed note that tells clients this validator is running now. */
 export async function presenceNote(key: Hex, evaluator: Address, at: number) {
@@ -418,6 +420,12 @@ export async function runValidator(
     ? null
     : setInterval(() => void sayOnline(config, key), PRESENCE_INTERVAL_MS);
   if (beat) void sayOnline(config, key);
+  // ARL_GAS_TANK: a tank that lists this validator keeps its gas up; it is asked once an hour.
+  const tank = gasTankOf(env);
+  const gas = tank
+    ? setInterval(() => void refillWhenLow(config.rpc, tank, key, log), GAS_INTERVAL_MS)
+    : null;
+  if (tank) void refillWhenLow(config.rpc, tank, key, log);
   log(
     config.queueOnly
       ? "working: answering the verification queue only (ARL_MODE=queue); no job is accepted"
@@ -441,6 +449,7 @@ export async function runValidator(
   return new Promise((resolve) => {
     const stop = (other: typeof queue | null) => (code: number | null) => {
       if (beat) clearInterval(beat);
+      if (gas) clearInterval(gas);
       other?.kill();
       resolve(code ?? 1);
     };

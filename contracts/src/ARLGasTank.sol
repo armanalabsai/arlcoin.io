@@ -27,6 +27,8 @@ interface IGasTankRouter {
 
 /// @notice The part of wrapped ether this contract calls.
 interface IGasTankWeth {
+    function deposit() external payable;
+
     function withdraw(uint256 amount) external;
 }
 
@@ -158,12 +160,13 @@ contract ARLGasTank is Ownable2Step, ReentrancyGuard {
 
     /// @notice The most stablecoin a refill may spend to buy `etherOut` wei now.
     function maxCost(uint256 etherOut) public view returns (uint256) {
+        // Only the price and its time are used.
+        // slither-disable-next-line unused-return
         (, int256 answer,, uint256 updatedAt,) = feed.latestRoundData();
         if (answer <= 0) revert BadPrice();
         // slither-disable-next-line timestamp
         if (block.timestamp - updatedAt > maxPriceAge) revert StalePrice();
-        uint256 atFeed = (etherOut * uint256(answer)) / scale;
-        return (atFeed * (BPS + maxSlippageBps)) / BPS + 1;
+        return (etherOut * uint256(answer) * (BPS + maxSlippageBps)) / (scale * BPS) + 1;
     }
 
     /// @notice Bring a listed wallet that is under the low mark up to the full mark. Anyone may
