@@ -1,0 +1,52 @@
+name: Validator watch
+
+# Watches the team's validators from outside the machines they run on, every half hour
+# (scripts/validator-watch.mjs): each must be online and hold gas on Base. A finding fails the
+# run, and GitHub notifies the owner by email and in the GitHub mobile app. With the repository
+# secrets TELEGRAM_ALERT_BOT_TOKEN and TELEGRAM_ALERT_CHAT_ID set, the findings also go to that
+# Telegram chat. Nothing is signed or sent on chain.
+#
+# The repository variable WATCHED_VALIDATORS (Settings → Secrets and variables → Actions →
+# Variables) replaces the list below: addresses separated by spaces.
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  pull_request:
+    paths:
+      - scripts/validator-watch.mjs
+      - scripts/validator-watch.test.mjs
+      - .github/workflows/validator-watch.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validator-watch-${{ github.ref }}
+  cancel-in-progress: true
+
+# Actions are pinned to full commit SHAs; the tag is noted for review.
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: The watch's own tests
+        if: github.event_name == 'pull_request'
+        run: node --test scripts/validator-watch.test.mjs
+
+      - name: Every watched validator is online and holds gas
+        if: github.event_name != 'pull_request'
+        env:
+          VALIDATORS: ${{ vars.WATCHED_VALIDATORS || '0xdAa1EFD5E765Baf67D8013C1c67039945819B760 0x394846C9E1161A07471F9e8baEda77E4AEa85fa1 0x7E8e18bf48F07B82F64b846b0d509ad79FD86244' }}
+          TELEGRAM_ALERT_BOT_TOKEN: ${{ secrets.TELEGRAM_ALERT_BOT_TOKEN }}
+          TELEGRAM_ALERT_CHAT_ID: ${{ secrets.TELEGRAM_ALERT_CHAT_ID }}
+        run: node scripts/validator-watch.mjs
