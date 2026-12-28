@@ -23,6 +23,7 @@
 
 import { createHash } from "node:crypto";
 
+import { ipfsGateway } from "./inputs.ts";
 import { pinnedGet, publicAddresses } from "./net.ts";
 
 import {
@@ -192,12 +193,30 @@ export interface SourceFetcher {
 }
 
 /**
- * The default fetcher: https only, the host must not resolve to a private or loopback address,
- * redirects are followed only to https, a deadline and a size cap on every response.
+ * The address a document is fetched from: an https address as it is, `ipfs://<cid>/<path>` through
+ * the configured gateway (ARL_IPFS_GATEWAY, https://ipfs.io/ipfs/ by default). A task and a
+ * submission may name their documents either way, so the fetcher reads both.
+ */
+export function sourceUrl(url: string): URL {
+  const at = url.startsWith("ipfs://") ? ipfsGateway() + url.slice("ipfs://".length) : url;
+  let parsed: URL;
+  try {
+    parsed = new URL(at);
+  } catch {
+    throw new ResearchError(`${url} is not https`);
+  }
+  if (parsed.protocol !== "https:") throw new ResearchError(`${url} is not https`);
+  return parsed;
+}
+
+/**
+ * The default fetcher: https only (ipfs:// through the gateway, see sourceUrl), the host must
+ * not resolve to a private or loopback address, redirects are followed only to https, a deadline
+ * and a size cap on every response.
  */
 export const networkSourceFetcher: SourceFetcher = {
   async fetch(url, maxBytes) {
-    let current = new URL(url);
+    let current = sourceUrl(url);
     for (let hop = 0; hop < 5; hop++) {
       if (current.protocol !== "https:") throw new ResearchError(`${current.href} is not https`);
       const address = (await publicAddresses(current.hostname))?.[0];

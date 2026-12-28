@@ -13,6 +13,7 @@ import {
   pageText,
   parseResearchLog,
   quoteFound,
+  sourceUrl,
   type ModelJudge,
   type SourceFetcher,
 } from "../src/index.ts";
@@ -415,5 +416,22 @@ describe("research-sources: the model endpoint", () => {
       },
       { message: { content: "YES" } },
     );
+  });
+});
+
+// Security report 2026-12-27: a task and a submission may name their documents by ipfs://, and the
+// default fetcher refused every such address as "not https", so an honest proof was rejected.
+describe("research-sources: where a document is fetched from", () => {
+  it("reads an ipfs:// address through the gateway and an https address as it is", () => {
+    assert.equal(
+      sourceUrl("ipfs://bafyproof/proof.json").href,
+      "https://ipfs.io/ipfs/bafyproof/proof.json",
+    );
+    assert.equal(sourceUrl("https://example.org/a?b=1").href, "https://example.org/a?b=1");
+  });
+
+  it("refuses every other scheme", () => {
+    for (const url of ["http://example.org/a", "file:///etc/passwd", "ipns://name", "ftp://x/y"])
+      assert.throws(() => sourceUrl(url), /is not https/, url);
   });
 });

@@ -6,6 +6,7 @@ documents that back it. What is deployed on Base Mainnet is recorded in
 
 ## 2026-12-28
 
+- Research check: a proof on IPFS is read. A task and a submission may name their documents by `ipfs://`, but the validators' default fetcher refused every such address as not https, so a research proof published on IPFS was rejected unread. The fetcher now reads `ipfs://` through the configured gateway (`ARL_IPFS_GATEWAY`, https://ipfs.io/ipfs/ by default) with the same checks as any https address ([packages/verifier/src/research.ts](packages/verifier/src/research.ts)).
 - Classroom: a hand-in whose validators are split (two or more on each side) now shows "validators disagree" instead of "tests pass". The panel read approvals first, so two approvals showed a pass beside any number of rejections, where the verdict itself is undecided (security report).
 - Validator watch: a workflow checks every half hour, from outside the machines the validators run on, that each of the team's validators is online and holds gas on Base. A finding fails the run, which notifies by email, and can also go to a Telegram chat ([scripts/validator-watch.mjs](scripts/validator-watch.mjs), [.github/workflows/validator-watch.yml](.github/workflows/validator-watch.yml)).
 - Community Telegram bot: a change merged to main goes live by itself. A workflow runs the bot's tests, deploys the Worker with its dashboard variables kept, and checks that it answers; without the two deploy secrets it skips ([.github/workflows/deploy-telegram-bot.yml](.github/workflows/deploy-telegram-bot.yml)).
