@@ -69,6 +69,12 @@ that address. State is kept in `ARL_STATE_DIR`.
   `drawVerifiedCommittee` in the SDK). Switched off, you are simply not named.
 - `ARL_MODE=queue` answers verification requests only. No job is accepted, so no bond is ever
   locked and nothing can be lost by switching the computer off.
+- `ARL_GAS_TANK=<address>` names a gas tank (`contracts/src/ARLGasTank.sol`): a contract that
+  holds stablecoin and keeps the gas of the wallets its owner lists topped up. When the tank
+  lists this validator and its gas is under the tank's low mark, the validator asks for a refill
+  itself, once an hour at most, and the tank refills one wallet once a day at most. The request
+  is tried without sending first, so a refill the tank would refuse costs no gas. Unset, nothing
+  changes.
 
 The rest of this page explains what a validator does and risks, and the separate commands
 underneath `start`.

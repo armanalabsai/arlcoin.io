@@ -9,13 +9,18 @@
     "security/2026-11-26-evaluator-v8-triage.md",
     "security/2026-12-08-work-certificate-triage.md",
     "security/2026-12-18-evaluator-v10-triage.md",
-    "security/2026-12-19-evaluator-v11-triage.md"
+    "security/2026-12-19-evaluator-v11-triage.md",
+    "security/2026-12-28-gas-tank-triage.md"
   ],
   "results": [
+    "centralization-risk src/ARLGasTank.sol:148",
+    "centralization-risk src/ARLGasTank.sol:155",
+    "centralization-risk src/ARLGasTank.sol:62",
     "contract-locks-ether src/ARLVestingWallet.sol:23",
     "costly-loop src/ARLVerifiedEvaluator.sol:355",
     "costly-loop src/ARLVerifiedEvaluator.sol:853",
     "costly-loop src/ARLVerifiedEvaluator.sol:874",
+    "eth-send-unchecked-address src/ARLGasTank.sol:174",
     "large-numeric-literal src/ARLAllocation.sol:13",
     "large-numeric-literal src/ARLAllocation.sol:15",
     "large-numeric-literal src/ARLAllocation.sol:16",

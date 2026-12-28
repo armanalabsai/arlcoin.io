@@ -64,7 +64,7 @@ contract ARLGasTank is Ownable2Step, ReentrancyGuard {
 
     /// @notice The shortest time between two refills of one wallet.
     uint256 public constant MIN_INTERVAL = 1 days;
-    uint256 private constant BPS = 10_000;
+    uint256 private constant BPS = 1e4;
 
     event Listed(address indexed wallet, bool listed);
     event Refilled(address indexed wallet, uint256 etherSent, uint256 stableSpent);
@@ -105,10 +105,10 @@ contract ARLGasTank is Ownable2Step, ReentrancyGuard {
     mapping(address wallet => uint256) public lastRefill;
 
     struct Limits {
-        uint256 lowMark;
-        uint256 fullMark;
-        uint256 maxSlippageBps;
-        uint256 maxPriceAge;
+        uint256 low;
+        uint256 full;
+        uint256 slippageBps;
+        uint256 priceAge;
     }
 
     constructor(
@@ -125,17 +125,17 @@ contract ARLGasTank is Ownable2Step, ReentrancyGuard {
             address(stable_) == address(0) || address(weth_) == address(0)
                 || address(router_) == address(0) || address(feed_) == address(0)
         ) revert ZeroAddress();
-        if (limits.lowMark == 0 || limits.fullMark <= limits.lowMark) revert BadMarks();
-        if (limits.maxSlippageBps > 1_000 || limits.maxPriceAge == 0) revert BadSlippage();
+        if (limits.low == 0 || limits.full <= limits.low) revert BadMarks();
+        if (limits.slippageBps > 1_000 || limits.priceAge == 0) revert BadSlippage();
         stable = stable_;
         weth = weth_;
         router = router_;
         poolFee = poolFee_;
         feed = feed_;
-        lowMark = limits.lowMark;
-        fullMark = limits.fullMark;
-        maxSlippageBps = limits.maxSlippageBps;
-        maxPriceAge = limits.maxPriceAge;
+        lowMark = limits.low;
+        fullMark = limits.full;
+        maxSlippageBps = limits.slippageBps;
+        maxPriceAge = limits.priceAge;
         scale = 10 ** (18 + uint256(feed_.decimals()) - uint256(stableDecimals));
     }
 
