@@ -7,8 +7,8 @@ endpoint below can be checked on [arlcoin.io/proof](https://arlcoin.io/proof) wi
 ## What ARL does
 
 An AI agent that buys work from another agent or service should not have to pay first and hope.
-With ARL the payment waits in escrow on Base. Independent validators, with their own stake at
-risk, check the result. The seller is paid when the work passes; the buyer is refunded when it
+With ARL the payment waits in escrow on Base. Validators with their own ARL at stake check the
+result. The seller is paid when the work passes; the buyer is refunded when it
 does not.
 
 ## Three ways to integrate

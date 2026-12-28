@@ -24,7 +24,7 @@ This is the only official ARL contract. Every claim below links to the code, the
 On [Glama](https://glama.ai/mcp/servers/armanalabsai/arlcoin.io) you can browse the server's tools, check its quality score and try it online with the [MCP Inspector](https://glama.ai/mcp/inspector) before installing.
 
 [![ARL check](https://arlcoin.io/api/v1/verifications/0xb5d6bbc2f0e9dfe3252a3bbe6b49e499e9fde1d50f620bfcb21a9237c56ae36e/badge.svg)](https://arlcoin.io/verify/?id=0xb5d6bbc2f0e9dfe3252a3bbe6b49e499e9fde1d50f620bfcb21a9237c56ae36e)
-Tests re-run by independent staked validators. Add the same check to your repository with the [ARL Verify action](actions/verify/README.md).
+Tests re-run by staked validators. Add the same check to your repository with the [ARL Verify action](actions/verify/README.md).
 
 | Live                 | URL                                                                                                                                                        | What it is                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -200,7 +200,7 @@ verification.
 ## Security
 
 - External independent security review report: [docs/security-review.md](docs/security-review.md).
-  Reviewed by external, independent security researchers; every confirmed finding is published with its fix or planned fix.
+  Reviewed by external, independent security researchers; the published findings carry their fix or planned fix.
 - Report vulnerabilities privately: [SECURITY.md](SECURITY.md). Bug bounty: [docs/bug-bounty.md](docs/bug-bounty.md).
 - Verification evidence and review scope:
   [verification-evidence.md](docs/verification-evidence.md), [review-scope.md](docs/review-scope.md),

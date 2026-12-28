@@ -26,7 +26,7 @@ cat out/verdict.json
 ```
 
 `build.py` also writes `spec.json`, an `arl-reexec/1` job spec: put the two inputs at public URLs,
-pin the image digest, and post it as a verified job so independent validators re-run it.
+pin the image digest, and post it as a verified job so staked validators re-run it.
 
 Exit codes: `0` pass, `1` a check failed (the reasons are in `problems`), `2` the inputs cannot be
 read (for example a block that does not match its CID).
