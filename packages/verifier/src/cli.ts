@@ -271,6 +271,8 @@ async function main(argv: readonly string[]): Promise<void> {
         // No state yet: every open request is new.
       }
       const base = api.replace(/\/$/, "");
+      // Decisions whose verdict the queue refused for now: posted again, not run again.
+      const decided: NonNullable<Parameters<typeof queueStep>[0]["decided"]> = new Map();
       for (;;) {
         try {
           const { handled, log } = await queueStep({
@@ -280,6 +282,7 @@ async function main(argv: readonly string[]): Promise<void> {
             evaluators: observe ? null : (evaluators as `0x${string}`[]),
             observe,
             done,
+            decided,
             decide: (spec, hash, deliverable) => decide(spec, hash, deliverable, opts),
           });
           for (const line of log)
