@@ -13,6 +13,14 @@ read provider record → human approval → record creation intent → create jo
                                └→ bounded timeout
 ```
 
+The escrow decides nothing on its own: a job with work handed in stays `Submitted` until its
+evaluator, the buyer's wallet in this example, completes or rejects it. So when the graph sees
+`Submitted` it gets a decision first. With a `verification_request` in the state it reads the
+validators' verdict (`check_verdict`): approved completes the job, rejected rejects it, undecided
+keeps waiting. Without one it pauses at an `evaluate_submission` interrupt and asks the operator.
+Handed-in work is never refunded because the deadline passed; only a funded job with no work
+handed in is.
+
 Each node writes checkpointed JSON state. A known job is read before funding; `Open` jobs may be
 funded, while `Funded`, `Submitted`, `Completed`, `Rejected` and `Expired` jobs are never funded
 again. Approval rejection ends before job creation. If a previous attempt leaves
@@ -60,9 +68,10 @@ sleep, resumes after human approval, and prints the workflow transitions and fin
 python -m pytest examples/langgraph-verified-job/test_workflow.py -q
 ```
 
-Tests use the fake client and temporary SQLite files. They cover approval, settlement, refunds,
-pending verdicts, recovery choices, read-only verification, unreadable records, and restarts after
-creation and after funding.
+Tests use the fake client, which gives only the statuses the escrow gives, and temporary SQLite
+files. They cover approval, settlement and rejection on the validators' verdict, the evaluator
+interrupt, refunds, pending verdicts, recovery choices, read-only verification, unreadable records,
+and restarts after creation and after funding.
 
 ## Opt-in live adapter
 

@@ -21,7 +21,7 @@ class FakeArlClient:
             "outcomes": [{"job": "ARL:4", "outcome": "completed"}],
             "score_bps": 9100,
         }
-        self.statuses = deque(statuses or ["Open", "Open", "Approved", "Approved"])
+        self.statuses = deque(statuses or ["Open", "Open", "Submitted", "Submitted"])
         self.verification_verdict = verification_verdict
         self.calls: list[tuple[Any, ...]] = []
         self.job_statuses: dict[int, str] = {}
