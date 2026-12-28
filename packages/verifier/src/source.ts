@@ -10,7 +10,7 @@ import type { Hex } from "viem";
 
 import { PYTHON_IMAGE } from "./claim.ts";
 import { VERIFIER_DIGEST } from "./make.ts";
-import { PLAIN_NUMBER, scriptsAt } from "./numbers.ts";
+import { EARLIER_SCRIPTS_UNTIL, PLAIN_NUMBER, scriptsAt, type EarlierScript } from "./numbers.ts";
 import { RESULT_VERSION, resultHash } from "./result.ts";
 import { SpecError, parseSpec, specHash, type ReexecSpec } from "./spec.ts";
 
@@ -94,7 +94,9 @@ const sourceScript = (exact: boolean): string =>
  */
 export const SOURCE_SCRIPT = sourceScript(true);
 /** The scripts earlier requests carry: such a request is still read back as the claim it made. */
-export const EARLIER_SOURCE_SCRIPTS: readonly string[] = [sourceScript(false)];
+export const EARLIER_SOURCE_SCRIPTS: readonly EarlierScript[] = [
+  { script: sourceScript(false), until: EARLIER_SCRIPTS_UNTIL },
+];
 
 /** The document text in the one form the spec carries: line ends as \n, no outer blank space. */
 export function normalizeSource(text: string): string {

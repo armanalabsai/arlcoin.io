@@ -35,15 +35,44 @@ export const MATCH_SHA256 = "512166f0309f06046e7f400cc8fdb0869606b0970f457a26579
 const DATA_PATH = "data.csv";
 
 /**
+ * Python lines shared by the scripts that compare a computed value with a stated one. `differs`
+ * rounds an exact value (a Fraction) half up to the number of decimals the stated figure is
+ * written with, and answers None when the two are equal, otherwise the value as rounded.
+ */
+export const DIFFERS_LINES: readonly string[] = [
+  "def differs(got, equals):",
+  "    sign, digits, exponent = Decimal(equals).as_tuple()",
+  '    want = int("".join(map(str, digits)))',
+  "    want = -want if sign else want",
+  "    scaled = abs(got) * 10 ** -exponent",
+  "    n = (2 * scaled.numerator + scaled.denominator) // (2 * scaled.denominator)",
+  "    n = -n if got < 0 else n",
+  "    if n == want:",
+  "        return None",
+  '    text = str(abs(n)).rjust(1 - exponent, "0")',
+  "    if exponent:",
+  '        text = text[:exponent] + "." + text[exponent:]',
+  '    return ("-" if n < 0 else "") + text',
+];
+
+/**
  * The check itself (Python standard library only). A missing column, a cell that is not a plain
  * number, or a figure that differs ends the run without the result file. Empty cells are skipped.
- * A computed value is rounded half up to the number of decimals the stated figure is written with.
+ * Sums and means are exact (fractions, at any length), and a computed value is rounded half up to
+ * the number of decimals the stated figure is written with. `exact: false` gives the script as
+ * requests carried it before: 60 significant digits, and cells such as 1e3 read as numbers.
  */
-const numbersScript = (strict: boolean): string =>
+const numbersScript = (strict: boolean, exact = true): string =>
   [
-    "import csv, json, sys",
-    "from decimal import Decimal, ROUND_HALF_UP, getcontext",
-    "getcontext().prec = 60",
+    exact ? "import csv, json, re, sys" : "import csv, json, sys",
+    ...(exact
+      ? [
+          "from decimal import Decimal",
+          "from fractions import Fraction",
+          'PLAIN = re.compile(r"[+-]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)")',
+          ...DIFFERS_LINES,
+        ]
+      : ["from decimal import Decimal, ROUND_HALF_UP, getcontext", "getcontext().prec = 60"]),
     "checks = json.loads(sys.argv[1])",
     `with open("${DATA_PATH}", newline="", encoding="utf-8-sig") as f:`,
     "    reader = csv.DictReader(f)",
@@ -70,29 +99,47 @@ const numbersScript = (strict: boolean): string =>
     '        cell = (row.get(c["column"]) or "").strip()',
     '        if cell == "":',
     "            continue",
-    "        value = Decimal(cell)",
-    "        if not value.is_finite():",
-    '            sys.exit("not a number: " + cell)',
-    "        values.append(value)",
+    ...(exact
+      ? [
+          "        if not PLAIN.fullmatch(cell):",
+          '            sys.exit("not a number: " + cell)',
+          "        values.append(Fraction(Decimal(cell)))",
+        ]
+      : [
+          "        value = Decimal(cell)",
+          "        if not value.is_finite():",
+          '            sys.exit("not a number: " + cell)',
+          "        values.append(value)",
+        ]),
     '    op = c["is"]',
     '    if op == "count":',
-    "        got = Decimal(len(values))",
+    exact ? "        got = Fraction(len(values))" : "        got = Decimal(len(values))",
     "    elif not values:",
     '        sys.exit("no values in " + c["column"])',
     '    elif op == "sum":',
-    "        got = sum(values, Decimal(0))",
+    exact ? "        got = sum(values, Fraction(0))" : "        got = sum(values, Decimal(0))",
     '    elif op == "mean":',
-    "        got = sum(values, Decimal(0)) / len(values)",
+    exact
+      ? "        got = sum(values, Fraction(0)) / len(values)"
+      : "        got = sum(values, Decimal(0)) / len(values)",
     '    elif op == "min":',
     "        got = min(values)",
     '    elif op == "max":',
     "        got = max(values)",
     "    else:",
     '        sys.exit("unknown check " + op)',
-    '    want = Decimal(c["equals"])',
-    "    step = Decimal(1).scaleb(want.as_tuple().exponent)",
-    "    if got.quantize(step, rounding=ROUND_HALF_UP) != want:",
-    '        sys.exit(c["column"] + " " + op + " is " + str(got) + ", not " + c["equals"])',
+    ...(exact
+      ? [
+          '    shown = differs(got, c["equals"])',
+          "    if shown is not None:",
+          '        sys.exit(c["column"] + " " + op + " is " + shown + ", not " + c["equals"])',
+        ]
+      : [
+          '    want = Decimal(c["equals"])',
+          "    step = Decimal(1).scaleb(want.as_tuple().exponent)",
+          "    if got.quantize(step, rounding=ROUND_HALF_UP) != want:",
+          '        sys.exit(c["column"] + " " + op + " is " + str(got) + ", not " + c["equals"])',
+        ]),
     `with open("/out/${MATCH_OUTPUT}", "w", newline="") as f:`,
     '    f.write("numbers-match\\n")',
     "",
@@ -110,8 +157,22 @@ export const NUMBERS_SCRIPT = numbersScript(true);
  * this bound a new request could carry one and be shown as the claim, checked the looser way.
  */
 export const EARLIER_SCRIPTS_UNTIL = 1_798_369_200;
+/**
+ * The same bound for the scripts that computed at 60 significant digits (unix seconds,
+ * 2026-12-28T15:00:00Z): a sum or a calculation whose terms cancel past that length came out
+ * wrong (security report 2026-12-27).
+ */
+export const ROUNDED_SCRIPTS_UNTIL = 1_798_470_000;
+/** A script requests carried earlier, and until when a request opened with it reads as the claim. */
+export interface EarlierScript {
+  script: string;
+  until: number;
+}
 /** The scripts earlier requests carry: such a request is still read back as the claim it made. */
-export const EARLIER_NUMBERS_SCRIPTS: readonly string[] = [numbersScript(false)];
+export const EARLIER_NUMBERS_SCRIPTS: readonly EarlierScript[] = [
+  { script: numbersScript(false, false), until: EARLIER_SCRIPTS_UNTIL },
+  { script: numbersScript(true, false), until: ROUNDED_SCRIPTS_UNTIL },
+];
 
 export interface NumbersMatchInput {
   /** https URL of the CSV file (UTF-8, first row holds the column names). */
@@ -172,10 +233,11 @@ export function matchDeliverable(spec: ReexecSpec): Hex {
 /** The scripts a request opened at `openedAt` (unix seconds) may carry and be read as a claim. */
 export function scriptsAt(
   now: string,
-  earlier: readonly string[],
+  earlier: readonly EarlierScript[],
   openedAt: number | undefined,
 ): readonly string[] {
-  return openedAt !== undefined && openedAt < EARLIER_SCRIPTS_UNTIL ? [now, ...earlier] : [now];
+  if (openedAt === undefined) return [now];
+  return [now, ...earlier.filter((e) => openedAt < e.until).map((e) => e.script)];
 }
 
 /** Reads a spec back as a numbers-match claim, when it is exactly what `numbersMatchSpec` builds. */

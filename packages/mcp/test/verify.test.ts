@@ -29,6 +29,7 @@ import {
 import {
   CALC_SHA256,
   CALC_TEXT,
+  EARLIER_CALC_SCRIPTS,
   calcDeliverable,
   calcMatchSpec,
   calcOf,
@@ -554,7 +555,8 @@ describe("numbers-match claim", () => {
     // The hashes a real container run produced with the script of that day (recorded
     // 2026-12-05): a request made then is still this spec, byte for byte.
     const [earlier] = EARLIER_NUMBERS_SCRIPTS;
-    const before = numbersMatchSpec({ file: FILE, sha256: SHA, checks }, earlier);
+    assert.ok(earlier);
+    const before = numbersMatchSpec({ file: FILE, sha256: SHA, checks }, earlier.script);
     assert.equal(
       specHash(before),
       "0xd5f96faf67d72a9c3b2f98dc956717f2283cde008b6666f89d52ca1bf4aa63e1",
@@ -564,9 +566,16 @@ describe("numbers-match claim", () => {
       "0x877e0fc865bce9fc4a3575f5053ffe31a7cb8a2744147684bf2311daa788aceb",
     );
     // The script that refuses a repeated column or a ragged row (2026-12-27) is another spec.
+    const [, strict] = EARLIER_NUMBERS_SCRIPTS;
+    assert.ok(strict);
+    assert.equal(
+      matchDeliverable(numbersMatchSpec({ file: FILE, sha256: SHA, checks }, strict.script)),
+      "0x0b4ff4643d76f78037f89b190d24388f850b7f9720cb16a4bab3292a0158d8bf",
+    );
+    // And so is the one that computes exactly (2026-12-28), which requests carry now.
     assert.equal(
       matchDeliverable(spec),
-      "0x0b4ff4643d76f78037f89b190d24388f850b7f9720cb16a4bab3292a0158d8bf",
+      "0x23c44eeb52bb022541db1e922c7ec7ab9277e64a3a0fd69fc9989455d6fdbf92",
     );
   });
 
@@ -607,7 +616,7 @@ describe("numbers-match claim", () => {
     const requestId = opened.requestId as Hex;
     assert.equal(
       opened.deliverable,
-      "0x0b4ff4643d76f78037f89b190d24388f850b7f9720cb16a4bab3292a0158d8bf",
+      "0x23c44eeb52bb022541db1e922c7ec7ab9277e64a3a0fd69fc9989455d6fdbf92",
     );
     const about = {
       requestId,
@@ -640,7 +649,8 @@ describe("numbers-match claim", () => {
     const store = memoryStore();
     const t = tools(store);
     const [earlier] = EARLIER_NUMBERS_SCRIPTS;
-    const spec = numbersMatchSpec({ file: FILE, sha256: SHA, checks }, earlier);
+    assert.ok(earlier);
+    const spec = numbersMatchSpec({ file: FILE, sha256: SHA, checks }, earlier.script);
     const put = async (id: string, createdAt: number) => {
       const requestId: Hex = `0x${id.repeat(32)}`;
       await store.insertRequest({
@@ -708,6 +718,32 @@ describe("calc-match claim", () => {
     assert.equal(calcClaimOf(spec, `0x${"11".repeat(32)}`), undefined);
     assert.equal(numbersOf(spec), undefined);
     assert.equal(claimOf(spec, calcDeliverable(spec)), undefined);
+  });
+
+  // Security report 2026-12-27: the script computed at 60 significant digits. A request opened
+  // with it before the change is still shown as the claim it made; a later one is not.
+  it("reads the earlier script as a claim only on a request opened before the change", async () => {
+    const store = memoryStore();
+    const t = tools(store);
+    const [earlier] = EARLIER_CALC_SCRIPTS;
+    assert.ok(earlier);
+    const spec = calcMatchSpec(checks, earlier.script);
+    const put = async (id: string, createdAt: number) => {
+      const requestId: Hex = `0x${id.repeat(32)}`;
+      await store.insertRequest({
+        requestId,
+        spec,
+        deliverable: calcDeliverable(spec),
+        token: "ARL",
+        createdAt,
+        expiresAt: NOW + 7 * 86_400,
+      });
+      return t.run("arl_get_verification", { requestId });
+    };
+    const before = await put("c1", earlier.until - 1);
+    assert.deepEqual(before.claim, { kind: "calc-match", checks: [...checks] });
+    const after = await put("c2", earlier.until + 60);
+    assert.deepEqual(after.claim, { kind: "custom" });
   });
 
   it("refuses anything but plain arithmetic", () => {

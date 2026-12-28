@@ -346,8 +346,12 @@ export function calcFromArgs(args: Record<string, unknown>): {
 }
 
 /** Reads a queued request back as a calc-match claim, as `claimOf` does for tests. */
-export function calcClaimOf(spec: ReexecSpec, deliverable: string): CalcMatchClaim | undefined {
-  const read = calcOf(spec);
+export function calcClaimOf(
+  spec: ReexecSpec,
+  deliverable: string,
+  openedAt?: number,
+): CalcMatchClaim | undefined {
+  const read = calcOf(spec, openedAt);
   if (!read) return undefined;
   if (calcDeliverable(spec).toLowerCase() !== deliverable.toLowerCase()) return undefined;
   return { kind: "calc-match", checks: read };
@@ -738,7 +742,7 @@ export function verificationTools(opts: VerifyOptions): Tool[] {
         // When the request was opened decides whether an earlier check script still reads as a claim.
         const openedAt = typeof r.createdAt === "number" ? r.createdAt : undefined;
         const numbers = claim ? undefined : numbersClaimOf(spec, deliverable, openedAt);
-        const calc = claim || numbers ? undefined : calcClaimOf(spec, deliverable);
+        const calc = claim || numbers ? undefined : calcClaimOf(spec, deliverable, openedAt);
         const source =
           claim || numbers || calc ? undefined : sourceClaimOf(spec, deliverable, openedAt);
         const code =
