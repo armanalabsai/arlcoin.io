@@ -353,6 +353,41 @@ export const networkFetcher: Fetcher = {
   },
 };
 
+/** Names Windows keeps for devices, whatever follows the first dot (AUX, aux.txt, Nul.tar.gz). */
+const RESERVED_NAME = /^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]|CONIN\$|CONOUT\$)$/;
+/** Characters a Windows file name cannot hold, and control characters. */
+// eslint-disable-next-line no-control-regex
+const UNPORTABLE = /[<>:"|?*\\\u0000-\u001f\u007f]/;
+
+/**
+ * Checks the paths of a commit's tree (files and directories) before it is checked out. A commit
+ * can hold paths that one file system keeps apart and another folds into one (README and readme
+ * on NTFS or APFS, two Unicode forms of one name) or cannot hold at all (aux.txt, a name ending
+ * in a dot, a colon), so the same commit would give validators different work directories
+ * (security report 2026-12-27). Such a commit is refused on every host alike.
+ */
+export function checkTreePaths(paths: readonly string[]): void {
+  const seen = new Map<string, string>();
+  for (const path of paths) {
+    for (const name of path.split("/")) {
+      if (name === "" || UNPORTABLE.test(name) || /[. ]$/.test(name)) {
+        throw new InputError(`${JSON.stringify(path)} cannot be written on every file system`);
+      }
+      if (RESERVED_NAME.test((name.split(".")[0] ?? "").trimEnd().toUpperCase())) {
+        throw new InputError(`${JSON.stringify(path)}: ${name} is a reserved name on Windows`);
+      }
+    }
+    const key = path.normalize("NFC").toLowerCase().normalize("NFC");
+    const other = seen.get(key);
+    if (other !== undefined && other !== path) {
+      throw new InputError(
+        `the commit has paths that differ only by case or Unicode form: ${other} and ${path}`,
+      );
+    }
+    seen.set(key, path);
+  }
+}
+
 /**
  * Fetches `commit` from `url` into `dir` and checks it out, with no URL checks of its own: the
  * network fetcher checks the URL first, and tests call this with a local repository.
@@ -371,6 +406,10 @@ export async function gitCheckout(
     GIT_TIMEOUT_MS,
     watch,
   );
+  // The tree is read before anything is written: every file and directory, NUL-separated and
+  // unquoted, so a name is exactly its bytes.
+  const tree = await git(dir, ["ls-tree", "-r", "-t", "-z", "--name-only", "FETCH_HEAD"]);
+  checkTreePaths(tree.split("\0").filter((p) => p !== ""));
   await git(
     dir,
     // No line-ending conversion: the files must be the commit's bytes on every host.
@@ -379,6 +418,10 @@ export async function gitCheckout(
       "advice.detachedHead=false",
       "-c",
       "core.autocrlf=false",
+      "-c",
+      "core.protectNTFS=true",
+      "-c",
+      "core.protectHFS=true",
       "checkout",
       "-q",
       "FETCH_HEAD",
