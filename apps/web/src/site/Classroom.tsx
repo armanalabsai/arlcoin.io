@@ -33,6 +33,7 @@ const TEXT = {
     passed: "tests pass",
     failed: "tests fail",
     checking: "checking",
+    undecided: "validators disagree",
     proof: "proof",
     nickname: "The nickname your teacher gave you",
     join: "Join the course",
@@ -70,7 +71,7 @@ interface Hand {
   requestId: string;
   repository: string;
   commit: string;
-  result: "passed" | "failed" | "checking";
+  result: "passed" | "failed" | "checking" | "undecided";
   proof: string;
 }
 
@@ -80,7 +81,9 @@ function Result({ s, w }: { s: Hand; w: Words }) {
       ? "text-accent"
       : s.result === "failed"
         ? "text-red-400"
-        : "text-fg-muted";
+        : s.result === "undecided"
+          ? "text-amber-400"
+          : "text-fg-muted";
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[13px]">
       <span className={color}>{w[s.result]}</span>

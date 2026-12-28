@@ -267,6 +267,18 @@ async function ownCourse(store: ClassroomStore, id: string, email: string): Prom
   return c;
 }
 
+/**
+ * What a hand-in shows, by the rule the verdict itself follows (decideVerdict in the protocol
+ * package): two validators on one side decide it, and when both sides have two it is undecided.
+ */
+function resultOf(approvals: number, rejections: number) {
+  const approved = approvals >= 2;
+  const rejected = rejections >= 2;
+  if (approved && rejected) return "undecided";
+  if (approved) return "passed";
+  return rejected ? "failed" : "checking";
+}
+
 async function status(queue: QueueStore, s: Submission) {
   const sigs = await queue.listSignatures(s.requestId as `0x${string}`);
   const votes = sigs.map(voteOf);
@@ -279,7 +291,7 @@ async function status(queue: QueueStore, s: Submission) {
     submittedAt: s.submittedAt,
     approvals,
     rejections,
-    result: approvals >= 2 ? "passed" : rejections >= 2 ? "failed" : "checking",
+    result: resultOf(approvals, rejections),
     proof: `/verify/?id=${s.requestId}`,
   };
 }

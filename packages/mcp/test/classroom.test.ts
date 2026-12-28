@@ -231,6 +231,49 @@ describe("classroom: courses, codes and joining", () => {
     assert.equal(c.opened.length, 1);
   });
 
+  // Security report 2026-12-28: approvals were read first, so two approvals showed "passed"
+  // beside any number of rejections, where the verdict itself is undecided.
+  it("shows a split vote as undecided, not as passed", async () => {
+    const s = setup();
+    const c = await course(s);
+    await s.call("POST", "submit", { member: c.member, ...WORK }, { open: c.open });
+    const requestId = `0x${"1".repeat(64)}` as const;
+    let n = 0;
+    const vote = async (approve: boolean) => {
+      n += 1;
+      await s.queue.putSignature(requestId, {
+        signer: `0x${String(n).padStart(40, "0")}`,
+        verdict: { verdict: { approve } },
+        postedAt: T0,
+      });
+    };
+    const result = async () => (await c.submissions())[0]?.result;
+    await vote(true);
+    await vote(false);
+    assert.equal(await result(), "checking");
+    await vote(true);
+    assert.equal(await result(), "passed");
+    await vote(false);
+    assert.equal(await result(), "undecided");
+    await vote(false);
+    assert.equal(await result(), "undecided");
+  });
+
+  it("shows two rejections without two approvals as failed", async () => {
+    const s = setup();
+    const c = await course(s);
+    await s.call("POST", "submit", { member: c.member, ...WORK }, { open: c.open });
+    const requestId = `0x${"1".repeat(64)}` as const;
+    for (const [i, approve] of [false, true, false].entries()) {
+      await s.queue.putSignature(requestId, {
+        signer: `0x${String(i + 1).padStart(40, "0")}`,
+        verdict: { verdict: { approve } },
+        postedAt: T0,
+      });
+    }
+    assert.equal((await c.submissions())[0]?.result, "failed");
+  });
+
   // Security report 2026-12-27: a hand-in named a request by its id, and ids are public on the
   // queue, so a member could hand in a check somebody else had opened.
   it("does not take a check by its id: the ids on the queue are public", async () => {
