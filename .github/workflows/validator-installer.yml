@@ -10,6 +10,7 @@ on:
       - apps/web/public/validator.sh
       - packages/verifier/src/**
       - packages/protocol/src/**
+      - packages/verifier/test/installer-update.sh
       - .github/workflows/validator-installer.yml
   workflow_dispatch:
 
@@ -167,10 +168,23 @@ jobs:
           systemctl --user is-active arl-validator
           "$HOME/.arl-validator/arl-validator" status
 
+      - name: It updates itself after the delay, and puts the earlier code back when the new code fails
+        run: |
+          systemctl --user is-enabled arl-validator-update.timer
+          sh packages/verifier/test/installer-update.sh "$PWD"
+          sleep 5
+          systemctl --user is-active arl-validator
+          "$HOME/.arl-validator/arl-validator" auto-update off
+          ! systemctl --user is-enabled arl-validator-update.timer
+          "$HOME/.arl-validator/arl-validator" auto-update on
+          systemctl --user is-enabled arl-validator-update.timer
+
       - name: Uninstall stops the service and keeps the key
         run: |
           echo YES | "$HOME/.arl-validator/arl-validator" uninstall
           ! systemctl --user is-active arl-validator
+          ! systemctl --user is-enabled arl-validator-update.timer
+          test ! -f "$HOME/.config/systemd/user/arl-validator-update.timer"
           test -f "$HOME/.arl-validator/key"
           test ! -d "$HOME/.arl-validator/app"
 
@@ -220,10 +234,24 @@ jobs:
           test -n "$after" && test "$after" != "$before"
           PATH="$RUNNER_TEMP/shim:$PATH" "$HOME/.arl-validator/arl-validator" status
 
+      - name: It updates itself after the delay, and puts the earlier code back when the new code fails
+        run: |
+          export PATH="$RUNNER_TEMP/shim:$PATH"
+          launchctl print "gui/$(id -u)/io.arlcoin.validator.update" >/dev/null
+          sh packages/verifier/test/installer-update.sh "$PWD"
+          sleep 10
+          launchctl print "gui/$(id -u)/io.arlcoin.validator" | grep -E "state = running"
+          "$HOME/.arl-validator/arl-validator" auto-update off
+          ! launchctl print "gui/$(id -u)/io.arlcoin.validator.update"
+          "$HOME/.arl-validator/arl-validator" auto-update on
+          launchctl print "gui/$(id -u)/io.arlcoin.validator.update" >/dev/null
+
       - name: Uninstall stops it and keeps the key
         run: |
           echo YES | "$HOME/.arl-validator/arl-validator" uninstall
           ! launchctl print "gui/$(id -u)/io.arlcoin.validator"
+          ! launchctl print "gui/$(id -u)/io.arlcoin.validator.update"
+          test ! -f "$HOME/Library/LaunchAgents/io.arlcoin.validator.update.plist"
           test -f "$HOME/.arl-validator/key"
           test ! -d "$HOME/.arl-validator/app"
           test ! -f "$HOME/Library/LaunchAgents/io.arlcoin.validator.plist"
