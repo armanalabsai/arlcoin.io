@@ -46,7 +46,7 @@ const GROUPS: readonly {
   },
   {
     title: "Also from ARL",
-    items: [["ARLCAD", "/arlcad", "Drawing and survey program"]],
+    items: [["ARLCAD", "/arlcad", "Free drawing and survey program"]],
   },
 ];
 

@@ -10,7 +10,7 @@ import { FactList, PageShell } from "@/site/PageShell.tsx";
 
 const title = "ARLCAD: drawing and survey program · ARL Protocol";
 const description =
-  "ARLCAD opens DWG, DXF, NCZ, NCN, GSI and LandXML. No account, works offline. For Windows and Android, or in a browser.";
+  "ARLCAD is free. It opens DWG, DXF, NCZ, NCN, GSI and LandXML, needs no account and works offline. For Windows and Android, or in a browser.";
 
 export const metadata: Metadata = {
   title,
@@ -28,7 +28,7 @@ export default function ArlcadPage() {
     <PageShell
       eyebrow="ARLCAD"
       title="Drawing and calculation for surveyors and civil engineers."
-      lead="ARLCAD is a drawing and calculation program for surveyors and civil engineers. Install it on Windows or Android, or open it in a browser on any other device."
+      lead="ARLCAD is a free drawing and calculation program for surveyors and civil engineers. Install it on Windows or Android, or open it in a browser on any other device."
     >
       <JsonLd data={breadcrumbJsonLd([["ARLCAD", "/arlcad"]])} />
 
@@ -43,8 +43,8 @@ export default function ArlcadPage() {
         />
         <div className="flex flex-col gap-2">
           <p lang="tr" className="text-[17px] leading-[1.5] text-fg-muted">
-            ARLCAD, haritacılar ve inşaat mühendisleri için çizim ve hesap programıdır. Windows veya
-            Android cihazınıza kurun ya da başka her cihazda tarayıcıda açın.
+            ARLCAD, haritacılar ve inşaat mühendisleri için ücretsiz bir çizim ve hesap programıdır.
+            Windows veya Android cihazınıza kurun ya da başka her cihazda tarayıcıda açın.
           </p>
           <p className="text-[14px] font-semibold text-fg">
             ARLCAD, an ARL PROTOCOL product · alazdg
@@ -99,6 +99,8 @@ export default function ArlcadPage() {
         title="What it does"
         items={[
           "Opens DWG, DXF, NCZ, NCN, GSI and LandXML files.",
+          "Free to download and use.",
+          "In English, and in Turkish for those who prefer it.",
           "Needs no account or membership.",
           "Works without an internet connection.",
           "Your drawings stay on your own device.",
@@ -110,6 +112,12 @@ export default function ArlcadPage() {
         items={[
           <span key="1" lang="tr">
             DWG, DXF, NCZ, NCN, GSI ve LandXML dosyalarını açar.
+          </span>,
+          <span key="free" lang="tr">
+            Ücretsizdir.
+          </span>,
+          <span key="lang" lang="tr">
+            İngilizcedir; isteyen Türkçe de kullanabilir.
           </span>,
           <span key="2" lang="tr">
             Üyelik istemez.

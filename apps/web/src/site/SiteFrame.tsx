@@ -17,7 +17,7 @@ export const PRODUCTS: readonly NavItem[] = [
   { label: "Verify AI work", href: "/verify-ai-agent-output", note: "Staked validators re-run it" },
   { label: "Order Proof", href: "/order-proof", note: "Refunds: approve or hold" },
   { label: "Logistics Proof", href: "/logistics-proof", note: "Who handed what to whom" },
-  { label: "ARLCAD", href: "/arlcad", note: "Drawing and survey program" },
+  { label: "ARLCAD", href: "/arlcad", note: "Free drawing and survey program" },
 ];
 const MAIN: readonly NavItem[] = [
   { label: "Team", href: "/team" },

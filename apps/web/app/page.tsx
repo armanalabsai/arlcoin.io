@@ -515,8 +515,8 @@ export default function Home() {
                   </span>
                   <span className="text-[22px] font-extrabold text-heading">ARLCAD</span>
                   <span className="text-[15px] leading-[1.55] text-fg-muted">
-                    A drawing and calculation program for surveyors and civil engineers. For Windows
-                    and Android, or straight in your browser.
+                    A free drawing and calculation program for surveyors and civil engineers. For
+                    Windows and Android, or straight in your browser.
                   </span>
                   <span className="text-[15px] font-semibold text-accent">Open ›</span>
                 </span>
