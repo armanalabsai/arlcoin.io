@@ -288,6 +288,25 @@ describe("one transfer pays one thing, across paid checks and the queue", () => 
       assert.equal(kept?.postedAt, NOW);
     });
 
+    it(`says whether a verdict was written or the stored one was kept (${name})`, async () => {
+      const queue = make();
+      assert.equal(await queue.insertRequest(request(H(1))), true);
+      const signer = validator.address;
+      const at = (issuedAt: string, pq = false) =>
+        ({
+          verdict: { approve: true, issuedAt },
+          signature: "0x",
+          ...(pq ? { pq: { scheme: "ml-dsa-65", signature: "0xaa" } } : {}),
+        }) as never;
+      const put = (verdict: never) => queue.putSignature(H(1), { signer, verdict, postedAt: NOW });
+      assert.equal(await put(at("2000", true)), true);
+      // The same verdict again is written again: posting twice is not an error.
+      assert.equal(await put(at("2000", true)), true);
+      assert.equal(await put(at("1000")), false);
+      assert.equal(await put(at("2000")), false);
+      assert.equal(await put(at("3000")), true);
+    });
+
     // Security report 2026-12-27: the post-quantum signature is an optional field beside the
     // signed verdict, so a copy without it, with the same issue time, replaced the stored one.
     it(`at the same issue time keeps the post-quantum signature (${name})`, async () => {

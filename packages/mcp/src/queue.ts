@@ -166,7 +166,11 @@ export interface QueueStore {
   paymentUsed(tx: Hex): Promise<boolean>;
   getRequest(requestId: Hex): Promise<QueuedRequest | undefined>;
   listOpen(now: number, limit: number): Promise<(QueuedRequest & { signatures: number })[]>;
-  putSignature(requestId: Hex, s: StoredSignature): Promise<void>;
+  /**
+   * Writes a signer's verdict. Answers false when the stored one was kept: it was issued later,
+   * or at the same time with a post-quantum signature the new one lacks.
+   */
+  putSignature(requestId: Hex, s: StoredSignature): Promise<boolean>;
   countSignatures(requestId: Hex): Promise<number>;
   hasSignature(requestId: Hex, signer: Address): Promise<boolean>;
   listSignatures(requestId: Hex): Promise<StoredSignature[]>;
@@ -604,13 +608,17 @@ async function addSignature(
     ...signed,
     verdict: { ...signed.verdict, issuedAt: signed.verdict.issuedAt.toString() },
   };
+  let written: boolean;
   try {
-    await store.putSignature(requestId, { signer, verdict, postedAt: now });
+    written = await store.putSignature(requestId, { signer, verdict, postedAt: now });
   } catch {
     // The database refused the row or could not be reached. The validator posts again on its next
     // pass, so it is told so in JSON; an uncaught error would answer with an HTML error page.
     throw new QueueError(503, "the verdict could not be stored; post it again later");
   }
+  // The checks above read the stored verdict a moment before the write. One that arrived in
+  // between is kept by the write itself, and the answer says so (security report 2026-12-27).
+  if (!written) throw new QueueError(409, "this signer already posted a newer verdict");
   return reply(200, { stored: true, requestId, signer });
 }
 
@@ -706,8 +714,9 @@ export function withOpenListCache(
       return ok;
     },
     async putSignature(requestId, s) {
-      await store.putSignature(requestId, s);
-      clear();
+      const written = await store.putSignature(requestId, s);
+      if (written) clear();
+      return written;
     },
   };
 }
@@ -782,12 +791,13 @@ export function d1Store(db: D1Like): QueueStore {
       // two posts at the same moment cannot leave the older decision in place. At the same issue
       // time a verdict that carries the post-quantum signature is never replaced by one without:
       // that field stands beside the signed verdict, so anyone could post a copy that drops it.
-      await db
+      const res = await db
         .prepare(
           `INSERT INTO signatures (request_id, signer, verdict, posted_at) VALUES (?, ?, ?, ?) ON CONFLICT (request_id, signer) DO UPDATE SET verdict = excluded.verdict WHERE ${ISSUED("signatures.verdict")} < ${ISSUED("excluded.verdict")} OR (${ISSUED("signatures.verdict")} = ${ISSUED("excluded.verdict")} AND NOT (${HAS_PQ("signatures.verdict")} AND NOT ${HAS_PQ("excluded.verdict")}))`,
         )
         .bind(requestId, s.signer, JSON.stringify(s.verdict), s.postedAt)
         .run();
+      return res.meta.changes > 0;
     },
     async countSignatures(requestId) {
       const row = (await db
@@ -875,11 +885,11 @@ export function memoryStore(): QueueStore {
       const kept = m.get(s.signer);
       if (kept !== undefined) {
         const [was, is] = [issuedOf(kept), issuedOf(s)];
-        if (was > is || (was === is && hasPq(kept) && !hasPq(s))) return Promise.resolve();
+        if (was > is || (was === is && hasPq(kept) && !hasPq(s))) return Promise.resolve(false);
       }
       m.set(s.signer, { ...s, postedAt: kept?.postedAt ?? s.postedAt });
       sigs.set(id, m);
-      return Promise.resolve();
+      return Promise.resolve(true);
     },
     countSignatures: (id) => Promise.resolve(sigs.get(id)?.size ?? 0),
     hasSignature: (id, signer) => Promise.resolve(sigs.get(id)?.has(signer) ?? false),
