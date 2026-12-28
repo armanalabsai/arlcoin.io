@@ -211,7 +211,7 @@ describe("queue worker", () => {
       }) as typeof fetch;
       let runs = 0;
       let clock = 1_800_000_000n;
-      const decided = new Map();
+      const decided: NonNullable<Parameters<typeof queueStep>[0]["decided"]> = new Map();
       const pass = () =>
         queueStep({
           api: "https://arlcoin.io/api/v1",
