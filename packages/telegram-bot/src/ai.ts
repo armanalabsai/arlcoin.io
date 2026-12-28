@@ -33,21 +33,22 @@ const ALLOWED_ADDRESSES = allowed(ADDRESS);
 const ALLOWED_URLS = allowed(URL_RE);
 /** A bare domain such as example.com/path, which a model may write without https://. */
 const BARE_DOMAIN = /\b(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s)]*)?/gi;
-const ALLOWED_HOSTS = new Set([
-  "arlcoin.io",
-  "github.com",
-  "t.me",
-  "x.com",
-  "basescan.org",
-  "npmjs.com",
-  "www.npmjs.com",
-  "pypi.org",
-]);
-const hostOf = (s: string) =>
+/** A link without its scheme, its closing punctuation and its last slash, in lower case. */
+const bare = (s: string) =>
   s
     .replace(/^https?:\/\//i, "")
-    .split("/")[0]
-    ?.toLowerCase() ?? "";
+    .replace(/[.,;:!?'"\]]+$/, "")
+    .replace(/\/+$/, "")
+    .toLowerCase();
+/**
+ * Our links as a model may write them without https://, path included, and the hosts they are
+ * on. A host we use is not a reason to keep a link: t.me, x.com and github.com carry anybody's
+ * pages, so only the exact links of the knowledge base stay.
+ */
+const ALLOWED_BARE = new Set(
+  [...ALLOWED_URLS].flatMap((u) => [bare(u), bare(u).split("/")[0] ?? ""]).filter((u) => u !== ""),
+);
+const OPEN_HOSTS = new Set(["t.me", "telegram.me", "x.com", "twitter.com", "github.com"]);
 
 /** Strip reasoning, unknown addresses and links, and cap the length. */
 export function sanitize(raw: string): string {
@@ -60,8 +61,15 @@ export function sanitize(raw: string): string {
     ALLOWED_ADDRESSES.has(a.toLowerCase()) ? a : "[see /contracts]",
   );
   text = text.replace(URL_RE, (u) => (ALLOWED_URLS.has(u.toLowerCase()) ? u : "[see /links]"));
-  text = text.replace(BARE_DOMAIN, (d) => (ALLOWED_HOSTS.has(hostOf(d)) ? d : "[see /links]"));
-  text = text.replace(/[*_`#]+/g, "").trim();
+  text = text.replace(BARE_DOMAIN, (d) =>
+    ALLOWED_BARE.has(bare(d)) && !OPEN_HOSTS.has(bare(d)) ? d : "[see /links]",
+  );
+  // Markdown marks go; an underscore inside a word stays, or t.me/arlprotocol_chat would name
+  // another channel.
+  text = text
+    .replace(/[*`#]+/g, "")
+    .replace(/(?<![\p{L}\p{N}])_+|_+(?![\p{L}\p{N}])/gu, "")
+    .trim();
   if (text.length > MAX_ANSWER) text = `${text.slice(0, MAX_ANSWER - 3).trimEnd()}...`;
   return text;
 }

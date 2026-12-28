@@ -35,6 +35,19 @@ export function hasLink(text: string | null | undefined, hasLinkEntity = false):
   return hasLinkEntity || (Boolean(text) && LINK_RE.test(text ?? ""));
 }
 
+/** Letters with spaces, apostrophes and hyphens between them: what a person's first name is. */
+const NAME_RE = /^[\p{L}\p{M}][\p{L}\p{M}' -]{0,31}$/u;
+
+/**
+ * A member's display name as the bot may repeat it, or undefined. A display name is free text the
+ * member chose: one with a link, a handle, a symbol or a scam phrase would go out in the bot's own
+ * words, past the moderation that removes the same text from a message.
+ */
+export function shownName(raw: string | null | undefined): string | undefined {
+  const name = (raw ?? "").trim();
+  return NAME_RE.test(name) && !isScam(name) && !hasLink(name) ? name : undefined;
+}
+
 export type Clock = () => number;
 const nowSeconds: Clock = () => Date.now() / 1000;
 

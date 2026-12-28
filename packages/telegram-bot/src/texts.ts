@@ -1,5 +1,7 @@
 // User-facing text. English only; every factual claim matches docs/ in this repository.
 
+import { shownName } from "./spam.ts";
+
 export const WEBSITE = "https://arlcoin.io";
 export const SOURCE = "https://github.com/armanalabsai/arlcoin.io";
 export const X_ACCOUNT = "https://x.com/arlprotocol";
@@ -71,7 +73,7 @@ export const HELP =
   `Updates: ${X_ACCOUNT}`;
 
 export function welcome(firstName: string | undefined): string {
-  const name = (firstName ?? "").trim().slice(0, 64) || "there";
+  const name = shownName(firstName) ?? "there";
   return (
     `Welcome, ${name}.\n\n` +
     "Please read /rules. Links and forwarded posts are blocked during your first 24 hours.\n\n" +
@@ -79,7 +81,8 @@ export function welcome(firstName: string | undefined): string {
   );
 }
 
-export function floodNotice(name: string, minutes: number): string {
+export function floodNotice(firstName: string | undefined, minutes: number): string {
+  const name = shownName(firstName) ?? "A member";
   return `${name} is muted for ${String(minutes)} minutes for flooding the group.`;
 }
 export const SCAM_NOTICE = "A message was removed: it matched a known scam pattern. Read /rules.";

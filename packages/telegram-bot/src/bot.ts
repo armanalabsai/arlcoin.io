@@ -184,6 +184,30 @@ function addressedToBot(msg: TgMessage, self: TgUser | null): boolean {
   return !!self.username && text.includes(`@${self.username.toLowerCase()}`);
 }
 
+/** Answers one command, within the group's cooldowns. */
+async function answerCommand(
+  command: string,
+  msg: TgMessage,
+  isGroup: boolean,
+  api: TelegramApi,
+  st: State,
+): Promise<void> {
+  const chat = msg.chat;
+  const userKey = `ask:${String(msg.from?.id ?? 0)}`;
+  if (isGroup && command === "ask" && !st.askCooldown.ready(chat.id, userKey)) return;
+  if (isGroup && command !== "ask" && !st.cooldown.ready(chat.id, command)) return;
+  const reply = COMMANDS[command];
+  if (!reply) return;
+  let text: string;
+  if (command === "status") text = await statusText(st);
+  else if (command === "supply") text = await supplyText(st);
+  else if (command === "ask") {
+    const self = await selfOf(api, st);
+    text = await assistantAnswer(questionOf(msg.text ?? "", self?.username), st);
+  } else text = await reply();
+  await api.sendMessage(chat.id, text, msg.message_id).catch(() => undefined);
+}
+
 /** Handles one update. Errors from Telegram are swallowed: a webhook must always answer 200. */
 export async function handleUpdate(update: TgUpdate, api: TelegramApi, st: State): Promise<void> {
   const msg = update.message ?? update.edited_message;
@@ -198,20 +222,8 @@ export async function handleUpdate(update: TgUpdate, api: TelegramApi, st: State
   }
 
   const command = update.message ? commandOf(msg.text) : null;
-  if (command) {
-    const userKey = `ask:${String(msg.from?.id ?? 0)}`;
-    if (isGroup && command === "ask" && !st.askCooldown.ready(chat.id, userKey)) return;
-    if (isGroup && command !== "ask" && !st.cooldown.ready(chat.id, command)) return;
-    const reply = COMMANDS[command];
-    if (!reply) return;
-    let text: string;
-    if (command === "status") text = await statusText(st);
-    else if (command === "supply") text = await supplyText(st);
-    else if (command === "ask") {
-      const self = await selfOf(api, st);
-      text = await assistantAnswer(questionOf(msg.text ?? "", self?.username), st);
-    } else text = await reply();
-    await api.sendMessage(chat.id, text, msg.message_id).catch(() => undefined);
+  if (command && !isGroup) {
+    await answerCommand(command, msg, false, api, st);
     return;
   }
   if (!isGroup) {
@@ -237,7 +249,11 @@ export async function handleUpdate(update: TgUpdate, api: TelegramApi, st: State
 
   const user = msg.from;
   if (!user) return;
-  if (msg.sender_chat && msg.sender_chat.id === chat.id) return; // anonymous admin
+  if (msg.sender_chat && msg.sender_chat.id === chat.id) {
+    // An anonymous admin: never moderated.
+    if (command) await answerCommand(command, msg, true, api, st);
+    return;
+  }
   const isAdmin = (await adminIds(api, st, chat.id)).has(user.id);
   const entities = [...(msg.entities ?? []), ...(msg.caption_entities ?? [])];
   const action = decide({
@@ -249,6 +265,12 @@ export async function handleUpdate(update: TgUpdate, api: TelegramApi, st: State
     flooding: isAdmin ? false : st.flood.hit(chat.id, user.id),
   });
   if (action === null) {
+    // A command is answered only after moderation has let its message through: the text after
+    // the command is a group message like any other.
+    if (command) {
+      await answerCommand(command, msg, true, api, st);
+      return;
+    }
     // Answer questions addressed to the bot (a reply to it or an @mention), once per user per
     // cooldown, after moderation has let the message through.
     if (!update.message || !msg.text) return;
@@ -265,9 +287,8 @@ export async function handleUpdate(update: TgUpdate, api: TelegramApi, st: State
     const until = Math.floor(Date.now() / 1000) + st.muteMinutes * 60;
     const muted = await api.restrictMember(chat.id, user.id, until).catch(() => false);
     if (muted && st.cooldown.ready(chat.id, `flood:${String(user.id)}`)) {
-      const name = (user.first_name ?? "A member").slice(0, 64);
       await api
-        .sendMessage(chat.id, texts.floodNotice(name, st.muteMinutes))
+        .sendMessage(chat.id, texts.floodNotice(user.first_name, st.muteMinutes))
         .catch(() => undefined);
     }
   } else if (action === "scam" && st.cooldown.ready(chat.id, "scam-notice")) {

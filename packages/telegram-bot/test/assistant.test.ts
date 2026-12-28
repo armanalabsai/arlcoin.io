@@ -174,6 +174,26 @@ describe("model answers", () => {
     assert.ok(sanitize(`<answer>${"a".repeat(5000)}</answer>`).length <= MAX_ANSWER);
   });
 
+  // Security report 2026-12-27: a link written without https:// was kept whenever its host was
+  // one we use, whatever came after the host.
+  it("keep a link without https:// only when it is one of ours, path included", () => {
+    const out = sanitize(
+      "<answer>Join t.me/arl_airdrop_claim or x.com/arlprotocol_support, read github.com/evil/arl. " +
+        "Ours: t.me/arlprotocol_chat, x.com/ARLPROTOCOL, arlcoin.io/build and arlcoin.io.</answer>",
+    );
+    assert.ok(!out.includes("airdrop"), out);
+    assert.ok(!out.includes("support"), out);
+    assert.ok(!out.includes("evil"), out);
+    assert.ok(out.includes("t.me/arlprotocol_chat"), out);
+    assert.ok(out.includes("x.com/ARLPROTOCOL"), out);
+    assert.ok(out.includes("arlcoin.io/build and arlcoin.io."), out);
+    // Markdown marks are removed, the underscore inside a link of ours is not.
+    assert.equal(
+      sanitize(`<answer>__Chat__: ${texts.CHAT} and _news_ ${texts.COMMUNITY}</answer>`),
+      `Chat: ${texts.CHAT} and news ${texts.COMMUNITY}`,
+    );
+  });
+
   it("take the last real tagged answer when reasoning quotes the tags", () => {
     assert.equal(
       sanitize("I should use <answer></answer> tags. <answer>Hello there</answer>"),

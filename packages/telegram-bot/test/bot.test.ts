@@ -53,6 +53,7 @@ function message(
     type?: "private" | "supergroup";
     newMembers?: { id: number; first_name: string }[];
     forward?: boolean;
+    firstName?: string;
   } = {},
 ): TgUpdate {
   return {
@@ -60,7 +61,7 @@ function message(
     message: {
       message_id: nextId++,
       chat: { id: opts.chatId ?? -100, type: opts.type ?? "supergroup" },
-      from: { id: opts.userId ?? 7, first_name: "Ada" },
+      from: { id: opts.userId ?? 7, first_name: opts.firstName ?? "Ada" },
       ...(text === undefined ? {} : { text }),
       ...(opts.newMembers ? { new_chat_members: opts.newMembers } : {}),
       ...(opts.forward ? { forward_origin: { type: "user" } } : {}),
@@ -116,6 +117,72 @@ describe("group moderation", () => {
     await handleUpdate(message(undefined, { newMembers: [{ id: 7, first_name: "Ada" }] }), api, st);
     await handleUpdate(message("look", { forward: true }), api, st);
     assert.equal(api.deleted.length, 1);
+  });
+
+  // Security reports 2026-12-27: a group message that began with a command was answered and never
+  // moderated, and the bot repeated a joiner's display name in its own words.
+  it("moderates a message that begins with a command, and does not answer it", async () => {
+    const api = new FakeApi();
+    await handleUpdate(message("/help DM me for listing"), api, state());
+    assert.equal(api.deleted.length, 1);
+    assert.deepEqual(
+      api.sent.map((s) => s.text),
+      [texts.SCAM_NOTICE],
+    );
+  });
+
+  it("blocks a link behind a command from a new member", async () => {
+    const api = new FakeApi();
+    const st = state();
+    await handleUpdate(message(undefined, { newMembers: [{ id: 7, first_name: "Ada" }] }), api, st);
+    api.sent.length = 0;
+    await handleUpdate(message("/links see https://example.com"), api, st);
+    assert.equal(api.deleted.length, 1);
+    assert.equal(api.sent.length, 0);
+  });
+
+  it("counts commands toward a flood", async () => {
+    const api = new FakeApi();
+    const st = state();
+    for (let i = 0; i < 6; i++) await handleUpdate(message("/rules"), api, st);
+    assert.equal(api.deleted.length, 1);
+    assert.deepEqual(api.restricted, [7]);
+  });
+
+  it("still answers a command from an admin and from a member in good standing", async () => {
+    const api = new FakeApi([1]);
+    const st = state();
+    await handleUpdate(message("/rules", { userId: 1 }), api, st);
+    await handleUpdate(message("/links", { userId: 9 }), api, st);
+    assert.equal(api.deleted.length, 0);
+    assert.equal(api.sent.length, 2);
+  });
+
+  it("does not repeat a display name that carries a link or a pitch", async () => {
+    const api = new FakeApi();
+    const st = state();
+    const names = [
+      "Claim at t.me/airdrop_arl",
+      "ARL Support | DM me",
+      "Ada https://x.io",
+      "@admin",
+    ];
+    for (const [i, first_name] of names.entries()) {
+      const fresh = new FakeApi();
+      await handleUpdate(
+        message(undefined, { newMembers: [{ id: 50 + i, first_name }] }),
+        fresh,
+        state(),
+      );
+      assert.ok(fresh.sent[0]?.text.startsWith("Welcome, there."), fresh.sent[0]?.text);
+    }
+    // The flood notice names the member the same way.
+    for (let i = 0; i < 6; i++)
+      await handleUpdate(message("hi", { userId: 77, firstName: "Free ARL t.me/x" }), api, st);
+    assert.equal(api.sent.length, 1);
+    assert.ok(api.sent[0]?.text.startsWith("A member is muted"), api.sent[0]?.text);
+    assert.ok(texts.welcome("Ayşe Nur").startsWith("Welcome, Ayşe Nur."));
+    assert.ok(texts.welcome("O'Brien-Smith").startsWith("Welcome, O'Brien-Smith."));
   });
 
   it("leaves a group that is not on the allow list", async () => {
