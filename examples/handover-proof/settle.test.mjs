@@ -32,6 +32,21 @@ describe("conditional settlement", () => {
     assert.deepEqual(d.liable_between, ["carrier", "handler_destination"]);
   });
 
+  // Security report 2026-12-27: a meter that reads less than at the step before is a change of
+  // what was handed over, and the default terms released the payment on it.
+  it("holds by default when a meter went back", () => {
+    const result = {
+      complete: true,
+      findings: [{ code: "meter_went_back", between: ["renter", "owner"] }],
+      rejected_events: [],
+    };
+    assert.deepEqual(decide(result, {}, [{ step: "taken_back", ts: 1 }]), {
+      action: "hold",
+      reasons: ["meter_went_back"],
+      liable_between: ["renter", "owner"],
+    });
+  });
+
   it("does not hold for a claim the signed chain contradicts", () => {
     const { result, events } = one("C-2003");
     assert.equal(decide(result, {}, events).action, "release");

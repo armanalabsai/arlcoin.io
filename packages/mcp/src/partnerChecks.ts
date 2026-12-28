@@ -162,8 +162,12 @@ export async function checkFairsealReceipt(
           batchId: proof.batch_id,
           rootOnChain: onChain,
           matches,
-          anchorTx: proof.anchor_tx,
-          anchorBlock: proof.anchor_block,
+          // The transaction and block are the receipt's own word: only the root is read on chain.
+          receiptStates: {
+            checked: false,
+            anchorTx: proof.anchor_tx,
+            anchorBlock: proof.anchor_block,
+          },
         };
       }
     }

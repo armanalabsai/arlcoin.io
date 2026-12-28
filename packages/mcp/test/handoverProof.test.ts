@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-import { checkHandover, handoverProofTool } from "../src/handoverProof.ts";
+import { checkHandover, decide, handoverProofTool } from "../src/handoverProof.ts";
 
 // The demo of examples/handover-proof, signed there by test keys.
 const demo = (name: string) =>
@@ -152,5 +152,28 @@ describe("handover proof", () => {
     assert.equal(tool.name, "arl_check_handover");
     const out = (await tool.run({ registry, records })) as { all_ok: boolean };
     assert.equal(out.all_ok, false);
+  });
+});
+
+// Security report 2026-12-27: a meter that reads less than at the step before is a change of what
+// was handed over, and the default terms released the payment on it.
+describe("the default terms of a payment that waits on delivery", () => {
+  it("hold when a meter went back", () => {
+    const result = {
+      record_id: "R-1",
+      profile: "rental",
+      complete: true,
+      claim: "none",
+      findings: [
+        { code: "meter_went_back", reason: "", step: "taken_back", between: ["renter", "owner"] },
+      ],
+      rejected_events: [],
+      ok: false,
+    } as unknown as Parameters<typeof decide>[0];
+    assert.deepEqual(decide(result, {}, [{ step: "taken_back", ts: 1 }]), {
+      action: "hold",
+      reasons: ["meter_went_back"],
+      liable_between: ["renter", "owner"],
+    });
   });
 });

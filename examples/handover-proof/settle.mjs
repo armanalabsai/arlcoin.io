@@ -14,6 +14,7 @@ export const DEFAULT_HOLD = [
   "pieces_changed",
   "weight_changed",
   "serial_changed",
+  "meter_went_back",
   "ref_changed",
   "damage_noted",
   "claim_supported",

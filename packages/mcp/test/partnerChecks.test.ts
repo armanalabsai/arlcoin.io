@@ -62,6 +62,28 @@ describe("FairSeal receipt", () => {
     assert.match(r.scope as string, /not carry randomness/);
   });
 
+  // Security report 2026-12-27: the answer repeated the receipt's anchor_tx and anchor_block next
+  // to the checked root, under `checked: true`, though nothing reads that transaction.
+  it("gives the receipt's transaction and block as the receipt's word, not as checked", async () => {
+    const forged = {
+      ...receipt,
+      proof: { ...proof, anchor_tx: `0x${"9".repeat(64)}`, anchor_block: 1 },
+    };
+    const r = await checkFairsealReceipt(forged, {
+      chain: chainWithRoot(`0x${String(proof.merkle_root)}`),
+    });
+    const anchor = r.anchor as Record<string, unknown>;
+    assert.equal(anchor.checked, true);
+    assert.equal(anchor.matches, true);
+    assert.equal("anchorTx" in anchor, false);
+    assert.equal("anchorBlock" in anchor, false);
+    assert.deepEqual(anchor.receiptStates, {
+      checked: false,
+      anchorTx: `0x${"9".repeat(64)}`,
+      anchorBlock: 1,
+    });
+  });
+
   it("refuses a changed payload, a wrong root on chain and an unexpected payload", async () => {
     const changed = { ...receipt, payload_hash: "0".repeat(64) };
     assert.equal((await checkFairsealReceipt(changed, {})).accepted, false);
