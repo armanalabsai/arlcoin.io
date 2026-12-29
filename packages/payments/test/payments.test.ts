@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import type { PaymentPayload, PaymentRequirements, SettleResponse } from "@x402/core/types";
+import type {
+  PaymentPayload,
+  PaymentRequirements,
+  SettleResponse,
+  VerifyResponse,
+} from "@x402/core/types";
 
 import {
   ArlUptoFacilitator,
@@ -67,7 +72,7 @@ class FakeScheme implements UptoScheme {
   constructor(outcome: "ok" | "fail" | "throw" = "ok") {
     this.outcome = outcome;
   }
-  verify() {
+  verify(): Promise<VerifyResponse> {
     return Promise.resolve({ isValid: true, payer: PAYER });
   }
   settle(_p: PaymentPayload, r: PaymentRequirements): Promise<SettleResponse> {
@@ -226,6 +231,36 @@ describe("ARL facilitator", () => {
     assert.equal(later.success, false);
     assert.match(later.errorReason ?? "", /already retired/);
     assert.deepEqual(scheme.settled, []);
+  });
+
+  it("writes no record for a payload the scheme does not verify (forged signature)", async () => {
+    // A payload carrying a payer's authorization fields with a signature that does not verify
+    // must not retire or fail that payer's authorization: the real one still settles after it.
+    class Forged extends FakeScheme {
+      valid = false;
+      asked: string[] = [];
+      override verify(_p?: PaymentPayload, r?: PaymentRequirements) {
+        this.asked.push(r?.amount ?? "");
+        return Promise.resolve(
+          this.valid
+            ? { isValid: true, payer: PAYER }
+            : { isValid: false, invalidReason: "invalid_permit2_signature", payer: PAYER },
+        );
+      }
+    }
+    for (const amount of ["0", "250"]) {
+      const scheme = new Forged();
+      const f = facilitator(scheme);
+      const forged = await f.settle(payload(), requirements(amount));
+      assert.equal(forged.success, false);
+      assert.match(forged.errorReason ?? "", /arl_verify: invalid_permit2_signature/);
+      // The scheme is asked about the signed ceiling, which is what its verify compares.
+      assert.deepEqual(scheme.asked, ["1000"]);
+      scheme.valid = true;
+      const real = await f.settle(payload(), requirements("250"));
+      assert.equal(real.success, true);
+      assert.deepEqual(scheme.settled, ["250"]);
+    }
   });
 
   it("marks a failed or thrown settlement as failed and does not retry it", async () => {

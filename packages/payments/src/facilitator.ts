@@ -2,7 +2,8 @@
 //
 // The SDK (`@x402/evm/upto/facilitator`) verifies the payload and sends the settlement through
 // the pinned x402UptoPermit2Proxy. This wrapper refuses anything that is not ARL on Base Sepolia,
-// and applies `decideSettlement` before any settlement is sent. For a payee with a pinned receipt
+// and applies `decideSettlement` before any settlement is sent. It records an authorization as
+// used only after the SDK has verified the payload's signature. For a payee with a pinned receipt
 // signer, it also settles only an amount backed by that payee's signed usage receipt
 // (`receipt.ts`), passed in `requirements.extra.usageReceipt`.
 
@@ -118,6 +119,15 @@ export class ArlUptoFacilitator {
       store: this.#store,
     });
     if (decision.action === "refuse") return failed(`arl_policy: ${decision.reason}`);
+    // Nothing is recorded for a payload the scheme does not verify (security report 2026-12-29):
+    // the record is keyed on the authorization's fields, which a forged signature can carry, so
+    // a record written first would retire or fail the payer's real authorization. The scheme
+    // compares the signed ceiling, not the metered amount.
+    const verified = await this.#scheme.verify(payload, {
+      ...requirements,
+      amount: auth.permitted.amount,
+    });
+    if (!verified.isValid) return failed(`arl_verify: ${verified.invalidReason ?? "invalid"}`);
     if (decision.action === "retire") {
       await this.#store.claim(decision.key, "retired");
       return { success: true, transaction: "", network: this.#net.network, amount: "0" };
