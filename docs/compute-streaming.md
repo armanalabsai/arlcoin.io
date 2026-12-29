@@ -122,7 +122,8 @@ npm run compute-stream -w @arl/sdk
 
 The Python SDK has the same provider side (`ServeOnStream`, `ComputeStreams`,
 `stream_auth_headers` in [packages/python-sdk](../packages/python-sdk/README.md)); the message
-and the signature are identical, so a client in one language can pay a service in the other.
+and the signature are identical, so a client in one language can pay a service in the other. It keeps
+the same limit of one request of a stream at a time, with `max_concurrent` to raise it.
 
 The Anvil test opens a stream, serves the sender, refuses another account that names the same
 stream, withdraws after 100 seconds, stops at 250 seconds and checks that the provider holds

@@ -51,15 +51,16 @@ def state(**changes) -> StreamState:
 class Offline(ServeOnStream):
     """The service with its chain read replaced."""
 
-    def __init__(self, stream=None, missing=False):
-        super().__init__(provider=PROVIDER, rate_per_second=RATE)
-        found = stream or state()
+    def __init__(self, stream=None, missing=False, **options):
+        super().__init__(provider=PROVIDER, rate_per_second=RATE, **options)
 
         class Reads(ComputeStreams):
+            found = stream or state()
+
             def get(self, stream_id):
                 if missing:
                     raise ArlError("stream does not exist")
-                return found
+                return self.found
 
         self.streams = Reads()
 
@@ -139,6 +140,62 @@ def test_refuses_another_chain_a_missing_stream_and_malformed_headers():
     assert reason(Offline(missing=True).handle(headers(), lambda s: "x")) == "no such stream"
     assert Offline().handle({STREAM_HEADER: "1"}, lambda s: "x").status == 400
     assert Offline().handle({STREAM_HEADER: headers()[STREAM_HEADER]}, lambda s: "x").status == 400
+
+
+def test_a_stream_carries_one_request_at_a_time():
+    service = Offline()
+    inside = []
+
+    def work(stream):
+        # While this request is in work, the same stream asks again.
+        inside.append(service.handle(headers(), lambda s: "second"))
+        return "first"
+
+    first = service.handle(headers(), work)
+    assert first.status == 200
+    assert inside[0].status == 429
+    assert reason(inside[0]) == "the stream already has a request in work; ask again after it"
+    # The place is free again once the first answer is made, and after a failed work too.
+    assert service.handle(headers(), lambda s: "next").status == 200
+
+    def fails(stream):
+        raise RuntimeError("the work broke")
+
+    with pytest.raises(RuntimeError):
+        service.handle(headers(), fails)
+    assert service.handle(headers(), lambda s: "after").status == 200
+
+
+def test_max_concurrent_raises_the_limit_and_must_be_a_whole_number_from_one():
+    service = Offline(max_concurrent=2)
+    inner = []
+
+    def work(stream):
+        def second(s):
+            inner.append(service.handle(headers(), lambda t: "third"))
+            return "second"
+
+        inner.append(service.handle(headers(), second))
+        return "first"
+
+    assert service.handle(headers(), work).status == 200
+    assert [r.status for r in inner] == [429, 200]
+    for bad in (0, -1, 1.5, True):
+        with pytest.raises(ArlError):
+            Offline(max_concurrent=bad)
+
+
+def test_another_stream_is_not_held_up():
+    service = Offline()
+    other = []
+
+    def work(stream):
+        service.streams.found = state(stream_id=2)
+        other.append(service.handle(headers(stream_id=2), lambda s: "other"))
+        return "first"
+
+    assert service.handle(headers(), work).status == 200
+    assert other[0].status == 200
 
 
 def test_opening_a_stream_needs_a_key_and_sane_terms():

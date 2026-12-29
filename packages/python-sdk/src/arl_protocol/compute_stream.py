@@ -29,6 +29,7 @@ The provider takes what it has earned with ``ComputeStreams(private_key=...).wit
 from __future__ import annotations
 
 import re
+import threading
 import time
 from dataclasses import dataclass
 from typing import Any, Callable, Mapping
@@ -287,14 +288,21 @@ class ServeOnStream:
         contract: str = COMPUTE_PAYMENT,
         min_seconds_left: int = 1,
         max_signature_age: int = 300,
+        max_concurrent: int = 1,
     ):
         if rate_per_second <= 0:
             raise ArlError("rate_per_second must be positive")
+        if type(max_concurrent) is not int or max_concurrent < 1:
+            raise ArlError("max_concurrent must be a whole number from 1")
         self.provider = Web3.to_checksum_address(provider)
         self.rate_per_second = rate_per_second
         self.chain_id = chain_id
         self.min_seconds_left = min_seconds_left
         self.max_signature_age = max_signature_age
+        self.max_concurrent = max_concurrent
+        # Requests in work per stream, kept in memory for this instance of the service.
+        self._in_work: dict[int, int] = {}
+        self._in_work_lock = threading.Lock()
         self.streams = ComputeStreams(rpc_url=rpc_url, contract=contract)
 
     def offer(self) -> dict:
@@ -385,9 +393,29 @@ class ServeOnStream:
         self, headers: Mapping[str, str], work: Callable[[StreamState], Any]
     ) -> PaidResponse:
         """Serves one request: ``work(stream)`` runs only when the caller's stream pays this
-        provider. Its result may be bytes, a string, or anything JSON can encode."""
+        provider. Its result may be bytes, a string, or anything JSON can encode.
+
+        A stream carries one request at a time (``max_concurrent`` raises that): it pays one
+        rate for its time, whatever is asked of it. A further request while one is in work
+        gets 429."""
         checked = self.check(headers)
         if isinstance(checked, PaidResponse):
             return checked
-        body, content = _to_bytes(work(checked))
+        key = checked.stream_id
+        with self._in_work_lock:
+            busy = self._in_work.get(key, 0)
+            if busy >= self.max_concurrent:
+                return _json(
+                    429, {"error": "the stream already has a request in work; ask again after it"}
+                )
+            self._in_work[key] = busy + 1
+        try:
+            body, content = _to_bytes(work(checked))
+        finally:
+            with self._in_work_lock:
+                left = self._in_work.get(key, 1) - 1
+                if left > 0:
+                    self._in_work[key] = left
+                else:
+                    self._in_work.pop(key, None)
         return PaidResponse(200, body, content)
