@@ -6,6 +6,7 @@ documents that back it. What is deployed on Base Mainnet is recorded in
 
 ## 2026-12-28
 
+- Contracts: a fork test runs the gas tank's deployment script against the real USDC, wrapped ether, Uniswap pool and Chainlink feed of Base Mainnet (`contracts/test-fork/GasTankBaseFork.t.sol`). A refill of an empty wallet to 0.002 ether cost 3.07 USDC against a ceiling of 3.11; nothing is broadcast, and without `ARL_BASE_RPC` the test is skipped.
 - README: the x402 seller row quotes the result of a run from outside. Optitransfer ran `packages/x402-seller` at commit cc612929 on its own machine on 28 December 2026: in 26 cases of lost, late and refused settlements no content went out without a payment that reached the seller, and no buyer whose full payment had arrived was offered to pay again.
 - Gas tank (`contracts/src/ARLGasTank.sol`, not deployed): a contract that holds stablecoin and keeps the gas of listed wallets up by itself. Anyone may call `refill(wallet)`; it works only for a wallet the owner listed, only under the low mark, once a day, and buys exactly the missing ether at no more than the Chainlink price plus a fixed slippage bound. The owner lists wallets and can take the stablecoin back; it cannot change a limit or send ether anywhere. `arl-validator start` reads `ARL_GAS_TANK` and asks for its own refill when low.
 - Site: the ARLCAD page, the menu and the home page say that ARLCAD is free, and that it is in English with Turkish for those who prefer it.
