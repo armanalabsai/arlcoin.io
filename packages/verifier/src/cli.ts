@@ -81,7 +81,7 @@ import {
 import { privateKeyToAccount } from "viem/accounts";
 import { arbitrum, base, baseSepolia, bsc, celo, optimism, polygon } from "viem/chains";
 
-import { ATTESTATION_VERSION, VERDICT_TYPES, verdictDomain } from "@arl/protocol";
+import { ATTESTATION_VERSION, VERDICT_TYPES, deploymentOf, verdictDomain } from "@arl/protocol";
 
 import {
   builderSuffix,
@@ -608,7 +608,10 @@ async function main(argv: readonly string[]): Promise<void> {
       const client = createPublicClient({ transport: rpcTransport(rpc) });
       const window = BigInt(process.env.ARL_LOG_WINDOW ?? "5000");
       const problems = await verifyBundle(client, bundle, BigInt(fromText), window);
-      print({ valid: problems.length === 0, problems });
+      // Which ARL deployment the bundle names: "unknown" off Base Mainnet means the caller has to
+      // know the evaluator by other means before relying on the result.
+      const deployment = deploymentOf(bundle.chainId, bundle.jobs, bundle.evaluator);
+      print({ valid: problems.length === 0, deployment, problems });
       if (problems.length > 0) process.exit(1);
       return;
     }

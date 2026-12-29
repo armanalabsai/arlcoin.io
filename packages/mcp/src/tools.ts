@@ -20,6 +20,7 @@ import {
   OTHER_CHAIN_TASK_DEPLOYMENTS,
   BUILTIN_POLICIES,
   checkEvidence,
+  deploymentOf,
   checkTaskAgainstPolicy,
   decideVerdict,
   builtinPolicy,
@@ -858,7 +859,7 @@ export function arlTools(opts: ToolOptions): Tool[] {
     {
       name: "arl_check_evidence",
       description:
-        "Check an arl-evidence/2 package offline: that the on-chain settlement record, the task, the proof and the policy agree. Returns the outcome and the vote counts.",
+        "Check an arl-evidence/2 package offline: that the settlement record it carries, the task, the proof and the policy agree. Returns the outcome and the vote counts. It does not read the chain (chainRead is false): the record is the package's own claim until `arl-verifier verify-bundle` re-reads it. `deployment` says whether the record names an ARL escrow and evaluator: current, retired, or unknown; a package with an unknown deployment proves nothing about ARL.",
       inputSchema: {
         type: "object",
         properties: {
@@ -868,7 +869,14 @@ export function arlTools(opts: ToolOptions): Tool[] {
         additionalProperties: false,
       },
       run(args) {
-        return Promise.resolve(checkEvidence(args.evidence as EvidenceV2));
+        const evidence = args.evidence as EvidenceV2;
+        const result = checkEvidence(evidence);
+        const s = evidence.settlement;
+        return Promise.resolve({
+          ...result,
+          deployment: deploymentOf(s.chainId, s.jobs, s.evaluator),
+          chainRead: false,
+        });
       },
     },
     {

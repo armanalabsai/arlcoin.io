@@ -95,3 +95,33 @@ export function taskDeployment(chainId: number, token: Token): TaskDeployment | 
   if (chainId === 8453) return BASE_MAINNET_TASK_DEPLOYMENTS[token];
   return token === "USDC" ? OTHER_CHAIN_TASK_DEPLOYMENTS[chainId] : undefined;
 }
+
+/**
+ * Which ARL deployment a settlement record names: the current escrow and evaluator pair of its
+ * chain, an earlier evaluator on Base Mainnet, or neither. Anyone can deploy a contract that
+ * emits the same events, so a record that reads back correctly from its own evaluator says
+ * nothing until that evaluator is one of these (security reports 2026-12-28 and 2026-12-29).
+ * "unknown" is also the answer on a test or local chain.
+ */
+export function deploymentOf(
+  chainId: number,
+  jobs: string,
+  evaluator: string,
+): "current" | "retired" | "unknown" {
+  const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+  const current =
+    chainId === 8453
+      ? Object.values(BASE_MAINNET_TASK_DEPLOYMENTS)
+      : OTHER_CHAIN_TASK_DEPLOYMENTS[chainId]
+        ? [OTHER_CHAIN_TASK_DEPLOYMENTS[chainId]]
+        : [];
+  if (current.some((d) => same(d.jobs, jobs) && same(d.evaluator, evaluator))) return "current";
+  if (
+    chainId === 8453 &&
+    Object.values(BASE_MAINNET_RETIRED_EVALUATORS).some((list) =>
+      list.some((a) => same(a, evaluator)),
+    )
+  )
+    return "retired";
+  return "unknown";
+}

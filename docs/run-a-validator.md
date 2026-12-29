@@ -302,7 +302,8 @@ node packages/verifier/src/cli.ts bundle <rpc> <evaluator> <jobId> <fromBlock> >
 node packages/verifier/src/cli.ts verify-bundle <rpc> evidence.json <fromBlock>
 ```
 
-`verify-bundle` re-reads every field from the chain and exits 1 on any mismatch.
+`verify-bundle` re-reads every field from the chain and exits 1 on any mismatch, or when a Base
+Mainnet bundle names an evaluator that is not an ARL deployment.
 
 ## Reference
 

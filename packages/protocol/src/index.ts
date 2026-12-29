@@ -61,6 +61,7 @@ export {
   BASE_MAINNET_RETIRED_EVALUATORS,
   BASE_MAINNET_TASK_DEPLOYMENTS,
   OTHER_CHAIN_TASK_DEPLOYMENTS,
+  deploymentOf,
   taskDeployment,
   type TaskDeployment,
 } from "./deployments.ts";

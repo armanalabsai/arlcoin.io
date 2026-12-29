@@ -140,6 +140,11 @@ the finalize call and the escrow settlement, each with its block and transaction
 `verify-bundle` checks it offline (committee membership, no double votes, approvals at the
 threshold naming the submitted deliverable, outcome matching the escrow) and re-reads every field
 from the chain; it exits 1 on any mismatch.
+On Base Mainnet it also refuses a bundle whose evaluator is not an ARL deployment (the current
+pairs and the retired evaluators in `packages/protocol/src/deployments.ts`): a contract anyone
+deployed can emit the same events. Its output names the deployment (`current`, `retired` or
+`unknown`); on a test or local chain it is `unknown`, and whoever relies on the bundle has to
+know that evaluator by other means.
 
 ```sh
 node packages/verifier/src/cli.ts bundle <rpc> <evaluator> <jobId> <fromBlock> > evidence.json

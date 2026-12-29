@@ -98,7 +98,7 @@
     {
       "id": "arl_check_evidence",
       "name": "arl_check_evidence",
-      "description": "Check an arl-evidence/2 package offline: that the on-chain settlement record, the task, the proof and the policy agree. Returns the outcome and the vote counts. Send a data part { \"skill\": \"arl_check_evidence\", \"arguments\": { ... } }.",
+      "description": "Check an arl-evidence/2 package offline: that the settlement record it carries, the task, the proof and the policy agree. Returns the outcome and the vote counts. It does not read the chain (chainRead is false): the record is the package's own claim until `arl-verifier verify-bundle` re-reads it. `deployment` says whether the record names an ARL escrow and evaluator: current, retired, or unknown; a package with an unknown deployment proves nothing about ARL. Send a data part { \"skill\": \"arl_check_evidence\", \"arguments\": { ... } }.",
       "tags": ["arl", "base", "escrow", "verification"]
     },
     {

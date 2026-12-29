@@ -514,3 +514,31 @@ describe("arl_check_verdict", () => {
     assert.equal(bad.isError, true);
   });
 });
+
+describe("arl_check_evidence names the deployment (security reports 2026-12-28, 2026-12-29)", () => {
+  const vectors = JSON.parse(
+    readFileSync(
+      new URL("../../../spec/arl-evidence/v0.2.0/vectors.json", import.meta.url),
+      "utf8",
+    ),
+  ) as { valid: { evidence: { settlement: Record<string, unknown> }; result: object }[] };
+
+  it("returns the package's result with 'unknown' for an escrow ARL did not deploy", async () => {
+    const first = vectors.valid[0];
+    assert.ok(first);
+    const answer = await call(arlTools({ chain: fakeChain(null) }), "arl_check_evidence", {
+      evidence: first.evidence,
+    });
+    assert.equal(answer.isError, false);
+    const r = answer.json();
+    assert.equal(r.deployment, "unknown");
+    assert.equal(r.chainRead, false);
+    assert.deepEqual(r, { ...first.result, deployment: "unknown", chainRead: false });
+  });
+
+  it("describes what the tool does not establish", () => {
+    const tool = arlTools({ chain: fakeChain(null) }).find((t) => t.name === "arl_check_evidence");
+    assert.match(tool?.description ?? "", /does not read the chain/);
+    assert.match(tool?.description ?? "", /deployment/);
+  });
+});

@@ -30,6 +30,24 @@ function good(): EvidenceBundle {
 }
 
 describe("evidence bundle consistency", () => {
+  it("refuses a Base Mainnet bundle whose evaluator is not an ARL deployment", () => {
+    // Anyone can deploy a contract that emits the same events: a bundle that reads back from it
+    // is consistent and still says nothing about ARL (security reports 2026-12-28, 2026-12-29).
+    const fake = { ...good(), chainId: 8453 };
+    assert.ok(checkBundle(fake).some((p) => p.includes("not an ARL deployment")));
+    const real = {
+      ...good(),
+      chainId: 8453,
+      jobs: "0xb1Ce4aad231F35fEDa052a0baBD997153B8E69D1" as const,
+      evaluator: "0xb4e5957Db8A5718c5ed30249570dB11CD7A3d6b0" as const,
+    };
+    assert.deepEqual(checkBundle(real), []);
+    const retired = { ...fake, evaluator: "0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E" as const };
+    assert.deepEqual(checkBundle(retired), []);
+    // A test or local chain has no pinned deployment and is not refused for it.
+    assert.deepEqual(checkBundle(good()), []);
+  });
+
   it("accepts a consistent approved bundle", () => {
     assert.deepEqual(checkBundle(good()), []);
   });

@@ -8,6 +8,7 @@
 // re-execution results of a deterministic spec (docs/reexecution-spec.md), not a judgment of
 // quality.
 
+import { deploymentOf } from "@arl/protocol";
 import { parseAbiItem, type Address, type Hex, type PublicClient } from "viem";
 
 import { checkChain, evaluatorAbi, jobsAbi } from "./chain.ts";
@@ -184,6 +185,13 @@ export async function buildBundle(
 export function checkBundle(b: EvidenceBundle): string[] {
   const p: string[] = [];
   if ((b.version as string) !== BUNDLE_VERSION) p.push(`unknown version ${b.version}`);
+  // On Base Mainnet, where every escrow and evaluator ARL deployed is listed, a bundle from
+  // another evaluator is refused: a contract anyone deployed can emit the same events and read
+  // back as consistent (security reports 2026-12-28, 2026-12-29). Other chains are not refused
+  // here: test and local chains have no list.
+  if (b.chainId === 8453 && deploymentOf(b.chainId, b.jobs, b.evaluator) === "unknown") {
+    p.push(`evaluator ${b.evaluator} with escrow ${b.jobs} is not an ARL deployment on Base`);
+  }
   const committee = new Set(b.config.committee.map((a) => a.toLowerCase()));
   const seen = new Set<string>();
   for (const v of b.votes) {
