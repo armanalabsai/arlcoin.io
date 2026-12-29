@@ -235,7 +235,7 @@ test("the ARLCAD page links every download to where it is published and leads wi
   await expect(main).toContainText("ARLCAD, an ARL PROTOCOL product · alazdg");
   await expect(main).toContainText("All rights belong to alazdg.");
   await expect(main).toContainText("Free to download and use.");
-  await expect(main).toContainText("In English, and in Turkish for those who prefer it.");
+  await expect(main).toContainText("Languages: English and Turkish.");
   // The site is in English only: the page carries no text marked as Turkish.
   await expect(page.locator('[lang="tr"]')).toHaveCount(0);
   for (const href of Object.values(ARLCAD_LINKS))

@@ -81,7 +81,7 @@ export default function ArlcadPage() {
         items={[
           "Opens DWG, DXF, NCZ, NCN, GSI and LandXML files.",
           "Free to download and use.",
-          "In English, and in Turkish for those who prefer it.",
+          "Languages: English and Turkish.",
           "Needs no account or membership.",
           "Works without an internet connection.",
           "Your drawings stay on your own device.",
