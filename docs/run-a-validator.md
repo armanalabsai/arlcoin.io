@@ -264,8 +264,12 @@ running:
 
 20% of what ARL earns from fees each calendar month (UTC) goes to the validators who checked work
 that month: paid record checks, invoiced records and paid verification requests. Each validator's
-part follows the verdicts it signed in the queue that month (every one from a signer with at least
-100 ARL staked on the evaluator). The team's own validators take no part. It is paid once a month
+part follows the days it worked that month. A day worked is a day (UTC) on which it posted at least
+one verdict in the queue that matches what the request's signers decided, more approvals than
+rejections or the other way round. A day counts once however many verdicts were signed on it, so
+what earns a share is being there and being right day after day, not the number of signatures;
+every verdict is from a signer with at least 100 ARL staked on the evaluator. The report shows the
+days and, for reference, the verdicts. The team's own validators take no part. It is paid once a month
 from the Treasury, in the currency the income came in: the part from fees paid in USDC in USDC,
 the part from fees paid in ARL in ARL at the ARL/USDC pool price.
 

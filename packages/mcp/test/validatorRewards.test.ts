@@ -25,9 +25,9 @@ function sources(over: Partial<RewardSources> = {}): RewardSources {
     paidRequests: () => Promise.resolve(2),
     signatures: () =>
       Promise.resolve([
-        { signer: A, count: 3 },
-        { signer: B, count: 1 },
-        { signer: TEAM, count: 6 },
+        { signer: A, count: 3, days: 3 },
+        { signer: B, count: 1, days: 1 },
+        { signer: TEAM, count: 6, days: 6 },
       ]),
     ...over,
   };
@@ -49,22 +49,66 @@ describe("validators' share of fee income", () => {
     assert.equal(monthBounds("12-2026"), undefined);
   });
 
-  it("gives 20% of the month's income to outside validators, by verdicts signed", async () => {
+  it("gives 20% of the month's income to outside validators, by days worked", async () => {
     const r = await monthRewards("2026-12", sources(), options);
     assert.equal(r.incomeUsdc, "10.000000");
     assert.equal(r.incomePaidInUsdc, "8.400000");
     assert.equal(r.incomePaidInArlUsdc, "1.600000");
     assert.equal(r.poolUsdc, "2.000000");
     assert.equal(r.verdicts, 4);
+    assert.equal(r.days, 4);
     // Each part is paid in the currency it came in: 1.68 USDC in USDC, 0.32 USDC worth in ARL.
     assert.deepEqual(
-      r.validators.map((v) => [v.validator, v.verdicts, v.usdc, v.arlValueUsdc]),
+      r.validators.map((v) => [v.validator, v.verdicts, v.days, v.usdc, v.arlValueUsdc]),
       [
-        [A, 3, "1.260000", "0.240000"],
-        [B, 1, "0.420000", "0.080000"],
+        [A, 3, 3, "1.260000", "0.240000"],
+        [B, 1, 1, "0.420000", "0.080000"],
       ],
     );
     assert.equal(r.validators[0]?.arl, undefined);
+  });
+
+  it("weighs a validator by the days it worked, not by how many verdicts it signed", async () => {
+    // Security report 2026-12-27: opening a request is free, so a signer could open requests
+    // itself and sign them all. 300 verdicts in two days weigh less than 3 verdicts on six days.
+    const r = await monthRewards(
+      "2026-12",
+      sources({
+        signatures: () =>
+          Promise.resolve([
+            { signer: A, count: 300, days: 2 },
+            { signer: B, count: 3, days: 6 },
+          ]),
+      }),
+      options,
+    );
+    assert.equal(r.verdicts, 303);
+    assert.equal(r.days, 8);
+    assert.deepEqual(
+      r.validators.map((v) => [v.validator, v.days, v.usdc]),
+      [
+        [B, 6, "1.260000"],
+        [A, 2, "0.420000"],
+      ],
+    );
+  });
+
+  it("gives no share to a signer whose verdicts never matched what was decided", async () => {
+    const r = await monthRewards(
+      "2026-12",
+      sources({
+        signatures: () =>
+          Promise.resolve([
+            { signer: A, count: 40, days: 0 },
+            { signer: B, count: 1, days: 1 },
+          ]),
+      }),
+      options,
+    );
+    assert.deepEqual(
+      r.validators.map((v) => [v.validator, v.usdc]),
+      [[B, "1.680000"]],
+    );
   });
 
   it("states the ARL amount at the pool price", async () => {
@@ -78,7 +122,7 @@ describe("validators' share of fee income", () => {
   it("pays nobody when no outside validator signed, and nothing when nothing was earned", async () => {
     const onlyTeam = await monthRewards(
       "2026-12",
-      sources({ signatures: () => Promise.resolve([{ signer: TEAM, count: 2 }]) }),
+      sources({ signatures: () => Promise.resolve([{ signer: TEAM, count: 2, days: 2 }]) }),
       options,
     );
     assert.equal(onlyTeam.poolUsdc, "2.000000");

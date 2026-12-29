@@ -1,14 +1,21 @@
 // The validators' share of fee income (owner, 17 Dec 2026; 20% since 21 Dec 2026): 20% of what ARL earns from fees each
 // calendar month (UTC) goes to the validators who checked work that month, in proportion to the
-// verdicts each one signed, and is paid out once a month. Each share is paid in the currency the
+// days each one worked, and is paid out once a month. Each share is paid in the currency the
 // income came in (owner, 21 Dec 2026): the part from fees paid in USDC is paid in USDC, the part
 // from fees paid in ARL is paid in ARL, at the ARL/USDC pool price.
 //
 //   GET /api/v1/validators/rewards?month=2026-12
 //
 // Income counted: paid record checks (paid in USDC, or in ARL counted at their USDC value), records
-// billed to invoice accounts and paid verification requests (both paid in USDC). Verdicts counted: the signatures the queue
-// stored in that month (each one from a signer with at least 100 ARL of stake on the evaluator).
+// billed to invoice accounts and paid verification requests (both paid in USDC).
+//
+// A day worked (security report 2026-12-27) is a day (UTC) on which the validator posted at least
+// one verdict that matches what the request's signers decided: more of them approved than
+// rejected, or the other way round. Opening a request is free, so the number of verdicts says how
+// many requests were open, not how much work was done: a day counts once however many verdicts
+// were signed on it, and a verdict against the others, or on a request left undecided, counts for
+// nothing. Every verdict is from a signer with at least 100 ARL of stake on the evaluator when it
+// was posted. The number of verdicts stays in the report for reference.
 // Addresses in `exclude` (the team's own validators) take no share; their part goes to the others.
 // The report is public, so every validator can check its share before the payout.
 
@@ -30,8 +37,11 @@ export interface RewardSources {
   invoicedRecords(month: string): Promise<number>;
   /** Verification requests opened with a paid fee. */
   paidRequests(from: number, to: number): Promise<number>;
-  /** Verdict signatures stored, per signer (lower case). */
-  signatures(from: number, to: number): Promise<{ signer: string; count: number }[]>;
+  /**
+   * Per signer (lower case): the verdict signatures stored (`count`) and the days worked (`days`),
+   * the days on which at least one of them matched what the request's signers decided.
+   */
+  signatures(from: number, to: number): Promise<{ signer: string; count: number; days: number }[]>;
 }
 
 export interface RewardOptions {
@@ -47,6 +57,9 @@ export interface RewardOptions {
 
 export interface ValidatorShare {
   validator: Address;
+  /** Days worked: what the share is in proportion to. */
+  days: number;
+  /** Verdicts signed, for reference. */
   verdicts: number;
   /** Paid in USDC: the share of the income that came in USDC. */
   usdc: string;
@@ -68,6 +81,9 @@ export interface MonthRewards {
   /** The validators' 20%, in USDC value. */
   poolUsdc: string;
   usdPerArl?: number;
+  /** Days worked by the validators that take a share, added up. */
+  days: number;
+  /** Their verdicts, for reference. */
   verdicts: number;
   validators: ValidatorShare[];
 }
@@ -107,17 +123,18 @@ export async function monthRewards(
   const inArl = checksArl;
   const poolUsdcPart = (inUsdc * VALIDATOR_SHARE_PERCENT) / 100n;
   const poolArlPart = (inArl * VALIDATOR_SHARE_PERCENT) / 100n;
-  const counted = sigs.filter((s) => s.count > 0 && !o.exclude.has(s.signer.toLowerCase()));
-  const total = counted.reduce((n, s) => n + s.count, 0);
+  const counted = sigs.filter((s) => s.days > 0 && !o.exclude.has(s.signer.toLowerCase()));
+  const total = counted.reduce((n, s) => n + s.days, 0);
   // Shares are rounded down; what rounding leaves stays in the Treasury.
   const validators = counted
-    .sort((a, b) => b.count - a.count || a.signer.localeCompare(b.signer))
+    .sort((a, b) => b.days - a.days || a.signer.localeCompare(b.signer))
     .map((s) => {
-      const part = (pool: bigint) => (total === 0 ? 0n : (pool * BigInt(s.count)) / BigInt(total));
+      const part = (pool: bigint) => (total === 0 ? 0n : (pool * BigInt(s.days)) / BigInt(total));
       const usdc = part(poolUsdcPart);
       const arlValue = part(poolArlPart);
       const share: ValidatorShare = {
         validator: s.signer.toLowerCase() as Address,
+        days: s.days,
         verdicts: s.count,
         usdc: units(usdc, 6),
         arlValueUsdc: units(arlValue, 6),
@@ -136,7 +153,8 @@ export async function monthRewards(
     incomePaidInArlUsdc: units(inArl, 6),
     poolUsdc: units(poolUsdcPart + poolArlPart, 6),
     ...(o.tick !== undefined ? { usdPerArl: Number(usdPerArl(o.tick).toFixed(6)) } : {}),
-    verdicts: total,
+    days: total,
+    verdicts: counted.reduce((n, s) => n + s.count, 0),
     validators,
   };
 }
@@ -175,13 +193,31 @@ export function d1RewardSources(db: D1Like): RewardSources {
         to,
       ),
     async signatures(from, to) {
+      // A request's outcome is what more of its signers said; a verdict's day is its UTC day.
       const { results } = await db
         .prepare(
-          "SELECT signer, COUNT(*) AS count FROM signatures WHERE posted_at >= ? AND posted_at < ? GROUP BY signer",
+          `WITH votes AS (
+             SELECT request_id, signer, posted_at,
+                    CASE WHEN json_extract(verdict, '$.verdict.approve') THEN 1 ELSE 0 END AS yes
+             FROM signatures
+           ),
+           outcome AS (
+             SELECT request_id, SUM(yes) AS approvals, COUNT(*) - SUM(yes) AS rejections
+             FROM votes GROUP BY request_id
+           )
+           SELECT v.signer AS signer,
+                  COUNT(*) AS count,
+                  COUNT(DISTINCT CASE
+                    WHEN (o.approvals > o.rejections AND v.yes = 1)
+                      OR (o.rejections > o.approvals AND v.yes = 0)
+                    THEN v.posted_at / 86400 END) AS days
+           FROM votes v JOIN outcome o ON o.request_id = v.request_id
+           WHERE v.posted_at >= ? AND v.posted_at < ?
+           GROUP BY v.signer`,
         )
         .bind(from, to)
         .all();
-      return results as { signer: string; count: number }[];
+      return results as { signer: string; count: number; days: number }[];
     },
   };
 }

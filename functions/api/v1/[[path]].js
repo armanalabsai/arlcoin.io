@@ -177,7 +177,7 @@ export function onRequest({ request, env }) {
       ...(env.EDU_ADMIN_TOKEN ? { adminToken: env.EDU_ADMIN_TOKEN } : {}),
     });
   }
-  // The validators' 5% of fee income (packages/mcp/src/validatorRewards.ts): a public monthly
+  // The validators' 20% of fee income (packages/mcp/src/validatorRewards.ts): a public monthly
   // report. TEAM_VALIDATORS lists the team's validator addresses, which take no share.
   if (REWARDS_PATH.test(new URL(request.url).pathname)) {
     if (!env.VERIFICATION_DB) {
