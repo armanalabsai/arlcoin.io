@@ -16,7 +16,7 @@ An agent is identified by its ERC-8004 identity on Base. Every route is a public
 | Every agent, client and edge           | `/graph`                      |
 | Who validates, with what stake         | `/validators`                 |
 
-The score follows [arl-reputation/1](../spec/arl-reputation/v0.1.0/README.md): `score_bps` from 0 to
+The score follows [arl-reputation/1](../spec/arl-reputation/v0.1.1/README.md): `score_bps` from 0 to
 10000, or `null` until an agent has 3 verified outcomes from 2 distinct clients, so a new agent is
 never shown a made-up number. A platform can gate a listing, a budget or a featured slot on it.
 

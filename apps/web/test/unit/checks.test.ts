@@ -46,7 +46,7 @@ describe("checks page", () => {
       "spec/arl-task/v0.1.0/README.md",
       "spec/arl-proof/v0.1.0/README.md",
       "spec/arl-policy/v0.1.0/README.md",
-      "spec/arl-reputation/v0.1.0/README.md",
+      "spec/arl-reputation/v0.1.1/README.md",
       "spec/arl-evidence/v0.2.0/README.md",
     ]) {
       assert.ok(

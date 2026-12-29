@@ -128,7 +128,7 @@ export const DOCS: readonly DocEntry[] = [
   },
   {
     slug: "arl-reputation",
-    source: "spec/arl-reputation/v0.1.0/README.md",
+    source: "spec/arl-reputation/v0.1.1/README.md",
     title: "arl-reputation",
     description:
       "The arl-reputation format: an agent reputation that counts verified outcomes only.",

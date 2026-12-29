@@ -1,6 +1,9 @@
-# arl-reputation/1 (v0.1.0)
+# arl-reputation/1 (v0.1.1)
 
-Status: **v0.1.0**, 14 November 2026. Phase 2D of the
+Status: **v0.1.1**, 29 December 2026 (v0.1.0 of 14 November 2026 measured the per-client cap
+against the other clients' uncut weight, so two dominant clients were barely cut; the cap rule
+is now measured after the cut, for four or more clients; one vector was added and no earlier
+vector changed). Phase 2D of the
 [master architecture and roadmap](../../../docs/architecture/MASTER-ARCHITECTURE-ROADMAP.md).
 Reference implementation: [`@arl/protocol`](../../../packages/protocol/src/reputation.ts). Test
 vectors: [`vectors.json`](vectors.json).
@@ -46,10 +49,15 @@ and runs all four, and the Agent API serves it at `GET /api/v1/agents/{agentId}/
 - **Weight per outcome:** `(1 + log10(1 + whole token units of the budget)) × 0.5^(age / 180 days)`.
   Budgets in different tokens are not priced against each other; the logarithm keeps one large job
   from dominating.
-- **Per-client cap:** no client may contribute more than 25 % of the weight (scaled down against
-  everyone else's weight, keeping its own success ratio). One counterparty cannot buy a reputation
-  with self-dealing jobs: in the vectors, 20 large approved jobs from one client and three
-  rejections from three others give 25 %, not ~100 %.
+- **Per-client cap:** no client may contribute more than 25 % of the weight. Every client above
+  the limit is scaled down to it, keeping its own success ratio, and the limit is measured against
+  the weights as they are after that cut: with the `k` heaviest clients cut to the limit `L` and
+  `rest` the weight of the others, `L = 0.25 × rest / (1 - 0.25 × k)`, for the smallest `k` at
+  which no remaining client is above `L`. With fewer than four clients a quarter each cannot
+  hold; a dominant client is then cut to a third of the others' weight. One counterparty cannot
+  buy a reputation with self-dealing jobs: in the vectors, 20 large approved jobs from one client
+  and three rejections from three others give 25 %, not ~100 %, and the same jobs repeated under
+  a second client give 50 %.
 - **Minimum history:** no score is published below 3 counted outcomes from 2 distinct clients
   (`score_bps` is `null`).
 - **Result:** `score_bps` from 0 to 10,000, plus the counts of outcomes, clients, completed,

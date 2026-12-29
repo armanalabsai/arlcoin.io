@@ -5,7 +5,7 @@
 // a job never funded proves nothing, and an open one has no outcome yet.
 //
 // The page shows each agent's record, not a score: the ARL score is arl-reputation/1
-// (spec/arl-reputation/v0.1.0, `reputationScore` in packages/protocol), from verified outcomes only.
+// (spec/arl-reputation/v0.1.1, `reputationScore` in packages/protocol), from verified outcomes only.
 
 import { getAddress, isAddressEqual } from "viem";
 import type { Address } from "viem";

@@ -67,6 +67,38 @@ function sizeWeight(token: Outcome["token"], budget: string): number {
 }
 
 /**
+ * The factor each client's weight is multiplied by so that none holds more than `share` of the
+ * result, keeping its own success ratio.
+ *
+ * With at least 1 / share clients, every client above a limit L is cut to it, and L is measured
+ * against the weights as they are after the cut: with the k heaviest cut and `rest` the weight of
+ * the others, L = share * rest / (1 - share * k), for the smallest k at which no remaining client
+ * is above L. Measured against the others' uncut weight, two dominant clients each looked small
+ * beside the other and kept almost all of the result (security report 2026-12-28).
+ *
+ * With fewer clients the rule cannot hold. A dominant client is then cut to share / (1 - share)
+ * of the others' weight, as before.
+ */
+function clientFactors(weights: number[], share: number): number[] {
+  const total = weights.reduce((s, x) => s + x, 0);
+  if (weights.length * share < 1) {
+    return weights.map((w) => {
+      const cap = (share / (1 - share)) * (total - w);
+      return weights.length > 1 && w > cap ? cap / w : 1;
+    });
+  }
+  const sorted = [...weights].sort((a, b) => b - a);
+  let rest = total;
+  let limit = Infinity;
+  for (let k = 0; k < sorted.length && share * k < 1; k++) {
+    limit = (share * rest) / (1 - share * k);
+    if ((sorted[k] ?? 0) <= limit) break;
+    rest -= sorted[k] ?? 0;
+  }
+  return weights.map((w) => (w > limit ? limit / w : 1));
+}
+
+/**
  * Computes the score. Completed counts 100, rejected and expired (a funded job the provider did
  * not deliver) count 0; failed jobs (the committee did not decide) are not the provider's doing
  * and are excluded. Each outcome is weighted by budget size and recency; a client's total weight
@@ -97,18 +129,18 @@ export function reputationScore(
     byClient.set(key, c);
   }
 
-  const total = [...byClient.values()].reduce((s, c) => s + c.w, 0);
-  const share = params.max_client_share;
+  const clients = [...byClient.values()];
+  const factors = clientFactors(
+    clients.map((c) => c.w),
+    params.max_client_share,
+  );
   let w = 0;
   let wv = 0;
-  for (const c of byClient.values()) {
-    // Scale a dominant client down so its weight is at most `share` of the result, measured
-    // against everyone else's weight, keeping its own success ratio.
-    const cap = (share / (1 - share)) * (total - c.w);
-    const f = byClient.size > 1 && c.w > cap ? cap / c.w : 1;
+  clients.forEach((c, i) => {
+    const f = factors[i] ?? 1;
     w += c.w * f;
     wv += c.wv * f;
-  }
+  });
 
   const enough = counted.length >= params.min_outcomes && byClient.size >= params.min_clients;
   return {

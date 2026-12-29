@@ -1,4 +1,4 @@
-// arl-reputation/1 read path (spec/arl-reputation/v0.1.0, "Read path"): turns what the chain
+// arl-reputation/1 read path (spec/arl-reputation/v0.1.1, "Read path"): turns what the chain
 // recorded into the outcomes `reputationScore` takes. Pure: the caller reads the logs and jobs.
 //
 // Completed and rejected outcomes come only from the feedback the deployed verified evaluators
