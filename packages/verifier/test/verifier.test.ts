@@ -24,6 +24,7 @@ import {
   inside,
   InputError,
   materialize,
+  checkTreePaths,
   gitCheckout,
   networkFetcher,
   parseSpec,
@@ -433,6 +434,72 @@ describe("inputs", () => {
       materialize(other, await mkdtemp(join(tmpdir(), "arl-work-")), local),
       InputError,
     );
+  });
+
+  // Security report 2026-12-27: a commit can hold paths that one file system keeps apart and
+  // another folds into one (README and readme on NTFS or APFS) or cannot hold at all (aux.txt on
+  // Windows), so the same commit gave validators different work directories.
+  describe("a git input's tree", () => {
+    const refused = (paths: string[], reason: RegExp) => {
+      assert.throws(
+        () => {
+          checkTreePaths(paths);
+        },
+        (e: unknown) => e instanceof InputError && reason.test(e.message),
+      );
+    };
+
+    it("passes ordinary paths", () => {
+      checkTreePaths(["README.md", "src", "src/index.ts", "src/Index", "docs/a b.md", ".github"]);
+      checkTreePaths(["console.log", "auxiliary.txt", "com10", "a.b.c", "ünite/ölçü.txt"]);
+    });
+
+    it("refuses paths that differ only by letter case", () => {
+      refused(["README.md", "readme.md"], /differ only by case.*README\.md.*readme\.md/);
+      refused(["src", "src/a.ts", "Src", "Src/b.ts"], /differ only by case/);
+    });
+
+    it("refuses paths that differ only by Unicode form", () => {
+      refused(["caf\u00e9.txt", "cafe\u0301.txt"], /differ only by case or Unicode form/);
+    });
+
+    it("refuses names a Windows file system cannot hold", () => {
+      for (const path of ["aux.txt", "src/CON", "nul.tar.gz", "docs/com1", "LPT9.md"]) {
+        refused([path], /is a reserved name/);
+      }
+      for (const path of ["notes.", "notes ", "dir./a", "a:b", "what?.md", "a\\b", "tab\there"]) {
+        refused([path], /cannot be written on every file system/);
+      }
+    });
+
+    it("stops the checkout of such a commit before a file is written", async () => {
+      const repo = await mkdtemp(join(tmpdir(), "arl-git-"));
+      const git = (...a: string[]) =>
+        execFileSync("git", ["-C", repo, ...a], { encoding: "utf8" }).trim();
+      git("init", "-q");
+      await writeFile(join(repo, "blob.txt"), "x");
+      const blob = git("hash-object", "-w", "blob.txt");
+      // Written through the index, so the test does not depend on this machine's file system.
+      git("update-index", "--add", "--cacheinfo", `100644,${blob},README.md`);
+      git("update-index", "--add", "--cacheinfo", `100644,${blob},readme.md`);
+      const tree = git("write-tree");
+      const commit = git(
+        "-c",
+        "user.email=t@t",
+        "-c",
+        "user.name=t",
+        "commit-tree",
+        tree,
+        "-m",
+        "t",
+      );
+      const work = await mkdtemp(join(tmpdir(), "arl-work-"));
+      await assert.rejects(
+        gitCheckout(repo, commit, work),
+        (e: unknown) => e instanceof InputError && /differ only by case/.test(e.message),
+      );
+      assert.deepEqual(await readdir(work), [".git"]);
+    });
   });
 
   it("fetch files only from public https addresses", async () => {

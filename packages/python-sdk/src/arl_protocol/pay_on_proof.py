@@ -49,6 +49,9 @@ def redeem_message(chain_id: int, jobs: str, job_id: int) -> str:
 
 # ARLJobs.JobStatus.Funded
 _FUNDED = 1
+# ARLVerifiedEvaluator.Tier.Reexecution: the tier of a pay-on-proof job. The tier is written into
+# the provider's reputation record, so a job in another tier is not served.
+_REEXECUTION = 1
 # ARLVerifiedEvaluator member states (voteOf): accepted (2), voted (3, 4), absent (5).
 _ACCEPTED = 2
 _ABSENT = 5
@@ -264,7 +267,7 @@ class PayOnProof:
         job = self.jobs.functions.getJob(job_id).call()
         cfg = self.evaluator.functions.getConfig(job_id).call()
         _, client, provider, evaluator, description, budget, expired_at, status, _ = job
-        _, threshold, vote_window, challenge_window, bond, _, spec_hash, committee = cfg
+        tier, threshold, vote_window, challenge_window, bond, _, spec_hash, committee = cfg
         problems = []
         if status != _FUNDED:
             problems.append("not funded")
@@ -278,6 +281,8 @@ class PayOnProof:
             problems.append("another spec")
         if description != self.offer.spec_uri:
             problems.append("another spec address")
+        if tier != _REEXECUTION:
+            problems.append("another tier")
         if threshold != self.offer.threshold:
             problems.append("another threshold")
         # A job with other windows or another bond is one the committee may never accept: the

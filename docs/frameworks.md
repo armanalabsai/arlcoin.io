@@ -78,6 +78,8 @@ For an OpenAI Agent with ARL job, submission, verdict-polling and receipt tools,
 [offline verified-job example](../examples/openai-agents-verified-job/README.md). Run its demo
 with `python examples/openai-agents-verified-job/demo.py` from the repository root.
 
+For an OpenAI Agent that checks the seller's verified ARL record before it pays, see [the OpenAI Agents check-before-paying example](../examples/openai-agents-check-before-paying/README.md).
+
 ## LangChain and LangGraph (Python)
 
 With [`langchain-mcp-adapters`](https://github.com/langchain-ai/langchain-mcp-adapters):
@@ -144,6 +146,12 @@ from arl_protocol import crewai_tools
 
 analyst = Agent(role="Procurement analyst", goal="...", backstory="...", tools=crewai_tools())
 ```
+
+For a CrewAI crew whose buyer agent checks the seller's verified ARL record before it pays, see
+[the CrewAI check-before-paying example](../examples/crewai-check-before-paying/README.md). The
+crew has one buyer agent and one `pay` tool. The tool runs `check_payee` or `check_ap2_cart` in
+plain Python before the payment stub, so a refused seller is never paid, whatever the model
+decides. The demo and the tests run offline with a fake Agent API and need no wallet key.
 
 ## Microsoft Agent Framework, successor to AutoGen and Semantic Kernel (Python)
 

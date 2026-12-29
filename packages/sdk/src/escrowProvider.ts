@@ -92,9 +92,16 @@ const ABSENT = 5;
 const FUNDED = 1;
 
 /**
+ * ARLVerifiedEvaluator.Tier.Reexecution: the tier of a pay-on-proof job. The tier is written into
+ * the provider's reputation record, so a job in another tier is not served.
+ */
+const REEXECUTION = 1;
+
+/**
  * Checks the job named by the `X-ARL-Job` header against the offer before any work: same chain
  * and escrow, the service as provider, the offer's evaluator, budget, spec (hash and address),
- * committee, threshold, vote window, challenge window and bond, and the job funded. A job with
+ * committee, threshold, vote window, challenge window and bond, the re-execution tier, and the
+ * job funded. A job with
  * other windows or another bond is one the committee may never accept, so it is not served
  * (security report 2026-12-05). Returns the job id and the client.
  */
@@ -130,6 +137,7 @@ export async function checkFundedJob(
   if (job.budget !== offer.budget) problems.push("another budget");
   if (cfg.specHash.toLowerCase() !== offer.specHash.toLowerCase()) problems.push("another spec");
   if (job.description !== offer.specUri) problems.push("another spec address");
+  if (cfg.tier !== REEXECUTION) problems.push("another tier");
   if (cfg.threshold !== offer.threshold) problems.push("another threshold");
   if (cfg.voteWindow !== offer.voteWindow) problems.push("another vote window");
   if (cfg.challengeWindow !== offer.challengeWindow) problems.push("another challenge window");

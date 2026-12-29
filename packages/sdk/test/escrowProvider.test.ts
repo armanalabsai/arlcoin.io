@@ -48,7 +48,8 @@ const job = {
   hook: "0x0000000000000000000000000000000000000000",
 };
 const config = {
-  tier: 0,
+  // ARLVerifiedEvaluator.Tier.Reexecution, the tier a pay-on-proof client configures.
+  tier: 1,
   threshold: 2,
   voteWindow: 3_600n,
   challengeWindow: 86_400n,
@@ -96,5 +97,18 @@ describe("checkFundedJob", () => {
       /another spec address/,
     );
     await refused({ job: { budget: 1n } }, /another budget/);
+  });
+
+  // Security report 2026-12-26: the tier is written into the provider's reputation record
+  // ("reexecution", "attested"), and the check did not read it, so a client could have a
+  // re-executed answer recorded as an attested one.
+  it("refuses a job configured in another tier than re-execution", async () => {
+    for (const tier of [0, 2]) {
+      await assert.rejects(checkFundedJob(chain({ config: { tier } }), offer, HEADER), (e) => {
+        assert.ok(e instanceof VerifiedJobError);
+        assert.match(e.message, /another tier/);
+        return true;
+      });
+    }
   });
 });

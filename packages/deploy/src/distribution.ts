@@ -147,6 +147,14 @@ export function verifyDistribution(d: Distribution): void {
   if (schema !== DISTRIBUTION_SCHEMA) fail(`schema: expected ${DISTRIBUTION_SCHEMA}`);
   const entries = Object.entries(d.claims);
   if (entries.length !== d.count) fail("count does not match the claims");
+  // Accounts as the tooling writes them: checksummed, so one account has one spelling and cannot
+  // be listed twice, and never the zero address (security report 2026-12-27).
+  for (const [account] of entries) {
+    if (!ADDRESS.test(account) || getAddress(account) !== account) {
+      fail(`${account}: not a checksummed address`);
+    }
+    if (ZERO_ADDRESS.test(account)) fail(`${account}: zero address`);
+  }
   const values = entries
     .map(([account, c]): [string, string, string] => [String(c.index), account, c.amount])
     .sort((a, b) => Number(a[0]) - Number(b[0]));

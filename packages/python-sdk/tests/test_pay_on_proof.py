@@ -178,3 +178,61 @@ def test_the_public_job_id_alone_does_not_redeem_the_job():
         8453, "0xb1Ce4aad231F35fEDa052a0baBD997153B8E69D1", 7))).signature.to_0x_hex()
     assert paid.handle(HEADER, lambda job: pytest.fail("served a stranger"), stranger).status == 402
     assert paid.handle(HEADER, lambda job: ("done", DELIVERABLE), SIG).status == 200
+
+
+class _Call:
+    def __init__(self, value):
+        self.value = value
+
+    def call(self):
+        return self.value
+
+
+class _Chain(PayOnProof):
+    """The service with only its reads replaced: one funded job that carries the offer's terms."""
+
+    def __init__(self, **config):
+        super().__init__(private_key=KEY, offer=offer(), background=False)
+        o = self.offer
+        job = (7, CLIENT.address, PROVIDER, o.evaluator, o.spec_uri, o.budget, 2_000_000_000, 1,
+               "0x" + "00" * 20)
+        cfg = dict(tier=1, threshold=o.threshold, vote_window=o.vote_window,
+                   challenge_window=o.challenge_window, bond=o.bond, agent=0,
+                   spec_hash=bytes.fromhex(SPEC[2:]), committee=list(o.committee))
+        cfg.update(config)
+
+        class Eth:
+            chain_id = o.chain_id
+
+            @staticmethod
+            def get_block(_):
+                return {"timestamp": 1_800_000_000}
+
+        class Functions:
+            @staticmethod
+            def getJob(_):
+                return _Call(job)
+
+            @staticmethod
+            def getConfig(_):
+                return _Call(tuple(cfg.values()))
+
+        self.w3 = type("W3", (), {"eth": Eth})()
+        self.jobs = self.evaluator = type("C", (), {"functions": Functions})()
+
+    def header(self):
+        return f"{self.offer.chain_id}:{self.offer.jobs}:7"
+
+
+def test_a_funded_job_with_the_offers_terms_passes_the_check():
+    service = _Chain()
+    assert service.check_funded_job(service.header()).job_id == 7
+
+
+# Security report 2026-12-26: the tier is written into the provider's reputation record, and the
+# check did not read it.
+@pytest.mark.parametrize("tier", [0, 2])
+def test_a_job_configured_in_another_tier_than_reexecution_is_refused(tier):
+    service = _Chain(tier=tier)
+    with pytest.raises(ArlError, match="another tier"):
+        service.check_funded_job(service.header())

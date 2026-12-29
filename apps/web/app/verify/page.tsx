@@ -68,7 +68,7 @@ export default function VerifyPage() {
     <PageShell
       eyebrow="Verify"
       title="Did the AI really finish the job?"
-      lead="An assistant can say the tests pass. Here the claim is checked instead of believed: independent validators with ARL at stake re-run the tests at the exact commit and sign what they got. A figure from a spreadsheet export is checked the same way. The page of a request is its proof, and anyone can open it."
+      lead="An assistant can say the tests pass. Here the claim is checked instead of believed: validators with ARL at stake re-run the tests at the exact commit and sign what they got. A figure from a spreadsheet export is checked the same way. The page of a request is its proof, and anyone can open it."
       wide
     >
       <JsonLd data={breadcrumbJsonLd([["Verify", "/verify"]])} />

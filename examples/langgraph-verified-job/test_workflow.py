@@ -19,18 +19,24 @@ def initial_state(**overrides):
         "max_attempts": 5,
         "poll_interval_seconds": 0,
         "retry_count": 0,
+        # The validators' verdict on the handed-in work is what settles or refunds the job.
+        "verification_request": {"request_id": "request-1", "signatures": []},
         **overrides,
     }
 
 
-def approve(graph, config):
-    paused = graph.invoke(initial_state(), config)
+def approve(graph, config, **overrides):
+    paused = graph.invoke(initial_state(**overrides), config)
     assert paused["__interrupt__"][0].value["kind"] == "human_approval"
     return graph.invoke(Command(resume={"decision": "approve"}), config)
 
 
+def names(client):
+    return [call[0] for call in client.calls]
+
+
 def test_approval_create_fund_approved_settles_in_order(tmp_path):
-    client = FakeArlClient(statuses=["Open", "Open", "Approved", "Approved"])
+    client = FakeArlClient(statuses=["Open", "Open", "Submitted", "Submitted"])
     with SqliteSaver.from_conn_string(str(tmp_path / "happy.sqlite")) as saver:
         result = approve(build_escrow_graph(client, saver), {"configurable": {"thread_id": "happy"}})
     names = [call[0] for call in client.calls]
@@ -59,7 +65,7 @@ def test_validator_rejection_takes_refund_path_without_settle(tmp_path):
 
 
 def test_pending_verdict_retries_until_approved_then_settles_once(tmp_path):
-    client = FakeArlClient(statuses=["Open", "Open", "pending", "pending", "Approved", "Approved"])
+    client = FakeArlClient(statuses=["Open", "Open", "Funded", "Funded", "Submitted", "Submitted"])
     with SqliteSaver.from_conn_string(str(tmp_path / "pending.sqlite")) as saver:
         result = approve(build_escrow_graph(client, saver, sleep_fn=lambda _: None), {"configurable": {"thread_id": "pending"}})
     assert result["retry_count"] == 3
@@ -68,7 +74,7 @@ def test_pending_verdict_retries_until_approved_then_settles_once(tmp_path):
 
 def test_restart_after_funding_checkpoint_never_funds_or_creates_twice(tmp_path):
     database = str(tmp_path / "restart-funded.sqlite")
-    client = FakeArlClient(statuses=["Open", "Open", "Approved", "Approved"])
+    client = FakeArlClient(statuses=["Open", "Open", "Submitted", "Submitted"])
     config = {"configurable": {"thread_id": "restart-funded", "pause_after_funding": True}}
     with SqliteSaver.from_conn_string(database) as saver:
         graph = build_escrow_graph(client, saver)
@@ -85,7 +91,7 @@ def test_restart_after_funding_checkpoint_never_funds_or_creates_twice(tmp_path)
 
 def test_restart_after_creation_before_funding_uses_checkpointed_job_id(tmp_path):
     database = str(tmp_path / "restart-created.sqlite")
-    client = FakeArlClient(statuses=["Open", "Open", "Approved", "Approved"])
+    client = FakeArlClient(statuses=["Open", "Open", "Submitted", "Submitted"])
     config = {"configurable": {"thread_id": "restart-created", "pause_before_funding": True}}
     with SqliteSaver.from_conn_string(database) as saver:
         graph = build_escrow_graph(client, saver)
@@ -101,7 +107,7 @@ def test_restart_after_creation_before_funding_uses_checkpointed_job_id(tmp_path
 
 def test_restart_with_unknown_creation_routes_to_human_recovery(tmp_path):
     database = str(tmp_path / "restart-uncertain-create.sqlite")
-    client = FakeArlClient(statuses=["Open", "Open", "Approved", "Approved"])
+    client = FakeArlClient(statuses=["Open", "Open", "Submitted", "Submitted"])
     config = {"configurable": {"thread_id": "restart-uncertain-create"}}
     with SqliteSaver.from_conn_string(database) as saver:
         graph = build_escrow_graph(client, saver, interrupt_before=["create_job"])
@@ -121,7 +127,7 @@ def test_restart_with_unknown_creation_routes_to_human_recovery(tmp_path):
 
 
 def test_creation_gap_can_supply_existing_id_without_duplicate_create_or_fund(tmp_path):
-    client = FakeArlClient(statuses=["Open", "Open", "Approved", "Approved"])
+    client = FakeArlClient(statuses=["Open", "Open", "Submitted", "Submitted"])
     state = initial_state(creation_started=True, creation_attempted=True, job_id=None, approval_decision="approve")
     with SqliteSaver.from_conn_string(str(tmp_path / "recover-id.sqlite")) as saver:
         graph = build_escrow_graph(client, saver)
@@ -135,7 +141,7 @@ def test_creation_gap_can_supply_existing_id_without_duplicate_create_or_fund(tm
 
 
 def test_creation_gap_confirm_none_creates_exactly_once(tmp_path):
-    client = FakeArlClient(statuses=["Open", "Open", "Approved", "Approved"])
+    client = FakeArlClient(statuses=["Open", "Open", "Submitted", "Submitted"])
     state = initial_state(creation_started=True, creation_attempted=True, job_id=None, approval_decision="approve")
     with SqliteSaver.from_conn_string(str(tmp_path / "recover-create.sqlite")) as saver:
         graph = build_escrow_graph(client, saver)
@@ -180,3 +186,82 @@ def test_unreadable_provider_record_fails_before_funding(tmp_path):
     assert result["final_outcome"] == "record_unreadable"
     assert "Unable to read provider record" in result["error"]
     assert client.create_calls == client.fund_calls == 0
+
+
+# Security report 2026-12-27: the graph knew a status "Approved" that the chain never gives, so
+# the tests passed while a live run could only wait on handed-in work and then refund it.
+
+
+def test_handed_in_work_settles_on_the_validators_approval(tmp_path):
+    client = FakeArlClient(statuses=["Open", "Open", "Submitted", "Submitted"])
+    with SqliteSaver.from_conn_string(str(tmp_path / "submitted-ok.sqlite")) as saver:
+        result = approve(build_escrow_graph(client, saver), {"configurable": {"thread_id": "s-ok"}})
+    assert "read_verification_verdict" in names(client)
+    assert names(client).count("complete") == 1
+    assert "reject" not in names(client) and "claim_refund" not in names(client)
+    assert result["final_outcome"] == "settled"
+
+
+def test_handed_in_work_is_rejected_only_on_the_validators_rejection(tmp_path):
+    client = FakeArlClient(
+        statuses=["Open", "Open", "Submitted", "Submitted"], verification_verdict="rejected"
+    )
+    with SqliteSaver.from_conn_string(str(tmp_path / "submitted-no.sqlite")) as saver:
+        result = approve(build_escrow_graph(client, saver), {"configurable": {"thread_id": "s-no"}})
+    assert names(client).count("reject") == 1
+    assert "complete" not in names(client)
+    assert result["final_outcome"] == "refunded"
+
+
+def test_handed_in_work_is_never_refunded_because_the_deadline_passed(tmp_path):
+    client = FakeArlClient(
+        statuses=["Open", "Open", "Submitted"], verification_verdict="pending"
+    )
+    with SqliteSaver.from_conn_string(str(tmp_path / "submitted-late.sqlite")) as saver:
+        graph = build_escrow_graph(client, saver, sleep_fn=lambda _: None, clock_fn=lambda: 10.0)
+        result = approve(graph, {"configurable": {"thread_id": "s-late"}}, deadline_at=1.0)
+    assert not {"reject", "claim_refund", "complete"} & set(names(client))
+    assert result["final_outcome"] == "verdict_timeout"
+
+
+def test_a_funded_job_with_no_work_is_refunded_after_the_deadline(tmp_path):
+    client = FakeArlClient(statuses=["Open", "Open", "Funded", "Funded"])
+    with SqliteSaver.from_conn_string(str(tmp_path / "no-work.sqlite")) as saver:
+        graph = build_escrow_graph(client, saver, sleep_fn=lambda _: None, clock_fn=lambda: 10.0)
+        result = approve(graph, {"configurable": {"thread_id": "no-work"}}, deadline_at=1.0)
+    assert names(client).count("claim_refund") == 1
+    assert "reject" not in names(client)
+    assert result["final_outcome"] == "refunded"
+
+
+def test_without_a_verification_request_the_evaluator_is_asked(tmp_path):
+    client = FakeArlClient(statuses=["Open", "Open", "Submitted", "Submitted", "Submitted"])
+    state = initial_state()
+    del state["verification_request"]
+    with SqliteSaver.from_conn_string(str(tmp_path / "ask.sqlite")) as saver:
+        graph = build_escrow_graph(client, saver)
+        config = {"configurable": {"thread_id": "ask"}}
+        graph.invoke(state, config)
+        paused = graph.invoke(Command(resume={"decision": "approve"}), config)
+        ask = paused["__interrupt__"][0].value
+        assert ask["kind"] == "evaluate_submission" and ask["job_id"] == 701
+        assert "complete" not in names(client)
+        result = graph.invoke(Command(resume={"decision": "approve"}), config)
+    assert names(client).count("complete") == 1
+    assert result["final_outcome"] == "settled"
+
+
+def test_a_job_already_refunded_on_chain_is_not_claimed_again(tmp_path):
+    client = FakeArlClient(statuses=["Open", "Open", "Expired"])
+    with SqliteSaver.from_conn_string(str(tmp_path / "expired.sqlite")) as saver:
+        result = approve(build_escrow_graph(client, saver), {"configurable": {"thread_id": "exp"}})
+    assert "claim_refund" not in names(client) and "reject" not in names(client)
+    assert result["final_outcome"] == "refunded"
+
+
+def test_a_status_the_chain_never_gives_settles_nothing(tmp_path):
+    client = FakeArlClient(statuses=["Open", "Open", "Approved"])
+    with SqliteSaver.from_conn_string(str(tmp_path / "made-up.sqlite")) as saver:
+        result = approve(build_escrow_graph(client, saver), {"configurable": {"thread_id": "mu"}})
+    assert "complete" not in names(client)
+    assert result["final_outcome"] == "verdict_timeout"

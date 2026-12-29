@@ -153,13 +153,53 @@ describe("check before paying with a Visa card", () => {
     assert.throws(() => buildMandate(offer, { allow: false, reason: "score_too_low" }, opts));
   });
 
-  it("gives the order-proof mandate for the same limits", () => {
-    assert.deepEqual(orderProofMandate(offer), {
+  // Security report 2026-12-27: the helper gave max_price as a number, which the order-proof
+  // checker refuses, so the buyer's mandate was never read; and the amount of an offer is the
+  // total, where the order proof compares the price of one unit.
+  it("gives the order-proof mandate for the same limits, in the checker's own shape", () => {
+    const mandate = orderProofMandate(offer);
+    assert.deepEqual(mandate, {
       sku: "SKU-1",
       max_qty: 1,
-      max_price: 4999,
+      max_price: "4999",
       currency: "USD",
     });
+    // The checker's rule for money (examples/order-proof/check.mjs, packages/mcp orderProof.ts).
+    assert.match(mandate.max_price, /^[0-9]{1,30}$/);
+  });
+
+  it("caps the price of one unit, so the units together stay inside the amount allowed", () => {
+    assert.equal(orderProofMandate({ ...offer, amountMinor: 5000, quantity: 5 }).max_price, "1000");
+    // What does not divide is rounded down: three units at 33 are 99, inside 100.
+    assert.equal(orderProofMandate({ ...offer, amountMinor: 100, quantity: 3 }).max_price, "33");
+    assert.equal(orderProofMandate({ ...offer, quantity: undefined }).max_qty, 1);
+  });
+
+  it("refuses a quantity that is not a positive whole number", () => {
+    const opts = { mandateId: "m-1", effectiveUntilTime: "2027-01-01T00:00:00Z" };
+    const allowed = { allow: true, amountMinor: 4999 };
+    for (const quantity of [0, -1, 1.5, "2", Number.NaN]) {
+      assert.throws(() => orderProofMandate({ ...offer, quantity }), /quantity/);
+      assert.throws(() => buildMandate({ ...offer, quantity }, allowed, opts), /quantity/);
+    }
+  });
+
+  it("writes the threshold with the currency's own number of decimals", () => {
+    assert.equal(toDecimal(4999, "USD"), "49.99");
+    assert.equal(toDecimal(4999), "49.99");
+    assert.equal(toDecimal(5, "EUR"), "0.05");
+    assert.equal(toDecimal(12500, "KWD"), "12.500");
+    assert.equal(toDecimal(5, "BHD"), "0.005");
+    assert.equal(toDecimal(4999, "JPY"), "4999");
+    const opts = { mandateId: "m-1", effectiveUntilTime: "2027-01-01T00:00:00Z" };
+    const kwd = { ...offer, currency: "KWD", amountMinor: 12500 };
+    assert.deepEqual(
+      buildMandate(kwd, { allow: true, amountMinor: 12500 }, opts).declineThreshold,
+      {
+        amount: "12.500",
+        currencyCode: "KWD",
+      },
+    );
   });
 
   it("calls Visa only when ARL allows the merchant", async () => {

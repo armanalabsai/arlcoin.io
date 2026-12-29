@@ -103,6 +103,10 @@ export const POST = serveOnStream(
   message with the account that opened the stream (`streamAuthHeaders(walletClient, { chainId,
 streamId })` returns both headers) and the service checks that signature, and its age, on
   every request. Smart-contract accounts are checked through ERC-1271.
+- A stream carries one request at a time: it pays one rate for its time, whatever is asked of it.
+  A second request while the first is still being answered gets `429`; a streamed answer counts
+  until its last byte. `maxConcurrent` raises the limit for a service that prices a stream for
+  more. The count is kept in memory, per instance of the service.
 - `getComputeStream(client, streamId)` returns the stream as the contract holds it: deposit,
   earned, withdrawable, whether it is live and the seconds left.
 - `withdrawComputeStream(clients, { chain, contractAddress, streamId })` pays the provider what

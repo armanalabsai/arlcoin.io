@@ -4,8 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 
-// The header menu: the team first, then the main pages in three groups (use it, build on it, the company), and
-// the token as a highlighted button at the bottom. It closes on a choice, on Escape, on a
+// The header menu: the team first, then the main pages in three groups (use it, build on it, the company),
+// ARLCAD as a product of its own, and the token as a highlighted button at the bottom. It closes on a choice, on Escape, on a
 // click outside, and when the page changes.
 const GROUPS: readonly {
   readonly title: string;
@@ -43,6 +43,10 @@ const GROUPS: readonly {
       ["Open source", "/open-source", "Popular projects, checked"],
       ["Education", "/education", "Free for universities"],
     ],
+  },
+  {
+    title: "Also from ARL",
+    items: [["ARLCAD", "/arlcad", "Free drawing and survey program"]],
   },
 ];
 

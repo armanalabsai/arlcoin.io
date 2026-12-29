@@ -116,10 +116,31 @@ export async function checkMerchant(offer, policy = {}) {
   };
 }
 
-/** Minor units to the decimal string Visa mandates use ("12.50"). Two-decimal currencies only. */
-export function toDecimal(amountMinor) {
-  const s = String(amountMinor).padStart(3, "0");
-  return `${s.slice(0, -2)}.${s.slice(-2)}`;
+/** ISO 4217 currencies whose minor unit is not a hundredth. */
+const NO_DECIMALS = new Set(
+  "BIF CLP DJF GNF ISK JPY KMF KRW PYG RWF UGX VND VUV XAF XOF XPF".split(" "),
+);
+const THREE_DECIMALS = new Set("BHD IQD JOD KWD LYD OMR TND".split(" "));
+
+/**
+ * Minor units to the decimal string Visa mandates use, with the currency's own number of
+ * decimals: 4999 is "49.99" in USD, "4.999" in KWD and "4999" in JPY.
+ */
+export function toDecimal(amountMinor, currency = "USD") {
+  const code = String(currency).toUpperCase();
+  const places = NO_DECIMALS.has(code) ? 0 : THREE_DECIMALS.has(code) ? 3 : 2;
+  if (places === 0) return String(amountMinor);
+  const s = String(amountMinor).padStart(places + 1, "0");
+  return `${s.slice(0, -places)}.${s.slice(-places)}`;
+}
+
+/** The number of units an offer is for: 1 when it names none, otherwise a positive whole number. */
+function quantityOf(offer) {
+  const quantity = offer.quantity ?? 1;
+  if (!Number.isSafeInteger(quantity) || quantity <= 0) {
+    throw new Error("quantity must be a positive whole number");
+  }
+  return quantity;
 }
 
 /**
@@ -131,22 +152,28 @@ export function buildMandate(offer, decision, { mandateId, effectiveUntilTime })
   return {
     mandateId,
     preferredMerchantName: offer.merchantName,
-    declineThreshold: { amount: toDecimal(decision.amountMinor), currencyCode: offer.currency },
+    declineThreshold: {
+      amount: toDecimal(decision.amountMinor, offer.currency),
+      currencyCode: offer.currency,
+    },
     effectiveUntilTime,
-    quantity: String(offer.quantity ?? 1),
+    quantity: String(quantityOf(offer)),
     description: offer.description ?? "",
   };
 }
 
 /**
  * The `mandate` event data for ../order-proof, so the same limits are signed by the buyer and
- * checked against what the merchant ships.
+ * checked against what the merchant ships. The offer's amount is the total for all its units;
+ * the order proof compares the price of one unit, so the limit is the amount divided by the
+ * quantity, rounded down, as the digit string the checker reads.
  */
 export function orderProofMandate(offer) {
+  const quantity = quantityOf(offer);
   return {
     sku: offer.sku,
-    max_qty: offer.quantity ?? 1,
-    max_price: offer.amountMinor,
+    max_qty: quantity,
+    max_price: String(Math.floor(offer.amountMinor / quantity)),
     currency: offer.currency,
   };
 }

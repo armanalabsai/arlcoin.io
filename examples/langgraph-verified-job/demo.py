@@ -15,7 +15,7 @@ from workflow import build_escrow_graph
 def main() -> None:
     with tempfile.TemporaryDirectory(prefix="arl-langgraph-") as directory:
         database = os.path.join(directory, "checkpoints.sqlite")
-        client = FakeArlClient(statuses=["Open", "Open", "Approved", "Approved"])
+        client = FakeArlClient(statuses=["Open", "Open", "Submitted", "Submitted"])
         with SqliteSaver.from_conn_string(database) as saver:
             graph = build_escrow_graph(client, saver)
             config = {"configurable": {"thread_id": "offline-demo"}}
@@ -28,6 +28,8 @@ def main() -> None:
                 "max_attempts": 5,
                 "poll_interval_seconds": 0,
                 "retry_count": 0,
+                # The validators' verdict on the handed-in work decides settle or refund.
+                "verification_request": {"request_id": "request-1", "signatures": []},
             }
             for update in graph.stream(state, config, stream_mode="updates"):
                 for node in update:

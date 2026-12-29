@@ -109,6 +109,13 @@ def write_car(blocks, roots, path):
             f.write(uvarint(len(cid.raw) + len(body)) + cid.raw + body)
 
 
+def decode_royalty(result):
+    """Receiver and amount (bps, asked for a sale price of 10,000) of a royaltyInfo answer."""
+    if not result or len(result) < 130:
+        return None, None
+    return "0x" + result[26:66].lower(), int(result[66:130], 16)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--rpc", required=True)
@@ -118,6 +125,7 @@ def main():
     ap.add_argument("--first-id", type=int, default=1)
     ap.add_argument("--max-supply", type=int)
     ap.add_argument("--royalty-bps", type=int)
+    ap.add_argument("--royalty-receiver", help="the address the declared royalty is paid to")
     ap.add_argument("--image", default="ghcr.io/armanalabsai/arl-nftaudit@sha256:REPLACE")
     ap.add_argument("--out", default="audit-job")
     args = ap.parse_args()
@@ -131,8 +139,14 @@ def main():
     span = supply or count
     ids = sorted({args.first_id + (i * span) // count for i in range(count)})
 
-    royalty = call(args.rpc, args.contract, "0x2a55205a" + word(ids[0]) + word(10_000), block)
-    royalty_bps = int(royalty[66:130], 16) if royalty and len(royalty) >= 130 else None
+    # ERC-2981 lets a contract answer per token, so the royalty of every sampled token is read:
+    # the amount and the receiver.
+    royalties = []
+    for tid in ids:
+        answer = call(args.rpc, args.contract, "0x2a55205a" + word(tid) + word(10_000), block)
+        receiver, bps = decode_royalty(answer)
+        royalties.append({"id": tid, "receiver": receiver, "bps": bps})
+    royalty_bps = royalties[0]["bps"] if royalties else None
 
     blocks = {}
     roots = []
@@ -140,7 +154,9 @@ def main():
     for tid in ids:
         res = call(args.rpc, args.contract, "0xc87b56dd" + word(tid), block)
         if not res:
-            print(f"token {tid}: no tokenURI, skipped", file=sys.stderr)
+            # Kept in the sample, so the audit fails on it instead of passing on fewer tokens.
+            print(f"token {tid}: no tokenURI", file=sys.stderr)
+            tokens.append({"id": tid, "token_uri": None})
             continue
         uri = decode_string(res)
         tokens.append({"id": tid, "token_uri": uri})
@@ -165,12 +181,15 @@ def main():
         expect["max_supply"] = args.max_supply
     if args.royalty_bps is not None:
         expect["royalty_bps"] = args.royalty_bps
+    if args.royalty_receiver is not None:
+        expect["royalty_receiver"] = args.royalty_receiver.lower()
     snapshot = {
         "chain_id": args.chain_id,
         "contract": args.contract,
         "block": int(block, 16),
         "total_supply": supply,
         "royalty_bps": royalty_bps,
+        "royalties": royalties,
         "expect": expect,
         "tokens": tokens,
     }

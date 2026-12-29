@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { ARLCAD_LOGO } from "@/content/arlcad.ts";
 import { websiteJsonLd } from "@/content/seo.ts";
 import { getCard, getLayer, pathFor } from "@/content/registry.ts";
 import { OG_IMAGE, SITE } from "@/content/site.ts";
 import type { Card } from "@/content/types.ts";
+import { withBase } from "@/core/basePath.ts";
 import { JsonLd } from "@/site/JsonLd.tsx";
 import { Reveal } from "@/site/Reveal.tsx";
 import { SiteFooter, SiteHeader } from "@/site/SiteFrame.tsx";
@@ -489,6 +491,39 @@ export default function Home() {
             ))}
           </div>
         </Section>
+
+        <section id="arlcad" className="border-t border-line px-4 py-10 sm:px-6">
+          <div className="mx-auto max-w-[1200px]">
+            <Reveal>
+              <Link
+                href="/arlcad"
+                prefetch={false}
+                className="glass flex items-center gap-5 rounded-[26px] p-5 text-left sm:p-6"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element -- static export, logo under public/ */}
+                <img
+                  src={withBase(ARLCAD_LOGO)}
+                  alt=""
+                  width={72}
+                  height={72}
+                  loading="lazy"
+                  className="h-[72px] w-[72px] shrink-0 rounded-[18px]"
+                />
+                <span className="flex flex-col gap-1">
+                  <span className="text-[13px] font-semibold tracking-[0.08em] text-accent uppercase">
+                    Also from ARL Protocol
+                  </span>
+                  <span className="text-[22px] font-extrabold text-heading">ARLCAD</span>
+                  <span className="text-[15px] leading-[1.55] text-fg-muted">
+                    A free drawing and calculation program for surveyors and civil engineers. For
+                    Windows and Android, or straight in your browser.
+                  </span>
+                  <span className="text-[15px] font-semibold text-accent">Open ›</span>
+                </span>
+              </Link>
+            </Reveal>
+          </div>
+        </section>
 
         <Section
           id="verify"

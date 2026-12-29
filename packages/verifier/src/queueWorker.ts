@@ -117,6 +117,13 @@ export async function queueStep(opts: {
   /** Re-run and log only: sign nothing, post nothing. */
   observe?: boolean;
   done: ReadonlySet<string>;
+  /**
+   * Decisions whose verdict the queue refused for now (403, 429), by request id in lower case. The
+   * caller keeps this map between passes: the next pass signs and posts such a verdict again
+   * without running the spec again. Entries leave when the verdict is posted, refused for good,
+   * or the request is no longer listed.
+   */
+  decided?: Map<string, Decision>;
   decide: Decide;
   fetch?: typeof fetch;
   now?: () => bigint;
@@ -132,8 +139,14 @@ export async function queueStep(opts: {
     opts.evaluators === null ? null : new Set(opts.evaluators.map((e) => e.toLowerCase()));
   const handled: Hex[] = [];
   const log: string[] = [];
+  const listed = new Set(requests.map((r) => r.requestId.toLowerCase()));
+  for (const id of opts.decided?.keys() ?? []) if (!listed.has(id)) opts.decided?.delete(id);
   for (const r of requests) {
-    if (opts.done.has(r.requestId.toLowerCase())) continue;
+    const key = r.requestId.toLowerCase();
+    if (opts.done.has(key)) {
+      opts.decided?.delete(key);
+      continue;
+    }
     if (r.chainId !== 8453 || (mine !== null && !mine.has(r.evaluator.toLowerCase()))) continue;
     let spec: ReexecSpec;
     try {
@@ -145,8 +158,11 @@ export async function queueStep(opts: {
     }
     const hash = specHash(spec);
     let decision: Decision;
+    const kept = opts.decided?.get(key);
     try {
-      decision = await opts.decide(spec, hash, r.deliverable);
+      // A decision kept from a pass whose post was refused for now is not made again: the spec
+      // ran once, and only the signature and the post are repeated (security report 2026-12-27).
+      decision = kept ?? (await opts.decide(spec, hash, r.deliverable));
     } catch (e) {
       // A spec whose inputs cannot be fetched or whose run fails is given up on like a malformed
       // one: retrying it every pass would let one free request make every validator hit its URLs
@@ -210,13 +226,16 @@ export async function queueStep(opts: {
       // for example a request that already holds all the signatures it takes (409, security
       // report 2026-12-22), so the request is given up on once, like a spec that cannot be run.
       if (HEALS.has(posted.status)) {
+        opts.decided?.set(key, decision);
         log.push(`${r.requestId} not posted: ${answer}`);
         continue;
       }
+      opts.decided?.delete(key);
       handled.push(r.requestId);
       log.push(`${r.requestId} refused by the queue for good: ${answer}`);
       continue;
     }
+    opts.decided?.delete(key);
     handled.push(r.requestId);
     log.push(`${r.requestId} ${decision.approve ? "approved" : "rejected"}: ${decision.reason}`);
   }

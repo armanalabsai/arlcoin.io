@@ -149,6 +149,111 @@ describe("serveOnStream", () => {
   });
 });
 
+// Security report 2026-12-27: a stream pays one rate, and the gate let it carry any number of
+// requests at once, so one stream at the lowest rate bought as much work as the caller could send.
+describe("serveOnStream: one stream, one request in work", () => {
+  /** A service whose answers wait until the test lets them go. */
+  function slow(maxConcurrent?: number) {
+    const gates: (() => void)[] = [];
+    const handle = serveOnStream(
+      {
+        publicClient: fakeClient(),
+        chainId: 8453,
+        provider: PROVIDER,
+        ratePerSecond: RATE,
+        ...(maxConcurrent === undefined ? {} : { maxConcurrent }),
+      },
+      () =>
+        new Promise<Response>((done) => {
+          gates.push(() => {
+            done(new Response("served"));
+          });
+        }),
+    );
+    return { handle, gates };
+  }
+  const settle = () => new Promise((r) => setImmediate(r));
+
+  it("answers 429 to a second request on a stream whose first is still in work", async () => {
+    const { handle, gates } = slow();
+    const first = handle(await request());
+    await settle();
+    const second = await handle(await request());
+    assert.equal(second.status, 429);
+    assert.match((await reason(second)) ?? "", /already has a request in work/);
+    gates[0]?.();
+    assert.equal(await (await first).text(), "served");
+    // The first is answered and read: the stream is free again.
+    const third = handle(await request());
+    await settle();
+    gates[1]?.();
+    assert.equal((await third).status, 200);
+  });
+
+  it("counts each stream on its own", async () => {
+    const { handle, gates } = slow();
+    const a = handle(await request(1n));
+    const b = handle(await request(2n));
+    await settle();
+    assert.equal(gates.length, 2);
+    gates.forEach((go) => {
+      go();
+    });
+    assert.deepEqual([(await a).status, (await b).status], [200, 200]);
+  });
+
+  it("lets a service allow more at once", async () => {
+    const { handle, gates } = slow(2);
+    const a = handle(await request());
+    const b = handle(await request());
+    await settle();
+    assert.equal((await handle(await request())).status, 429);
+    gates.forEach((go) => {
+      go();
+    });
+    assert.deepEqual([(await a).status, (await b).status], [200, 200]);
+  });
+
+  it("holds the place until the answer's body is sent, and frees it when the caller leaves", async () => {
+    let push!: ReadableStreamDefaultController<Uint8Array>;
+    const body = () =>
+      new ReadableStream<Uint8Array>({
+        start(c) {
+          push = c;
+        },
+      });
+    const handle = serveOnStream(
+      { publicClient: fakeClient(), chainId: 8453, provider: PROVIDER, ratePerSecond: RATE },
+      () => new Response(body()),
+    );
+    const streaming = await handle(await request());
+    assert.equal(streaming.status, 200);
+    assert.equal((await handle(await request())).status, 429);
+    push.enqueue(new TextEncoder().encode("tokens"));
+    push.close();
+    assert.equal(await streaming.text(), "tokens");
+    // Sent to the end: free. The next answer is abandoned by its caller: free as well.
+    const left = await handle(await request());
+    assert.equal(left.status, 200);
+    await left.body?.cancel();
+    assert.equal((await handle(await request())).status, 200);
+  });
+
+  it("frees the place when the handler fails", async () => {
+    let fail = true;
+    const handle = serveOnStream(
+      { publicClient: fakeClient(), chainId: 8453, provider: PROVIDER, ratePerSecond: RATE },
+      () => {
+        if (fail) throw new Error("model down");
+        return new Response("served");
+      },
+    );
+    await assert.rejects(handle(await request()), /model down/);
+    fail = false;
+    assert.equal((await handle(await request())).status, 200);
+  });
+});
+
 describe("getComputeStream", () => {
   it("reports the deposit, what is left and whether the stream is live", async () => {
     const s = await getComputeStream(fakeClient(), 1n);

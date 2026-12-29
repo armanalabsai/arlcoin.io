@@ -149,6 +149,13 @@ export interface ServeOnStreamConfig {
   minSecondsLeft?: number;
   /** How old, or how far ahead, a caller's signature may be, in seconds (default 300). */
   maxSignatureAgeSeconds?: number;
+  /**
+   * How many requests one stream may have in work at a time (default 1). A stream pays one rate
+   * for its time, whatever is asked of it, so without a limit one stream at the lowest rate buys
+   * as much work as its caller can send (security report 2026-12-27). A request over the limit
+   * is answered 429. The count is kept in memory, per instance of the service.
+   */
+  maxConcurrent?: number;
 }
 
 export type ServeOnStreamHandler = (
@@ -184,7 +191,45 @@ export function buildStreamOffer(config: ServeOnStreamConfig) {
   };
 }
 
-/** Wraps `handler` so it runs only while the caller's stream pays this provider. */
+/**
+ * The answer with `done` called once its body has been sent to the end, or the caller has left.
+ * An answer without a body is done at once.
+ */
+function whenSent(response: Response, done: () => void): Response {
+  if (response.body === null) {
+    done();
+    return response;
+  }
+  const reader = response.body.getReader();
+  const body = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        const chunk = (await reader.read()) as { done: boolean; value?: Uint8Array };
+        if (chunk.done || chunk.value === undefined) {
+          done();
+          controller.close();
+        } else controller.enqueue(chunk.value);
+      } catch (error) {
+        done();
+        controller.error(error);
+      }
+    },
+    async cancel(reason) {
+      done();
+      await reader.cancel(reason);
+    },
+  });
+  return new Response(body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers,
+  });
+}
+
+/**
+ * Wraps `handler` so it runs only while the caller's stream pays this provider, and for one
+ * request of a stream at a time (`maxConcurrent`).
+ */
 export function serveOnStream(
   config: ServeOnStreamConfig,
   handler: ServeOnStreamHandler,
@@ -196,6 +241,12 @@ export function serveOnStream(
   const maxAge = BigInt(config.maxSignatureAgeSeconds ?? 300);
   const client = publicClientOf(config.publicClient);
   const refuse = (reason: string) => json(402, { ...offer, error: reason });
+  const maxConcurrent = config.maxConcurrent ?? 1;
+  if (!Number.isInteger(maxConcurrent) || maxConcurrent < 1) {
+    throw new StreamingError("INVALID_PARAMS", "maxConcurrent must be a whole number from 1");
+  }
+  /** Requests in work, by stream id. */
+  const inWork = new Map<string, number>();
 
   return async (request) => {
     const header = request.headers.get(STREAM_HEADER);
@@ -255,6 +306,27 @@ export function serveOnStream(
     }
     if (!own) return refuse("the signature is not the stream sender's");
 
-    return handler(request, stream);
+    // Counted and taken in one step, with nothing awaited in between.
+    const key = streamId.toString();
+    const busy = inWork.get(key) ?? 0;
+    if (busy >= maxConcurrent) {
+      return json(429, { error: "the stream already has a request in work; ask again after it" });
+    }
+    inWork.set(key, busy + 1);
+    let freed = false;
+    const free = (): void => {
+      if (freed) return;
+      freed = true;
+      const left = (inWork.get(key) ?? 1) - 1;
+      if (left > 0) inWork.set(key, left);
+      else inWork.delete(key);
+    };
+    try {
+      // The place is held until the answer is sent to the end: a streamed answer is still work.
+      return whenSent(await handler(request, stream), free);
+    } catch (error) {
+      free();
+      throw error;
+    }
   };
 }

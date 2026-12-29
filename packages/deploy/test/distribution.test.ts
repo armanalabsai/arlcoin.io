@@ -170,6 +170,55 @@ describe("distribution validation (fails closed)", () => {
   });
 });
 
+// Security report 2026-12-27: the gate on a finished distribution file recomputed its root and
+// nothing else, so a file made by hand could list the zero address or one account twice.
+describe("a distribution file made by hand", () => {
+  /** The committed file with one claim's account replaced, and a root that matches it. */
+  const withAccount = (account: string): Distribution => {
+    const d = structuredClone(OUTPUT);
+    const [first, claim] = Object.entries(d.claims)[0] ?? [];
+    assert.ok(first && claim);
+    Reflect.deleteProperty(d.claims, first);
+    d.claims[account] = claim;
+    const values = Object.entries(d.claims).map(([a, c]) => [String(c.index), a, c.amount]);
+    const tree = StandardMerkleTree.of(values, ["uint256", "address", "uint256"]);
+    d.merkleRoot = tree.root;
+    for (const [i, [, a]] of tree.entries()) {
+      const entry = d.claims[a as string];
+      assert.ok(entry);
+      entry.proof = tree.getProof(i);
+    }
+    return d;
+  };
+
+  it("passes as the tooling wrote it", () => {
+    verifyDistribution(structuredClone(OUTPUT));
+  });
+
+  it("is refused when it lists the zero address", () => {
+    assert.throws(() => {
+      verifyDistribution(withAccount(`0x${"0".repeat(40)}`));
+    }, /zero address/);
+  });
+
+  it("is refused when it lists one account twice in two letter cases", () => {
+    const other = Object.keys(OUTPUT.claims)[1];
+    assert.ok(other);
+    assert.throws(() => {
+      verifyDistribution(withAccount(other.toLowerCase()));
+    }, /not a checksummed address/);
+  });
+
+  it("is refused when an account is not written the way the tooling writes it", () => {
+    assert.throws(() => {
+      verifyDistribution(withAccount("0x000000000000000000000000000000000000beef"));
+    }, /not a checksummed address/);
+    assert.throws(() => {
+      verifyDistribution(withAccount("0x1234"));
+    }, /not a checksummed address/);
+  });
+});
+
 describe("Public Launch list from a whitelist CSV (approved parameters)", () => {
   const A = "0xd18d96980742bc5fab940fc9078fa882cf85ecad";
   const B = "0xfedb036a961ad2d2224a293e4362665480963578";

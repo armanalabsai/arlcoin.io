@@ -101,6 +101,35 @@ describe("verification request queue", () => {
     assert.equal(read.signatures[0]?.pq?.publicKey, key.publicKey);
   });
 
+  // Security report 2026-12-27: the write keeps a newer verdict, but the answer said "stored"
+  // whether the row was written or not, so a post that lost to a newer one read as a success.
+  it("does not answer stored when the write kept the verdict already there", async () => {
+    const memory = memoryStore();
+    await handleQueue(
+      call("POST", "/api/v1/requests", { requestId: H(1), spec: SPEC, deliverable: H(3) }),
+      memory,
+      NOW,
+    );
+    // The store as it stands a moment later: a newer verdict arrived between the read and the
+    // write, so the write changes nothing.
+    const lost = { ...memory, putSignature: () => Promise.resolve(false) };
+    const r = await handleQueue(
+      call("POST", `/api/v1/requests/${H(1)}/signatures`, await signed()),
+      lost,
+      NOW,
+    );
+    assert.equal(r.status, 409);
+    assert.match(await r.text(), /newer verdict/);
+    // Written: answered as before.
+    const ok = await handleQueue(
+      call("POST", `/api/v1/requests/${H(1)}/signatures`, await signed()),
+      memory,
+      NOW,
+    );
+    assert.equal(ok.status, 200);
+    assert.equal(((await ok.json()) as { stored: boolean }).stored, true);
+  });
+
   it("opens a request, lists it, takes a signature and returns it", async () => {
     const store = memoryStore();
     const opened = await handleQueue(

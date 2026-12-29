@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { ARLCAD_LINKS } from "../../src/content/arlcad.ts";
 import { DOCS, docPath } from "../../src/content/docs.ts";
 import { FAQ } from "../../src/content/faq.ts";
 import { SOLUTIONS } from "../../src/content/solutions.ts";
@@ -222,4 +223,63 @@ test("navigation between pages stays in the same document, through header links 
   await expect(page).toHaveURL(/\/faq\/?$/);
 
   expect(await page.evaluate(() => "sameDocument" in window)).toBe(true);
+});
+
+test("the ARLCAD page links every download to where it is published and leads with the visitor's device", async ({
+  page,
+}, testInfo) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/arlcad");
+  const main = page.getByRole("main");
+  await expect(main).toContainText("ARLCAD, an ARL PROTOCOL product · alazdg");
+  await expect(main).toContainText("ARLCAD, bir ARL PROTOCOL ürünüdür · alazdg");
+  await expect(main).toContainText("Bütün hakları alazdg’ye aittir.");
+  await expect(main).toContainText("Free to download and use.");
+  await expect(main).toContainText("In English, and in Turkish for those who prefer it.");
+  await expect(main).toContainText("Ücretsizdir.");
+  for (const href of Object.values(ARLCAD_LINKS))
+    expect(await main.locator(`a[href="${href}"]`).count(), href).toBeGreaterThan(0);
+  // Nothing is served from this site: every file link leaves for the program's own address.
+  const files = await main
+    .locator("a")
+    .evaluateAll((as) => as.map((a) => a.getAttribute("href") ?? ""));
+  for (const href of files.filter((h) => /\.(exe|apk|pdf|txt)$/.test(h)))
+    expect(href.startsWith("https://arlcad.pages.dev/"), href).toBe(true);
+  // A release number or a file size would be stale after the next release.
+  await expect(main).not.toContainText(/\b\d+(\.\d+)+\b|\b\d+\s?(MB|KB|GB)\b/);
+
+  // The phone project is an Android phone, the desktop project a Windows browser.
+  const mine = testInfo.project.name === "mobile" ? "android" : "windows";
+  const featured = main.locator('a[data-featured="true"]');
+  await expect(featured).toHaveCount(1);
+  await expect(featured).toHaveAttribute("data-device", mine);
+  const order = await main.locator("a[data-device]").evaluateAll((as) =>
+    as
+      .map((a) => ({ d: a.getAttribute("data-device"), y: a.getBoundingClientRect().top }))
+      .sort((a, b) => a.y - b.y)
+      .map((a) => a.d),
+  );
+  expect(order[0]).toBe(mine);
+  expect(order).toHaveLength(3);
+
+  const hscroll = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(hscroll).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test("the landing page, the menu and the footer lead to ARLCAD", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator('section#arlcad a[href="/arlcad"]')).toHaveCount(1);
+  await expect(page.locator('footer a[href="/arlcad"]')).toHaveCount(1);
+  await page.getByRole("banner").getByRole("button", { name: "Menu" }).click();
+  await page
+    .getByRole("banner")
+    .getByRole("navigation", { name: "Menu" })
+    .getByRole("link", { name: /ARLCAD/ })
+    .click();
+  await expect(page).toHaveURL(/\/arlcad\/?$/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("surveyors");
 });

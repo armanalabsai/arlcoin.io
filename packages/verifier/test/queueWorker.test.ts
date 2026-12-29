@@ -192,6 +192,69 @@ describe("queue worker", () => {
     });
   }
 
+  // Security report 2026-12-27: a verdict refused with 403 or 429 was kept for the next pass, and
+  // the next pass ran the whole spec again, every pass, for as long as the refusal lasted.
+  for (const status of [403, 429]) {
+    it(`posts a verdict refused with ${String(status)} again without running the spec again`, async () => {
+      const [first] = three;
+      const posted: { issuedAt: string; approve: boolean; evidence: string }[] = [];
+      let posts = 0;
+      const f = ((_url: string, init?: RequestInit) => {
+        if (init?.method !== "POST")
+          return Promise.resolve(new Response(JSON.stringify({ requests: [first] })));
+        posts += 1;
+        const body = JSON.parse(init.body as string) as { verdict: (typeof posted)[number] };
+        posted.push(body.verdict);
+        return Promise.resolve(
+          posts < 3 ? new Response('{"error":"not now"}', { status }) : new Response("{}"),
+        );
+      }) as typeof fetch;
+      let runs = 0;
+      let clock = 1_800_000_000n;
+      const decided: NonNullable<Parameters<typeof queueStep>[0]["decided"]> = new Map();
+      const pass = () =>
+        queueStep({
+          api: "https://arlcoin.io/api/v1",
+          account,
+          evaluators: [EVAL],
+          done: new Set(),
+          decided,
+          fetch: f,
+          now: () => clock++,
+          decide: () => {
+            runs += 1;
+            return Promise.resolve({ approve: true, evidence: H(4), reason: "reproduced" });
+          },
+        });
+      assert.deepEqual((await pass()).handled, []);
+      assert.deepEqual((await pass()).handled, []);
+      assert.equal(decided.size, 1);
+      const last = await pass();
+      assert.deepEqual(last.handled, [H(1)]);
+      assert.equal(runs, 1);
+      assert.equal(posts, 3);
+      assert.equal(decided.size, 0);
+      // Each post is signed anew, with the decision of the one run.
+      assert.equal(new Set(posted.map((v) => v.issuedAt)).size, 3);
+      assert.deepEqual(new Set(posted.map((v) => v.evidence)), new Set([H(4)]));
+    });
+  }
+
+  it("forgets a kept decision when its request is no longer listed", async () => {
+    const decided = new Map([[H(9), { approve: true, evidence: H(4), reason: "reproduced" }]]);
+    const { f } = fakeQueue(three);
+    await queueStep({
+      api: "https://arlcoin.io/api/v1",
+      account,
+      evaluators: [EVAL],
+      done: new Set(),
+      decided,
+      fetch: f,
+      decide: () => Promise.resolve({ approve: true, evidence: H(4), reason: "reproduced" }),
+    });
+    assert.equal(decided.size, 0);
+  });
+
   it("goes on with the next request when the queue says one request has closed", async () => {
     const { f } = scriptedQueue(three, {
       post: (n) =>

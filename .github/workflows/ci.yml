@@ -87,6 +87,18 @@ jobs:
           pip install -r examples/langgraph-check-before-paying/requirements.txt
           python -m pytest -q examples/langgraph-check-before-paying
 
+      # Check before paying with the OpenAI Agents SDK, offline, with the same local SDK.
+      - name: OpenAI Agents check-before-paying example
+        run: |
+          pip install -r examples/openai-agents-check-before-paying/requirements.txt
+          python -m pytest -q examples/openai-agents-check-before-paying
+
+      # Check before paying in a CrewAI crew, offline, with the same local SDK.
+      - name: CrewAI check-before-paying example
+        run: |
+          pip install -r examples/crewai-check-before-paying/requirements.txt
+          python -m pytest -q examples/crewai-check-before-paying
+
       # Independent spec-only checker: keep task/proof vectors and hashes covered in Python CI.
       - name: Independent ARL task/proof compatibility example
         working-directory: examples/spec-compat-python

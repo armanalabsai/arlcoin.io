@@ -282,8 +282,40 @@ def ipfs_ref(uri):
     return Cid.parse(root), path
 
 
+def check_royalty(first_bps, royalties, expect):
+    """The declared ERC-2981 royalty against every sampled token: the amount and who receives it.
+
+    `royalties` holds one {"id", "receiver", "bps"} per sampled token. A snapshot written before
+    they were read per token has only the first token's amount, and no receiver.
+    """
+    problems = []
+    rows = royalties if isinstance(royalties, list) else []
+    if "royalty_bps" in expect:
+        want = expect["royalty_bps"]
+        for row in rows:
+            if row.get("bps") != want:
+                problems.append(
+                    f"token {row.get('id')}: royalty is {row.get('bps')} bps, declared {want} bps"
+                )
+        # The snapshot's own first-token amount, where no row already speaks for it.
+        if first_bps != want and (not rows or first_bps != rows[0].get("bps")):
+            problems.append(f"royalty is {first_bps} bps, declared {want} bps")
+    if "royalty_receiver" in expect:
+        want = str(expect["royalty_receiver"]).lower()
+        if not rows:
+            problems.append(f"the royalty receiver was not read, declared {want}")
+        for row in rows:
+            got = row.get("receiver")
+            if not isinstance(got, str) or got.lower() != want:
+                problems.append(f"token {row.get('id')}: royalty goes to {got}, declared {want}")
+    return problems
+
+
 def check_token(store, token):
     out = {"id": token["id"], "token_uri": token["token_uri"]}
+    if not isinstance(token["token_uri"], str):
+        out["problem"] = "the contract gave no tokenURI"
+        return out
     ref = ipfs_ref(token["token_uri"])
     if ref is None:
         out["problem"] = "tokenURI is not on IPFS, so its content can change"
@@ -331,8 +363,8 @@ def main():
     if "max_supply" in expect and (supply is None or supply > expect["max_supply"]):
         problems.append(f"total supply {supply} is above the declared maximum {expect['max_supply']}")
     royalty = snap.get("royalty_bps")
-    if "royalty_bps" in expect and royalty != expect["royalty_bps"]:
-        problems.append(f"royalty is {royalty} bps, declared {expect['royalty_bps']} bps")
+    royalties = snap.get("royalties")
+    problems += check_royalty(royalty, royalties, expect)
     if not tokens:
         problems.append("no tokens were sampled")
 
@@ -343,6 +375,7 @@ def main():
         "block": snap.get("block"),
         "total_supply": supply,
         "royalty_bps": royalty,
+        "royalties": royalties,
         "expect": expect,
         "tokens": tokens,
         "problems": problems,

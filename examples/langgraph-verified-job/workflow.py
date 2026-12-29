@@ -177,27 +177,48 @@ def build_escrow_graph(
             interrupt("Simulated process restart after funding")
         return {}
 
+    def evaluate_submission(state: JobState) -> tuple[str, dict[str, Any]]:
+        """The decision on handed-in work: the validators' verdict, or the evaluator's own."""
+        request = state.get("verification_request")
+        if request:
+            result = client.read_verification_verdict(request)
+            outcome = result.get("outcome")
+            decided = outcome if outcome in {"approved", "rejected"} else "pending"
+            return decided, {"verdict_result": result}
+        decision = interrupt(
+            {
+                "kind": "evaluate_submission",
+                "job_id": state["job_id"],
+                "job_description": state.get("job_description"),
+                "choices": ["approve", "reject"],
+            }
+        )
+        answer = decision.get("decision") if isinstance(decision, dict) else decision
+        answer = str(answer).lower()
+        return {"approve": "approved", "reject": "rejected"}.get(answer, "pending"), {}
+
     def wait_for_verdict(state: JobState) -> dict[str, Any]:
         attempts = state.get("max_attempts", 5)
         retries = state.get("retry_count", 0) + 1
+        # The statuses the escrow gives. A job with work handed in stays "Submitted" until its
+        # evaluator, this wallet by default, completes or rejects it: the chain decides nothing.
         status = client.get_job_status(state["job_id"])
         verdict = {
             "Completed": "approved",
             "Rejected": "rejected",
             "Expired": "expired",
-            "Approved": "approved",
-            "approved": "approved",
-            "rejected": "rejected",
-            "expired": "expired",
-            "pending": "pending",
             "Submitted": "pending",
             "Funded": "pending",
         }.get(status, "unknown")
-        if verdict == "pending" and clock_fn() >= state.get("deadline_at", float("inf")):
+        extra: dict[str, Any] = {}
+        if status == "Submitted":
+            verdict, extra = evaluate_submission(state)
+        elif verdict == "pending" and clock_fn() >= state.get("deadline_at", float("inf")):
+            # Only a job with no work handed in runs out: handed-in work waits for its verdict.
             verdict = "expired"
         if verdict == "pending" and retries < attempts:
             sleep_fn(state.get("poll_interval_seconds", 2.0))
-        return {"verdict": verdict, "retry_count": retries}
+        return {"verdict": verdict, "retry_count": retries, **extra}
 
     def settle(state: JobState) -> dict[str, Any]:
         if client.get_job_status(state["job_id"]) != "Completed":
@@ -207,9 +228,13 @@ def build_escrow_graph(
     def refund(state: JobState) -> dict[str, Any]:
         status = client.get_job_status(state["job_id"])
         if status == "Submitted":
+            # Work handed in after the last look is not rejected without a verdict on it.
+            if state.get("verdict") != "rejected":
+                return {"final_outcome": "verdict_timeout"}
             client.reject(state["job_id"])
-        elif status in {"Funded", "Expired"}:
+        elif status == "Funded":
             client.claim_refund(state["job_id"])
+        # "Rejected" and "Expired" are already refunded on chain.
         return {"final_outcome": "refunded"}
 
     def timeout(state: JobState) -> dict[str, Any]:
