@@ -161,8 +161,13 @@ export async function fundVerifiedJob(
   return { fundTx };
 }
 
-const DEFAULT_MAX_BOND = 1_000n * 10n ** 18n;
-const bondAbi = parseAbi(["function bondFollowsBudget() view returns (bool)"]);
+/** The default largest bond, in whole stake tokens: 1,000 ARL, or 1,000 USDC where bonds are in USDC. */
+const DEFAULT_MAX_BOND_TOKENS = 1_000n;
+const bondAbi = parseAbi([
+  "function bondFollowsBudget() view returns (bool)",
+  "function stakeToken() view returns (address)",
+  "function decimals() view returns (uint8)",
+]);
 const DEFAULT_MAX_EXPIRES_IN = 604_800n;
 
 export interface PayVerifiedOptions {
@@ -188,7 +193,7 @@ export interface PayVerifiedOptions {
    * accept, and the budget then waits for the deadline (security report 2026-12-26). Where the
    * job is paid in the stake token, the bond is at least a tenth of the budget, and that figure
    * is the one compared: a budget above 10,000 ARL needs a higher `maxBond`. Defaults to
-   * 1,000 ARL.
+   * 1,000 whole stake tokens: 1,000 ARL, or 1,000 USDC where bonds are in USDC.
    */
   maxBond?: bigint;
   /**
@@ -251,7 +256,24 @@ export async function payVerified(
     .readContract({ address: offer.evaluator, abi: bondAbi, functionName: "bondFollowsBudget" })
     .catch(() => true);
   const share = follows ? offer.budget / 10n : 0n;
-  if ((share > offer.bond ? share : offer.bond) > (options.maxBond ?? DEFAULT_MAX_BOND))
+  let maxBond = options.maxBond;
+  if (maxBond === undefined) {
+    // The default is sized in the stake token's own units: a limit written in ARL's 18 decimals
+    // is no limit where bonds are in USDC (6 decimals). An unreadable token is taken as 18.
+    const decimals = await clients.publicClient
+      .readContract({ address: offer.evaluator, abi: bondAbi, functionName: "stakeToken" })
+      .then((token) =>
+        clients.publicClient.readContract({
+          address: token,
+          abi: bondAbi,
+          functionName: "decimals",
+        }),
+      )
+      .catch(() => 18);
+    const known = Number.isInteger(decimals) && decimals >= 0 && decimals <= 36 ? decimals : 18;
+    maxBond = DEFAULT_MAX_BOND_TOKENS * 10n ** BigInt(known);
+  }
+  if ((share > offer.bond ? share : offer.bond) > maxBond)
     throw new VerifiedJobError("the offer's bond is above maxBond");
   if (offer.expiresIn > (options.maxExpiresIn ?? DEFAULT_MAX_EXPIRES_IN))
     throw new VerifiedJobError("the offer's expiry is above maxExpiresIn");

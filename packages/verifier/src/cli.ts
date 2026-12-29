@@ -83,7 +83,14 @@ import { arbitrum, base, baseSepolia, bsc, celo, optimism, polygon } from "viem/
 
 import { ATTESTATION_VERSION, VERDICT_TYPES, verdictDomain } from "@arl/protocol";
 
-import { builderSuffix, castVote, MemberState, readJob, rpcTransport } from "./chain.ts";
+import {
+  builderSuffix,
+  castVote,
+  MemberState,
+  readJob,
+  rpcTransport,
+  stakeTokenDecimals,
+} from "./chain.ts";
 import { DockerRunner } from "./docker.ts";
 import {
   DEFAULT_PROVIDE_POLICY,
@@ -114,7 +121,13 @@ import {
   statusLine,
   withdrawAll,
 } from "./start.ts";
-import { DEFAULT_ACCEPT_POLICY, step, type AcceptPolicy, type WatchState } from "./watch.ts";
+import {
+  DEFAULT_ACCEPT_POLICY,
+  defaultMaxBond,
+  step,
+  type AcceptPolicy,
+  type WatchState,
+} from "./watch.ts";
 import {
   certificateTarget,
   mintMissingCertificates,
@@ -367,7 +380,8 @@ async function main(argv: readonly string[]): Promise<void> {
       // What this validator accepts (see AcceptPolicy). Amounts are in the token's smallest unit.
       //   ARL_MIN_BUDGET        smallest job budget (default: at least the bond; required when
       //                         stakes are in another token than the escrow's)
-      //   ARL_MAX_BOND          largest bond locked for one job (default 100 ARL)
+      //   ARL_MAX_BOND          largest bond locked for one job (default 100 whole stake
+      //                         tokens: 100 ARL, or 100 USDC where bonds are in USDC)
       //   ARL_MAX_DEADLINE_DAYS longest time until the job's deadline (default 30)
       //   ARL_MIN_VOTE_MINUTES  shortest vote window (default 60)
       //   ARL_CLIENTS           comma-separated client addresses; when set, only their jobs
@@ -416,6 +430,18 @@ async function main(argv: readonly string[]): Promise<void> {
         transport: rpcTransport(rpc),
         dataSuffix: builderSuffix(chain.id),
       });
+      // Without ARL_MAX_BOND the limit is 100 whole stake tokens, read from the evaluator's own
+      // stake token: a limit written in ARL's 18 decimals is no limit where bonds are in USDC.
+      if (!process.env.ARL_MAX_BOND) {
+        try {
+          acceptPolicy = {
+            ...acceptPolicy,
+            maxBond: defaultMaxBond(await stakeTokenDecimals(client, evaluator)),
+          };
+        } catch (error) {
+          fail(`accept policy: cannot read the stake token (${(error as Error).message})`);
+        }
+      }
       // A negative fromBlock counts back from the head ("-86400": the last two days on Base).
       const head = await client.getBlockNumber({ cacheTime: 0 });
       const from = fromText.startsWith("-") ? head + BigInt(fromText) : BigInt(fromText);

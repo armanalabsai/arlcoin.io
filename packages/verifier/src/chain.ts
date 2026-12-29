@@ -337,3 +337,21 @@ export async function settle(
   if (receipt.status !== "success") throw new Error(`transaction ${hash} reverted`);
   return hash;
 }
+
+const stakeAbi = parseAbi([
+  "function stakeToken() view returns (address)",
+  "function decimals() view returns (uint8)",
+]);
+
+/** The decimals of the token this evaluator takes stakes and bonds in. */
+export async function stakeTokenDecimals(
+  client: Pick<PublicClient, "readContract">,
+  evaluator: Address,
+): Promise<number> {
+  const token = await client.readContract({
+    address: evaluator,
+    abi: stakeAbi,
+    functionName: "stakeToken",
+  });
+  return client.readContract({ address: token, abi: stakeAbi, functionName: "decimals" });
+}

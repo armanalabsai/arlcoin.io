@@ -107,7 +107,7 @@ describe("arl-escrow offers", () => {
 });
 
 describe("payVerified, the offer's bond and expiry (report 2026-12-26)", () => {
-  const clients = (calls: { sent: number; follows?: boolean }) =>
+  const clients = (calls: { sent: number; follows?: boolean; decimals?: number }) =>
     ({
       publicClient: {
         getChainId: () => Promise.resolve(8453),
@@ -115,7 +115,9 @@ describe("payVerified, the offer's bond and expiry (report 2026-12-26)", () => {
           Promise.resolve(
             a.functionName === "bondFollowsBudget"
               ? (calls.follows ?? true)
-              : BASE_MAINNET_VERIFIED.token,
+              : a.functionName === "decimals" && calls.decimals !== undefined
+                ? calls.decimals
+                : BASE_MAINNET_VERIFIED.token,
           ),
       },
       walletClient: {
@@ -139,6 +141,26 @@ describe("payVerified, the offer's bond and expiry (report 2026-12-26)", () => {
         ),
       );
   const options = { maxBudget: 10n ** 20n, validators: offer.extra.committee as `0x${string}`[] };
+
+  it("sizes the default limit in the stake token's own units (USDC bonds)", async () => {
+    // 10,000 USDC is 10^10 base units: far below 1,000 * 10^18, far above 1,000 USDC.
+    const calls = { sent: 0, follows: false, decimals: 6 };
+    await assert.rejects(
+      payVerified(clients(calls), "https://seller.example/x", {
+        ...options,
+        fetch: serve({ bond: "10000000000" }),
+      }),
+      (e: unknown) => e instanceof VerifiedJobError && /bond is above maxBond/.test(e.message),
+    );
+    assert.equal(calls.sent, 0);
+    await assert.rejects(
+      payVerified(clients({ sent: 0, follows: false, decimals: 6 }), "https://seller.example/x", {
+        ...options,
+        fetch: serve({ bond: "20000000" }),
+      }),
+      (e: unknown) => !(e instanceof VerifiedJobError && /maxBond/.test(e.message)),
+    );
+  });
 
   it("refuses a bond above the default limit before any transaction", async () => {
     const calls = { sent: 0 };

@@ -201,7 +201,7 @@ What your validator accepts is yours to set, through the environment:
 
 | Variable                | Meaning                                                     | Default           |
 | ----------------------- | ----------------------------------------------------------- | ----------------- |
-| `ARL_MAX_BOND`          | Largest bond locked for one job, in base units              | 100 ARL           |
+| `ARL_MAX_BOND`          | Largest bond locked for one job, in base units              | 100 stake tokens  |
 | `ARL_MIN_BUDGET`        | Smallest job budget accepted, in the escrow token's units   | At least the bond |
 | `ARL_MAX_DEADLINE_DAYS` | Longest time until a job's deadline (how long a bond locks) | 30                |
 | `ARL_MIN_VOTE_MINUTES`  | Shortest vote window you will work under                    | 60                |

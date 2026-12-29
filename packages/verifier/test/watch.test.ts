@@ -5,6 +5,7 @@ import type { PublicClient } from "viem";
 
 import {
   acceptProblem,
+  defaultMaxBond,
   DEFAULT_ACCEPT_POLICY,
   canonicalHash,
   decideOrFail,
@@ -257,6 +258,20 @@ describe("keeper: which jobs a validator accepts", () => {
     const policy = { ...DEFAULT_ACCEPT_POLICY, minBudget: 10_000_000n };
     assert.equal(acceptProblem(usdc, policy, NOW), null);
     assert.match(acceptProblem({ ...usdc, budget: 1n }, policy, NOW) ?? "", /budget/);
+  });
+
+  it("sizes the default bond limit in the stake token's own units", () => {
+    // The default is 100 whole tokens. On a chain where bonds are in USDC (6 decimals) the old
+    // limit of 100 * 10^18 base units was no limit at all.
+    assert.equal(defaultMaxBond(18), 100n * ARL);
+    assert.equal(defaultMaxBond(6), 100_000_000n);
+    const usdcJob = { ...job, bond: 10_000_000_000n, budget: 10_000_000_000n };
+    const policy = { ...DEFAULT_ACCEPT_POLICY, maxBond: defaultMaxBond(6) };
+    assert.match(acceptProblem(usdcJob, policy, NOW) ?? "", /bond is larger/);
+    assert.equal(acceptProblem({ ...usdcJob, bond: 20_000_000n }, policy, NOW), null);
+    assert.throws(() => defaultMaxBond(-1));
+    assert.throws(() => defaultMaxBond(37));
+    assert.throws(() => defaultMaxBond(6.5));
   });
 
   it("keeps to the operator's client list when one is set", () => {

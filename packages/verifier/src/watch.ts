@@ -98,9 +98,21 @@ export interface AcceptPolicy {
   clients: readonly Address[] | null;
 }
 
+/**
+ * The default largest bond: 100 whole stake tokens, in that token's smallest unit. Bonds are in
+ * ARL (18 decimals) on Base and in USDC (6 decimals) on the chains of docs/celo-bnb.md, so a
+ * limit written for one is no limit on the other.
+ */
+export function defaultMaxBond(stakeDecimals: number): bigint {
+  if (!Number.isInteger(stakeDecimals) || stakeDecimals < 0 || stakeDecimals > 36) {
+    throw new RangeError("stake token decimals must be a whole number from 0 to 36");
+  }
+  return 100n * 10n ** BigInt(stakeDecimals);
+}
+
 export const DEFAULT_ACCEPT_POLICY: AcceptPolicy = {
   minBudget: null,
-  maxBond: 100n * 10n ** 18n,
+  maxBond: defaultMaxBond(18),
   maxSecondsToDeadline: 30n * 24n * 60n * 60n,
   minVoteWindow: 60n * 60n,
   clients: null,
