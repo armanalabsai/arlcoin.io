@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
 
 import { ARLCAD_LINKS, deviceFor } from "../../src/content/arlcad.ts";
 import { SEARCH_INDEX } from "../../src/content/searchIndex.ts";
@@ -41,5 +44,28 @@ describe("ARLCAD download page", () => {
   it("is in the sitemap list and in the site search", () => {
     assert.ok((SITE_PAGES as readonly string[]).includes("/arlcad"));
     assert.ok(SEARCH_INDEX.some((e) => e.href === "/arlcad"));
+  });
+});
+
+describe("the site's language", () => {
+  // The site is in English only (owner, 29 December 2026). Pages, components and the search
+  // index carry no Turkish text. Not scanned: the parsers that read what a visitor pastes, which
+  // must know words of other languages, and the team list, which holds people's names.
+  const root = fileURLToPath(new URL("../..", import.meta.url));
+  const files = (dir: string): string[] =>
+    readdirSync(join(root, dir), { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory()
+        ? files(join(dir, e.name))
+        : /\.tsx?$/.test(e.name)
+          ? [join(dir, e.name)]
+          : [],
+    );
+  const TURKISH = /[ğĞşŞıİ]|lang="tr"/;
+
+  it("has no Turkish text in pages, components or the search index", () => {
+    const scanned = [...files("app"), ...files("src/site"), "src/content/searchIndex.ts"];
+    assert.ok(scanned.length > 40, String(scanned.length));
+    const found = scanned.filter((f) => TURKISH.test(readFileSync(join(root, f), "utf8")));
+    assert.deepEqual(found, []);
   });
 });

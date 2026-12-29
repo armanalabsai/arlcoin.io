@@ -42,22 +42,15 @@ export default function ArlcadPage() {
           className="h-24 w-24 shrink-0 rounded-[22px]"
         />
         <div className="flex flex-col gap-2">
-          <p lang="tr" className="text-[17px] leading-[1.5] text-fg-muted">
-            ARLCAD, haritacılar ve inşaat mühendisleri için ücretsiz bir çizim ve hesap programıdır.
-            Windows veya Android cihazınıza kurun ya da başka her cihazda tarayıcıda açın.
-          </p>
           <p className="text-[14px] font-semibold text-fg">
             ARLCAD, an ARL PROTOCOL product · alazdg
-          </p>
-          <p lang="tr" className="text-[14px] font-semibold text-fg">
-            ARLCAD, bir ARL PROTOCOL ürünüdür · alazdg
           </p>
         </div>
       </div>
 
       <section aria-labelledby="arlcad-get" className="flex flex-col gap-4">
         <h2 id="arlcad-get" className="text-[22px] font-bold">
-          Get ARLCAD <span lang="tr">· ARLCAD’i edinin</span>
+          Get ARLCAD
         </h2>
         <ArlcadDownloads />
         <p className={body}>
@@ -66,14 +59,6 @@ export default function ArlcadPage() {
             Step-by-step installation for every device
           </a>
           .
-          <br />
-          <span lang="tr">
-            Hangisini seçeceğinizden emin değil misiniz?{" "}
-            <a href={ARLCAD_LINKS.steps} className={link} {...ext}>
-              Bütün cihazlar için adım adım kurulum
-            </a>
-            .
-          </span>
         </p>
       </section>
 
@@ -82,16 +67,12 @@ export default function ArlcadPage() {
         className="glass flex flex-col gap-2 rounded-[22px] p-6"
       >
         <h2 id="arlcad-windows" className="text-[15px] font-extrabold">
-          A note for Windows <span lang="tr">· Windows notu</span>
+          A note for Windows
         </h2>
         <p className={body}>
           The program is not digitally signed yet, so Windows may show a warning. If Windows blocks
           it completely, do not turn your protection off: use the “Open without installing” button
           instead.
-        </p>
-        <p lang="tr" className={body}>
-          Program henüz dijital imzalı değil, Windows uyarı gösterebilir. Tamamen engellerse
-          korumayı kapatmayın, kurmadan açma düğmesini kullanın.
         </p>
       </section>
 
@@ -107,33 +88,9 @@ export default function ArlcadPage() {
         ]}
       />
 
-      <FactList
-        title="Kısaca"
-        items={[
-          <span key="1" lang="tr">
-            DWG, DXF, NCZ, NCN, GSI ve LandXML dosyalarını açar.
-          </span>,
-          <span key="free" lang="tr">
-            Ücretsizdir.
-          </span>,
-          <span key="lang" lang="tr">
-            İngilizcedir; isteyen Türkçe de kullanabilir.
-          </span>,
-          <span key="2" lang="tr">
-            Üyelik istemez.
-          </span>,
-          <span key="3" lang="tr">
-            İnternetsiz çalışır.
-          </span>,
-          <span key="4" lang="tr">
-            Çizimleriniz kendi cihazınızda kalır.
-          </span>,
-        ]}
-      />
-
       <section aria-labelledby="arlcad-docs" className="flex flex-col gap-3">
         <h2 id="arlcad-docs" className="text-[22px] font-bold">
-          Guide and licence <span lang="tr">· Kılavuz ve sözleşme</span>
+          Guide and licence
         </h2>
         <ul className={`flex list-disc flex-col gap-2 pl-5 ${body} marker:text-fg-subtle`}>
           <li>
@@ -141,14 +98,14 @@ export default function ArlcadPage() {
               User guide (English, PDF)
             </a>
           </li>
-          <li lang="tr">
+          <li>
             <a href={ARLCAD_LINKS.guideTr} className={link} {...ext}>
-              Kullanım kılavuzu (Türkçe, PDF)
+              User guide (Turkish, PDF)
             </a>
           </li>
           <li>
             <a href={ARLCAD_LINKS.licence} className={link} {...ext}>
-              Licence agreement <span lang="tr">· Kullanım sözleşmesi</span>
+              Licence agreement
             </a>
           </li>
         </ul>
@@ -157,10 +114,6 @@ export default function ArlcadPage() {
       <div className="flex flex-col gap-2 border-t border-line pt-6">
         <p className={body}>
           ARLCAD is not covered by ARL Protocol’s open-source licence. All rights belong to alazdg.
-        </p>
-        <p lang="tr" className={body}>
-          ARLCAD, ARL Protocol’ün açık kaynak lisansına dahil değildir. Bütün hakları alazdg’ye
-          aittir.
         </p>
       </div>
     </PageShell>

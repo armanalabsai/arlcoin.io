@@ -8,36 +8,28 @@ const CHOICES: readonly {
   device: ArlcadDevice;
   href: string;
   title: string;
-  titleTr: string;
   note: string;
-  noteTr: string;
   newTab: boolean;
 }[] = [
   {
     device: "windows",
     href: ARLCAD_LINKS.windows,
     title: "Download for Windows",
-    titleTr: "Windows için indir",
     note: "The installer for Windows computers.",
-    noteTr: "Windows bilgisayarlar için kurulum dosyası.",
     newTab: false,
   },
   {
     device: "android",
     href: ARLCAD_LINKS.android,
     title: "Download for Android",
-    titleTr: "Android için indir",
     note: "The app file for Android phones and tablets.",
-    noteTr: "Android telefon ve tabletler için uygulama dosyası.",
     newTab: false,
   },
   {
     device: "web",
     href: ARLCAD_LINKS.web,
     title: "Open without installing",
-    titleTr: "Kurmadan aç",
     note: "For Mac, Linux, iPhone and iPad, and for any device where you would rather not install.",
-    noteTr: "Mac, Linux, iPhone ve iPad için; kurulum yapmak istemediğiniz her cihazda da açılır.",
     newTab: true,
   },
 ];
@@ -69,21 +61,12 @@ export function ArlcadDownloads() {
             >
               {featured ? (
                 <span className="text-[12px] font-semibold tracking-[0.08em] uppercase">
-                  For your device · <span lang="tr">Cihazınız için</span>
+                  For your device
                 </span>
               ) : null}
               <span className="text-[19px] font-bold">{c.title}</span>
               <span className={`text-[14px] leading-[1.5] ${featured ? "" : "text-fg-muted"}`}>
                 {c.note}
-              </span>
-              <span lang="tr" className="mt-1 text-[15px] font-semibold">
-                {c.titleTr}
-              </span>
-              <span
-                lang="tr"
-                className={`text-[14px] leading-[1.5] ${featured ? "" : "text-fg-muted"}`}
-              >
-                {c.noteTr}
               </span>
             </a>
           </li>

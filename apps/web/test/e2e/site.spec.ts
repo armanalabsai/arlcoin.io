@@ -233,11 +233,11 @@ test("the ARLCAD page links every download to where it is published and leads wi
   await page.goto("/arlcad");
   const main = page.getByRole("main");
   await expect(main).toContainText("ARLCAD, an ARL PROTOCOL product · alazdg");
-  await expect(main).toContainText("ARLCAD, bir ARL PROTOCOL ürünüdür · alazdg");
-  await expect(main).toContainText("Bütün hakları alazdg’ye aittir.");
+  await expect(main).toContainText("All rights belong to alazdg.");
   await expect(main).toContainText("Free to download and use.");
   await expect(main).toContainText("In English, and in Turkish for those who prefer it.");
-  await expect(main).toContainText("Ücretsizdir.");
+  // The site is in English only: the page carries no text marked as Turkish.
+  await expect(page.locator('[lang="tr"]')).toHaveCount(0);
   for (const href of Object.values(ARLCAD_LINKS))
     expect(await main.locator(`a[href="${href}"]`).count(), href).toBeGreaterThan(0);
   // Nothing is served from this site: every file link leaves for the program's own address.

@@ -174,8 +174,7 @@ const PAGES: readonly SearchEntry[] = [
     href: "/arlcad",
     hint: "Free drawing and survey program",
     group: "Pages",
-    keywords:
-      "cad drawing survey surveyor civil engineer dwg dxf ncz ncn gsi landxml download harita çizim indir",
+    keywords: "cad drawing survey surveyor civil engineer dwg dxf ncz ncn gsi landxml download",
   },
   {
     title: "Network status",
