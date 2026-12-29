@@ -196,6 +196,50 @@ function input(v: unknown, i: number): Input {
 export const MAX_INPUTS = 32;
 export const MAX_OUTPUTS = 64;
 
+/**
+ * The largest run a validator re-executes. A spec names its own limits, up to an hour, 64 GiB and
+ * 64 CPUs, and whoever writes the spec is not the one who runs it: a validator takes only a spec
+ * inside limits its operator chose (security report 2026-12-29).
+ */
+export interface RunPolicy {
+  /** Longest run a spec may ask for (seconds). */
+  maxSeconds: number;
+  /** Most memory a spec may ask for (MiB). */
+  maxMemoryMb: number;
+  /** Most CPUs a spec may ask for. */
+  maxCpus: number;
+}
+
+export const DEFAULT_RUN_POLICY: RunPolicy = { maxSeconds: 600, maxMemoryMb: 2048, maxCpus: 2 };
+
+/**
+ * The operator's limits, from ARL_MAX_RUN_SECONDS, ARL_MAX_RUN_MEMORY_MB and ARL_MAX_RUN_CPUS; a
+ * value that is not set keeps its default.
+ */
+export function runPolicyFromEnv(env: Record<string, string | undefined>): RunPolicy {
+  const read = (name: string, fallback: number): number => {
+    const text = env[name];
+    if (text === undefined || text === "") return fallback;
+    if (!/^[1-9]\d{0,8}$/.test(text)) throw new Error(`${name} must be a whole number above 0`);
+    return Number(text);
+  };
+  return {
+    maxSeconds: read("ARL_MAX_RUN_SECONDS", DEFAULT_RUN_POLICY.maxSeconds),
+    maxMemoryMb: read("ARL_MAX_RUN_MEMORY_MB", DEFAULT_RUN_POLICY.maxMemoryMb),
+    maxCpus: read("ARL_MAX_RUN_CPUS", DEFAULT_RUN_POLICY.maxCpus),
+  };
+}
+
+/** Why `policy` refuses to run `spec`, or null when it may run. */
+export function runProblem(spec: Pick<ReexecSpec, "limits">, policy: RunPolicy): string | null {
+  if (spec.limits.seconds > policy.maxSeconds)
+    return "spec asks for a longer run than this validator gives";
+  if (spec.limits.memory_mb > policy.maxMemoryMb)
+    return "spec asks for more memory than this validator gives";
+  if (spec.limits.cpus > policy.maxCpus) return "spec asks for more CPUs than this validator gives";
+  return null;
+}
+
 /** Validates an untrusted spec and returns it typed. Unknown fields are refused. */
 /** True when a number outside the JSON strings has a fraction or an exponent. One linear pass. */
 function hasFractionOrExponent(text: string): boolean {

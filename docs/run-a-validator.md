@@ -206,6 +206,15 @@ What your validator accepts is yours to set, through the environment:
 | `ARL_MAX_DEADLINE_DAYS` | Longest time until a job's deadline (how long a bond locks) | 30                |
 | `ARL_MIN_VOTE_MINUTES`  | Shortest vote window you will work under                    | 60                |
 | `ARL_CLIENTS`           | Only accept jobs from these buyer addresses                 | Any buyer         |
+| `ARL_MAX_RUN_SECONDS`   | Longest run a spec may ask for, in seconds                  | 600               |
+| `ARL_MAX_RUN_MEMORY_MB` | Most memory a spec may ask for, in MiB                      | 2048              |
+| `ARL_MAX_RUN_CPUS`      | Most CPUs a spec may ask for                                | 2                 |
+
+The last three bound the work itself. A spec names its own limits, and your validator runs only a
+spec inside yours: a job outside them is not accepted (no bond is locked for it), and a queue request
+outside them is not run. Work that was handed in and that your validator cannot reproduce is
+answered with a reject vote before the last moment a vote still fits, so the bond is not lost to a
+run that never finishes.
 
 For the USDC evaluator set `ARL_MIN_BUDGET` (USDC has 6 decimals: `1000000` is 1 USDC), because a
 USDC budget cannot be compared with an ARL bond; until it is set nothing is accepted there.

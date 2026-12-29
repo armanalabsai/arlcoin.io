@@ -18,7 +18,14 @@ import {
 
 import type { ValidatorPqKey } from "./pqKey.ts";
 
-import { parseSpec, specHash, type ReexecSpec } from "./spec.ts";
+import {
+  DEFAULT_RUN_POLICY,
+  parseSpec,
+  runProblem,
+  specHash,
+  type ReexecSpec,
+  type RunPolicy,
+} from "./spec.ts";
 
 export interface OpenRequest {
   requestId: Hex;
@@ -125,6 +132,8 @@ export async function queueStep(opts: {
    */
   decided?: Map<string, Decision>;
   decide: Decide;
+  /** The largest run this validator re-executes (default DEFAULT_RUN_POLICY). */
+  runPolicy?: RunPolicy;
   fetch?: typeof fetch;
   now?: () => bigint;
 }): Promise<QueueStepResult> {
@@ -154,6 +163,14 @@ export async function queueStep(opts: {
     } catch (e) {
       handled.push(r.requestId);
       log.push(`${r.requestId} refused: ${(e as Error).message}`);
+      continue;
+    }
+    // Opening a request is free and its spec names its own limits: one outside this validator's
+    // limits is not run and gets no verdict from it (security report 2026-12-29).
+    const tooLarge = runProblem(spec, opts.runPolicy ?? DEFAULT_RUN_POLICY);
+    if (tooLarge) {
+      handled.push(r.requestId);
+      log.push(`${r.requestId} refused: ${tooLarge}`);
       continue;
     }
     const hash = specHash(spec);

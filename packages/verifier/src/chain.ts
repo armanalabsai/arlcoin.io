@@ -172,6 +172,8 @@ export interface JobView {
   expiredAt: bigint;
   /** Length of the vote window (seconds). */
   voteWindow: bigint;
+  /** Length of one challenge window (seconds). */
+  challengeWindow: bigint;
   /**
    * The bond a member locks by accepting, in the stake token's smallest unit: the job's floor, or
    * a tenth of the budget when that is larger and stakes are in the escrow's token.
@@ -264,6 +266,7 @@ export async function readJob(
     budget: job.budget,
     expiredAt: job.expiredAt,
     voteWindow: config.voteWindow,
+    challengeWindow: config.challengeWindow,
     bond:
       verdict.bond !== 0n
         ? verdict.bond

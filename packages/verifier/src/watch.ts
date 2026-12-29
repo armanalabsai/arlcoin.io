@@ -39,7 +39,14 @@ import {
   type ModelJudge,
   type SourceFetcher,
 } from "./research.ts";
-import { parseSpecText, specHash, type ReexecSpec } from "./spec.ts";
+import {
+  DEFAULT_RUN_POLICY,
+  parseSpecText,
+  runProblem,
+  specHash,
+  type ReexecSpec,
+  type RunPolicy,
+} from "./spec.ts";
 import { decide, type Decision, type ExecuteOptions } from "./verify.ts";
 
 /** Largest spec document accepted, in bytes. */
@@ -143,6 +150,8 @@ export interface WatchDeps {
   failureVoteMargin?: bigint;
   /** The jobs this validator accepts (default DEFAULT_ACCEPT_POLICY). */
   acceptPolicy?: AcceptPolicy;
+  /** The largest run this validator re-executes (default DEFAULT_RUN_POLICY). */
+  runPolicy?: RunPolicy;
   /** The work certificate this validator mints for its settled jobs (ARL_CERTIFICATE). */
   certificate?: CertificateTarget;
 }
@@ -160,6 +169,17 @@ export const FAILURE_VOTE_MARGIN = 300n;
  * has, the deadline is FAILURE_VOTE_MARGIN before it closes.
  */
 export const JOB_DEADLINE_SECONDS = 1800n;
+
+/**
+ * The last second at which a first vote on the job still fits: the vote window and two challenge
+ * windows must end by the job's deadline. The first vote opens the window, so while none is open
+ * this is the moment by which an accepted member has to have voted.
+ */
+export function lastFitOf(
+  job: Pick<JobView, "expiredAt" | "voteWindow" | "challengeWindow">,
+): bigint {
+  return job.expiredAt - job.voteWindow - 2n * job.challengeWindow;
+}
 
 /** The spec at `uri` (the job's description), parsed and size-checked. */
 export async function fetchSpec(uri: string, fetcher: Pick<Fetcher, "file">): Promise<ReexecSpec> {
@@ -268,6 +288,8 @@ export async function decideOrFail(
   spec: ReexecSpec | null,
   committedSpecHash: `0x${string}`,
   deliverable: `0x${string}`,
+  /** While no vote is open: the last second a first vote still fits (lastFitOf). */
+  lastFit?: bigint,
 ): Promise<Decision | null> {
   return decideWithin(
     deps,
@@ -278,6 +300,7 @@ export async function decideOrFail(
     () => {
       if (!spec) throw new Error("no spec matching the job's specHash is available");
     },
+    lastFit,
   );
 }
 
@@ -287,6 +310,11 @@ export async function decideOrFail(
  * silent server cannot hold the keeper past the point where it can still vote. A failure returns
  * null while there is time to retry, then a reject decision whose evidence is the hash of the
  * failure.
+ *
+ * While no vote is open the keeper's own vote is what opens it, and that vote only fits until
+ * `lastFit`. A run that kept failing used to be retried past that moment and the member was then
+ * slashed as absent (security report 2026-12-29): with `lastFit` given, that moment closes the
+ * retries the way the end of an open vote window does.
  */
 export async function decideWithin(
   deps: WatchDeps,
@@ -295,20 +323,30 @@ export async function decideWithin(
   run: (signal: AbortSignal) => Promise<Decision>,
   /** Checked before the deadline: what makes the job undecidable at all. */
   precondition?: () => void,
+  /** While no vote is open: the last second a first vote still fits (lastFitOf). */
+  lastFit?: bigint,
 ): Promise<Decision | null> {
   const margin = deps.failureVoteMargin ?? FAILURE_VOTE_MARGIN;
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadlineHit = { value: false };
+  // When the keeper's vote has to be cast: the end of the open vote window, or, with none open,
+  // the last second a first vote fits. Null when no vote is open and the caller gave no moment.
+  const closes = voteEnds !== 0n ? voteEnds : (lastFit ?? null);
   try {
     precondition?.();
     const { timestamp: start } = await deps.client.getBlock();
-    const budget = voteEnds === 0n ? JOB_DEADLINE_SECONDS : voteEnds - margin - start;
-    if (budget <= 0n) throw new Error(`no time left to re-execute before the vote deadline`);
+    const left = closes === null ? null : closes - margin - start;
+    if (left !== null && left <= 0n)
+      throw new Error(`no time left to re-execute before the vote deadline`);
+    // Before the vote opens one attempt takes JOB_DEADLINE_SECONDS at most and is then retried;
+    // only an attempt cut short by the vote deadline itself becomes a vote.
+    const capped = voteEnds === 0n && (left === null || left > JOB_DEADLINE_SECONDS);
+    const budget = capped || left === null ? JOB_DEADLINE_SECONDS : left;
     const deadline = new Promise<never>((_, reject) => {
       timer = setTimeout(
         () => {
-          deadlineHit.value = true;
+          deadlineHit.value = !capped;
           controller.abort();
           reject(new Error(`${what} did not finish within ${budget.toString()} s`));
         },
@@ -320,7 +358,7 @@ export async function decideWithin(
     const reason = e instanceof Error ? e.message : String(e);
     const { timestamp } = await deps.client.getBlock();
     // Past the job's deadline the keeper votes now: waiting would make it an absent member.
-    if (voteEnds === 0n || (!deadlineHit.value && timestamp + margin < voteEnds)) {
+    if (closes === null || (!deadlineHit.value && timestamp + margin < closes)) {
       (deps.log ?? (() => undefined))({ event: "execution-error", reason });
       return null;
     }
@@ -340,9 +378,11 @@ export async function decideWithin(
 export async function decideResearchOrFail(
   deps: WatchDeps,
   job: Pick<JobView, "description" | "specHash" | "voteEnds" | "deliverable" | "submissionTx">,
+  /** While no vote is open: the last second a first vote still fits (lastFitOf). */
+  lastFit?: bigint,
 ): Promise<Decision | null> {
   const fetcher = deps.research?.fetcher ?? networkSourceFetcher;
-  return decideWithin(deps, job.voteEnds, "research check", async () => {
+  const check = async () => {
     const found = await fetchResearchTask(job.description, job.specHash, fetcher);
     if (!found) throw new Error("the job is not a research-sources task");
     if (!job.deliverable || !job.submissionTx) throw new Error("the job has no submission yet");
@@ -353,7 +393,8 @@ export async function decideResearchOrFail(
       deps.research?.judge,
     );
     return { approve: d.approve, reason: d.reason, evidence: d.evidence, result: null };
-  });
+  };
+  return decideWithin(deps, job.voteEnds, "research check", check, undefined, lastFit);
 }
 
 /** One pass: discover new jobs, then accept or vote where the job is ready. Returns the new state. */
@@ -471,6 +512,11 @@ export async function step(deps: WatchDeps, state: WatchState): Promise<WatchSta
               });
               continue;
             }
+            const tooLarge = runProblem(spec, deps.runPolicy ?? DEFAULT_RUN_POLICY);
+            if (tooLarge) {
+              log({ jobId: id, event: "not-accepted", reason: tooLarge });
+              continue;
+            }
             specs[id] = spec;
           }
         } else {
@@ -481,6 +527,13 @@ export async function step(deps: WatchDeps, state: WatchState): Promise<WatchSta
               event: "spec-unusable",
               reason: "spec not fetchable or hash differs",
             });
+            continue;
+          }
+          // A bond is locked only for a run this validator is willing to make: a spec outside
+          // its limits could not be re-executed in time (security report 2026-12-29).
+          const tooLarge = runProblem(spec, deps.runPolicy ?? DEFAULT_RUN_POLICY);
+          if (tooLarge) {
+            log({ jobId: id, event: "not-accepted", reason: tooLarge });
             continue;
           }
           specs[id] = spec;
@@ -512,13 +565,14 @@ export async function step(deps: WatchDeps, state: WatchState): Promise<WatchSta
             deps.research?.fetcher ?? networkSourceFetcher,
           ).catch(() => null)) !== null;
         const decision = isResearch
-          ? await decideResearchOrFail(deps, job)
+          ? await decideResearchOrFail(deps, job, lastFitOf(job))
           : await decideOrFail(
               deps,
               job.voteEnds,
               await voteSpec(specs[id], job.description, job.specHash, deps.specFetcher),
               job.specHash,
               job.deliverable,
+              lastFitOf(job),
             );
         if (!decision) {
           log({ jobId: id, event: "execution-failed", retry: true });

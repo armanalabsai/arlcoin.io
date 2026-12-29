@@ -61,6 +61,34 @@ const three = [1, 2, 5].map((n) => ({
 }));
 
 describe("queue worker", () => {
+  it("does not run a request whose spec asks for more than the validator gives", async () => {
+    // Security report 2026-12-29: opening a request is free, and its spec names its own limits.
+    const heavy = { ...spec, limits: { seconds: 3_600, memory_mb: 65_536, cpus: 64 } };
+    const { f, posted } = fakeQueue([
+      { requestId: H(7), spec: heavy, deliverable: H(3), evaluator: EVAL, chainId: 8453 },
+      { requestId: H(8), spec, deliverable: H(3), evaluator: EVAL, chainId: 8453 },
+    ]);
+    const ran: string[] = [];
+    const out = await queueStep({
+      api: "https://arlcoin.io/api/v1",
+      account,
+      evaluators: [EVAL],
+      done: new Set(),
+      decide: (s) => {
+        ran.push(specHash(s));
+        return Promise.resolve({ approve: true, reason: "ok", evidence: H(9), result: null });
+      },
+      fetch: f,
+      now: () => 1_800_000_000n,
+    });
+    assert.deepEqual(ran, [specHash(spec)]);
+    assert.deepEqual(out.handled, [H(7), H(8)]);
+    assert.equal(posted.length, 1);
+    assert.ok(
+      out.log.some((l) => l.startsWith(H(7)) && /refused: spec asks for a longer run/.test(l)),
+    );
+  });
+
   it("keeps a request whose re-run failed while the queue could not be reached", async () => {
     // A connection that drops mid-pass fails every re-run on its first lookup. The validator
     // used to give up for good on every open request.

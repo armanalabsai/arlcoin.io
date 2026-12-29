@@ -8,8 +8,11 @@ import {
   DEFAULT_ACCEPT_POLICY,
   canonicalHash,
   decideOrFail,
+  DEFAULT_RUN_POLICY,
   MAX_INPUTS,
   parseSpec,
+  runPolicyFromEnv,
+  runProblem,
   specHash,
   voteSpec,
   type ReexecSpec,
@@ -77,6 +80,94 @@ describe("keeper: a vote that cannot be computed", () => {
         error: "re-execution failed",
         reason: "no spec matching the job's specHash is available",
       }),
+    );
+  });
+});
+
+describe("keeper: work handed in that nobody has voted on yet", () => {
+  // Security report 2026-12-29: before the vote opened, a re-execution that kept failing was
+  // retried for ever and never became a vote, so the member was slashed as absent. The first
+  // vote opens the window, and it only fits until `lastFit` (the deadline less the vote window
+  // and two challenge windows), so that moment is the keeper's deadline while no vote is open.
+  const deps = (now: bigint) =>
+    ({
+      client: { getBlock: () => Promise.resolve({ timestamp: now }) } as unknown as PublicClient,
+      exec: {},
+    }) as unknown as WatchDeps;
+
+  it("retries while a first vote still fits", async () => {
+    assert.equal(await decideOrFail(deps(100n), 0n, null, HASH, D, 1_000n), null);
+  });
+
+  it("votes to reject shortly before a first vote no longer fits", async () => {
+    const d = await decideOrFail(deps(800n), 0n, null, HASH, D, 1_000n);
+    assert.ok(d);
+    assert.equal(d.approve, false);
+    assert.match(d.reason, /re-execution failed/);
+  });
+
+  it("stops a run that would pass that moment and votes to reject", async () => {
+    const slow = parseSpec({
+      ...JSON.parse(JSON.stringify(spec)),
+      inputs: [
+        { kind: "file", path: "in.bin", url: "https://example.com/in.bin", sha256: "e".repeat(64) },
+      ],
+    });
+    const hanging = {
+      client: { getBlock: () => Promise.resolve({ timestamp: 699n }) } as unknown as PublicClient,
+      exec: {
+        fetcher: {
+          file: () => new Promise<Buffer>(() => undefined),
+          git: () => new Promise<void>(() => undefined),
+        },
+        runner: { run: () => Promise.reject(new Error("must not run")) },
+      },
+    } as unknown as WatchDeps;
+    const d = await decideOrFail(hanging, 0n, slow, specHash(slow), D, 1_000n);
+    assert.ok(d);
+    assert.equal(d.approve, false);
+    assert.match(d.reason, /did not finish within 1 s/);
+  });
+
+  it("keeps retrying when the caller gives no such moment", async () => {
+    assert.equal(await decideOrFail(deps(800n), 0n, null, HASH, D), null);
+  });
+});
+
+describe("keeper: the largest run a validator re-executes", () => {
+  // Security report 2026-12-29: a spec names its own limits, up to an hour, 64 GiB and 64 CPUs,
+  // and a validator ran whatever it was sent.
+  it("takes an ordinary spec", () => {
+    assert.equal(runProblem(spec, DEFAULT_RUN_POLICY), null);
+  });
+
+  it("refuses a spec that asks for more time, memory or CPUs than the validator gives", () => {
+    const limits = (change: Partial<ReexecSpec["limits"]>) =>
+      runProblem({ limits: { ...spec.limits, ...change } }, DEFAULT_RUN_POLICY) ?? "";
+    assert.match(limits({ seconds: 3_600 }), /longer run/);
+    assert.match(limits({ memory_mb: 65_536 }), /more memory/);
+    assert.match(limits({ cpus: 64 }), /more CPUs/);
+  });
+
+  it("reads the operator's limits from the environment", () => {
+    assert.deepEqual(runPolicyFromEnv({}), DEFAULT_RUN_POLICY);
+    assert.deepEqual(
+      runPolicyFromEnv({
+        ARL_MAX_RUN_SECONDS: "1200",
+        ARL_MAX_RUN_MEMORY_MB: "4096",
+        ARL_MAX_RUN_CPUS: "4",
+      }),
+      { maxSeconds: 1_200, maxMemoryMb: 4_096, maxCpus: 4 },
+    );
+    assert.throws(() => runPolicyFromEnv({ ARL_MAX_RUN_SECONDS: "ten" }), /ARL_MAX_RUN_SECONDS/);
+    assert.throws(() => runPolicyFromEnv({ ARL_MAX_RUN_CPUS: "0" }), /ARL_MAX_RUN_CPUS/);
+  });
+
+  it("follows the operator's own limits", () => {
+    const policy = { maxSeconds: 3_600, maxMemoryMb: 65_536, maxCpus: 64 };
+    assert.equal(
+      runProblem({ limits: { seconds: 3_600, memory_mb: 65_536, cpus: 64 } }, policy),
+      null,
     );
   });
 });

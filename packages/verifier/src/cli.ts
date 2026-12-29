@@ -97,7 +97,7 @@ import { parseWatchState, saveWatchState } from "./state.ts";
 import { networkFetcher } from "./inputs.ts";
 import { validatorKey } from "./key.ts";
 import { nodeTestSpec } from "./make.ts";
-import { parseSpecText, specHash } from "./spec.ts";
+import { parseSpecText, runPolicyFromEnv, specHash, type RunPolicy } from "./spec.ts";
 import { decide, execute } from "./verify.ts";
 import { queueStep } from "./queueWorker.ts";
 import { loadPqKey, type ValidatorPqKey } from "./pqKey.ts";
@@ -263,6 +263,14 @@ async function main(argv: readonly string[]): Promise<void> {
         const pqPath = process.env.ARL_PQ_KEY_FILE ?? `${statePath}.pq-key.json`;
         if (pqPath !== "off") pq = await loadPqKey(pqPath, account);
       }
+      // The largest run this validator re-executes: ARL_MAX_RUN_SECONDS (default 600),
+      // ARL_MAX_RUN_MEMORY_MB (default 2048) and ARL_MAX_RUN_CPUS (default 2).
+      let runPolicy: RunPolicy;
+      try {
+        runPolicy = runPolicyFromEnv(process.env);
+      } catch (error) {
+        fail((error as Error).message);
+      }
       const done = new Set<string>();
       try {
         for (const id of JSON.parse(await readFile(statePath, "utf8")) as string[])
@@ -283,6 +291,7 @@ async function main(argv: readonly string[]): Promise<void> {
             observe,
             done,
             decided,
+            runPolicy,
             decide: (spec, hash, deliverable) => decide(spec, hash, deliverable, opts),
           });
           for (const line of log)
@@ -362,9 +371,14 @@ async function main(argv: readonly string[]): Promise<void> {
       //   ARL_MAX_DEADLINE_DAYS longest time until the job's deadline (default 30)
       //   ARL_MIN_VOTE_MINUTES  shortest vote window (default 60)
       //   ARL_CLIENTS           comma-separated client addresses; when set, only their jobs
+      // The largest run it re-executes, so the largest spec it locks a bond for:
+      //   ARL_MAX_RUN_SECONDS (default 600), ARL_MAX_RUN_MEMORY_MB (default 2048),
+      //   ARL_MAX_RUN_CPUS (default 2)
       let acceptPolicy: AcceptPolicy;
+      let runPolicy: RunPolicy;
       try {
         const env = process.env;
+        runPolicy = runPolicyFromEnv(env);
         const clients = (env.ARL_CLIENTS ?? "")
           .split(",")
           .map((c) => c.trim())
@@ -434,6 +448,7 @@ async function main(argv: readonly string[]): Promise<void> {
         // ARL_LOG_WINDOW: blocks per eth_getLogs call, up to the RPC's limit.
         logWindow: BigInt(process.env.ARL_LOG_WINDOW ?? "5000"),
         acceptPolicy,
+        runPolicy,
         research: researchJudgeFromEnv(process.env),
         log: (e: Record<string, unknown>) => {
           print({ at: new Date().toISOString(), ...e });
