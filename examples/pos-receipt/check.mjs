@@ -13,7 +13,9 @@
 //   node check.mjs <registry.json> <receipts.json> <transactions.json> <result.json>
 //
 // transactions.json holds the eth_getTransactionReceipt answers for the named transactions, so the
-// check itself runs offline. fetch-transactions.mjs writes it from any Base RPC.
+// check itself runs offline. fetch-transactions.mjs writes it from any Base RPC. The check trusts
+// that file: whoever relies on the result fetches it, and never takes it from the party whose
+// receipts are being checked.
 // Exit 0 when every receipt checks out, 1 when one does not, 2 on malformed input.
 
 import console from "node:console";
@@ -134,6 +136,13 @@ export function checkReceipts(registry, receipts, transactions) {
     if (!match) {
       return out(false, "no USDC transfer of that amount to the merchant wallet", {
         transfers_to_merchant: paid.map(([from, v]) => ({ from, value: v.toString() })),
+      });
+    }
+    // A sale has a buyer: a transfer from the merchant's own wallet, or from the terminal's key,
+    // is the merchant paying itself.
+    if (match[0] === lower(t.pay_to) || match[0] === lower(t.signer)) {
+      return out(false, "the payment came from the merchant's own wallet or terminal key", {
+        payer: match[0],
       });
     }
     usedTx.set(hash, r.receipt_id ?? i);

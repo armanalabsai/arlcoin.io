@@ -36,6 +36,24 @@ describe("pos receipt check", () => {
     );
   });
 
+  it("rejects a payment the merchant made to itself", () => {
+    const pad = (address) => `0x${"0".repeat(24)}${address.slice(2).toLowerCase()}`;
+    const t = registry.terminals[0];
+    for (const payer of [t.pay_to, t.signer]) {
+      const txs = copy(transactions);
+      for (const tx of Object.values(txs)) {
+        for (const log of tx.logs) {
+          if (log.topics.length === 3 && log.topics[2] === pad(t.pay_to))
+            log.topics[1] = pad(payer);
+        }
+      }
+      assert.equal(
+        reasons(checkReceipts(registry, receipts, txs))[0],
+        "the payment came from the merchant's own wallet or terminal key",
+      );
+    }
+  });
+
   it("rejects a second receipt that reuses a transaction", () => {
     const rec = copy(receipts);
     rec.receipts.push(rec.receipts[0]);
