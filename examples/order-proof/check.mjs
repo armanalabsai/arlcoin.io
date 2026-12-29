@@ -48,6 +48,12 @@ const isMoney = (s) => typeof s === "string" && /^[0-9]{1,30}$/.test(s);
 export const sameWeight = (a, b) => Math.abs(a - b) <= Math.max(20, Math.round(a * 0.03));
 
 /** The exact message a party signs for one event. */
+/** The events one and the same party signs through an order, by role. */
+const ONE_PARTY = [
+  ["buyer", ["mandate", "claim", "return_request"]],
+  ["merchant", ["order", "shipped"]],
+];
+
 export const eventMessage = (e) =>
   canonicalJson({
     data: e.data,
@@ -155,6 +161,15 @@ export function checkOrder(parties, order) {
   if (rejected.length > 0)
     find("bad_event", `${rejected.length} event(s) did not pass their own check`);
 
+  // One buyer and one merchant act through the whole order. A registry holds many of each, and
+  // each passes the role check, so the legs are also held against each other. The carrier that
+  // brings a return back may be another one, so carriers are not compared.
+  for (const [role, types] of ONE_PARTY) {
+    const ids = new Set(types.flatMap((t) => (seen.has(t) ? [seen.get(t).party_id] : [])));
+    if (ids.size > 1)
+      find("party_changed", `the ${role}'s events are signed by more than one ${role}`);
+  }
+
   const at = (type) => seen.get(type)?.data;
   const mandate = at("mandate");
   const placed = at("order");
@@ -209,16 +224,15 @@ export function checkOrder(parties, order) {
   if (request) {
     const scan = at("return_scan");
     const intake = at("return_intake");
-    const before = findings.length;
     if (delivery !== "delivered")
       find("return_without_delivery", "a return of a parcel never delivered");
     else if (request.ts - seen.get("delivered").ts > placed.return_days * DAY) {
       find("return_late", `return asked for after the ${placed.return_days}-day window`);
     }
-    if (!scan || !intake) {
-      refund = "waiting";
-      if (findings.length > before) refund = "hold";
-    } else {
+    // A refund is approved, or waited for, only on a record with no finding at all: a finding
+    // from before the return (an order outside the mandate, a dropped event) holds it too.
+    if (!scan || !intake) refund = findings.length > 0 ? "hold" : "waiting";
+    else {
       if (
         !sameWeight(shipped?.weight_g ?? 0, scan.weight_g) ||
         !sameWeight(scan.weight_g, intake.weight_g)
@@ -232,7 +246,7 @@ export function checkOrder(parties, order) {
         find("return_serial_mismatch", "a different item came back");
       if (intake.condition !== "unused")
         find("return_condition", `the item came back ${intake.condition}`);
-      refund = findings.length > before ? "hold" : "approve";
+      refund = findings.length > 0 ? "hold" : "approve";
     }
   }
 

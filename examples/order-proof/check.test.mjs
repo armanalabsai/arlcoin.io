@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { URL } from "node:url";
-import { checkOrders, sameWeight } from "./check.mjs";
-import { demo, signed } from "./make-demo.mjs";
+import { checkOrders, eventMessage, sameWeight } from "./check.mjs";
+import { demo, signed, testKey } from "./make-demo.mjs";
 
 const load = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8"));
 const registry = load("./demo/registry.json");
@@ -115,7 +115,8 @@ describe("order proof check", () => {
       eventOf(ev, "return_scan").data.weight_g = 612;
     });
     assert.equal(r.rejected_events[0].reason, "signature is not from the registered party key");
-    assert.equal(r.refund, "waiting");
+    // A record with a finding never waits or approves by itself: a person looks at it.
+    assert.equal(r.refund, "hold");
     assert.deepEqual(codes(r), ["bad_event"]);
   });
 
@@ -152,5 +153,52 @@ describe("order proof check", () => {
     const twice = copy(orders);
     twice.orders[1].order_id = "A-1001";
     assert.throws(() => checkOrders(registry, twice), /unique/);
+  });
+
+  it("holds the refund of a clean return when the record has a finding from before it", () => {
+    const r = one("A-1002", (ev) => {
+      const old = eventOf(ev, "order");
+      ev[ev.indexOf(old)] = signed("A-1002", "order", "shop-1", old.ts, {
+        ...old.data,
+        price: "130000000",
+      });
+    });
+    assert.deepEqual([r.refund, codes(r)], ["hold", ["outside_mandate"]]);
+  });
+
+  it("flags an order whose legs are signed by different buyers or different merchants", () => {
+    // A marketplace registry holds many buyers and merchants: each passes the role check.
+    const others = {
+      "buyer-agent-2": { role: "buyer", key: testKey("another buyer") },
+      "shop-2": { role: "merchant", key: testKey("another merchant") },
+    };
+    const wide = copy(registry);
+    for (const [party_id, o] of Object.entries(others)) {
+      wide.parties.push({ party_id, role: o.role, signer: o.key.address });
+    }
+    const by = (partyId, old) => {
+      const e = {
+        type: old.type,
+        order_id: old.order_id,
+        party_id: partyId,
+        ts: old.ts,
+        data: old.data,
+      };
+      return { ...e, signature: others[partyId].key.sign(eventMessage(e)) };
+    };
+    const run = (type, partyId) => {
+      const o = copy(orders.orders.find((x) => x.order_id === "A-1002"));
+      const old = eventOf(o.events, type);
+      o.events[o.events.indexOf(old)] = by(partyId, old);
+      return checkOrders(wide, { version: "arl-order-proof/1", orders: [o] }).orders[0];
+    };
+    for (const [type, partyId] of [
+      ["return_request", "buyer-agent-2"],
+      ["shipped", "shop-2"],
+    ]) {
+      const r = run(type, partyId);
+      assert.deepEqual(r.rejected_events, [], type);
+      assert.deepEqual([codes(r), r.refund, r.ok], [["party_changed"], "hold", false], type);
+    }
   });
 });

@@ -46,6 +46,11 @@ or 3 %, whichever is more. The result gives, for each order, `mandate` (`inside`
 `supported`, `contradicted`), `refund` (`not_requested`, `waiting`, `approve`, `hold`) and the
 list of findings.
 
+One buyer and one merchant act through a whole order: when the buyer's events, or the
+merchant's, are signed by more than one registered party, the order gets the finding
+`party_changed`. A refund is `approve`, or `waiting`, only on a record with no finding at all;
+any finding, also one from before the return, makes it `hold`.
+
 ## Run it
 
 ```sh

@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-import { checkOrders, orderProofTool, sameWeight } from "../src/orderProof.ts";
+import { privateKeyToAccount } from "viem/accounts";
+
+import { checkOrders, eventMessage, orderProofTool, sameWeight } from "../src/orderProof.ts";
 
 // The demo record of examples/order-proof, signed there by four test keys.
 const demo = (name: string) =>
@@ -51,7 +53,47 @@ describe("order proof", () => {
     assert.ok(o);
     assert.equal(o.rejected_events[0]?.reason, "signature is not from the registered party key");
     assert.equal(o.findings[0]?.code, "bad_event");
-    assert.equal(o.refund, "waiting");
+    // A record with a finding never waits or approves by itself.
+    assert.equal(o.refund, "hold");
+  });
+
+  it("flags legs signed by another buyer or merchant, and holds a refund on any finding", async () => {
+    type Event = { type: string; order_id: string; party_id: string; ts: number; data: unknown };
+    const other = {
+      "buyer-agent-2": ["buyer", privateKeyToAccount(`0x${"11".repeat(32)}`)],
+      "shop-2": ["merchant", privateKeyToAccount(`0x${"22".repeat(32)}`)],
+    } as const;
+    const wide = copy(registry) as { parties: unknown[] };
+    for (const [party_id, [role, account]] of Object.entries(other)) {
+      wide.parties.push({ party_id, role, signer: account.address });
+    }
+    const spliced = async (type: string, partyId: keyof typeof other) => {
+      const all = copy(orders) as { orders: { order_id: string; events: Event[] }[] };
+      const order = all.orders.find((o) => o.order_id === "A-1002");
+      assert.ok(order);
+      const i = order.events.findIndex((e) => e.type === type);
+      const old = order.events[i];
+      assert.ok(old);
+      const e = { ...old, party_id: partyId };
+      const signature = await other[partyId][1].signMessage({ message: eventMessage(e) });
+      order.events[i] = { ...e, signature } as Event;
+      const r = await checkOrders(wide, { version: "arl-order-proof/1", orders: [order] });
+      return r.orders[0];
+    };
+    for (const [type, partyId] of [
+      ["return_request", "buyer-agent-2"],
+      ["shipped", "shop-2"],
+    ] as const) {
+      const o = await spliced(type, partyId);
+      assert.ok(o);
+      assert.deepEqual(o.rejected_events, [], type);
+      assert.deepEqual(
+        o.findings.map((f) => f.code),
+        ["party_changed"],
+        type,
+      );
+      assert.equal(o.refund, "hold", type);
+    }
   });
 
   it("refuses input it cannot read and runs as a tool", async () => {

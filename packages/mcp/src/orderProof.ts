@@ -31,6 +31,12 @@ export const WRITERS: Readonly<Record<string, Role>> = {
   return_intake: "warehouse",
 };
 
+/** The events one and the same party signs through an order, by role. */
+const ONE_PARTY: readonly (readonly [Role, readonly string[]])[] = [
+  ["buyer", ["mandate", "claim", "return_request"]],
+  ["merchant", ["order", "shipped"]],
+];
+
 interface Party {
   readonly party_id: string;
   readonly role: Role;
@@ -235,6 +241,16 @@ export async function checkOrder(
     find("bad_event", `${String(rejected.length)} event(s) did not pass their own check`);
   }
 
+  // One buyer and one merchant act through the whole order. A registry holds many of each, and
+  // each passes the role check, so the legs are also held against each other. The carrier that
+  // brings a return back may be another one, so carriers are not compared.
+  for (const [role, types] of ONE_PARTY) {
+    const ids = new Set(types.flatMap((t) => (seen.has(t) ? [seen.get(t)?.party_id] : [])));
+    if (ids.size > 1) {
+      find("party_changed", `the ${role}'s events are signed by more than one ${role}`);
+    }
+  }
+
   const at = (type: string) => seen.get(type)?.data as Json | undefined;
   const mandate = at("mandate");
   const placed = at("order");
@@ -292,7 +308,6 @@ export async function checkOrder(
   if (request) {
     const scan = at("return_scan");
     const intake = at("return_intake");
-    const before = findings.length;
     const deliveredAt = seen.get("delivered")?.ts as number | undefined;
     const days = placed?.return_days as number | undefined;
     if (delivery !== "delivered" || deliveredAt === undefined) {
@@ -300,7 +315,9 @@ export async function checkOrder(
     } else if (days !== undefined && (request.ts as number) - deliveredAt > days * DAY) {
       find("return_late", `return asked for after the ${String(days)}-day window`);
     }
-    if (!scan || !intake) refund = findings.length > before ? "hold" : "waiting";
+    // A refund is approved, or waited for, only on a record with no finding at all: a finding
+    // from before the return (an order outside the mandate, a dropped event) holds it too.
+    if (!scan || !intake) refund = findings.length > 0 ? "hold" : "waiting";
     else {
       const sent = (shipped?.weight_g as number | undefined) ?? 0;
       if (
@@ -318,7 +335,7 @@ export async function checkOrder(
       if (intake.condition !== "unused") {
         find("return_condition", `the item came back ${String(intake.condition)}`);
       }
-      refund = findings.length > before ? "hold" : "approve";
+      refund = findings.length > 0 ? "hold" : "approve";
     }
   }
 
