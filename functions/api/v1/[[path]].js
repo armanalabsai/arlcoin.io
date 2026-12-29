@@ -226,7 +226,12 @@ export function onRequest({ request, env }) {
             arlPerRecordNow: async () =>
               arlForUsdc(
                 BigInt(env.CHECK_FEE_ARL_USDC_PER_RECORD),
-                await poolTick(chain),
+                // A tick the pool holds no liquidity at is not read: the cap's tick instead.
+                await poolTick(
+                  chain,
+                  undefined,
+                  Number(env.ARL_PRICE_CAP_USD) > 0 ? Number(env.ARL_PRICE_CAP_USD) : undefined,
+                ),
                 Number(env.ARL_PRICE_CAP_USD) > 0 ? Number(env.ARL_PRICE_CAP_USD) : undefined,
               ),
           }
