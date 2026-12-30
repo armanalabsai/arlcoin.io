@@ -377,6 +377,12 @@ with MCPClient({"url": "https://arlcoin.io/mcp", "transport": "streamable-http"}
     agent.run("What is the ARL score of agent 1221687?")
 ```
 
+For a smolagents agent that checks the seller's verified ARL record before it pays, see
+[the smolagents check-before-paying example](../examples/smolagents-check-before-paying/README.md). The
+example has one buyer agent and one `pay` tool. The tool runs `check_payee` or `check_ap2_cart` in
+plain Python before the payment stub, so a refused seller is never paid, whatever the model
+decides. The demo and the tests run offline with a fake Agent API and need no wallet key.
+
 ## AG2 (Python)
 
 Tested with AG2 1.4 (`pip install "ag2[mcp]"`): `MCPToolkit` discovers the 22 ARL tools and the
