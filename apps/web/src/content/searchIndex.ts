@@ -174,7 +174,8 @@ const PAGES: readonly SearchEntry[] = [
     href: "/arlcad",
     hint: "Free drawing and survey program",
     group: "Pages",
-    keywords: "cad drawing survey surveyor civil engineer dwg dxf ncz ncn gsi landxml download",
+    keywords:
+      "cad drawing survey surveyor civil engineer dwg dxf ncz ncn gsi landxml download free viewer open file install windows android total station points",
   },
   {
     title: "Network status",

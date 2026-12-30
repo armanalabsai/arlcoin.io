@@ -5,7 +5,9 @@ import {
   ARLCAD_FORMATS,
   ARLCAD_LINKS,
   ARLCAD_LOGO,
+  ARLCAD_QUESTIONS,
   arlcadFaqJsonLd,
+  arlcadSoftwareJsonLd,
 } from "@/content/arlcad.ts";
 import { breadcrumbJsonLd } from "@/content/seo.ts";
 import { OG_IMAGE } from "@/content/site.ts";
@@ -37,6 +39,7 @@ export default function ArlcadPage() {
       lead="ARLCAD is a free drawing and calculation program for surveyors and civil engineers. Install it on Windows or Android, or open it in a browser on any other device."
     >
       <JsonLd data={breadcrumbJsonLd([["ARLCAD", "/arlcad"]])} />
+      <JsonLd data={arlcadSoftwareJsonLd()} />
       <JsonLd data={arlcadFaqJsonLd()} />
 
       <div className="flex items-center gap-5">
@@ -81,6 +84,11 @@ export default function ArlcadPage() {
           it completely, do not turn your protection off: use the “Open without installing” button
           instead.
         </p>
+        <p className={body}>
+          To install with no warning at all, open ARLCAD in Chrome or Edge with the “Open without
+          installing” button and choose Install in the address bar. It gets its own window and its
+          own icon, and keeps working without an internet connection.
+        </p>
       </section>
 
       <FactList
@@ -94,6 +102,20 @@ export default function ArlcadPage() {
           "Your drawings stay on your own device.",
         ]}
       />
+
+      <section aria-labelledby="arlcad-questions" className="flex flex-col gap-4">
+        <h2 id="arlcad-questions" className="text-[22px] font-bold">
+          Questions
+        </h2>
+        <dl className="flex flex-col gap-4">
+          {ARLCAD_QUESTIONS.map((q) => (
+            <div key={q.question} className="flex flex-col gap-1">
+              <dt className="text-[15px] font-extrabold">{q.question}</dt>
+              <dd className={body}>{q.answer}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
 
       <section aria-labelledby="arlcad-files" className="flex flex-col gap-4">
         <h2 id="arlcad-files" className="text-[22px] font-bold">

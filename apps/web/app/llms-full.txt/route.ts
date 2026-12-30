@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
+import { ARLCAD_FORMATS, ARLCAD_QUESTIONS } from "@/content/arlcad.ts";
 import { DOCS } from "@/content/docs.ts";
 import { FAQ } from "@/content/faq.ts";
 
@@ -33,6 +34,10 @@ const read = (rel: string) =>
 export function GET(): Response {
   const parts = [read("apps/web/public/llms.txt"), "", "## Frequently asked questions", ""];
   for (const f of FAQ) parts.push(`### ${f.question}`, "", f.answer, "");
+  parts.push("## ARLCAD", "", "Source: https://arlcoin.io/arlcad/", "");
+  for (const q of [...ARLCAD_QUESTIONS, ...ARLCAD_FORMATS]) {
+    parts.push(`### ${q.question}`, "", q.answer, "");
+  }
   for (const slug of FULL_TEXT_DOCS) {
     const doc = DOCS.find((d) => d.slug === slug);
     if (!doc) continue;

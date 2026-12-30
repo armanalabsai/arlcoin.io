@@ -6,6 +6,7 @@ documents that back it. What is deployed on Base Mainnet is recorded in
 
 ## 2026-12-28
 
+- ARLCAD page, for search and answer engines: the questions a visitor asks first (free, devices, offline, where drawings are kept, installing on Windows from the browser with no warning) on the page and as structured data, the program described as free software (`SoftwareApplication`), and ARLCAD in `llms.txt` and `llms-full.txt`.
 - ARLCAD page: a section for each file type it opens (DWG, DXF, NCZ, NCN, GSI, LandXML) with the same questions as structured data, and one address for problems and requests.
 - Payments (testnet upto facilitator): `ArlUptoFacilitator.verify` reads the facilitator's own record and refuses an authorization that is already retired, settled or failed (`arl_policy: authorization already <state>`). Before, such an authorization still verified, so a provider that asks before it runs the job would serve work for a payment the same facilitator then refused to settle.
 - Hosted API: the ARL price is read from the pool only while the pool holds at least 1,000 USDC, and then as the dearer for ARL of the 30-minute average and the current tick. Before, a tick pushed through the empty range for a few minutes and brought back passed the liquidity read while the average was still poisoned, so the ARL fee of a paid check and the ARL figures of the monthly reports could be inflated at the cost of dust. Below that USDC balance ARL is taken at the cap, as it is today.

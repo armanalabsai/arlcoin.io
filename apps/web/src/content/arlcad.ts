@@ -69,12 +69,67 @@ export const ARLCAD_FORMATS = [
   },
 ] as const;
 
+/** What a visitor asks before installing. */
+export const ARLCAD_QUESTIONS = [
+  {
+    question: "Is ARLCAD free?",
+    answer:
+      "Yes. ARLCAD is free to download and use, for surveyors, civil engineers, students and offices alike. It needs no account, no membership and no licence key.",
+  },
+  {
+    question: "Which devices does ARLCAD run on?",
+    answer:
+      "ARLCAD installs on Windows computers and on Android phones and tablets. On Mac, Linux, iPhone and iPad it opens in the browser, with nothing to install.",
+  },
+  {
+    question: "How do I install ARLCAD on Windows without a security warning?",
+    answer:
+      "Open ARLCAD in Chrome or Edge and choose Install in the address bar. The browser installs it as an app with its own window and its own icon on the desktop and in the Start menu, with no installer file and no warning, and it keeps working without an internet connection.",
+  },
+  {
+    question: "Does ARLCAD work without an internet connection?",
+    answer:
+      "Yes. Once it is installed, or once it has been opened in the browser, ARLCAD works offline, which suits field work where there is no signal.",
+  },
+  {
+    question: "Where are my drawings kept?",
+    answer:
+      "On your own device. ARLCAD does not upload your drawings, and there is no account for them to be stored under.",
+  },
+  {
+    question: "Which languages does ARLCAD speak?",
+    answer: "English and Turkish. The language is chosen inside the program.",
+  },
+] as const;
+
+/** The program described for search engines: what it is, where it runs and that it is free. */
+export function arlcadSoftwareJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: "ARLCAD",
+    description:
+      "Free drawing and calculation program for surveyors and civil engineers. Opens DWG, DXF, NCZ, NCN, GSI and LandXML files, needs no account and works offline.",
+    url: "https://arlcoin.io/arlcad/",
+    image: `https://arlcoin.io${ARLCAD_LOGO}`,
+    applicationCategory: "DesignApplication",
+    applicationSubCategory: "CAD and land surveying",
+    operatingSystem: "Windows, Android, Web browser",
+    downloadUrl: ARLCAD_LINKS.windows,
+    installUrl: ARLCAD_LINKS.web,
+    inLanguage: ["en", "tr"],
+    isAccessibleForFree: true,
+    offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+    publisher: { "@type": "Organization", name: "ARL Protocol", url: "https://arlcoin.io/" },
+  } as const;
+}
+
 /** The questions above as structured data, so a search engine can show the answers. */
 export function arlcadFaqJsonLd() {
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",
-    mainEntity: ARLCAD_FORMATS.map((f) => ({
+    mainEntity: [...ARLCAD_QUESTIONS, ...ARLCAD_FORMATS].map((f) => ({
       "@type": "Question",
       name: f.question,
       acceptedAnswer: { "@type": "Answer", text: f.answer },

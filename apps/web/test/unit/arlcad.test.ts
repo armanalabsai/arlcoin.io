@@ -8,7 +8,9 @@ import {
   ARLCAD_FEEDBACK,
   ARLCAD_FORMATS,
   ARLCAD_LINKS,
+  ARLCAD_QUESTIONS,
   arlcadFaqJsonLd,
+  arlcadSoftwareJsonLd,
   deviceFor,
 } from "../../src/content/arlcad.ts";
 import { SEARCH_INDEX } from "../../src/content/searchIndex.ts";
@@ -72,8 +74,41 @@ describe("ARLCAD download page", () => {
     assert.equal(faq["@type"], "FAQPage");
     assert.deepEqual(
       faq.mainEntity.map((q) => [q.name, q.acceptedAnswer.text]),
-      ARLCAD_FORMATS.map((f) => [f.question, f.answer]),
+      [...ARLCAD_QUESTIONS, ...ARLCAD_FORMATS].map((f) => [f.question, f.answer]),
     );
+  });
+
+  it("answers the questions a visitor asks first, the Windows warning among them", () => {
+    assert.ok(ARLCAD_QUESTIONS.length >= 5);
+    const text = ARLCAD_QUESTIONS.map((q) => `${q.question} ${q.answer}`).join(" ");
+    assert.match(text, /free/i);
+    assert.match(text, /without an internet connection|offline/i);
+    assert.match(text, /Install/);
+    // No way around the warning that weakens the computer's protection.
+    assert.doesNotMatch(text, /turn(ing)? (it|your protection|protection) off|disable/i);
+    assert.doesNotMatch(text, /autocad|netcad|leica|civil 3d|microstation/i);
+    // Nothing that goes stale with a release.
+    assert.doesNotMatch(text, /\b\d+(\.\d+)+\b|\b\d+\s?(MB|KB|GB)\b/);
+  });
+
+  it("describes the program to search engines as free software, with no version or rating", () => {
+    const app = arlcadSoftwareJsonLd();
+    assert.equal(app["@type"], "SoftwareApplication");
+    assert.equal(app.name, "ARLCAD");
+    assert.equal(app.offers.price, "0");
+    assert.equal(app.url, "https://arlcoin.io/arlcad/");
+    assert.equal(app.downloadUrl, ARLCAD_LINKS.windows);
+    assert.ok(app.operatingSystem.includes("Windows") && app.operatingSystem.includes("Android"));
+    assert.ok(!("softwareVersion" in app) && !("aggregateRating" in app) && !("fileSize" in app));
+  });
+
+  it("is in the file answer engines read, with its page and what it opens", () => {
+    const llms = readFileSync(
+      join(fileURLToPath(new URL("../..", import.meta.url)), "public/llms.txt"),
+      "utf8",
+    );
+    assert.match(llms, /\[ARLCAD\]\(https:\/\/arlcoin\.io\/arlcad\)/);
+    assert.match(llms, /DWG, DXF, NCZ, NCN, GSI and LandXML/);
   });
 
   it("names one address for problems and requests", () => {

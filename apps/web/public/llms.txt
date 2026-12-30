@@ -126,6 +126,7 @@ Key facts:
 - [Checks](https://arlcoin.io/checks): how code, data analysis, GPU inference and research work are each verified before the escrow pays
 - [Open-source checks](https://arlcoin.io/open-source): test suites of popular open-source projects re-run by staked validators at an exact commit, each with its public proof
 - [Academic program](https://arlcoin.io/education): free for universities: verified code assignments and a validator for research
+- [ARLCAD](https://arlcoin.io/arlcad): free drawing and calculation program for surveyors and civil engineers, an ARL Protocol product; opens DWG, DXF, NCZ, NCN, GSI and LandXML files, needs no account, works offline; installs on Windows and Android and opens in a browser on Mac, Linux, iPhone and iPad
 - [Team](https://arlcoin.io/team): the people building ARL Protocol and the open roles
 - [Network status](https://arlcoin.io/status): the chain, the contracts, the Agent API, the validators and the agent, read live
 - [Proof](https://arlcoin.io/proof): every working part and where to check it on Base Mainnet
