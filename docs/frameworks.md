@@ -17,6 +17,11 @@ each one carries today. Set `ARL_RPC_URL` in the server's environment to use you
 between releases: the snippets below follow each project's current documentation, so check them
 against the version you install.
 
+The hosted server needs no key. A directory or client that only connects to servers with an API
+key can send one of this site's keys in the `x-arl-key` header or as `Authorization: Bearer`; a
+key that is sent is checked, and an unknown or revoked one is answered with 401. Ask for a key at
+team@arlcoin.io.
+
 ## Any MCP client (Claude Desktop, Claude Code, Cursor, Windsurf)
 
 ```json

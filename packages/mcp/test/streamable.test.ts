@@ -87,4 +87,14 @@ describe("MCP over Streamable HTTP", () => {
     assert.equal(res.status, 204);
     assert.match(res.headers.get("access-control-allow-methods") ?? "", /POST/);
   });
+
+  it("lets a browser client send the optional key", async () => {
+    const res = await handleMcpHttp(
+      new Request("https://arlcoin.io/mcp", { method: "OPTIONS" }),
+      tools,
+    );
+    const allowed = res.headers.get("access-control-allow-headers") ?? "";
+    assert.match(allowed, /authorization/);
+    assert.match(allowed, /x-arl-key/);
+  });
 });

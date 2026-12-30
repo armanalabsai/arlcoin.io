@@ -27,7 +27,7 @@ export async function handleMcpHttp(request: Request, tools: readonly Tool[]): P
         ...HEADERS,
         "access-control-allow-methods": "POST, OPTIONS",
         "access-control-allow-headers":
-          "content-type, accept, mcp-protocol-version, mcp-session-id",
+          "content-type, accept, mcp-protocol-version, mcp-session-id, authorization, x-arl-key",
       },
     });
   }

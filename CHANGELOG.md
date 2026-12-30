@@ -6,6 +6,7 @@ documents that back it. What is deployed on Base Mainnet is recorded in
 
 ## 2026-12-28
 
+- MCP endpoint: an optional API key. `arlcoin.io/mcp` stays open; a key sent in `x-arl-key` or as a bearer token is checked, and an unknown or revoked one gets 401, so directories that require an API key can list the server.
 - ARLCAD page: a 43-second tour of the program under the downloads (silent, with captions), described to search engines as a video; README and llms.txt name ARLCAD and the tour.
 - ARLCAD privacy page (arlcoin.io/arlcad/privacy): everything the program sends off the device and when, what stays on it, and the one case on Android where an approximate position goes to a correction service the user entered. Linked from the ARLCAD page; the Microsoft Store listing points to it.
 - Drawing proof (`/api/v1/drawings`): the route answers a browser's preflight request, so the drawing program can record and check a digest from its own pages.

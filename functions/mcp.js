@@ -1,6 +1,10 @@
 // Cloudflare Pages Function: arlcoin.io/mcp, the ARL MCP server over Streamable HTTP, stateless
-// (packages/mcp/src/streamable.ts). No key, no transaction is ever sent; the verification tools
-// open requests on the queue this site runs (packages/mcp/src/queueEnv.ts).
+// (packages/mcp/src/streamable.ts). No wallet key, no transaction is ever sent; the verification
+// tools open requests on the queue this site runs (packages/mcp/src/queueEnv.ts). The endpoint is
+// open; a caller that sends one of this site's API keys has it checked first
+// (packages/mcp/src/mcpKey.ts).
+import { mcpKeyGate } from "../packages/mcp/src/mcpKey.ts";
+import { d1PaidCheckStore } from "../packages/mcp/src/paidChecks.ts";
 import { envQueue } from "../packages/mcp/src/queueEnv.ts";
 import { handleMcpHttp } from "../packages/mcp/src/streamable.ts";
 import { arlTools } from "../packages/mcp/src/tools.ts";
@@ -27,7 +31,12 @@ const tools = arlTools({
   queue: envQueue(() => queueEnv, chain),
 }).map((t) => (t.name === "arl_check_x402_payment" ? countingX402Tool(t, countStore) : t));
 
-export function onRequest({ request, env }) {
+export async function onRequest({ request, env }) {
+  const refused = await mcpKeyGate(
+    request,
+    env.VERIFICATION_DB ? d1PaidCheckStore(env.VERIFICATION_DB) : undefined,
+  );
+  if (refused) return refused;
   logCache.bind(env.INDEX_DB);
   queueEnv = env;
   return handleMcpHttp(request, tools);
