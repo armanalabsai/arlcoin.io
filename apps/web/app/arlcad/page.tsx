@@ -7,8 +7,10 @@ import {
   ARLCAD_LINKS,
   ARLCAD_LOGO,
   ARLCAD_QUESTIONS,
+  ARLCAD_VIDEO,
   arlcadFaqJsonLd,
   arlcadSoftwareJsonLd,
+  arlcadVideoJsonLd,
 } from "@/content/arlcad.ts";
 import { breadcrumbJsonLd } from "@/content/seo.ts";
 import { OG_IMAGE } from "@/content/site.ts";
@@ -42,6 +44,7 @@ export default function ArlcadPage() {
       <JsonLd data={breadcrumbJsonLd([["ARLCAD", "/arlcad"]])} />
       <JsonLd data={arlcadSoftwareJsonLd()} />
       <JsonLd data={arlcadFaqJsonLd()} />
+      <JsonLd data={arlcadVideoJsonLd()} />
 
       <div className="flex items-center gap-5">
         {/* eslint-disable-next-line @next/next/no-img-element -- static export, logo under public/ */}
@@ -70,6 +73,27 @@ export default function ArlcadPage() {
             Step-by-step installation for every device
           </a>
           .
+        </p>
+      </section>
+
+      <section aria-labelledby="arlcad-tour" className="flex flex-col gap-4">
+        <h2 id="arlcad-tour" className="text-[22px] font-bold">
+          See it in under a minute
+        </h2>
+        <video
+          controls
+          playsInline
+          preload="metadata"
+          poster={ARLCAD_VIDEO.poster}
+          aria-label={`${ARLCAD_VIDEO.title}: a silent tour with captions`}
+          className="glass block aspect-video w-full rounded-[22px] bg-black"
+        >
+          <source src={ARLCAD_VIDEO.src} type="video/mp4" />
+        </video>
+        <p className={body}>
+          Opening a survey file, zooming into parcels, the survey, cadastre, GPS and construction
+          tools, layers and measurements, and the same drawing on a phone. No sound, the captions
+          say it all.
         </p>
       </section>
 

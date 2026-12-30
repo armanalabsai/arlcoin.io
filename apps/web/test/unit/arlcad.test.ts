@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -10,8 +10,10 @@ import {
   ARLCAD_LINKS,
   ARLCAD_PRIVACY,
   ARLCAD_QUESTIONS,
+  ARLCAD_VIDEO,
   arlcadFaqJsonLd,
   arlcadSoftwareJsonLd,
+  arlcadVideoJsonLd,
   deviceFor,
   drawingDigest,
   recordedOn,
@@ -116,6 +118,43 @@ describe("ARLCAD download page", () => {
 
   it("names one address for problems and requests", () => {
     assert.equal(ARLCAD_FEEDBACK, "team@arlcoin.io");
+  });
+});
+
+describe("ARLCAD tour video", () => {
+  const site = fileURLToPath(new URL("../..", import.meta.url));
+
+  it("is served by this site with a poster, small enough to publish", () => {
+    assert.equal(ARLCAD_VIDEO.src, "/arlcad-tour.mp4");
+    assert.equal(ARLCAD_VIDEO.poster, "/arlcad-tour-poster.jpg");
+    const video = statSync(join(site, "public", ARLCAD_VIDEO.src));
+    const poster = statSync(join(site, "public", ARLCAD_VIDEO.poster));
+    // The host refuses a file over 25 MiB; a short tour should stay far below that.
+    assert.ok(video.size > 100_000 && video.size < 8_000_000, `video is ${video.size} bytes`);
+    assert.ok(poster.size > 10_000 && poster.size < 400_000, `poster is ${poster.size} bytes`);
+  });
+
+  it("is shown on the ARLCAD page under the downloads", () => {
+    const page = readFileSync(join(site, "app/arlcad/page.tsx"), "utf8");
+    assert.ok(page.indexOf("<ArlcadDownloads />") < page.indexOf("ARLCAD_VIDEO.src"));
+    assert.match(page, /poster=\{ARLCAD_VIDEO\.poster\}/);
+    assert.match(page, /arlcadVideoJsonLd\(\)/);
+  });
+
+  it("describes itself to search engines with its file, picture, date and length", () => {
+    const video = arlcadVideoJsonLd();
+    assert.equal(video["@type"], "VideoObject");
+    assert.equal(video.contentUrl, "https://arlcoin.io/arlcad-tour.mp4");
+    assert.equal(video.thumbnailUrl, "https://arlcoin.io/arlcad-tour-poster.jpg");
+    assert.match(video.uploadDate, /^\d{4}-\d{2}-\d{2}$/);
+    assert.equal(video.duration, `PT${ARLCAD_VIDEO.seconds}S`);
+    assert.ok(ARLCAD_VIDEO.seconds > 20 && ARLCAD_VIDEO.seconds < 90);
+    assert.ok(video.description.length > 40 && !/\d+\.\d+\.\d+/.test(video.description));
+  });
+
+  it("is in the file answer engines read", () => {
+    const llms = readFileSync(join(site, "public/llms.txt"), "utf8");
+    assert.match(llms, /\[ARLCAD tour video\]\(https:\/\/arlcoin\.io\/arlcad-tour\.mp4\)/);
   });
 });
 

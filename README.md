@@ -219,6 +219,14 @@ procedure is in [mainnet-runbook.md](docs/mainnet-runbook.md). ARL trades agains
 and PancakeSwap v3 ([pool addresses](docs/mainnet-plan.md#uniswap-v3-pools)), and the live
 circulating figure is at [arlcoin.io/api/supply](https://arlcoin.io/api/supply).
 
+## ARLCAD
+
+[ARLCAD](https://arlcoin.io/arlcad) is a free drawing and calculation program for surveyors and civil engineers, an ARL Protocol product. It opens DWG, DXF, NCZ, NCN, GSI and LandXML files, needs no account and works offline, on Windows, Android and in a browser on Mac, Linux, iPhone and iPad. A [short tour](https://arlcoin.io/arlcad-tour.mp4) shows it at work.
+
+A drawing made in it can be given a proof: [arlcoin.io/arlcad/proof](https://arlcoin.io/arlcad/proof) records the file's SHA-256 digest with ARL Protocol, and anyone holding the same file can check when it was recorded and that it is unchanged. The file itself never leaves the device.
+
+ARLCAD's code is not in this repository and is not covered by its license. All rights to ARLCAD belong to alazdg.
+
 ## Documentation
 
 | Topic        | Documents                                                                                                                                                                                                                |

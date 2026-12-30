@@ -137,6 +137,34 @@ export function arlcadFaqJsonLd() {
   } as const;
 }
 
+/** The short tour of the program shown on its page: a silent screen recording with captions. */
+export const ARLCAD_VIDEO = {
+  src: "/arlcad-tour.mp4",
+  poster: "/arlcad-tour-poster.jpg",
+  seconds: 43,
+  published: "2026-12-30",
+  title: "ARLCAD in under a minute",
+  description:
+    "A short tour of ARLCAD, the free drawing and calculation program for surveyors and civil engineers: opening a survey file, zooming into parcels, the survey, cadastre, GPS and construction tools, layers and measurements, and the same drawing on a phone.",
+} as const;
+
+/** The tour described for search engines, so it can appear as a video result. */
+export function arlcadVideoJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    name: ARLCAD_VIDEO.title,
+    description: ARLCAD_VIDEO.description,
+    thumbnailUrl: `https://arlcoin.io${ARLCAD_VIDEO.poster}`,
+    contentUrl: `https://arlcoin.io${ARLCAD_VIDEO.src}`,
+    uploadDate: ARLCAD_VIDEO.published,
+    duration: `PT${ARLCAD_VIDEO.seconds}S`,
+    inLanguage: "en",
+    isFamilyFriendly: true,
+    publisher: { "@type": "Organization", name: "ARL Protocol", url: "https://arlcoin.io/" },
+  } as const;
+}
+
 /** Where a drawing's digest is recorded and read (packages/mcp/src/drawings.ts). */
 export const DRAWINGS_API = "/api/v1/drawings";
 
