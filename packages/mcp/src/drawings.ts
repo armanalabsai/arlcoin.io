@@ -64,6 +64,18 @@ export async function handleDrawings(
   store: DrawingStore,
   options: { now?: number; source: string },
 ): Promise<Response> {
+  if (request.method === "OPTIONS") {
+    // A page on another site (the drawing program itself) asks before it sends JSON.
+    return new Response(null, {
+      status: 204,
+      headers: {
+        "access-control-allow-origin": "*",
+        "access-control-allow-methods": "GET, POST, OPTIONS",
+        "access-control-allow-headers": "content-type",
+        "access-control-max-age": "86400",
+      },
+    });
+  }
   const now = options.now ?? Math.floor(Date.now() / 1000);
   if (request.method === "GET") {
     const digest = (new URL(request.url).pathname.split("/")[4] ?? "").toLowerCase();

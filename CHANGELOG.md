@@ -6,6 +6,7 @@ documents that back it. What is deployed on Base Mainnet is recorded in
 
 ## 2026-12-28
 
+- Drawing proof (`/api/v1/drawings`): the route answers a browser's preflight request, so the drawing program can record and check a digest from its own pages.
 - ARLCAD page, for search and answer engines: the questions a visitor asks first (free, devices, offline, where drawings are kept, installing on Windows from the browser with no warning) on the page and as structured data, the program described as free software (`SoftwareApplication`), and ARLCAD in `llms.txt` and `llms-full.txt`.
 - ARLCAD page: a section for each file type it opens (DWG, DXF, NCZ, NCN, GSI, LandXML) with the same questions as structured data, and one address for problems and requests.
 - Drawing proof for ARLCAD (arlcoin.io/arlcad/proof, `/api/v1/drawings`): a file's SHA-256 digest is computed on the device and recorded with the time and a name; whoever holds the same file later sees the record. The file never leaves the device, the first record stands, no account or wallet. `docs/drawing-proof.md`.

@@ -104,6 +104,26 @@ describe("drawing proofs", () => {
     assert.equal((await post({ digest: digest(9998) }, "s1", NOW + 86_401, store)).status, 201);
   });
 
+  it("answers a browser's preflight so another site can record and read", async () => {
+    const res = await handleDrawings(
+      new Request(BASE, {
+        method: "OPTIONS",
+        headers: {
+          origin: "https://arlcad.pages.dev",
+          "access-control-request-method": "POST",
+          "access-control-request-headers": "content-type",
+        },
+      }),
+      memoryDrawingStore(),
+      { now: NOW, source: "s1" },
+    );
+    assert.equal(res.status, 204);
+    assert.equal(res.headers.get("access-control-allow-origin"), "*");
+    assert.match(res.headers.get("access-control-allow-methods") ?? "", /POST/);
+    assert.match(res.headers.get("access-control-allow-headers") ?? "", /content-type/i);
+    assert.equal(await res.text(), "");
+  });
+
   it("takes only GET and POST", async () => {
     const res = await handleDrawings(
       new Request(BASE, { method: "DELETE" }),
