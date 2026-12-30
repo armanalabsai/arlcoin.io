@@ -16,7 +16,12 @@ import type {
 import { getAddress } from "viem";
 
 import { paymentNetwork, type PaymentNetwork } from "./networks.ts";
-import { decideSettlement, readAuthorization, type AuthorizationStore } from "./policy.ts";
+import {
+  authorizationKey,
+  decideSettlement,
+  readAuthorization,
+  type AuthorizationStore,
+} from "./policy.ts";
 import { checkUsageReceipt } from "./receipt.ts";
 
 /** The two SDK facilitator methods ARL uses. */
@@ -82,6 +87,14 @@ export class ArlUptoFacilitator {
   ): Promise<VerifyResponse> {
     const reason = this.#check(payload, requirements);
     if (reason) return { isValid: false, invalidReason: reason };
+    // A provider asks this before it runs the job. An authorization this facilitator has already
+    // retired, settled or failed will be refused at settlement, so it does not verify either
+    // (security report 2026-12-29).
+    const auth = readAuthorization(payload.payload);
+    const state = await this.#store.get(authorizationKey(this.#net.chainId, auth));
+    if (state) {
+      return { isValid: false, invalidReason: `arl_policy: authorization already ${state}` };
+    }
     return this.#scheme.verify(payload, requirements);
   }
 

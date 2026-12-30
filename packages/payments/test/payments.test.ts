@@ -263,6 +263,23 @@ describe("ARL facilitator", () => {
     }
   });
 
+  it("does not verify an authorization that is already retired, settled or failed", async () => {
+    // verify is what a provider asks before it runs the job: an authorization the facilitator
+    // will refuse to settle must not pass it (security report 2026-12-29).
+    for (const [amount, outcome, state] of [
+      ["0", "ok", "retired"],
+      ["250", "ok", "settled"],
+      ["250", "fail", "failed"],
+    ] as const) {
+      const f = facilitator(new FakeScheme(outcome));
+      assert.equal((await f.verify(payload(), requirements("1000"))).isValid, true);
+      await f.settle(payload(), requirements(amount));
+      const again = await f.verify(payload(), requirements("1000"));
+      assert.equal(again.isValid, false);
+      assert.equal(again.invalidReason, `arl_policy: authorization already ${state}`);
+    }
+  });
+
   it("marks a failed or thrown settlement as failed and does not retry it", async () => {
     for (const outcome of ["fail", "throw"] as const) {
       const store = new InMemoryAuthorizationStore();
