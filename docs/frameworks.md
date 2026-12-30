@@ -390,6 +390,12 @@ agent = Agent("buyer", prompt="Check agents on ARL before paying them.", config=
 reply = await agent.ask("Is agent 1221687 safe to hire?")
 ```
 
+For an AG2 agent that checks the seller's verified ARL record before it pays, see
+[the AG2 check-before-paying example](../examples/ag2-check-before-paying/README.md). The
+example has one buyer agent and one `pay` tool. The tool runs `check_payee` or `check_ap2_cart` in
+plain Python before the payment stub, so a refused seller is never paid, whatever the model
+decides. The demo and the tests run offline with a fake Agent API and need no wallet key.
+
 ## Haystack by deepset (Python)
 
 Tested with `mcp-haystack`: `MCPToolset` loads the 22 ARL tools for a Haystack `Agent` or `ToolInvoker`.
