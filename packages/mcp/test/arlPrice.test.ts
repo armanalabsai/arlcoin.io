@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { arlForUsdc, capTick, MIN_POOL_LIQUIDITY, poolTick, usdPerArl } from "../src/arlPrice.ts";
+import {
+  arlForUsdc,
+  capTick,
+  MIN_POOL_LIQUIDITY,
+  MIN_POOL_USDC,
+  poolTick,
+  usdPerArl,
+} from "../src/arlPrice.ts";
 
 // Tick 292399 is what the ARL/USDC pool read on 17 Dec 2026: about 0.20 USD per ARL.
 const TICK = 292_399;
@@ -33,7 +40,9 @@ describe("live ARL price", () => {
             ? [[0n, BigInt(TICK) * 1800n], []]
             : functionName === "liquidity"
               ? DEEP
-              : [0n, 1, 0, 0, 0, 0, true],
+              : functionName === "balanceOf"
+                ? MIN_POOL_USDC
+                : [0n, TICK, 0, 0, 0, 0, true],
         )) as never,
     };
     assert.equal(await poolTick(twap), TICK);
@@ -42,7 +51,11 @@ describe("live ARL price", () => {
         functionName === "observe"
           ? Promise.reject(new Error("OLD"))
           : Promise.resolve(
-              functionName === "liquidity" ? DEEP : [0n, 1234, 0, 0, 0, 0, true],
+              functionName === "liquidity"
+                ? DEEP
+                : functionName === "balanceOf"
+                  ? MIN_POOL_USDC
+                  : [0n, 1234, 0, 0, 0, 0, true],
             )) as never,
     };
     assert.equal(await poolTick(spot), 1234);
@@ -55,11 +68,13 @@ describe("live ARL price", () => {
       readContract: (({ functionName }: { functionName: string }) =>
         functionName === "liquidity"
           ? Promise.resolve(liquidity)
-          : functionName === "observe"
-            ? twap === undefined
-              ? Promise.reject(new Error("OLD"))
-              : Promise.resolve([[0n, BigInt(twap) * 1800n], []])
-            : Promise.resolve([0n, tick, 0, 0, 0, 0, true])) as never,
+          : functionName === "balanceOf"
+            ? Promise.resolve(MIN_POOL_USDC)
+            : functionName === "observe"
+              ? twap === undefined
+                ? Promise.reject(new Error("OLD"))
+                : Promise.resolve([[0n, BigInt(twap) * 1800n], []])
+              : Promise.resolve([0n, tick, 0, 0, 0, 0, true])) as never,
     });
     assert.ok(Math.abs(usdPerArl(capTick()) - 0.2) < 0.0001);
     assert.equal(await poolTick(pool(0n, 887_271)), capTick());
@@ -71,5 +86,38 @@ describe("live ARL price", () => {
     assert.equal(await poolTick(pool(0n, 887_271), undefined, 0.1), capTick(0.1));
     // The fee is then the ARL worth it at the cap, not a number nobody could pay.
     assert.equal(arlForUsdc(8000n, await poolTick(pool(0n, 887_271)), 0.2), 4n * 10n ** 16n);
+  });
+
+  // Security report 2026-12-29: the tick is pushed through the empty range, held a few minutes,
+  // and brought back, so the liquidity read passes while the 30-minute average is still poisoned.
+  const pool = (o: { liquidity: bigint; usdc: bigint; spot: number; twap?: number }) => ({
+    readContract: (({ functionName }: { functionName: string }) =>
+      functionName === "liquidity"
+        ? Promise.resolve(o.liquidity)
+        : functionName === "balanceOf"
+          ? Promise.resolve(o.usdc)
+          : functionName === "observe"
+            ? o.twap === undefined
+              ? Promise.reject(new Error("OLD"))
+              : Promise.resolve([[0n, BigInt(o.twap) * 1800n], []])
+            : Promise.resolve([0n, o.spot, 0, 0, 0, 0, true])) as never,
+  });
+
+  it("does not believe an average the current tick has already left", async () => {
+    const back = pool({ liquidity: DEEP, usdc: MIN_POOL_USDC, spot: TICK, twap: 391_544 });
+    assert.equal(await poolTick(back), TICK);
+    // The other way round, a tick pushed just now does not beat a calm average.
+    const pushed = pool({ liquidity: DEEP, usdc: MIN_POOL_USDC, spot: 391_544, twap: TICK });
+    assert.equal(await poolTick(pushed), TICK);
+  });
+
+  it("reads no price from a pool that holds almost no USDC", async () => {
+    // Liquidity units say nothing about value at a far tick: the pool needs real USDC in it.
+    const dust = pool({ liquidity: DEEP, usdc: 22_500n, spot: 391_544, twap: 391_544 });
+    assert.equal(await poolTick(dust), capTick());
+    const short = pool({ liquidity: DEEP, usdc: MIN_POOL_USDC - 1n, spot: 300_000 });
+    assert.equal(await poolTick(short), capTick());
+    const funded = pool({ liquidity: DEEP, usdc: MIN_POOL_USDC, spot: 300_000, twap: 300_000 });
+    assert.equal(await poolTick(funded), 300_000);
   });
 });
