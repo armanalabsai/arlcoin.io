@@ -4,7 +4,13 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { ARLCAD_LINKS, deviceFor } from "../../src/content/arlcad.ts";
+import {
+  ARLCAD_FEEDBACK,
+  ARLCAD_FORMATS,
+  ARLCAD_LINKS,
+  arlcadFaqJsonLd,
+  deviceFor,
+} from "../../src/content/arlcad.ts";
 import { SEARCH_INDEX } from "../../src/content/searchIndex.ts";
 import { SITE_PAGES } from "../../src/content/site.ts";
 
@@ -44,6 +50,34 @@ describe("ARLCAD download page", () => {
   it("is in the sitemap list and in the site search", () => {
     assert.ok((SITE_PAGES as readonly string[]).includes("/arlcad"));
     assert.ok(SEARCH_INDEX.some((e) => e.href === "/arlcad"));
+  });
+
+  it("says for each file type it opens what the file is, without naming another program", () => {
+    assert.deepEqual(
+      ARLCAD_FORMATS.map((f) => f.ext),
+      ["DWG", "DXF", "NCZ", "NCN", "GSI", "LandXML"],
+    );
+    for (const f of ARLCAD_FORMATS) {
+      assert.ok(f.question.includes(f.ext), f.ext);
+      assert.ok(f.answer.length > 60, f.ext);
+      assert.doesNotMatch(
+        `${f.question} ${f.answer}`,
+        /autocad|netcad|leica|civil 3d|microstation/i,
+      );
+    }
+  });
+
+  it("gives search engines the same questions and answers the page shows", () => {
+    const faq = arlcadFaqJsonLd();
+    assert.equal(faq["@type"], "FAQPage");
+    assert.deepEqual(
+      faq.mainEntity.map((q) => [q.name, q.acceptedAnswer.text]),
+      ARLCAD_FORMATS.map((f) => [f.question, f.answer]),
+    );
+  });
+
+  it("names one address for problems and requests", () => {
+    assert.equal(ARLCAD_FEEDBACK, "team@arlcoin.io");
   });
 });
 

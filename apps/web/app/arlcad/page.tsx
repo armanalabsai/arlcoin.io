@@ -1,6 +1,12 @@
 import type { Metadata } from "next";
 
-import { ARLCAD_LINKS, ARLCAD_LOGO } from "@/content/arlcad.ts";
+import {
+  ARLCAD_FEEDBACK,
+  ARLCAD_FORMATS,
+  ARLCAD_LINKS,
+  ARLCAD_LOGO,
+  arlcadFaqJsonLd,
+} from "@/content/arlcad.ts";
 import { breadcrumbJsonLd } from "@/content/seo.ts";
 import { OG_IMAGE } from "@/content/site.ts";
 import { withBase } from "@/core/basePath.ts";
@@ -31,6 +37,7 @@ export default function ArlcadPage() {
       lead="ARLCAD is a free drawing and calculation program for surveyors and civil engineers. Install it on Windows or Android, or open it in a browser on any other device."
     >
       <JsonLd data={breadcrumbJsonLd([["ARLCAD", "/arlcad"]])} />
+      <JsonLd data={arlcadFaqJsonLd()} />
 
       <div className="flex items-center gap-5">
         {/* eslint-disable-next-line @next/next/no-img-element -- static export, logo under public/ */}
@@ -88,6 +95,20 @@ export default function ArlcadPage() {
         ]}
       />
 
+      <section aria-labelledby="arlcad-files" className="flex flex-col gap-4">
+        <h2 id="arlcad-files" className="text-[22px] font-bold">
+          Open your files
+        </h2>
+        <dl className="flex flex-col gap-4">
+          {ARLCAD_FORMATS.map((f) => (
+            <div key={f.ext} id={`open-${f.ext.toLowerCase()}`} className="flex flex-col gap-1">
+              <dt className="text-[15px] font-extrabold">{f.question}</dt>
+              <dd className={body}>{f.answer}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
       <section aria-labelledby="arlcad-docs" className="flex flex-col gap-3">
         <h2 id="arlcad-docs" className="text-[22px] font-bold">
           Guide and licence
@@ -109,6 +130,19 @@ export default function ArlcadPage() {
             </a>
           </li>
         </ul>
+      </section>
+
+      <section aria-labelledby="arlcad-feedback" className="flex flex-col gap-2">
+        <h2 id="arlcad-feedback" className="text-[22px] font-bold">
+          Problems and requests
+        </h2>
+        <p className={body}>
+          Found a file that does not open, or miss a tool you need? Write to{" "}
+          <a href={`mailto:${ARLCAD_FEEDBACK}?subject=ARLCAD`} className={link}>
+            {ARLCAD_FEEDBACK}
+          </a>{" "}
+          and say which device you use.
+        </p>
       </section>
 
       <div className="flex flex-col gap-2 border-t border-line pt-6">
