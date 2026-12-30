@@ -170,3 +170,52 @@ export function recordedOn(unixSeconds: number): string {
   const two = (n: number) => String(n).padStart(2, "0");
   return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}, ${two(d.getUTCHours())}:${two(d.getUTCMinutes())} UTC`;
 }
+
+/**
+ * What ARLCAD sends off the device and what it keeps, as counted in its source. Shown on
+ * /arlcad/privacy; the Microsoft Store listing links to that page.
+ */
+export const ARLCAD_PRIVACY: readonly { id: string; title: string; items: readonly string[] }[] = [
+  {
+    id: "by-itself",
+    title: "What ARLCAD sends by itself",
+    items: [
+      "A live counter. Each time the program opens it makes a random number and sends it to the ARLCAD site, so we can see how many copies are open. The number is removed from the server when the program closes. On first install one mark saying which kind of app it is (for example the web app) is sent once. No name, e-mail address, project, file or position is sent, and the server neither reads nor stores your IP address.",
+      "An update check. The program reads a small file from the ARLCAD site to see whether a newer release exists. Nothing is sent with that request and no cookie is set.",
+      "Loading the program. The web app and the Microsoft Store app load the program from the ARLCAD site, which is hosted by Cloudflare. Like any web host, Cloudflare technically sees the IP address of the connection.",
+    ],
+  },
+  {
+    id: "when-you-use-it",
+    title: "What is sent only when you use a feature",
+    items: [
+      "Base map. When you switch a base map on, the numbers of the map tiles for the area you look at, and your IP address, go to the map provider you chose: OpenStreetMap, OpenTopoMap, OpenAerialMap, Earth Genome or Source Cooperative. Your drawing and your points are not sent.",
+      "Remote connection. Two copies of ARLCAD connect directly and encrypted. To set that connection up, your IP address goes to connection servers run by Google and Cloudflare. A drawing goes only to the other side, and only after the host approves.",
+      "Feedback. The feedback button opens your own e-mail program with a message to team@arlcoin.io; you send it. The only line ARLCAD adds is the release and the kind of device.",
+      "Share. The file is handed to the app you choose.",
+      "Assistant button (computer only, off by default). It talks only to a bridge on the same computer.",
+    ],
+  },
+  {
+    id: "location",
+    title: "Location",
+    items: [
+      "The position of your phone or of a connected receiver is used on your screen only. It is not sent to us.",
+      "One exception, on Android only: if you turn on corrections from a correction service, ARLCAD sends the user name and password you typed and your approximate position to the correction service you entered. That is how such corrections work. The password is kept encrypted on the phone only. The Windows app from the Microsoft Store does not have this feature.",
+    ],
+  },
+  {
+    id: "on-your-device",
+    title: "What stays on your device",
+    items: [
+      "Your drawings, your settings and your last work are kept in the program's own storage on your device.",
+      "There is no account. There are no ads, no tracking, no analytics and no cookies.",
+      "If you use the drawing proof, only a digest of the file and the name you write are recorded. The file stays on your device.",
+    ],
+  },
+  {
+    id: "contact",
+    title: "Questions",
+    items: ["Write to team@arlcoin.io."],
+  },
+];

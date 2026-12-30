@@ -189,6 +189,12 @@ export default function ArlcadPage() {
         <p className={body}>
           ARLCAD is not covered by ARL Protocol’s open-source licence. All rights belong to alazdg.
         </p>
+        <p className={body}>
+          <Link href="/arlcad/privacy" className={link}>
+            Privacy
+          </Link>
+          : what the program sends off your device and what stays with you.
+        </p>
       </div>
     </PageShell>
   );

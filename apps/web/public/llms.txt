@@ -128,6 +128,7 @@ Key facts:
 - [Academic program](https://arlcoin.io/education): free for universities: verified code assignments and a validator for research
 - [ARLCAD](https://arlcoin.io/arlcad): free drawing and calculation program for surveyors and civil engineers, an ARL Protocol product; opens DWG, DXF, NCZ, NCN, GSI and LandXML files, needs no account, works offline; installs on Windows and Android and opens in a browser on Mac, Linux, iPhone and iPad
 - [ARLCAD drawing proof](https://arlcoin.io/arlcad/proof): record a drawing's SHA-256 digest with ARL Protocol and anyone who holds the same file can check when it was recorded and that it is unchanged; the file never leaves the device, free, no account or wallet
+- [ARLCAD privacy](https://arlcoin.io/arlcad/privacy): what ARLCAD sends off the device by itself (a live counter, an update check), what it sends only when a feature is used (base map tiles, remote connection, feedback mail), and what stays on the device; no account, no ads, no tracking
 - [Team](https://arlcoin.io/team): the people building ARL Protocol and the open roles
 - [Network status](https://arlcoin.io/status): the chain, the contracts, the Agent API, the validators and the agent, read live
 - [Proof](https://arlcoin.io/proof): every working part and where to check it on Base Mainnet

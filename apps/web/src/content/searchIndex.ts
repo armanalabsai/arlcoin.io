@@ -185,6 +185,13 @@ const PAGES: readonly SearchEntry[] = [
     keywords: "drawing proof delivery record digest hash timestamp survey dwg dxf file unchanged",
   },
   {
+    title: "ARLCAD privacy",
+    href: "/arlcad/privacy",
+    hint: "What leaves your device and what stays",
+    group: "Pages",
+    keywords: "privacy policy data location tracking analytics cookies account store",
+  },
+  {
     title: "Network status",
     href: "/status",
     hint: "Validators, contracts and API, live",

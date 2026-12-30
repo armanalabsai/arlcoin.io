@@ -8,6 +8,7 @@ import {
   ARLCAD_FEEDBACK,
   ARLCAD_FORMATS,
   ARLCAD_LINKS,
+  ARLCAD_PRIVACY,
   ARLCAD_QUESTIONS,
   arlcadFaqJsonLd,
   arlcadSoftwareJsonLd,
@@ -156,5 +157,37 @@ describe("the site's language", () => {
     assert.ok(scanned.length > 40, String(scanned.length));
     const found = scanned.filter((f) => TURKISH.test(readFileSync(join(root, f), "utf8")));
     assert.deepEqual(found, []);
+  });
+});
+
+describe("ARLCAD privacy page", () => {
+  const all = ARLCAD_PRIVACY.flatMap((s) => [s.title, ...s.items]).join(" ");
+
+  it("says what leaves the device by itself, what leaves only when a feature is used, and what stays", () => {
+    assert.deepEqual(
+      ARLCAD_PRIVACY.map((s) => s.id),
+      ["by-itself", "when-you-use-it", "location", "on-your-device", "contact"],
+    );
+    for (const word of ["update", "map", "remote", "feedback", "correction service"]) {
+      assert.match(all, new RegExp(word, "i"), word);
+    }
+    assert.match(all, /no ads?|no advert/i);
+    assert.match(all, /team@arlcoin\.io/);
+  });
+
+  it("names the one case where a position leaves the phone", () => {
+    const location = ARLCAD_PRIVACY.find((s) => s.id === "location");
+    assert.match(location?.items.join(" ") ?? "", /approximate position/i);
+    assert.match(location?.items.join(" ") ?? "", /Android/);
+  });
+
+  it("is listed in the site map and the search index, and linked from the ARLCAD page", () => {
+    assert.ok((SITE_PAGES as readonly string[]).includes("/arlcad/privacy"));
+    assert.ok(SEARCH_INDEX.some((e) => e.href === "/arlcad/privacy"));
+    const page = readFileSync(
+      join(fileURLToPath(new URL("../..", import.meta.url)), "app/arlcad/page.tsx"),
+      "utf8",
+    );
+    assert.match(page, /\/arlcad\/privacy/);
   });
 });

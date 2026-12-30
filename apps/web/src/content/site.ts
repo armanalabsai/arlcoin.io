@@ -77,6 +77,7 @@ export const SITE_PAGES = [
   "/education",
   "/arlcad",
   "/arlcad/proof",
+  "/arlcad/privacy",
   "/hire",
   "/validator",
   "/status",
