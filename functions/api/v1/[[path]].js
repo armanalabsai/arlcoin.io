@@ -18,6 +18,12 @@ import {
   d1ClassroomStore,
   handleClassroom,
 } from "../../../packages/mcp/src/classroom.ts";
+import {
+  DRAWINGS_PATH,
+  d1DrawingStore,
+  drawingSource,
+  handleDrawings,
+} from "../../../packages/mcp/src/drawings.ts";
 import { arlForUsdc, poolTick } from "../../../packages/mcp/src/arlPrice.ts";
 import {
   PAID_CHECK_PATH,
@@ -130,6 +136,21 @@ export function onRequest({ request, env }) {
       });
     }
     return handleX402Count(request, d1CountStore(env.VERIFICATION_DB));
+  }
+  // Drawing proofs (packages/mcp/src/drawings.ts): a file's digest and when it was first seen.
+  if (DRAWINGS_PATH.test(new URL(request.url).pathname)) {
+    const unavailable = () =>
+      new Response(JSON.stringify({ error: "drawing proofs are not available yet" }), {
+        status: 503,
+        headers: {
+          "content-type": "application/json; charset=utf-8",
+          "access-control-allow-origin": "*",
+        },
+      });
+    if (!env.VERIFICATION_DB) return unavailable();
+    return drawingSource(request.headers.get("cf-connecting-ip") ?? "unknown")
+      .then((source) => handleDrawings(request, d1DrawingStore(env.VERIFICATION_DB), { source }))
+      .catch(unavailable);
   }
   if (PRESENCE_PATH.test(new URL(request.url).pathname)) {
     if (!env.VERIFICATION_DB) {

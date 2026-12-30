@@ -178,6 +178,13 @@ const PAGES: readonly SearchEntry[] = [
       "cad drawing survey surveyor civil engineer dwg dxf ncz ncn gsi landxml download free viewer open file install windows android total station points",
   },
   {
+    title: "ARLCAD drawing proof",
+    href: "/arlcad/proof",
+    hint: "Prove when a drawing was delivered",
+    group: "Pages",
+    keywords: "drawing proof delivery record digest hash timestamp survey dwg dxf file unchanged",
+  },
+  {
     title: "Network status",
     href: "/status",
     hint: "Validators, contracts and API, live",

@@ -12,6 +12,8 @@ import {
   arlcadFaqJsonLd,
   arlcadSoftwareJsonLd,
   deviceFor,
+  drawingDigest,
+  recordedOn,
 } from "../../src/content/arlcad.ts";
 import { SEARCH_INDEX } from "../../src/content/searchIndex.ts";
 import { SITE_PAGES } from "../../src/content/site.ts";
@@ -113,6 +115,24 @@ describe("ARLCAD download page", () => {
 
   it("names one address for problems and requests", () => {
     assert.equal(ARLCAD_FEEDBACK, "team@arlcoin.io");
+  });
+});
+
+describe("ARLCAD drawing proof", () => {
+  it("computes the SHA-256 digest of a file's bytes, the same on every device", async () => {
+    assert.equal(
+      await drawingDigest(new TextEncoder().encode("abc").buffer as ArrayBuffer),
+      "0xba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    );
+  });
+
+  it("writes the time of a record in UTC, so two readers see the same words", () => {
+    assert.equal(recordedOn(1_800_000_000), "15 January 2027, 08:00 UTC");
+  });
+
+  it("is a page of the site and can be found in its search", () => {
+    assert.ok((SITE_PAGES as readonly string[]).includes("/arlcad/proof"));
+    assert.ok(SEARCH_INDEX.some((e) => e.href === "/arlcad/proof"));
   });
 });
 

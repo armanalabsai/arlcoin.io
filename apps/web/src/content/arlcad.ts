@@ -136,3 +136,37 @@ export function arlcadFaqJsonLd() {
     })),
   } as const;
 }
+
+/** Where a drawing's digest is recorded and read (packages/mcp/src/drawings.ts). */
+export const DRAWINGS_API = "/api/v1/drawings";
+
+/** The longest name a record carries, as the service enforces it. */
+export const DRAWING_LABEL_MAX = 80;
+
+/** The SHA-256 digest of a file's bytes, as 0x and 64 hex digits. The bytes stay where they are. */
+export async function drawingDigest(bytes: ArrayBuffer): Promise<string> {
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  return `0x${[...hash].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
+}
+
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+/** The time of a record in words, in UTC so that every reader sees the same. */
+export function recordedOn(unixSeconds: number): string {
+  const d = new Date(unixSeconds * 1000);
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}, ${two(d.getUTCHours())}:${two(d.getUTCMinutes())} UTC`;
+}

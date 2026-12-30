@@ -225,6 +225,57 @@ test("navigation between pages stays in the same document, through header links 
   expect(await page.evaluate(() => "sameDocument" in window)).toBe(true);
 });
 
+test("the drawing proof reads a file in the browser, records its digest and finds it again", async ({
+  page,
+}) => {
+  // SHA-256 of the three bytes "abc": the page must send this and nothing of the file itself.
+  const digest = "0xba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+  const stored: { label?: string } = {};
+  const posted: string[] = [];
+  await page.route("**/api/v1/drawings**", async (route) => {
+    const request = route.request();
+    if (request.method() === "POST") {
+      posted.push(request.postData() ?? "");
+      stored.label = (JSON.parse(request.postData() ?? "{}") as { label: string }).label;
+      await route.fulfill({
+        status: 201,
+        json: { recorded: true, digest, recordedAt: 1_800_000_000, label: stored.label },
+      });
+    } else if (stored.label === undefined) {
+      await route.fulfill({ status: 404, json: { digest, recorded: false } });
+    } else {
+      await route.fulfill({
+        status: 200,
+        json: { digest, recordedAt: 1_800_000_000, label: stored.label },
+      });
+    }
+  });
+
+  await page.goto("/arlcad/proof");
+  const file = {
+    name: "parcel-12.dwg",
+    mimeType: "application/octet-stream",
+    buffer: Buffer.from("abc"),
+  };
+  await page.getByTestId("drawing-file").setInputFiles(file);
+  await expect(page.getByTestId("drawing-missing")).toContainText("No record for this file.");
+  await expect(page.getByTestId("drawing-missing")).toContainText(digest);
+
+  await page.getByTestId("drawing-label").fill("Parcel 12, North Survey Office");
+  await page.getByRole("button", { name: "Record this drawing" }).click();
+  const found = page.getByTestId("drawing-found");
+  await expect(found).toContainText("Recorded.");
+  await expect(found).toContainText("15 January 2027, 08:00 UTC");
+  await expect(found).toContainText("Parcel 12, North Survey Office");
+  expect(posted).toEqual([JSON.stringify({ digest, label: "Parcel 12, North Survey Office" })]);
+
+  // The receiver chooses the same file and sees the record.
+  await page.reload();
+  await page.getByTestId("drawing-file").setInputFiles(file);
+  await expect(page.getByTestId("drawing-found")).toContainText("This file has a record.");
+  await expect(page.getByTestId("drawing-found")).toContainText("parcel-12.dwg was recorded on");
+});
+
 test("the ARLCAD page links every download to where it is published and leads with the visitor's device", async ({
   page,
 }, testInfo) => {

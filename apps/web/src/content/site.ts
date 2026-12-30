@@ -76,6 +76,7 @@ export const SITE_PAGES = [
   "/open-source",
   "/education",
   "/arlcad",
+  "/arlcad/proof",
   "/hire",
   "/validator",
   "/status",

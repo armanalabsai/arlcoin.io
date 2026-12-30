@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import {
   ARLCAD_FEEDBACK,
@@ -88,6 +89,23 @@ export default function ArlcadPage() {
           To install with no warning at all, open ARLCAD in Chrome or Edge with the “Open without
           installing” button and choose Install in the address bar. It gets its own window and its
           own icon, and keeps working without an internet connection.
+        </p>
+      </section>
+
+      <section
+        aria-labelledby="arlcad-proof"
+        className="glass flex flex-col gap-2 rounded-[22px] p-6"
+      >
+        <h2 id="arlcad-proof" className="text-[15px] font-extrabold">
+          Prove when a drawing was delivered
+        </h2>
+        <p className={body}>
+          Record a drawing with ARL Protocol and whoever receives it can check when it was recorded
+          and that it is unchanged. The file never leaves your device.{" "}
+          <Link href="/arlcad/proof" className={link}>
+            Open the drawing proof
+          </Link>
+          .
         </p>
       </section>
 
