@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
+import { BASE_MAINNET_TASK_DEPLOYMENTS } from "../../protocol/src/deployments.ts";
+
 const httpSrc = readFileSync(new URL("../src/http.ts", import.meta.url), "utf8");
 const openapi = JSON.parse(
   readFileSync(new URL("../../../apps/web/public/openapi.json", import.meta.url), "utf8"),
@@ -67,5 +69,19 @@ describe("OpenAPI Agent API coverage", () => {
       }
     }
     assert.deepEqual(missing, []);
+  });
+});
+
+describe("the documented verdict example", () => {
+  it("is signed for the evaluator that runs today, so sending it gives an approved verdict", () => {
+    const post = openapi.paths["/api/v1/verdicts/check"]?.post as {
+      requestBody: {
+        content: { "application/json": { example: { signatures: { evaluator: string }[] } } };
+      };
+    };
+    const { signatures } = post.requestBody.content["application/json"].example;
+    assert.ok(signatures.length >= 2);
+    for (const s of signatures)
+      assert.equal(s.evaluator, BASE_MAINNET_TASK_DEPLOYMENTS.ARL.evaluator);
   });
 });
