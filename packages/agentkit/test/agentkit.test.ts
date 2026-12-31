@@ -291,7 +291,9 @@ describe("arl_open_task with the optional Proof Rail payee check", () => {
 describe("arl_open_task spend limits (security report 2026-12-13)", () => {
   const open = (spendLimits?: {
     maxBudget: bigint;
+    maxTotal?: bigint;
     providers?: string[];
+    validators?: string[];
     token?: "ARL" | "USDC";
   }) =>
     arlActions(fakeZod, { retryDelayMs: 1, ...(spendLimits ? { spendLimits } : {}) }).find(
@@ -324,6 +326,48 @@ describe("arl_open_task spend limits (security report 2026-12-13)", () => {
       /paid in ARL, but the spend limit counts in USDC/,
     );
     assert.equal(sent.length, 0);
+  });
+
+  // Report 2026-12-31: the limit held for one job, so repeated calls could spend the whole wallet
+  // on jobs whose committee the message itself named.
+  it("stops at the total over all jobs, and counts a job that failed after it was sent", async () => {
+    const limits = { maxBudget: budget, maxTotal: budget * 2n };
+    const { wallet, sent } = fakeWallet();
+    const act = open(limits);
+    assert.ok(act);
+    await act.invoke(wallet, args);
+    await act.invoke(wallet, args);
+    assert.equal(sent.length, 10);
+    await assert.rejects(act.invoke(wallet, args), /total/);
+    assert.equal(sent.length, 10);
+
+    const failing = fakeWallet({ revertStep: 5 });
+    const once = open({ maxBudget: budget, maxTotal: budget });
+    assert.ok(once);
+    await assert.rejects(once.invoke(failing.wallet, args), /reverted/);
+    await assert.rejects(once.invoke(fakeWallet().wallet, args), /total/);
+  });
+
+  it("does not count a call that sent nothing, and holds for calls made at the same time", async () => {
+    const act = open({ maxBudget: budget, maxTotal: budget });
+    assert.ok(act);
+    const { wallet, sent } = fakeWallet();
+    await assert.rejects(act.invoke(wallet, { ...args, task: { payment: { budget: "1" } } }));
+    const both = await Promise.allSettled([act.invoke(wallet, args), act.invoke(wallet, args)]);
+    assert.equal(both.filter((r) => r.status === "fulfilled").length, 1);
+    assert.equal(sent.length, 5);
+  });
+
+  it("refuses a committee member the operator did not list", async () => {
+    const { wallet, sent } = fakeWallet();
+    await assert.rejects(
+      open({ maxBudget: budget, validators: COMMITTEE.slice(1) })?.invoke(wallet, args) ??
+        Promise.resolve(),
+      /not an allowed validator/,
+    );
+    assert.equal(sent.length, 0);
+    await open({ maxBudget: budget, validators: COMMITTEE })?.invoke(wallet, args);
+    assert.equal(sent.length, 5);
   });
 
   it("opens the job within the limits", async () => {

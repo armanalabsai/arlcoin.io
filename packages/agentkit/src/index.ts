@@ -41,6 +41,12 @@ export interface SpendLimits {
   /** Highest budget of one job, in the base units of `token`. */
   maxBudget: bigint;
   /**
+   * Highest sum of all job budgets this process opens, in the same units (security report
+   * 2026-12-31: a limit per job alone lets repeated calls spend the whole wallet). It counts from
+   * zero again after a restart; keep in the wallet only what the agent may spend.
+   */
+  maxTotal?: bigint;
+  /**
    * The token `maxBudget` counts in; a task paid in another token is refused (security report
    * 2026-12-14: a limit meant in ARL, 18 decimals, would otherwise let a USDC task, 6 decimals,
    * through at 10^12 times the size). ARL when not set.
@@ -48,6 +54,8 @@ export interface SpendLimits {
   token?: Token;
   /** Providers the wallet may pay; any provider when not set. */
   providers?: readonly string[];
+  /** Validators the committee may be drawn from; any staked validator when not set. */
+  validators?: readonly string[];
 }
 
 /** One action, in the shape AgentKit's customActionProvider takes. */
@@ -129,6 +137,7 @@ function jobIdFrom(logs: Log[], jobs: Address): bigint | undefined {
 export function arlActions(z: Zod, opts: ArlActionOptions = {}): ArlAction[] {
   const deployments = opts.deployments ?? BASE_MAINNET_TASK_DEPLOYMENTS;
   const retryDelayMs = opts.retryDelayMs ?? 2000;
+  let spent = 0n; // the sum of the budgets arl_open_task has started to spend
   const api = (opts.api ?? AGENT_API).replace(/\/$/, "");
   const fetchFn = opts.fetch ?? fetch;
 
@@ -283,6 +292,17 @@ export function arlActions(z: Zod, opts: ArlActionOptions = {}): ArlAction[] {
           `${String(args.provider)} is not an allowed provider; nothing was sent`,
         );
       }
+      if (limits.validators) {
+        const allowed = new Set(limits.validators.map((v) => v.toLowerCase()));
+        const other = (Array.isArray(args.committee) ? args.committee : [args.committee]).find(
+          (v) => !allowed.has(String(v).toLowerCase()),
+        );
+        if (other !== undefined) {
+          throw new ArlActionError(
+            `${String(other)} is not an allowed validator; nothing was sent`,
+          );
+        }
+      }
       const input = { ...args, client: walletProvider.getAddress() };
       // Validates the task and its policy; throws before anything is sent.
       const prepared = (await run(walletProvider, "arl_prepare_job", input)) as {
@@ -322,6 +342,15 @@ export function arlActions(z: Zod, opts: ArlActionOptions = {}): ArlAction[] {
         proofRail = { receiptId: pr.receiptId, recordUrl: pr.recordUrl, checkedAt: pr.checkedAt };
       }
       const jobs = deployments[prepared.token].jobs;
+
+      // Counted before the first transaction, so calls made at the same time cannot pass together;
+      // a job that fails later stays counted, since its funding may have gone through.
+      if (limits.maxTotal !== undefined && spent + budget > limits.maxTotal) {
+        throw new ArlActionError(
+          `this job would bring the total to ${(spent + budget).toString()}, above the limit of ${limits.maxTotal.toString()}; nothing was sent`,
+        );
+      }
+      spent += budget;
 
       const sent: Record<string, Hex> = {};
       const send = async (tx: Tx): Promise<Log[]> => {
