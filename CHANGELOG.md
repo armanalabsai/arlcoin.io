@@ -6,6 +6,7 @@ documents that back it. What is deployed on Base Mainnet is recorded in
 
 ## 2026-12-28
 
+- `arl_release_decision`: the answer names the job's client, provider, budget, specification hash and tier, and `expectedProvider`, `expectedSpecHash` and `minBudget` are compared with it: a mismatch is `hold`. A fallback job, decided by one validator, is held unless `acceptFallback` is set.
 - MCP endpoint: an optional API key. `arlcoin.io/mcp` stays open; a key sent in `x-arl-key` or as a bearer token is checked, and an unknown or revoked one gets 401, so directories that require an API key can list the server.
 - ARLCAD page: a 43-second tour of the program under the downloads (silent, with captions), described to search engines as a video; README and llms.txt name ARLCAD and the tour.
 - ARLCAD privacy page (arlcoin.io/arlcad/privacy): everything the program sends off the device and when, what stays on it, and the one case on Android where an approximate position goes to a correction service the user entered. Linked from the ARLCAD page; the Microsoft Store listing points to it.
