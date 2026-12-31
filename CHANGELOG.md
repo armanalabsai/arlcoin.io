@@ -4,6 +4,19 @@ Notable changes to ARL Protocol, newest first. Dates are UTC. Every entry links 
 documents that back it. What is deployed on Base Mainnet is recorded in
 [docs/mainnet-services.md](docs/mainnet-services.md) and `contracts/deploy/`.
 
+## 2026-12-31
+
+- `arl_release_decision`: the answer names the job's client, provider, budget, specification hash and tier, and `expectedProvider`, `expectedSpecHash` and `minBudget` are compared with it: a mismatch is `hold`. A fallback job, decided by one validator, is held unless `acceptFallback` is set.
+- Validator installer (Linux, macOS): the one-line install records the commit it installed, read from the archive GitHub serves, so the first automatic update already checks that the new code continues from it.
+- Validator: a job is accepted only while at least 35 minutes are left to vote on it (`minTimeToVote`), so no bond is locked for a vote that can no longer land in time.
+- Verdict check (`arl_check_verdict`, `/verdicts/check`, `checkVerdict`, `check_verdict`): `notBefore` ignores signatures older than the platform's own request, and the guides say to use a fresh random `requestId` for every payment and to pay on a verdict once.
+- Agent actions (`arl-agentkit`, ElizaOS): `arl_open_task` can be held to a total over all jobs (`maxTotal`, `ARL_MAX_TOTAL`) and to a list of committee validators (`validators`, `ARL_ALLOWED_VALIDATORS`), next to the limit per job.
+- Order proof (`arl_check_order_proof`): the order can carry `total`, the whole charge with shipping, fees and tax, and the buyer's mandate `max_total`; an order above it, or without a total, is then outside the mandate. The Shopify and WooCommerce connectors and the Visa example write both.
+- Validator installers (Windows, Linux, macOS): every dependency comes from a lock file with checksums (`packages/verifier/install`), installed with `npm ci` and without install scripts.
+- Python `check_ap2_cart`: a cart is refused unless every payment option in it can be read and passes; an option beside another one's `payTo`, or without a `payTo`, is no longer skipped. `check_payee` refuses an amount that is not a whole number.
+- Site and documents: text that no longer matched the live state is corrected (pools, circulating supply, sections marked in development that run on Base Mainnet, the escrow version in docs/jobs.md, the agent page). The API reference's verdict example is signed for the current evaluator again, and a test keeps it so.
+- Publishing workflows (npm, n8n, Python): the package is built in one job and published in another, so no dependency runs where the publishing token is.
+
 ## 2026-12-28
 
 - Payment guard (TypeScript, MCP tool, Python): the x402 `scheme` of an offer is read. `exact`, `upto` and `auth-capture` are judged by their amount; any other scheme is refused (`unsupported_scheme` in `arl_check_x402_payment`), because its amount does not bound what the payment can take.
