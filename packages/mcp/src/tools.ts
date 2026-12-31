@@ -882,7 +882,7 @@ export function arlTools(opts: ToolOptions): Tool[] {
     {
       name: "arl_check_verdict",
       description:
-        "Verification without escrow (arl-attestation/1): decide a verdict from validator signatures. The platform keeps its own payments; it sends the signed verdicts it collected for one request, and this checks each signature, that it is about this request, spec and deliverable, and that the signer has at least minStake free stake on the ARL verified evaluator now. Returns approved, rejected or undecided.",
+        "Verification without escrow (arl-attestation/1): decide a verdict from validator signatures. The platform keeps its own payments; it sends the signed verdicts it collected for one request, and this checks each signature, that it is about this request, spec and deliverable, and that the signer has at least minStake free stake on the ARL verified evaluator now. Signatures stay valid, so use a fresh random requestId for every payment, set notBefore to the time you opened the request, and pay on a verdict once. Returns approved, rejected or undecided.",
       inputSchema: {
         type: "object",
         properties: {
@@ -894,6 +894,12 @@ export function arlTools(opts: ToolOptions): Tool[] {
           minStake: {
             type: "string",
             description: "Smallest free stake in base units (default 100 ARL)",
+          },
+          notBefore: {
+            type: "string",
+            pattern: "^[0-9]+$",
+            description:
+              "Ignore signatures issued before this time (unix seconds): when you opened the request",
           },
           token: { type: "string", enum: ["ARL", "USDC"], default: "ARL" },
         },
@@ -918,6 +924,13 @@ export function arlTools(opts: ToolOptions): Tool[] {
         if (typeof minStakeText !== "string" || !/^[0-9]{1,40}$/.test(minStakeText)) {
           throw new ToolInputError("minStake must be a whole number of base units");
         }
+        const notBefore = args.notBefore;
+        if (
+          notBefore !== undefined &&
+          (typeof notBefore !== "string" || !/^[0-9]{1,20}$/.test(notBefore))
+        ) {
+          throw new ToolInputError("notBefore must be unix seconds, as a string");
+        }
         const token = args.token === "USDC" ? "USDC" : "ARL";
         const evaluator = deployments[token].evaluator;
         const { chainId, block } = await head();
@@ -931,6 +944,7 @@ export function arlTools(opts: ToolOptions): Tool[] {
             deliverable: b32(args.deliverable, "deliverable"),
             threshold,
             minStake: BigInt(minStakeText),
+            ...(typeof notBefore === "string" ? { notBefore: BigInt(notBefore) } : {}),
           },
           async (ev, validator) => {
             const [staked, locked] = await Promise.all([

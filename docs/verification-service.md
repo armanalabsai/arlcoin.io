@@ -10,7 +10,7 @@ no transaction for the platform.
 
 ## Flow
 
-1. The platform picks a `requestId` (any 32 bytes of its own) and pins the task as an
+1. The platform picks a `requestId` (32 fresh random bytes for every payment) and pins the task as an
    [arl-task/1](../spec/arl-task/v0.1.0) re-execution spec; its hash is the `specHash`.
 2. Validators re-run the spec and compare the result hash with the `deliverable`:
    `arl-verifier attest <evaluator> <requestId> <spec.json> <deliverable>`.
@@ -36,10 +36,15 @@ no transaction for the platform.
 
 4. The platform decides with the signatures it collected, in one of three ways:
    - `POST https://arlcoin.io/api/v1/verdicts/check` with
-     `{ "signatures": [...], "requestId", "specHash", "deliverable", "threshold"?, "minStake"? }`;
+     `{ "signatures": [...], "requestId", "specHash", "deliverable", "threshold"?, "minStake"?, "notBefore"? }`;
    - the MCP tool `arl_check_verdict`;
    - in code, `checkVerdict(signatures, { requestId, specHash, deliverable })` from
      `arl-protocol-sdk`, or `decideVerdict` from `@arl/protocol` with its own stake reader.
+
+Signed verdicts do not expire and name no platform, so the `requestId` is what ties them to one
+payment. Make it yourself with a random generator, never from the task or the deliverable and never
+from a value the provider sends. Record that a request was paid and pay it once. `notBefore` (unix
+seconds, `not_before` in Python) ignores signatures older than the moment you opened the request.
 
 ## The rule
 

@@ -512,6 +512,20 @@ describe("arl_check_verdict", () => {
       deliverable: H(3),
     });
     assert.equal(bad.isError, true);
+    // Report 2026-12-31: no checker let a platform refuse signatures older than its own request.
+    const since = async (notBefore: unknown) =>
+      call(arlTools({ chain: staked }), "arl_check_verdict", {
+        signatures,
+        requestId: H(1),
+        specHash: H(2),
+        deliverable: H(3),
+        notBefore,
+      });
+    assert.equal((await since("1800000000")).json().outcome, "approved");
+    assert.equal((await since("1800000001")).json().outcome, "undecided");
+    for (const wrong of ["soon", 1_800_000_000, "-1"]) {
+      assert.equal((await since(wrong)).isError, true, String(wrong));
+    }
   });
 });
 

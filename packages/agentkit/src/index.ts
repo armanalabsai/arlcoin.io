@@ -203,7 +203,7 @@ export function arlActions(z: Zod, opts: ArlActionOptions = {}): ArlAction[] {
     ),
     fromApi(
       "arl_check_verdict",
-      "Verification without escrow: decide whether enough staked ARL validators approved a deliverable. Pass the signed verdicts collected for one request; returns approved, rejected or undecided. Release your own payment only on approved. Sends nothing.",
+      "Verification without escrow: decide whether enough staked ARL validators approved a deliverable. Pass the signed verdicts collected for one request; returns approved, rejected or undecided. Release your own payment only on approved, only for a request id you made yourself, and once per request. Sends nothing.",
       {
         signatures: z
           .array(z.record(z.string() as never, z.unknown() as never) as never)

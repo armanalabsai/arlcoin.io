@@ -104,7 +104,7 @@
     {
       "id": "arl_check_verdict",
       "name": "arl_check_verdict",
-      "description": "Verification without escrow (arl-attestation/1): decide a verdict from validator signatures. The platform keeps its own payments; it sends the signed verdicts it collected for one request, and this checks each signature, that it is about this request, spec and deliverable, and that the signer has at least minStake free stake on the ARL verified evaluator now. Returns approved, rejected or undecided. Send a data part { \"skill\": \"arl_check_verdict\", \"arguments\": { ... } }.",
+      "description": "Verification without escrow (arl-attestation/1): decide a verdict from validator signatures. The platform keeps its own payments; it sends the signed verdicts it collected for one request, and this checks each signature, that it is about this request, spec and deliverable, and that the signer has at least minStake free stake on the ARL verified evaluator now. Signatures stay valid, so use a fresh random requestId for every payment, set notBefore to the time you opened the request, and pay on a verdict once. Returns approved, rejected or undecided. Send a data part { \"skill\": \"arl_check_verdict\", \"arguments\": { ... } }.",
       "tags": ["arl", "base", "escrow", "verification"]
     },
     {

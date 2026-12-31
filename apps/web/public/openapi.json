@@ -3597,6 +3597,10 @@
           "minStake": {
             "type": "string"
           },
+          "notBefore": {
+            "type": "string",
+            "description": "Ignore signatures issued before this time (unix seconds): when you opened the request"
+          },
           "token": {
             "type": "string",
             "enum": ["ARL", "USDC"],
