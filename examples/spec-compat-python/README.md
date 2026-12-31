@@ -90,3 +90,84 @@ agreement is not proof that untested inputs behave the same across SDKs.
 The independent extra tests cover encoding/order, safe integer and boolean
 boundaries, budget bounds, duplicate keys, forbidden manifest, inclusive
 size bound, chain ID, null output digest, and path order.
+
+
+## Boundary vectors: measured reference behavior
+
+The additional `boundary-vectors.json` contains 27 exact JSON inputs, the
+alternative readings of v0.1.0, independently measured outputs and proposed
+clarifications (not normative rules). Inputs are synthetic copies of published
+test vectors, not live jobs; no URI is accessed, wallet used, transaction
+signed, or workload executed.
+
+The TypeScript source is the repository snapshot
+`8a2e27b0b36bea0173d226506166a46417a174c0` (`@arl/protocol@0.1.0`),
+with the repository's package-lock.json. The Python measurement runs the
+published PyPI distribution `arl-protocol==0.7.11` with pinned dependencies
+in boundary-requirements.txt, not the repository's Python source. Tested using
+Python 3.12 and Node 24; the repository's supported Node 22.18+ also supports
+native TypeScript stripping.
+
+```sh
+# From repository root (dependency setup needs registry access).
+npm ci --ignore-scripts --workspace packages/protocol --include-workspace-root
+python -m venv .venv-boundary
+. .venv-boundary/bin/activate
+python -m pip install -r examples/spec-compat-python/boundary-requirements.txt
+
+# One offline command runs both actual references and the independent checker,
+# compares every recorded observation and exits nonzero on drift.
+python examples/spec-compat-python/boundary_report.py --check
+
+# Existing Python CI also executes the independent snapshot tests offline.
+python -m pytest -q examples/spec-compat-python
+```
+
+The TS measurement calls `JSON.parse`, the actual `canonicalHash`, and
+`parseTask` / `parseProof` plus the appropriate hash API. The published Python
+SDK calls ordinary `json.loads` and its actual task/proof hash APIs; these
+are **hashing APIs, not schema validators**. The independent checker uses
+its existing strict JSON loader and validators. Thus TS validation results
+and Python hash status are displayed separately. Hash agreement compares
+the same raw decoded document canonicalization stage, not schema acceptance.
+A reference result is observational, not proof of a correct or safe
+on-chain transaction; no chain interaction, binding or exploit testing was
+performed in this comparison.
+
+| Case | TS schema | Python hash | Raw hash comparison | Independent | Proposed rule |
+| --- | --- | --- | --- | --- | --- |
+| T01 — integer spelling | ok | rejected | differ | rejected | Define integer lexical grammar |
+| T02 — integer spelling | ok | rejected | differ | rejected | Define integer lexical grammar |
+| P01 — integer spelling | ok | rejected | differ | rejected | Define integer lexical grammar |
+| P02 — integer spelling | ok | rejected | differ | rejected | Define integer lexical grammar |
+| T03 — duplicate key | ok | ok | agree_hash | rejected | Reject duplicate JSON members |
+| P03 — duplicate key | ok | ok | agree_hash | rejected | Reject duplicate JSON members |
+| T04 — Unicode character count | ok | ok | agree_hash | ok | Count UTF-16 units explicitly |
+| T05 — Unicode character count | rejected | ok | agree_hash | rejected | Count UTF-16 units explicitly |
+| T06 — Unicode whitespace | rejected | ok | agree_hash | rejected | Define one whitespace set |
+| T07 — Unicode whitespace | ok | ok | agree_hash | ok | Define one whitespace set |
+| T08 — leading zeros | rejected | ok | agree_hash | ok | Canonical positive decimals |
+| T09 — leading zeros | rejected | ok | agree_hash | ok | Canonical positive decimals |
+| P04 — leading zeros | rejected | ok | agree_hash | ok | Canonical positive decimals |
+| T10 — policy ID characters | rejected | ok | agree_hash | ok | Explicit ASCII ID grammar |
+| T11 — policy ID characters | rejected | ok | agree_hash | ok | Explicit ASCII ID grammar |
+| T12 — policy ID characters | rejected | ok | agree_hash | rejected | Explicit ASCII ID grammar |
+| T13 — bond_floor size | ok | ok | agree_hash | ok | State uint96 ceiling |
+| T14 — bond_floor size | rejected | ok | agree_hash | ok | State uint96 ceiling |
+| P05 — job_id size | ok | ok | agree_hash | ok | State uint256 ceiling |
+| P06 — job_id size | ok | ok | agree_hash | ok | State uint256 ceiling |
+| T15 — media type parameters | rejected | ok | agree_hash | rejected | Define bare type/subtype or parameter rules |
+| P07 — media type parameters | rejected | ok | agree_hash | rejected | Define bare type/subtype or parameter rules |
+| P08 — address spelling | ok | ok | agree_hash | ok | Define checksum and spelling policy |
+| P09 — address spelling | ok | ok | agree_hash | ok | Define checksum and spelling policy |
+| P10 — duplicate evidence | ok | ok | agree_hash | ok | Define evidence uniqueness |
+| P11 — output order | ok | ok | agree_hash | ok | Specify sorting and uniqueness |
+| P12 — output order | ok | ok | agree_hash | rejected | Specify sorting and uniqueness |
+
+
+Four integral-token spelling cases differ at the raw hash stage; the other
+23 cases produce identical raw hashes. Agreement does not imply validation:
+several TS schema rejections still hash in both SDKs. Duplicate *identical*
+members collapse in ordinary host decoders; the independent strict loader
+rejects them. All rows are format observations using synthetic values only,
+not assertions of exploitability. The maintainers decide the final rules.

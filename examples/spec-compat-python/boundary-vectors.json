@@ -1,0 +1,996 @@
+{
+  "schema": "arl-boundary-vectors/1",
+  "typescript_source": "8a2e27b0b36bea0173d226506166a46417a174c0",
+  "typescript_package": "@arl/protocol@0.1.0",
+  "python_package": "arl-protocol==0.7.11",
+  "cases": [
+    {
+      "id": "T01",
+      "format": "task",
+      "category": "integer spelling",
+      "input_json": "{\"version\":\"arl-task/1\",\"title\":\"Summarise a log file\",\"description\":\"Count the lines of the input and write a JSON summary.\",\"acceptance\":[{\"id\":\"exit-zero\",\"rule\":\"The command exits with code 0.\"},{\"id\":\"matches-spec\",\"rule\":\"The result hash equals a re-execution of the pinned spec.\"}],\"deliverable\":{\"media_type\":\"application/json\",\"max_bytes\":65536},\"payment\":{\"token\":\"ARL\",\"budget\":\"10000000000000000000\",\"deadline_hours\":72},\"evidence\":[\"result-manifest\",\"logs\"],\"workload\":{\"class\":\"reexec\",\"spec_uri\":\"https://raw.githubusercontent.com/armanalabsai/arlcoin.io/main/packages/verifier/examples/busybox-summary.json\",\"spec_hash\":\"0x06fb69bdc79a7b606079c84133d60ed72922ad8befb01e48d340b512ced8fc0f\"},\"verification\":{\"policy\":\"arl-policy/1:reexec-standard\",\"tier\":\"reexecution\",\"committee_size\":3,\"threshold\":2.0,\"vote_window_seconds\":21600,\"challenge_window_seconds\":86400,\"bond_floor\":\"100000000000000000000\"}}",
+      "readings": [
+        "Numerically integral JSON values satisfy integer fields.",
+        "Integer lexical tokens only: a decimal or exponent token is not canonical."
+      ],
+      "proposed_rule": "Define the lexical grammar for integer fields before parsing, including decimal and exponent tokens; preserve safe-integer bounds.",
+      "observed": {
+        "typescript": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0x601d4b1310d81b01b18230160ae718d806f1efd04eaf17a8034ed840f6e631e2"
+          },
+          "validation": {
+            "status": "ok",
+            "hash": "0x601d4b1310d81b01b18230160ae718d806f1efd04eaf17a8034ed840f6e631e2",
+            "committed": "0x06fb69bdc79a7b606079c84133d60ed72922ad8befb01e48d340b512ced8fc0f"
+          }
+        },
+        "python": {
+          "raw_hash": {
+            "status": "rejected",
+            "error": "CanonicalError",
+            "message": "floats have no canonical form: 2.0"
+          },
+          "validation": "not_implemented_by_hash_api"
+        },
+        "independent": {
+          "status": "rejected",
+          "error": "Invalid",
+          "message": "not a canonical integer: 2.0"
+        },
+        "hash_agreement": "differ"
+      }
+    },
+    {
+      "id": "T02",
+      "format": "task",
+      "category": "integer spelling",
+      "input_json": "{\"version\":\"arl-task/1\",\"title\":\"Summarise a log file\",\"description\":\"Count the lines of the input and write a JSON summary.\",\"acceptance\":[{\"id\":\"exit-zero\",\"rule\":\"The command exits with code 0.\"},{\"id\":\"matches-spec\",\"rule\":\"The result hash equals a re-execution of the pinned spec.\"}],\"deliverable\":{\"media_type\":\"application/json\",\"max_bytes\":65536},\"payment\":{\"token\":\"ARL\",\"budget\":\"10000000000000000000\",\"deadline_hours\":72},\"evidence\":[\"result-manifest\",\"logs\"],\"workload\":{\"class\":\"reexec\",\"spec_uri\":\"https://raw.githubusercontent.com/armanalabsai/arlcoin.io/main/packages/verifier/examples/busybox-summary.json\",\"spec_hash\":\"0x06fb69bdc79a7b606079c84133d60ed72922ad8befb01e48d340b512ced8fc0f\"},\"verification\":{\"policy\":\"arl-policy/1:reexec-standard\",\"tier\":\"reexecution\",\"committee_size\":3,\"threshold\":2e0,\"vote_window_seconds\":21600,\"challenge_window_seconds\":86400,\"bond_floor\":\"100000000000000000000\"}}",
+      "readings": [
+        "Numerically integral JSON values satisfy integer fields.",
+        "Integer lexical tokens only: a decimal or exponent token is not canonical."
+      ],
+      "proposed_rule": "Define the lexical grammar for integer fields before parsing, including decimal and exponent tokens; preserve safe-integer bounds.",
+      "observed": {
+        "typescript": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0x601d4b1310d81b01b18230160ae718d806f1efd04eaf17a8034ed840f6e631e2"
+          },
+          "validation": {
+            "status": "ok",
+            "hash": "0x601d4b1310d81b01b18230160ae718d806f1efd04eaf17a8034ed840f6e631e2",
+            "committed": "0x06fb69bdc79a7b606079c84133d60ed72922ad8befb01e48d340b512ced8fc0f"
+          }
+        },
+        "python": {
+          "raw_hash": {
+            "status": "rejected",
+            "error": "CanonicalError",
+            "message": "floats have no canonical form: 2.0"
+          },
+          "validation": "not_implemented_by_hash_api"
+        },
+        "independent": {
+          "status": "rejected",
+          "error": "Invalid",
+          "message": "not a canonical integer: 2e0"
+        },
+        "hash_agreement": "differ"
+      }
+    },
+    {
+      "id": "P01",
+      "format": "proof",
+      "category": "integer spelling",
+      "input_json": "{\"version\":\"arl-proof/1\",\"task_hash\":\"0x601d4b1310d81b01b18230160ae718d806f1efd04eaf17a8034ed840f6e631e2\",\"chain_id\":8453,\"jobs\":\"0x4664d58FAFFb6ab1cf36717c70058a323E2A98f9\",\"job_id\":\"1\",\"deliverable\":{\"uri\":\"ipfs://bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"media_type\":\"application/json\",\"bytes\":512.0},\"result_manifest\":{\"version\":\"arl-reexec-result/1\",\"spec_hash\":\"0x06fb69bdc79a7b606079c84133d60ed72922ad8befb01e48d340b512ced8fc0f\",\"exit_code\":0,\"timed_out\":false,\"outputs\":[{\"path\":\"summary.json\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}]},\"evidence\":[{\"kind\":\"logs\",\"uri\":\"ipfs://bafybeihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"media_type\":\"text/plain\"}]}",
+      "readings": [
+        "Numerically integral JSON values satisfy integer fields.",
+        "Integer lexical tokens only: a decimal or exponent token is not canonical."
+      ],
+      "proposed_rule": "Define the lexical grammar for integer fields before parsing, including decimal and exponent tokens; preserve safe-integer bounds.",
+      "observed": {
+        "typescript": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0x4e84d98f8450366a8619323b4cbf710a2c123051dc96af523abcef1e0503161d"
+          },
+          "validation": {
+            "status": "ok",
+            "hash": "0x4e84d98f8450366a8619323b4cbf710a2c123051dc96af523abcef1e0503161d",
+            "committed": "0xbf31f464010ea1b6905d32a060ba43b78874cff1b345d6d4ad8940d56caab330"
+          }
+        },
+        "python": {
+          "raw_hash": {
+            "status": "rejected",
+            "error": "CanonicalError",
+            "message": "floats have no canonical form: 512.0"
+          },
+          "validation": "not_implemented_by_hash_api"
+        },
+        "independent": {
+          "status": "rejected",
+          "error": "Invalid",
+          "message": "not a canonical integer: 512.0"
+        },
+        "hash_agreement": "differ"
+      }
+    },
+    {
+      "id": "P02",
+      "format": "proof",
+      "category": "integer spelling",
+      "input_json": "{\"version\":\"arl-proof/1\",\"task_hash\":\"0x601d4b1310d81b01b18230160ae718d806f1efd04eaf17a8034ed840f6e631e2\",\"chain_id\":8453,\"jobs\":\"0x4664d58FAFFb6ab1cf36717c70058a323E2A98f9\",\"job_id\":\"1\",\"deliverable\":{\"uri\":\"ipfs://bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"media_type\":\"application/json\",\"bytes\":512e0},\"result_manifest\":{\"version\":\"arl-reexec-result/1\",\"spec_hash\":\"0x06fb69bdc79a7b606079c84133d60ed72922ad8befb01e48d340b512ced8fc0f\",\"exit_code\":0,\"timed_out\":false,\"outputs\":[{\"path\":\"summary.json\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}]},\"evidence\":[{\"kind\":\"logs\",\"uri\":\"ipfs://bafybeihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"media_type\":\"text/plain\"}]}",
+      "readings": [
+        "Numerically integral JSON values satisfy integer fields.",
+        "Integer lexical tokens only: a decimal or exponent token is not canonical."
+      ],
+      "proposed_rule": "Define the lexical grammar for integer fields before parsing, including decimal and exponent tokens; preserve safe-integer bounds.",
+      "observed": {
+        "typescript": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0x4e84d98f8450366a8619323b4cbf710a2c123051dc96af523abcef1e0503161d"
+          },
+          "validation": {
+            "status": "ok",
+            "hash": "0x4e84d98f8450366a8619323b4cbf710a2c123051dc96af523abcef1e0503161d",
+            "committed": "0xbf31f464010ea1b6905d32a060ba43b78874cff1b345d6d4ad8940d56caab330"
+          }
+        },
+        "python": {
+          "raw_hash": {
+            "status": "rejected",
+            "error": "CanonicalError",
+            "message": "floats have no canonical form: 512.0"
+          },
+          "validation": "not_implemented_by_hash_api"
+        },
+        "independent": {
+          "status": "rejected",
+          "error": "Invalid",
+          "message": "not a canonical integer: 512e0"
+        },
+        "hash_agreement": "differ"
+      }
+    },
+    {
+      "id": "T03",
+      "format": "task",
+      "category": "duplicate key",
+      "input_json": "{\"version\":\"arl-task/1\",\"title\":\"Summarise a log file\",\"title\":\"Summarise a log file\",\"description\":\"Count the lines of the input and write a JSON summary.\",\"acceptance\":[{\"id\":\"exit-zero\",\"rule\":\"The command exits with code 0.\"},{\"id\":\"matches-spec\",\"rule\":\"The result hash equals a re-execution of the pinned spec.\"}],\"deliverable\":{\"media_type\":\"application/json\",\"max_bytes\":65536},\"payment\":{\"token\":\"ARL\",\"budget\":\"10000000000000000000\",\"deadline_hours\":72},\"evidence\":[\"result-manifest\",\"logs\"],\"workload\":{\"class\":\"reexec\",\"spec_uri\":\"https://raw.githubusercontent.com/armanalabsai/arlcoin.io/main/packages/verifier/examples/busybox-summary.json\",\"spec_hash\":\"0x06fb69bdc79a7b606079c84133d60ed72922ad8befb01e48d340b512ced8fc0f\"},\"verification\":{\"policy\":\"arl-policy/1:reexec-standard\",\"tier\":\"reexecution\",\"committee_size\":3,\"threshold\":2,\"vote_window_seconds\":21600,\"challenge_window_seconds\":86400,\"bond_floor\":\"100000000000000000000\"}}",
+      "readings": [
+        "A JSON object must have unique keys even if repeated values agree.",
+        "A host JSON decoder may collapse repeated identical members before validation."
+      ],
+      "proposed_rule": "Reject duplicate members at raw JSON ingestion, including identical repeated values.",
+      "observed": {
+        "typescript": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0x601d4b1310d81b01b18230160ae718d806f1efd04eaf17a8034ed840f6e631e2"
+          },
+          "validation": {
+            "status": "ok",
+            "hash": "0x601d4b1310d81b01b18230160ae718d806f1efd04eaf17a8034ed840f6e631e2",
+            "committed": "0x06fb69bdc79a7b606079c84133d60ed72922ad8befb01e48d340b512ced8fc0f"
+          }
+        },
+        "python": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0x601d4b1310d81b01b18230160ae718d806f1efd04eaf17a8034ed840f6e631e2"
+          },
+          "validation": "not_implemented_by_hash_api"
+        },
+        "independent": {
+          "status": "rejected",
+          "error": "Invalid",
+          "message": "duplicate JSON field 'title'"
+        },
+        "hash_agreement": "agree_hash"
+      }
+    },
+    {
+      "id": "P03",
+      "format": "proof",
+      "category": "duplicate key",
+      "input_json": "{\"version\":\"arl-proof/1\",\"task_hash\":\"0x601d4b1310d81b01b18230160ae718d806f1efd04eaf17a8034ed840f6e631e2\",\"chain_id\":8453,\"jobs\":\"0x4664d58FAFFb6ab1cf36717c70058a323E2A98f9\",\"job_id\":\"1\",\"job_id\":\"1\",\"deliverable\":{\"uri\":\"ipfs://bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"media_type\":\"application/json\",\"bytes\":512},\"result_manifest\":{\"version\":\"arl-reexec-result/1\",\"spec_hash\":\"0x06fb69bdc79a7b606079c84133d60ed72922ad8befb01e48d340b512ced8fc0f\",\"exit_code\":0,\"timed_out\":false,\"outputs\":[{\"path\":\"summary.json\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}]},\"evidence\":[{\"kind\":\"logs\",\"uri\":\"ipfs://bafybeihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"media_type\":\"text/plain\"}]}",
+      "readings": [
+        "A JSON object must have unique keys even if repeated values agree.",
+        "A host JSON decoder may collapse repeated identical members before validation."
+      ],
+      "proposed_rule": "Reject duplicate members at raw JSON ingestion, including identical repeated values.",
+      "observed": {
+        "typescript": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0x4e84d98f8450366a8619323b4cbf710a2c123051dc96af523abcef1e0503161d"
+          },
+          "validation": {
+            "status": "ok",
+            "hash": "0x4e84d98f8450366a8619323b4cbf710a2c123051dc96af523abcef1e0503161d",
+            "committed": "0xbf31f464010ea1b6905d32a060ba43b78874cff1b345d6d4ad8940d56caab330"
+          }
+        },
+        "python": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0x4e84d98f8450366a8619323b4cbf710a2c123051dc96af523abcef1e0503161d"
+          },
+          "validation": "not_implemented_by_hash_api"
+        },
+        "independent": {
+          "status": "rejected",
+          "error": "Invalid",
+          "message": "duplicate JSON field 'job_id'"
+        },
+        "hash_agreement": "agree_hash"
+      }
+    },
+    {
+      "id": "T04",
+      "format": "task",
+      "category": "Unicode character count",
+      "input_json": "{\"version\":\"arl-task/1\",\"title\":\"\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\",\"description\":\"Count the lines of the input and write a JSON summary.\",\"acceptance\":[{\"id\":\"exit-zero\",\"rule\":\"The command exits with code 0.\"},{\"id\":\"matches-spec\",\"rule\":\"The result hash equals a re-execution of the pinned spec.\"}],\"deliverable\":{\"media_type\":\"application/json\",\"max_bytes\":65536},\"payment\":{\"token\":\"ARL\",\"budget\":\"10000000000000000000\",\"deadline_hours\":72},\"evidence\":[\"result-manifest\",\"logs\"],\"workload\":{\"class\":\"reexec\",\"spec_uri\":\"https://raw.githubusercontent.com/armanalabsai/arlcoin.io/main/packages/verifier/examples/busybox-summary.json\",\"spec_hash\":\"0x06fb69bdc79a7b606079c84133d60ed72922ad8befb01e48d340b512ced8fc0f\"},\"verification\":{\"policy\":\"arl-policy/1:reexec-standard\",\"tier\":\"reexecution\",\"committee_size\":3,\"threshold\":2,\"vote_window_seconds\":21600,\"challenge_window_seconds\":86400,\"bond_floor\":\"100000000000000000000\"}}",
+      "readings": [
+        "Count Unicode scalar values.",
+        "Count UTF-16 code units as in ECMAScript string length."
+      ],
+      "proposed_rule": "Specify the length metric as UTF-16 code units, to match the TS reference, and document supplementary-plane boundaries.",
+      "observed": {
+        "typescript": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0x6a950ec5658dfa80b186d01037aab48953c5d25ee7084a952ab96b8f51e9e211"
+          },
+          "validation": {
+            "status": "ok",
+            "hash": "0x6a950ec5658dfa80b186d01037aab48953c5d25ee7084a952ab96b8f51e9e211",
+            "committed": "0x06fb69bdc79a7b606079c84133d60ed72922ad8befb01e48d340b512ced8fc0f"
+          }
+        },
+        "python": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0x6a950ec5658dfa80b186d01037aab48953c5d25ee7084a952ab96b8f51e9e211"
+          },
+          "validation": "not_implemented_by_hash_api"
+        },
+        "independent": {
+          "status": "ok",
+          "hash": "0x6a950ec5658dfa80b186d01037aab48953c5d25ee7084a952ab96b8f51e9e211"
+        },
+        "hash_agreement": "agree_hash"
+      }
+    },
+    {
+      "id": "T05",
+      "format": "task",
+      "category": "Unicode character count",
+      "input_json": "{\"version\":\"arl-task/1\",\"title\":\"\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\",\"description\":\"Count the lines of the input and write a JSON summary.\",\"acceptance\":[{\"id\":\"exit-zero\",\"rule\":\"The command exits with code 0.\"},{\"id\":\"matches-spec\",\"rule\":\"The result hash equals a re-execution of the pinned spec.\"}],\"deliverable\":{\"media_type\":\"application/json\",\"max_bytes\":65536},\"payment\":{\"token\":\"ARL\",\"budget\":\"10000000000000000000\",\"deadline_hours\":72},\"evidence\":[\"result-manifest\",\"logs\"],\"workload\":{\"class\":\"reexec\",\"spec_uri\":\"https://raw.githubusercontent.com/armanalabsai/arlcoin.io/main/packages/verifier/examples/busybox-summary.json\",\"spec_hash\":\"0x06fb69bdc79a7b606079c84133d60ed72922ad8befb01e48d340b512ced8fc0f\"},\"verification\":{\"policy\":\"arl-policy/1:reexec-standard\",\"tier\":\"reexecution\",\"committee_size\":3,\"threshold\":2,\"vote_window_seconds\":21600,\"challenge_window_seconds\":86400,\"bond_floor\":\"100000000000000000000\"}}",
+      "readings": [
+        "Count Unicode scalar values.",
+        "Count UTF-16 code units as in ECMAScript string length."
+      ],
+      "proposed_rule": "Specify the length metric as UTF-16 code units, to match the TS reference, and document supplementary-plane boundaries.",
+      "observed": {
+        "typescript": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0xa7d47c8ca6e08414331063526a35f2babacd3013d47185a9f066f2ce3963a021"
+          },
+          "validation": {
+            "status": "rejected",
+            "error": "TaskError",
+            "message": "title must be at most 120 characters"
+          }
+        },
+        "python": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0xa7d47c8ca6e08414331063526a35f2babacd3013d47185a9f066f2ce3963a021"
+          },
+          "validation": "not_implemented_by_hash_api"
+        },
+        "independent": {
+          "status": "rejected",
+          "error": "Invalid",
+          "message": "title length"
+        },
+        "hash_agreement": "agree_hash"
+      }
+    },
+    {
+      "id": "T06",
+      "format": "task",
+      "category": "Unicode whitespace",
+      "input_json": "{\"version\":\"arl-task/1\",\"title\":\"\\u00a0\",\"description\":\"Count the lines of the input and write a JSON summary.\",\"acceptance\":[{\"id\":\"exit-zero\",\"rule\":\"The command exits with code 0.\"},{\"id\":\"matches-spec\",\"rule\":\"The result hash equals a re-execution of the pinned spec.\"}],\"deliverable\":{\"media_type\":\"application/json\",\"max_bytes\":65536},\"payment\":{\"token\":\"ARL\",\"budget\":\"10000000000000000000\",\"deadline_hours\":72},\"evidence\":[\"result-manifest\",\"logs\"],\"workload\":{\"class\":\"reexec\",\"spec_uri\":\"https://raw.githubusercontent.com/armanalabsai/arlcoin.io/main/packages/verifier/examples/busybox-summary.json\",\"spec_hash\":\"0x06fb69bdc79a7b606079c84133d60ed72922ad8befb01e48d340b512ced8fc0f\"},\"verification\":{\"policy\":\"arl-policy/1:reexec-standard\",\"tier\":\"reexecution\",\"committee_size\":3,\"threshold\":2,\"vote_window_seconds\":21600,\"challenge_window_seconds\":86400,\"bond_floor\":\"100000000000000000000\"}}",
+      "readings": [
+        "Nonblank means no whitespace under the language runtime trim operation.",
+        "Use a precisely enumerated Unicode whitespace set across implementations."
+      ],
+      "proposed_rule": "Define a single explicit whitespace set and apply it consistently; include non-ASCII examples.",
+      "observed": {
+        "typescript": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0xaaaea205ff6699084eeea814d7e535d608dad7b5f29e41998d4f3d2e744c22b0"
+          },
+          "validation": {
+            "status": "rejected",
+            "error": "TaskError",
+            "message": "title must not be empty"
+          }
+        },
+        "python": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0xaaaea205ff6699084eeea814d7e535d608dad7b5f29e41998d4f3d2e744c22b0"
+          },
+          "validation": "not_implemented_by_hash_api"
+        },
+        "independent": {
+          "status": "rejected",
+          "error": "Invalid",
+          "message": "title blank"
+        },
+        "hash_agreement": "agree_hash"
+      }
+    },
+    {
+      "id": "T07",
+      "format": "task",
+      "category": "Unicode whitespace",
+      "input_json": "{\"version\":\"arl-task/1\",\"title\":\"a\\u00a0b\",\"description\":\"Count the lines of the input and write a JSON summary.\",\"acceptance\":[{\"id\":\"exit-zero\",\"rule\":\"The command exits with code 0.\"},{\"id\":\"matches-spec\",\"rule\":\"The result hash equals a re-execution of the pinned spec.\"}],\"deliverable\":{\"media_type\":\"application/json\",\"max_bytes\":65536},\"payment\":{\"token\":\"ARL\",\"budget\":\"10000000000000000000\",\"deadline_hours\":72},\"evidence\":[\"result-manifest\",\"logs\"],\"workload\":{\"class\":\"reexec\",\"spec_uri\":\"https://raw.githubusercontent.com/armanalabsai/arlcoin.io/main/packages/verifier/examples/busybox-summary.json\",\"spec_hash\":\"0x06fb69bdc79a7b606079c84133d60ed72922ad8befb01e48d340b512ced8fc0f\"},\"verification\":{\"policy\":\"arl-policy/1:reexec-standard\",\"tier\":\"reexecution\",\"committee_size\":3,\"threshold\":2,\"vote_window_seconds\":21600,\"challenge_window_seconds\":86400,\"bond_floor\":\"100000000000000000000\"}}",
+      "readings": [
+        "Nonblank means no whitespace under the language runtime trim operation.",
+        "Use a precisely enumerated Unicode whitespace set across implementations."
+      ],
+      "proposed_rule": "Define a single explicit whitespace set and apply it consistently; include non-ASCII examples.",
+      "observed": {
+        "typescript": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0x3c58049f2e4edb03d7fa96ddca41cfc1860cbdfe5dd0dbfa105d794d59cde89a"
+          },
+          "validation": {
+            "status": "ok",
+            "hash": "0x3c58049f2e4edb03d7fa96ddca41cfc1860cbdfe5dd0dbfa105d794d59cde89a",
+            "committed": "0x06fb69bdc79a7b606079c84133d60ed72922ad8befb01e48d340b512ced8fc0f"
+          }
+        },
+        "python": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0x3c58049f2e4edb03d7fa96ddca41cfc1860cbdfe5dd0dbfa105d794d59cde89a"
+          },
+          "validation": "not_implemented_by_hash_api"
+        },
+        "independent": {
+          "status": "ok",
+          "hash": "0x3c58049f2e4edb03d7fa96ddca41cfc1860cbdfe5dd0dbfa105d794d59cde89a"
+        },
+        "hash_agreement": "agree_hash"
+      }
+    },
+    {
+      "id": "T08",
+      "format": "task",
+      "category": "leading zeros",
+      "input_json": "{\"version\":\"arl-task/1\",\"title\":\"Summarise a log file\",\"description\":\"Count the lines of the input and write a JSON summary.\",\"acceptance\":[{\"id\":\"exit-zero\",\"rule\":\"The command exits with code 0.\"},{\"id\":\"matches-spec\",\"rule\":\"The result hash equals a re-execution of the pinned spec.\"}],\"deliverable\":{\"media_type\":\"application/json\",\"max_bytes\":65536},\"payment\":{\"token\":\"ARL\",\"budget\":\"010000000000000000000\",\"deadline_hours\":72},\"evidence\":[\"result-manifest\",\"logs\"],\"workload\":{\"class\":\"reexec\",\"spec_uri\":\"https://raw.githubusercontent.com/armanalabsai/arlcoin.io/main/packages/verifier/examples/busybox-summary.json\",\"spec_hash\":\"0x06fb69bdc79a7b606079c84133d60ed72922ad8befb01e48d340b512ced8fc0f\"},\"verification\":{\"policy\":\"arl-policy/1:reexec-standard\",\"tier\":\"reexecution\",\"committee_size\":3,\"threshold\":2,\"vote_window_seconds\":21600,\"challenge_window_seconds\":86400,\"bond_floor\":\"100000000000000000000\"}}",
+      "readings": [
+        "Decimal strings may contain leading zeros while representing the same positive quantity.",
+        "Canonical positive decimal strings have no leading zeros."
+      ],
+      "proposed_rule": "Specify canonical decimal strings (no leading zero in positive values) and numeric bounds; never silently normalize hashes.",
+      "observed": {
+        "typescript": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0x71eb6e25fa1e0633a2a123534c125d9f902ce7e5fed28e1f21367b3701660902"
+          },
+          "validation": {
+            "status": "rejected",
+            "error": "TaskError",
+            "message": "payment.budget must be a decimal string of base units"
+          }
+        },
+        "python": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0x71eb6e25fa1e0633a2a123534c125d9f902ce7e5fed28e1f21367b3701660902"
+          },
+          "validation": "not_implemented_by_hash_api"
+        },
+        "independent": {
+          "status": "ok",
+          "hash": "0x71eb6e25fa1e0633a2a123534c125d9f902ce7e5fed28e1f21367b3701660902"
+        },
+        "hash_agreement": "agree_hash"
+      }
+    },
+    {
+      "id": "T09",
+      "format": "task",
+      "category": "leading zeros",
+      "input_json": "{\"version\":\"arl-task/1\",\"title\":\"Summarise a log file\",\"description\":\"Count the lines of the input and write a JSON summary.\",\"acceptance\":[{\"id\":\"exit-zero\",\"rule\":\"The command exits with code 0.\"},{\"id\":\"matches-spec\",\"rule\":\"The result hash equals a re-execution of the pinned spec.\"}],\"deliverable\":{\"media_type\":\"application/json\",\"max_bytes\":65536},\"payment\":{\"token\":\"ARL\",\"budget\":\"10000000000000000000\",\"deadline_hours\":72},\"evidence\":[\"result-manifest\",\"logs\"],\"workload\":{\"class\":\"reexec\",\"spec_uri\":\"https://raw.githubusercontent.com/armanalabsai/arlcoin.io/main/packages/verifier/examples/busybox-summary.json\",\"spec_hash\":\"0x06fb69bdc79a7b606079c84133d60ed72922ad8befb01e48d340b512ced8fc0f\"},\"verification\":{\"policy\":\"arl-policy/1:reexec-standard\",\"tier\":\"reexecution\",\"committee_size\":3,\"threshold\":2,\"vote_window_seconds\":21600,\"challenge_window_seconds\":86400,\"bond_floor\":\"0100000000000000000000\"}}",
+      "readings": [
+        "Decimal strings may contain leading zeros while representing the same positive quantity.",
+        "Canonical positive decimal strings have no leading zeros."
+      ],
+      "proposed_rule": "Specify canonical decimal strings (no leading zero in positive values) and numeric bounds; never silently normalize hashes.",
+      "observed": {
+        "typescript": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0x83b2c267fcfcc97bded7752d5345efc765064ac80260c2a75a439b724bc56644"
+          },
+          "validation": {
+            "status": "rejected",
+            "error": "TaskError",
+            "message": "verification.bond_floor must be a decimal string of base units"
+          }
+        },
+        "python": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0x83b2c267fcfcc97bded7752d5345efc765064ac80260c2a75a439b724bc56644"
+          },
+          "validation": "not_implemented_by_hash_api"
+        },
+        "independent": {
+          "status": "ok",
+          "hash": "0x83b2c267fcfcc97bded7752d5345efc765064ac80260c2a75a439b724bc56644"
+        },
+        "hash_agreement": "agree_hash"
+      }
+    },
+    {
+      "id": "P04",
+      "format": "proof",
+      "category": "leading zeros",
+      "input_json": "{\"version\":\"arl-proof/1\",\"task_hash\":\"0x601d4b1310d81b01b18230160ae718d806f1efd04eaf17a8034ed840f6e631e2\",\"chain_id\":8453,\"jobs\":\"0x4664d58FAFFb6ab1cf36717c70058a323E2A98f9\",\"job_id\":\"01\",\"deliverable\":{\"uri\":\"ipfs://bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"media_type\":\"application/json\",\"bytes\":512},\"result_manifest\":{\"version\":\"arl-reexec-result/1\",\"spec_hash\":\"0x06fb69bdc79a7b606079c84133d60ed72922ad8befb01e48d340b512ced8fc0f\",\"exit_code\":0,\"timed_out\":false,\"outputs\":[{\"path\":\"summary.json\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}]},\"evidence\":[{\"kind\":\"logs\",\"uri\":\"ipfs://bafybeihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"media_type\":\"text/plain\"}]}",
+      "readings": [
+        "Decimal strings may contain leading zeros while representing the same positive quantity.",
+        "Canonical positive decimal strings have no leading zeros."
+      ],
+      "proposed_rule": "Specify canonical decimal strings (no leading zero in positive values) and numeric bounds; never silently normalize hashes.",
+      "observed": {
+        "typescript": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0xb0540b537a526ffe4fa06d6d6e2e5d472892e4cff456aeaac1e9835acf048a5c"
+          },
+          "validation": {
+            "status": "rejected",
+            "error": "ProofError",
+            "message": "job_id must be a positive decimal string"
+          }
+        },
+        "python": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0xb0540b537a526ffe4fa06d6d6e2e5d472892e4cff456aeaac1e9835acf048a5c"
+          },
+          "validation": "not_implemented_by_hash_api"
+        },
+        "independent": {
+          "status": "ok",
+          "hash": "0xb0540b537a526ffe4fa06d6d6e2e5d472892e4cff456aeaac1e9835acf048a5c"
+        },
+        "hash_agreement": "agree_hash"
+      }
+    },
+    {
+      "id": "T10",
+      "format": "task",
+      "category": "policy ID characters",
+      "input_json": "{\"version\":\"arl-task/1\",\"title\":\"Summarise a log file\",\"description\":\"Count the lines of the input and write a JSON summary.\",\"acceptance\":[{\"id\":\"exit-zero\",\"rule\":\"The command exits with code 0.\"},{\"id\":\"matches-spec\",\"rule\":\"The result hash equals a re-execution of the pinned spec.\"}],\"deliverable\":{\"media_type\":\"application/json\",\"max_bytes\":65536},\"payment\":{\"token\":\"ARL\",\"budget\":\"10000000000000000000\",\"deadline_hours\":72},\"evidence\":[\"result-manifest\",\"logs\"],\"workload\":{\"class\":\"reexec\",\"spec_uri\":\"https://raw.githubusercontent.com/armanalabsai/arlcoin.io/main/packages/verifier/examples/busybox-summary.json\",\"spec_hash\":\"0x06fb69bdc79a7b606079c84133d60ed72922ad8befb01e48d340b512ced8fc0f\"},\"verification\":{\"policy\":\"arl-policy/1:Client_A\",\"tier\":\"reexecution\",\"committee_size\":3,\"threshold\":2,\"vote_window_seconds\":21600,\"challenge_window_seconds\":86400,\"bond_floor\":\"100000000000000000000\"}}",
+      "readings": [
+        "Any nonblank identifier after arl-policy/1: is allowed.",
+        "A portable ASCII identifier grammar applies."
+      ],
+      "proposed_rule": "State the exact identifier grammar and maximum length, using one shared ASCII grammar.",
+      "observed": {
+        "typescript": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0xb88f12e52f1cac8d88bd095c544044431634e31ba719534c4aa8a9d804e46a2a"
+          },
+          "validation": {
+            "status": "rejected",
+            "error": "TaskError",
+            "message": "verification.policy must be arl-policy/1:<id>"
+          }
+        },
+        "python": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0xb88f12e52f1cac8d88bd095c544044431634e31ba719534c4aa8a9d804e46a2a"
+          },
+          "validation": "not_implemented_by_hash_api"
+        },
+        "independent": {
+          "status": "ok",
+          "hash": "0xb88f12e52f1cac8d88bd095c544044431634e31ba719534c4aa8a9d804e46a2a"
+        },
+        "hash_agreement": "agree_hash"
+      }
+    },
+    {
+      "id": "T11",
+      "format": "task",
+      "category": "policy ID characters",
+      "input_json": "{\"version\":\"arl-task/1\",\"title\":\"Summarise a log file\",\"description\":\"Count the lines of the input and write a JSON summary.\",\"acceptance\":[{\"id\":\"exit-zero\",\"rule\":\"The command exits with code 0.\"},{\"id\":\"matches-spec\",\"rule\":\"The result hash equals a re-execution of the pinned spec.\"}],\"deliverable\":{\"media_type\":\"application/json\",\"max_bytes\":65536},\"payment\":{\"token\":\"ARL\",\"budget\":\"10000000000000000000\",\"deadline_hours\":72},\"evidence\":[\"result-manifest\",\"logs\"],\"workload\":{\"class\":\"reexec\",\"spec_uri\":\"https://raw.githubusercontent.com/armanalabsai/arlcoin.io/main/packages/verifier/examples/busybox-summary.json\",\"spec_hash\":\"0x06fb69bdc79a7b606079c84133d60ed72922ad8befb01e48d340b512ced8fc0f\"},\"verification\":{\"policy\":\"arl-policy/1:\\u00e9quipe\",\"tier\":\"reexecution\",\"committee_size\":3,\"threshold\":2,\"vote_window_seconds\":21600,\"challenge_window_seconds\":86400,\"bond_floor\":\"100000000000000000000\"}}",
+      "readings": [
+        "Any nonblank identifier after arl-policy/1: is allowed.",
+        "A portable ASCII identifier grammar applies."
+      ],
+      "proposed_rule": "State the exact identifier grammar and maximum length, using one shared ASCII grammar.",
+      "observed": {
+        "typescript": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0xe6e31cef8476ea177049c78177f3559afe416a4eabf512eaf82b06845532f873"
+          },
+          "validation": {
+            "status": "rejected",
+            "error": "TaskError",
+            "message": "verification.policy must be arl-policy/1:<id>"
+          }
+        },
+        "python": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0xe6e31cef8476ea177049c78177f3559afe416a4eabf512eaf82b06845532f873"
+          },
+          "validation": "not_implemented_by_hash_api"
+        },
+        "independent": {
+          "status": "ok",
+          "hash": "0xe6e31cef8476ea177049c78177f3559afe416a4eabf512eaf82b06845532f873"
+        },
+        "hash_agreement": "agree_hash"
+      }
+    },
+    {
+      "id": "T12",
+      "format": "task",
+      "category": "policy ID characters",
+      "input_json": "{\"version\":\"arl-task/1\",\"title\":\"Summarise a log file\",\"description\":\"Count the lines of the input and write a JSON summary.\",\"acceptance\":[{\"id\":\"exit-zero\",\"rule\":\"The command exits with code 0.\"},{\"id\":\"matches-spec\",\"rule\":\"The result hash equals a re-execution of the pinned spec.\"}],\"deliverable\":{\"media_type\":\"application/json\",\"max_bytes\":65536},\"payment\":{\"token\":\"ARL\",\"budget\":\"10000000000000000000\",\"deadline_hours\":72},\"evidence\":[\"result-manifest\",\"logs\"],\"workload\":{\"class\":\"reexec\",\"spec_uri\":\"https://raw.githubusercontent.com/armanalabsai/arlcoin.io/main/packages/verifier/examples/busybox-summary.json\",\"spec_hash\":\"0x06fb69bdc79a7b606079c84133d60ed72922ad8befb01e48d340b512ced8fc0f\"},\"verification\":{\"policy\":\"arl-policy/1:team space\",\"tier\":\"reexecution\",\"committee_size\":3,\"threshold\":2,\"vote_window_seconds\":21600,\"challenge_window_seconds\":86400,\"bond_floor\":\"100000000000000000000\"}}",
+      "readings": [
+        "Any nonblank identifier after arl-policy/1: is allowed.",
+        "A portable ASCII identifier grammar applies."
+      ],
+      "proposed_rule": "State the exact identifier grammar and maximum length, using one shared ASCII grammar.",
+      "observed": {
+        "typescript": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0x75943f024930a1094b9cff876e92d9e59d1c7a87453ab35a6db85bad6383c095"
+          },
+          "validation": {
+            "status": "rejected",
+            "error": "TaskError",
+            "message": "verification.policy must be arl-policy/1:<id>"
+          }
+        },
+        "python": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0x75943f024930a1094b9cff876e92d9e59d1c7a87453ab35a6db85bad6383c095"
+          },
+          "validation": "not_implemented_by_hash_api"
+        },
+        "independent": {
+          "status": "rejected",
+          "error": "Invalid",
+          "message": "policy must be arl-policy/1:<id>"
+        },
+        "hash_agreement": "agree_hash"
+      }
+    },
+    {
+      "id": "T13",
+      "format": "task",
+      "category": "bond_floor size",
+      "input_json": "{\"version\":\"arl-task/1\",\"title\":\"Summarise a log file\",\"description\":\"Count the lines of the input and write a JSON summary.\",\"acceptance\":[{\"id\":\"exit-zero\",\"rule\":\"The command exits with code 0.\"},{\"id\":\"matches-spec\",\"rule\":\"The result hash equals a re-execution of the pinned spec.\"}],\"deliverable\":{\"media_type\":\"application/json\",\"max_bytes\":65536},\"payment\":{\"token\":\"ARL\",\"budget\":\"10000000000000000000\",\"deadline_hours\":72},\"evidence\":[\"result-manifest\",\"logs\"],\"workload\":{\"class\":\"reexec\",\"spec_uri\":\"https://raw.githubusercontent.com/armanalabsai/arlcoin.io/main/packages/verifier/examples/busybox-summary.json\",\"spec_hash\":\"0x06fb69bdc79a7b606079c84133d60ed72922ad8befb01e48d340b512ced8fc0f\"},\"verification\":{\"policy\":\"arl-policy/1:reexec-standard\",\"tier\":\"reexecution\",\"committee_size\":3,\"threshold\":2,\"vote_window_seconds\":21600,\"challenge_window_seconds\":86400,\"bond_floor\":\"79228162514264337593543950335\"}}",
+      "readings": [
+        "Positive decimal string with no explicit document maximum.",
+        "Bounded by the evaluator storage width (uint96)."
+      ],
+      "proposed_rule": "State bond_floor <= 2^96-1 explicitly in the document rule.",
+      "observed": {
+        "typescript": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0x6aaeaf7251781c2a808135b229c46902503cb8f38d015b6fe468b39bfbd45f26"
+          },
+          "validation": {
+            "status": "ok",
+            "hash": "0x6aaeaf7251781c2a808135b229c46902503cb8f38d015b6fe468b39bfbd45f26",
+            "committed": "0x06fb69bdc79a7b606079c84133d60ed72922ad8befb01e48d340b512ced8fc0f"
+          }
+        },
+        "python": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0x6aaeaf7251781c2a808135b229c46902503cb8f38d015b6fe468b39bfbd45f26"
+          },
+          "validation": "not_implemented_by_hash_api"
+        },
+        "independent": {
+          "status": "ok",
+          "hash": "0x6aaeaf7251781c2a808135b229c46902503cb8f38d015b6fe468b39bfbd45f26"
+        },
+        "hash_agreement": "agree_hash"
+      }
+    },
+    {
+      "id": "T14",
+      "format": "task",
+      "category": "bond_floor size",
+      "input_json": "{\"version\":\"arl-task/1\",\"title\":\"Summarise a log file\",\"description\":\"Count the lines of the input and write a JSON summary.\",\"acceptance\":[{\"id\":\"exit-zero\",\"rule\":\"The command exits with code 0.\"},{\"id\":\"matches-spec\",\"rule\":\"The result hash equals a re-execution of the pinned spec.\"}],\"deliverable\":{\"media_type\":\"application/json\",\"max_bytes\":65536},\"payment\":{\"token\":\"ARL\",\"budget\":\"10000000000000000000\",\"deadline_hours\":72},\"evidence\":[\"result-manifest\",\"logs\"],\"workload\":{\"class\":\"reexec\",\"spec_uri\":\"https://raw.githubusercontent.com/armanalabsai/arlcoin.io/main/packages/verifier/examples/busybox-summary.json\",\"spec_hash\":\"0x06fb69bdc79a7b606079c84133d60ed72922ad8befb01e48d340b512ced8fc0f\"},\"verification\":{\"policy\":\"arl-policy/1:reexec-standard\",\"tier\":\"reexecution\",\"committee_size\":3,\"threshold\":2,\"vote_window_seconds\":21600,\"challenge_window_seconds\":86400,\"bond_floor\":\"79228162514264337593543950336\"}}",
+      "readings": [
+        "Positive decimal string with no explicit document maximum.",
+        "Bounded by the evaluator storage width (uint96)."
+      ],
+      "proposed_rule": "State bond_floor <= 2^96-1 explicitly in the document rule.",
+      "observed": {
+        "typescript": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0x5414cc9ec9f2e6872f762bb161d64c16ef075a581b8e89b9dc61f7dfd59e813b"
+          },
+          "validation": {
+            "status": "rejected",
+            "error": "TaskError",
+            "message": "verification.bond_floor exceeds uint96"
+          }
+        },
+        "python": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0x5414cc9ec9f2e6872f762bb161d64c16ef075a581b8e89b9dc61f7dfd59e813b"
+          },
+          "validation": "not_implemented_by_hash_api"
+        },
+        "independent": {
+          "status": "ok",
+          "hash": "0x5414cc9ec9f2e6872f762bb161d64c16ef075a581b8e89b9dc61f7dfd59e813b"
+        },
+        "hash_agreement": "agree_hash"
+      }
+    },
+    {
+      "id": "P05",
+      "format": "proof",
+      "category": "job_id size",
+      "input_json": "{\"version\":\"arl-proof/1\",\"task_hash\":\"0x601d4b1310d81b01b18230160ae718d806f1efd04eaf17a8034ed840f6e631e2\",\"chain_id\":8453,\"jobs\":\"0x4664d58FAFFb6ab1cf36717c70058a323E2A98f9\",\"job_id\":\"115792089237316195423570985008687907853269984665640564039457584007913129639935\",\"deliverable\":{\"uri\":\"ipfs://bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"media_type\":\"application/json\",\"bytes\":512},\"result_manifest\":{\"version\":\"arl-reexec-result/1\",\"spec_hash\":\"0x06fb69bdc79a7b606079c84133d60ed72922ad8befb01e48d340b512ced8fc0f\",\"exit_code\":0,\"timed_out\":false,\"outputs\":[{\"path\":\"summary.json\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}]},\"evidence\":[{\"kind\":\"logs\",\"uri\":\"ipfs://bafybeihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"media_type\":\"text/plain\"}]}",
+      "readings": [
+        "Any positive decimal integer fits the text.",
+        "The on-chain job identifier is limited to uint256."
+      ],
+      "proposed_rule": "Specify positive canonical decimal job IDs with the applicable uint256 upper bound.",
+      "observed": {
+        "typescript": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0xbf76f25a8409ff7ac5b5a998a4f3a10347ab31eed4a6dcaef459f10c324ddd96"
+          },
+          "validation": {
+            "status": "ok",
+            "hash": "0xbf76f25a8409ff7ac5b5a998a4f3a10347ab31eed4a6dcaef459f10c324ddd96",
+            "committed": "0xbf31f464010ea1b6905d32a060ba43b78874cff1b345d6d4ad8940d56caab330"
+          }
+        },
+        "python": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0xbf76f25a8409ff7ac5b5a998a4f3a10347ab31eed4a6dcaef459f10c324ddd96"
+          },
+          "validation": "not_implemented_by_hash_api"
+        },
+        "independent": {
+          "status": "ok",
+          "hash": "0xbf76f25a8409ff7ac5b5a998a4f3a10347ab31eed4a6dcaef459f10c324ddd96"
+        },
+        "hash_agreement": "agree_hash"
+      }
+    },
+    {
+      "id": "P06",
+      "format": "proof",
+      "category": "job_id size",
+      "input_json": "{\"version\":\"arl-proof/1\",\"task_hash\":\"0x601d4b1310d81b01b18230160ae718d806f1efd04eaf17a8034ed840f6e631e2\",\"chain_id\":8453,\"jobs\":\"0x4664d58FAFFb6ab1cf36717c70058a323E2A98f9\",\"job_id\":\"115792089237316195423570985008687907853269984665640564039457584007913129639936\",\"deliverable\":{\"uri\":\"ipfs://bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"media_type\":\"application/json\",\"bytes\":512},\"result_manifest\":{\"version\":\"arl-reexec-result/1\",\"spec_hash\":\"0x06fb69bdc79a7b606079c84133d60ed72922ad8befb01e48d340b512ced8fc0f\",\"exit_code\":0,\"timed_out\":false,\"outputs\":[{\"path\":\"summary.json\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}]},\"evidence\":[{\"kind\":\"logs\",\"uri\":\"ipfs://bafybeihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"media_type\":\"text/plain\"}]}",
+      "readings": [
+        "Any positive decimal integer fits the text.",
+        "The on-chain job identifier is limited to uint256."
+      ],
+      "proposed_rule": "Specify positive canonical decimal job IDs with the applicable uint256 upper bound.",
+      "observed": {
+        "typescript": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0xe99f713d4f1f663f8bd7d0acfe0a6465754f02623fb2a8d99cca6bcffef60378"
+          },
+          "validation": {
+            "status": "ok",
+            "hash": "0xe99f713d4f1f663f8bd7d0acfe0a6465754f02623fb2a8d99cca6bcffef60378",
+            "committed": "0xbf31f464010ea1b6905d32a060ba43b78874cff1b345d6d4ad8940d56caab330"
+          }
+        },
+        "python": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0xe99f713d4f1f663f8bd7d0acfe0a6465754f02623fb2a8d99cca6bcffef60378"
+          },
+          "validation": "not_implemented_by_hash_api"
+        },
+        "independent": {
+          "status": "ok",
+          "hash": "0xe99f713d4f1f663f8bd7d0acfe0a6465754f02623fb2a8d99cca6bcffef60378"
+        },
+        "hash_agreement": "agree_hash"
+      }
+    },
+    {
+      "id": "T15",
+      "format": "task",
+      "category": "media type parameters",
+      "input_json": "{\"version\":\"arl-task/1\",\"title\":\"Summarise a log file\",\"description\":\"Count the lines of the input and write a JSON summary.\",\"acceptance\":[{\"id\":\"exit-zero\",\"rule\":\"The command exits with code 0.\"},{\"id\":\"matches-spec\",\"rule\":\"The result hash equals a re-execution of the pinned spec.\"}],\"deliverable\":{\"media_type\":\"application/json; charset=utf-8\",\"max_bytes\":65536},\"payment\":{\"token\":\"ARL\",\"budget\":\"10000000000000000000\",\"deadline_hours\":72},\"evidence\":[\"result-manifest\",\"logs\"],\"workload\":{\"class\":\"reexec\",\"spec_uri\":\"https://raw.githubusercontent.com/armanalabsai/arlcoin.io/main/packages/verifier/examples/busybox-summary.json\",\"spec_hash\":\"0x06fb69bdc79a7b606079c84133d60ed72922ad8befb01e48d340b512ced8fc0f\"},\"verification\":{\"policy\":\"arl-policy/1:reexec-standard\",\"tier\":\"reexecution\",\"committee_size\":3,\"threshold\":2,\"vote_window_seconds\":21600,\"challenge_window_seconds\":86400,\"bond_floor\":\"100000000000000000000\"}}",
+      "readings": [
+        "A lowercase type/subtype may carry standard parameters.",
+        "The field is a bare lowercase type/subtype, not a parameterized Content-Type header."
+      ],
+      "proposed_rule": "Explicitly require a bare type/subtype or define parameter normalization and matching.",
+      "observed": {
+        "typescript": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0x0416f4266e0e85e0247a12435cfaabe7d12650a6dfd1146a4902f6f0e86e448a"
+          },
+          "validation": {
+            "status": "rejected",
+            "error": "TaskError",
+            "message": "deliverable.media_type must be a lowercase media type"
+          }
+        },
+        "python": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0x0416f4266e0e85e0247a12435cfaabe7d12650a6dfd1146a4902f6f0e86e448a"
+          },
+          "validation": "not_implemented_by_hash_api"
+        },
+        "independent": {
+          "status": "rejected",
+          "error": "Invalid",
+          "message": "media type"
+        },
+        "hash_agreement": "agree_hash"
+      }
+    },
+    {
+      "id": "P07",
+      "format": "proof",
+      "category": "media type parameters",
+      "input_json": "{\"version\":\"arl-proof/1\",\"task_hash\":\"0x601d4b1310d81b01b18230160ae718d806f1efd04eaf17a8034ed840f6e631e2\",\"chain_id\":8453,\"jobs\":\"0x4664d58FAFFb6ab1cf36717c70058a323E2A98f9\",\"job_id\":\"1\",\"deliverable\":{\"uri\":\"ipfs://bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"media_type\":\"application/json; charset=utf-8\",\"bytes\":512},\"result_manifest\":{\"version\":\"arl-reexec-result/1\",\"spec_hash\":\"0x06fb69bdc79a7b606079c84133d60ed72922ad8befb01e48d340b512ced8fc0f\",\"exit_code\":0,\"timed_out\":false,\"outputs\":[{\"path\":\"summary.json\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}]},\"evidence\":[{\"kind\":\"logs\",\"uri\":\"ipfs://bafybeihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"media_type\":\"text/plain\"}]}",
+      "readings": [
+        "A lowercase type/subtype may carry standard parameters.",
+        "The field is a bare lowercase type/subtype, not a parameterized Content-Type header."
+      ],
+      "proposed_rule": "Explicitly require a bare type/subtype or define parameter normalization and matching.",
+      "observed": {
+        "typescript": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0x5a6fcc2933c4c93980f59116af8d0487e5b8687d39f888df66ab651315cf0882"
+          },
+          "validation": {
+            "status": "rejected",
+            "error": "ProofError",
+            "message": "deliverable.media_type must be a lowercase media type"
+          }
+        },
+        "python": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0x5a6fcc2933c4c93980f59116af8d0487e5b8687d39f888df66ab651315cf0882"
+          },
+          "validation": "not_implemented_by_hash_api"
+        },
+        "independent": {
+          "status": "rejected",
+          "error": "Invalid",
+          "message": "media type"
+        },
+        "hash_agreement": "agree_hash"
+      }
+    },
+    {
+      "id": "P08",
+      "format": "proof",
+      "category": "address spelling",
+      "input_json": "{\"version\":\"arl-proof/1\",\"task_hash\":\"0x601d4b1310d81b01b18230160ae718d806f1efd04eaf17a8034ed840f6e631e2\",\"chain_id\":8453,\"jobs\":\"0x4664d58faffb6ab1cf36717c70058a323e2a98f9\",\"job_id\":\"1\",\"deliverable\":{\"uri\":\"ipfs://bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"media_type\":\"application/json\",\"bytes\":512},\"result_manifest\":{\"version\":\"arl-reexec-result/1\",\"spec_hash\":\"0x06fb69bdc79a7b606079c84133d60ed72922ad8befb01e48d340b512ced8fc0f\",\"exit_code\":0,\"timed_out\":false,\"outputs\":[{\"path\":\"summary.json\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}]},\"evidence\":[{\"kind\":\"logs\",\"uri\":\"ipfs://bafybeihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"media_type\":\"text/plain\"}]}",
+      "readings": [
+        "Address syntax only; lower/upper/mixed case are retained as text.",
+        "Mixed case must satisfy the checksum; a single canonical form is required."
+      ],
+      "proposed_rule": "Define whether checksums are required and whether spelling is preserved or normalized before hashing.",
+      "observed": {
+        "typescript": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0xe7048ff3d235fd44e2167ad8c2198cd546fc248030e3efaa635444a464205e86"
+          },
+          "validation": {
+            "status": "ok",
+            "hash": "0xe7048ff3d235fd44e2167ad8c2198cd546fc248030e3efaa635444a464205e86",
+            "committed": "0xbf31f464010ea1b6905d32a060ba43b78874cff1b345d6d4ad8940d56caab330"
+          }
+        },
+        "python": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0xe7048ff3d235fd44e2167ad8c2198cd546fc248030e3efaa635444a464205e86"
+          },
+          "validation": "not_implemented_by_hash_api"
+        },
+        "independent": {
+          "status": "ok",
+          "hash": "0xe7048ff3d235fd44e2167ad8c2198cd546fc248030e3efaa635444a464205e86"
+        },
+        "hash_agreement": "agree_hash"
+      }
+    },
+    {
+      "id": "P09",
+      "format": "proof",
+      "category": "address spelling",
+      "input_json": "{\"version\":\"arl-proof/1\",\"task_hash\":\"0x601d4b1310d81b01b18230160ae718d806f1efd04eaf17a8034ed840f6e631e2\",\"chain_id\":8453,\"jobs\":\"0x4664D58FAFFB6AB1CF36717C70058A323E2A98F9\",\"job_id\":\"1\",\"deliverable\":{\"uri\":\"ipfs://bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"media_type\":\"application/json\",\"bytes\":512},\"result_manifest\":{\"version\":\"arl-reexec-result/1\",\"spec_hash\":\"0x06fb69bdc79a7b606079c84133d60ed72922ad8befb01e48d340b512ced8fc0f\",\"exit_code\":0,\"timed_out\":false,\"outputs\":[{\"path\":\"summary.json\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}]},\"evidence\":[{\"kind\":\"logs\",\"uri\":\"ipfs://bafybeihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"media_type\":\"text/plain\"}]}",
+      "readings": [
+        "Address syntax only; lower/upper/mixed case are retained as text.",
+        "Mixed case must satisfy the checksum; a single canonical form is required."
+      ],
+      "proposed_rule": "Define whether checksums are required and whether spelling is preserved or normalized before hashing.",
+      "observed": {
+        "typescript": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0x472735c5502d824a37879544aef24d7eb10e19614469e2cff1a1d5fd9a2d280e"
+          },
+          "validation": {
+            "status": "ok",
+            "hash": "0x472735c5502d824a37879544aef24d7eb10e19614469e2cff1a1d5fd9a2d280e",
+            "committed": "0xbf31f464010ea1b6905d32a060ba43b78874cff1b345d6d4ad8940d56caab330"
+          }
+        },
+        "python": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0x472735c5502d824a37879544aef24d7eb10e19614469e2cff1a1d5fd9a2d280e"
+          },
+          "validation": "not_implemented_by_hash_api"
+        },
+        "independent": {
+          "status": "ok",
+          "hash": "0x472735c5502d824a37879544aef24d7eb10e19614469e2cff1a1d5fd9a2d280e"
+        },
+        "hash_agreement": "agree_hash"
+      }
+    },
+    {
+      "id": "P10",
+      "format": "proof",
+      "category": "duplicate evidence",
+      "input_json": "{\"version\":\"arl-proof/1\",\"task_hash\":\"0x601d4b1310d81b01b18230160ae718d806f1efd04eaf17a8034ed840f6e631e2\",\"chain_id\":8453,\"jobs\":\"0x4664d58FAFFb6ab1cf36717c70058a323E2A98f9\",\"job_id\":\"1\",\"deliverable\":{\"uri\":\"ipfs://bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"media_type\":\"application/json\",\"bytes\":512},\"result_manifest\":{\"version\":\"arl-reexec-result/1\",\"spec_hash\":\"0x06fb69bdc79a7b606079c84133d60ed72922ad8befb01e48d340b512ced8fc0f\",\"exit_code\":0,\"timed_out\":false,\"outputs\":[{\"path\":\"summary.json\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}]},\"evidence\":[{\"kind\":\"logs\",\"uri\":\"ipfs://bafybeihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"media_type\":\"text/plain\"},{\"kind\":\"logs\",\"uri\":\"ipfs://bafybeihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"media_type\":\"text/plain\"}]}",
+      "readings": [
+        "Proof evidence may have another entry of the same kind or identical contents.",
+        "An evidence item is unique by kind or by the entire object."
+      ],
+      "proposed_rule": "Define the permitted duplicate semantics and uniqueness key, independently for task and proof.",
+      "observed": {
+        "typescript": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0xe670b418641a42dc6832415be89c6177f47a71af242dcd7befe30ae4a0d0958e"
+          },
+          "validation": {
+            "status": "ok",
+            "hash": "0xe670b418641a42dc6832415be89c6177f47a71af242dcd7befe30ae4a0d0958e",
+            "committed": "0xbf31f464010ea1b6905d32a060ba43b78874cff1b345d6d4ad8940d56caab330"
+          }
+        },
+        "python": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0xe670b418641a42dc6832415be89c6177f47a71af242dcd7befe30ae4a0d0958e"
+          },
+          "validation": "not_implemented_by_hash_api"
+        },
+        "independent": {
+          "status": "ok",
+          "hash": "0xe670b418641a42dc6832415be89c6177f47a71af242dcd7befe30ae4a0d0958e"
+        },
+        "hash_agreement": "agree_hash"
+      }
+    },
+    {
+      "id": "P11",
+      "format": "proof",
+      "category": "output order",
+      "input_json": "{\"version\":\"arl-proof/1\",\"task_hash\":\"0x601d4b1310d81b01b18230160ae718d806f1efd04eaf17a8034ed840f6e631e2\",\"chain_id\":8453,\"jobs\":\"0x4664d58FAFFb6ab1cf36717c70058a323E2A98f9\",\"job_id\":\"1\",\"deliverable\":{\"uri\":\"ipfs://bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"media_type\":\"application/json\",\"bytes\":512},\"result_manifest\":{\"version\":\"arl-reexec-result/1\",\"spec_hash\":\"0x06fb69bdc79a7b606079c84133d60ed72922ad8befb01e48d340b512ced8fc0f\",\"exit_code\":0,\"timed_out\":false,\"outputs\":[{\"path\":\"summary.json\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},{\"path\":\"z.json\",\"sha256\":null}]},\"evidence\":[{\"kind\":\"logs\",\"uri\":\"ipfs://bafybeihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"media_type\":\"text/plain\"}]}",
+      "readings": [
+        "Outputs must follow the referenced sorted path order.",
+        "An implementation may preserve insertion order (array order is hashed)."
+      ],
+      "proposed_rule": "Specify path sorting collation, uniqueness and reject unsorted arrays rather than reorder a submitted document.",
+      "observed": {
+        "typescript": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0x7360fa1f529dc92a7bb4a653e6eff55a190ce4171444a84d6b8ff5eaf9ab2a71"
+          },
+          "validation": {
+            "status": "ok",
+            "hash": "0x7360fa1f529dc92a7bb4a653e6eff55a190ce4171444a84d6b8ff5eaf9ab2a71",
+            "committed": "0xe92abe782173872bac03b3a1628d89e08d565a2ae1e10661c25058c68964ad1d"
+          }
+        },
+        "python": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0x7360fa1f529dc92a7bb4a653e6eff55a190ce4171444a84d6b8ff5eaf9ab2a71"
+          },
+          "validation": "not_implemented_by_hash_api"
+        },
+        "independent": {
+          "status": "ok",
+          "hash": "0x7360fa1f529dc92a7bb4a653e6eff55a190ce4171444a84d6b8ff5eaf9ab2a71"
+        },
+        "hash_agreement": "agree_hash"
+      }
+    },
+    {
+      "id": "P12",
+      "format": "proof",
+      "category": "output order",
+      "input_json": "{\"version\":\"arl-proof/1\",\"task_hash\":\"0x601d4b1310d81b01b18230160ae718d806f1efd04eaf17a8034ed840f6e631e2\",\"chain_id\":8453,\"jobs\":\"0x4664d58FAFFb6ab1cf36717c70058a323E2A98f9\",\"job_id\":\"1\",\"deliverable\":{\"uri\":\"ipfs://bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"media_type\":\"application/json\",\"bytes\":512},\"result_manifest\":{\"version\":\"arl-reexec-result/1\",\"spec_hash\":\"0x06fb69bdc79a7b606079c84133d60ed72922ad8befb01e48d340b512ced8fc0f\",\"exit_code\":0,\"timed_out\":false,\"outputs\":[{\"path\":\"summary.json\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},{\"path\":\"a.json\",\"sha256\":null}]},\"evidence\":[{\"kind\":\"logs\",\"uri\":\"ipfs://bafybeihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"media_type\":\"text/plain\"}]}",
+      "readings": [
+        "Outputs must follow the referenced sorted path order.",
+        "An implementation may preserve insertion order (array order is hashed)."
+      ],
+      "proposed_rule": "Specify path sorting collation, uniqueness and reject unsorted arrays rather than reorder a submitted document.",
+      "observed": {
+        "typescript": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0xa26db2eda449fc3515d41c32cdfbe79728ff7bff8335fa6267c41bf12bc1c140"
+          },
+          "validation": {
+            "status": "ok",
+            "hash": "0xa26db2eda449fc3515d41c32cdfbe79728ff7bff8335fa6267c41bf12bc1c140",
+            "committed": "0xb38aab99136ae4dab96c09408862eba9261d612232cd3c475526cb9fdbf4ee71"
+          }
+        },
+        "python": {
+          "raw_hash": {
+            "status": "ok",
+            "hash": "0xa26db2eda449fc3515d41c32cdfbe79728ff7bff8335fa6267c41bf12bc1c140"
+          },
+          "validation": "not_implemented_by_hash_api"
+        },
+        "independent": {
+          "status": "rejected",
+          "error": "Invalid",
+          "message": "outputs must be sorted by path"
+        },
+        "hash_agreement": "agree_hash"
+      }
+    }
+  ]
+}
