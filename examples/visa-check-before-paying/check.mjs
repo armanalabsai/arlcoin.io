@@ -166,7 +166,8 @@ export function buildMandate(offer, decision, { mandateId, effectiveUntilTime })
  * The `mandate` event data for ../order-proof, so the same limits are signed by the buyer and
  * checked against what the merchant ships. The offer's amount is the total for all its units;
  * the order proof compares the price of one unit, so the limit is the amount divided by the
- * quantity, rounded down, as the digit string the checker reads.
+ * quantity, rounded down, as the digit string the checker reads. `max_total` holds the whole
+ * charge, with shipping, fees and tax, to the same amount.
  */
 export function orderProofMandate(offer) {
   const quantity = quantityOf(offer);
@@ -174,6 +175,7 @@ export function orderProofMandate(offer) {
     sku: offer.sku,
     max_qty: quantity,
     max_price: String(Math.floor(offer.amountMinor / quantity)),
+    max_total: String(offer.amountMinor),
     currency: offer.currency,
   };
 }

@@ -85,6 +85,18 @@ test("the order event carries the shop's id, the time, the unit price in minor u
   ]);
 });
 
+test("every record names the whole charge, as the shop's total_price", () => {
+  const lines = [line(1, "HEADPHONES-X2", 1, "124.50"), line(2, "CASE-1", 1, "9.00")];
+  const events = orderEvents(
+    { ...orderWebhook(58997314, lines), total_price: "151.20" },
+    { return_days: 30 },
+  );
+  assert.deepEqual(
+    events.map((e) => e.data.total),
+    ["15120", "15120"],
+  );
+});
+
 test("an order of several products is one record per line, and lines that do not ship are left out", () => {
   const events = orderEvents(
     orderWebhook(58997314, [

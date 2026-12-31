@@ -238,7 +238,12 @@ async function validatorsPass() {
           evaluator,
           exec,
           specFetcher,
-          acceptPolicy: { ...DEFAULT_ACCEPT_POLICY, minBudget: 0n, minVoteWindow: 0n },
+          acceptPolicy: {
+            ...DEFAULT_ACCEPT_POLICY,
+            minBudget: 0n,
+            minVoteWindow: 0n,
+            minTimeToVote: 0n,
+          },
         },
         s,
       ),

@@ -19,6 +19,7 @@ const stakeAbi = parseAbi([
 ]);
 
 export interface CheckVerdictOptions {
+  /** Fresh and random for every payment: signatures stay valid, so a reused id can be replayed. */
   requestId: Hex;
   specHash: Hex;
   deliverable: Hex;
@@ -26,6 +27,8 @@ export interface CheckVerdictOptions {
   threshold?: number;
   /** Smallest free stake in base units; default 100 ARL. */
   minStake?: bigint;
+  /** Ignore signatures issued before this time (unix seconds): when you opened the request. */
+  notBefore?: bigint;
   /** Which ARL evaluator the signatures name; default the ARL escrow's. */
   token?: "ARL" | "USDC";
   /** A client; default a public Base Mainnet endpoint. */
@@ -56,6 +59,7 @@ export async function checkVerdict(
       deliverable: o.deliverable,
       threshold: o.threshold ?? 2,
       minStake: o.minStake ?? 100n * 10n ** 18n,
+      ...(o.notBefore !== undefined ? { notBefore: o.notBefore } : {}),
       ...(o.requirePostQuantum === true ? { requirePostQuantum: true } : {}),
     },
     async (ev, validator) => {

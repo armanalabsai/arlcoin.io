@@ -50,10 +50,14 @@ and token named in a plain sentence ("What is the status of ARL job 5?").
 | `EVM_PRIVATE_KEY` | The agent's own wallet, used only by `ARL_OPEN_TASK` to sign  | none                       |
 | `ARL_MAX_BUDGET`  | Highest budget of one job, in token base units; required to open a job | none (opening refused) |
 | `ARL_MAX_BUDGET_TOKEN` | The token `ARL_MAX_BUDGET` counts in, `ARL` or `USDC`; a task paid in the other token is refused | `ARL` |
+| `ARL_MAX_TOTAL` | Highest sum of all job budgets until the agent restarts, in the same units | none |
+| `ARL_ALLOWED_VALIDATORS` | Optional comma-separated list of validators a committee may name | any staked validator |
 | `ARL_ALLOWED_PROVIDERS` | Optional comma-separated list of providers the agent may pay | any provider            |
 
 `ARL_OPEN_TASK` is not offered to the agent until its operator sets `ARL_ALLOW_SPEND=true`, and it
-sends nothing above `ARL_MAX_BUDGET` or to a provider outside `ARL_ALLOWED_PROVIDERS`. It
+sends nothing above `ARL_MAX_BUDGET` or to a provider outside `ARL_ALLOWED_PROVIDERS`. Set `ARL_MAX_TOTAL`, `ARL_ALLOWED_PROVIDERS` and
+`ARL_ALLOWED_VALIDATORS` for an agent that reads messages from others: the task, the provider and
+the committee come from the conversation. It
 validates the task before anything is sent, then signs exactly the transactions the
 [MCP server](../mcp), the SDK and the Agent API (`https://arlcoin.io/api/v1`) prepare; the funding
 step checks that the new job is this task's job before any money moves. The wallet needs the

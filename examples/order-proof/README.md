@@ -31,14 +31,19 @@ Each party signs the canonical JSON of `{data, order_id, party_id, ts, type}` wi
 
 | Event            | Signed by | Data                                               |
 | ---------------- | --------- | -------------------------------------------------- |
-| `mandate`        | buyer     | `sku`, `max_qty`, `max_price`, `currency`          |
-| `order`          | merchant  | `sku`, `qty`, `price`, `currency`, `return_days`   |
+| `mandate`        | buyer     | `sku`, `max_qty`, `max_price`, `currency`, `max_total` (optional) |
+| `order`          | merchant  | `sku`, `qty`, `price`, `currency`, `return_days`, `total` (optional) |
 | `shipped`        | merchant  | `tracking`, `serial`, `weight_g`, `photo_sha256`   |
 | `delivered`      | carrier   | `tracking`, `weight_g`                             |
 | `claim`          | buyer     | `kind` (`not_received`)                            |
 | `return_request` | buyer     | `reason`                                           |
 | `return_scan`    | carrier   | `tracking`, `weight_g`                             |
 | `return_intake`  | warehouse | `serial`, `weight_g`, `condition`, `photo_sha256`  |
+
+`price` and `max_price` are for one unit. `total` is what the buyer is charged for the whole shop
+order, with shipping, fees and tax, and `max_total` is the most the buyer allows for it. Set
+`max_total` in every mandate: an order that names no total is then outside it. Without it only the
+unit price is compared.
 
 Prices are in the currency's smallest unit. Two weights agree when they differ by at most 20 g
 or 3 %, whichever is more. The result gives, for each order, `mandate` (`inside`, `outside`,

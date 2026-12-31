@@ -101,6 +101,9 @@ test("a unit price WooCommerce computed with more decimals is given by the shop,
 test("what WooCommerce does not carry is asked for, never guessed", () => {
   const lines = [line(315, "HEADPHONES-X2", 1, 124.5)];
   assert.throws(() => orderEvents(orderWebhook(727, lines), {}), /return_days/);
+  // The whole charge, with shipping and tax, as the store's total.
+  const [paid] = orderEvents(orderWebhook(727, lines, { total: "151.20" }), { return_days: 14 });
+  assert.equal(paid.data.total, "15120");
   assert.throws(
     () => orderEvents(orderWebhook(727, [line(315, "", 1, 1)]), { return_days: 14 }),
     /no sku/,

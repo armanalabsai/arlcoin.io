@@ -57,7 +57,7 @@ Rules:
   docs and deployment scripts consume it and never restate the numbers.
 - Deployment tooling refuses to run unless `validateAllocations` returns no
   errors.
-- Contracts stay chain-agnostic until the chain is chosen.
+- Contract code stays chain-agnostic: no chain ids or chain-specific addresses.
 
 ## Approved decisions
 

@@ -410,6 +410,7 @@ async function main(argv: readonly string[]): Promise<void> {
           minVoteWindow: env.ARL_MIN_VOTE_MINUTES
             ? BigInt(env.ARL_MIN_VOTE_MINUTES) * 60n
             : DEFAULT_ACCEPT_POLICY.minVoteWindow,
+          minTimeToVote: DEFAULT_ACCEPT_POLICY.minTimeToVote,
           clients: clients.length > 0 ? (clients as `0x${string}`[]) : null,
         };
       } catch (error) {

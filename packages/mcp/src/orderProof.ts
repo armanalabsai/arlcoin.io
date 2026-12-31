@@ -161,19 +161,25 @@ function dataProblem(type: string, d: unknown): string | null {
   if (!isObject(d)) return "data is not an object";
   const text = (k: string) => typeof d[k] === "string" && d[k] !== "";
   const hash = (k: string) => typeof d[k] === "string" && SHA256.test(d[k]);
+  const total = (k: string) => d[k] === undefined || isMoney(d[k]);
   switch (type) {
     case "mandate":
-      return text("sku") && isCount(d.max_qty) && isMoney(d.max_price) && text("currency")
+      return text("sku") &&
+        isCount(d.max_qty) &&
+        isMoney(d.max_price) &&
+        text("currency") &&
+        total("max_total")
         ? null
-        : "mandate needs sku, max_qty, max_price, currency";
+        : "mandate needs sku, max_qty, max_price, currency (and max_total, if given, in minor units)";
     case "order":
       return text("sku") &&
         isCount(d.qty) &&
         isMoney(d.price) &&
         text("currency") &&
-        isCount(d.return_days)
+        isCount(d.return_days) &&
+        total("total")
         ? null
-        : "order needs sku, qty, price, currency, return_days";
+        : "order needs sku, qty, price, currency, return_days (and total, if given, in minor units)";
     case "shipped":
       return text("tracking") && text("serial") && isCount(d.weight_g) && hash("photo_sha256")
         ? null
@@ -265,7 +271,12 @@ export async function checkOrder(
       placed.sku === mandate.sku &&
       placed.currency === mandate.currency &&
       (placed.qty as number) <= (mandate.max_qty as number) &&
-      BigInt(placed.price as string) <= BigInt(mandate.max_price as string);
+      BigInt(placed.price as string) <= BigInt(mandate.max_price as string) &&
+      // The whole charge, with shipping, fees and tax: a mandate that names a total is not met by
+      // an order that does not (security report 2026-12-31).
+      (mandate.max_total === undefined ||
+        (placed.total !== undefined &&
+          BigInt(placed.total as string) <= BigInt(mandate.max_total as string)));
     mandateState = inside ? "inside" : "outside";
     if (!inside) find("outside_mandate", "the order is outside what the buyer allowed");
   }

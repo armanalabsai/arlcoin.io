@@ -162,6 +162,7 @@ describe("check before paying with a Visa card", () => {
       sku: "SKU-1",
       max_qty: 1,
       max_price: "4999",
+      max_total: "4999",
       currency: "USD",
     });
     // The checker's rule for money (examples/order-proof/check.mjs, packages/mcp orderProof.ts).

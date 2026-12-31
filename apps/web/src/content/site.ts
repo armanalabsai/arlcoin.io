@@ -45,8 +45,6 @@ export const SITE = {
     timelock: "0xF3820BC1510a9A1B9aa2b318Dd997127f198B1c2",
     deployedOn: "24 October 2026",
   },
-  /** The TGE date: every vesting schedule starts here (the 12-month cliff ends 2027-10-23). */
-  tgeTarget: "2026-10-23",
   /** Data controller named in the privacy notice. */
   controller: {
     name: "ARL Protocol",

@@ -40,8 +40,11 @@ answers. The agent, score, validator and verdict actions read the ARL Agent API
 validates the task before anything is sent, then signs through the wallet provider exactly the
 transactions the MCP server, the SDK and the Agent API (`https://arlcoin.io/api/v1`) prepare. The
 funding step checks that the new job is this task's job before any money moves. It needs
-`spendLimits: { maxBudget, providers? }` (the highest budget per job, in base units, and optionally
-the providers it may pay) and sends nothing without them or outside them. The package never holds
+`spendLimits: { maxBudget, maxTotal?, providers?, validators? }` and sends nothing without them or
+outside them: the highest budget per job and for all jobs together, in base units, the providers it
+may pay and the validators a committee may name. Set all four for an agent that reads messages from
+others: the task, the provider and the committee come from the conversation. `maxTotal` counts from
+zero after a restart, so keep in the wallet only what the agent may spend. The package never holds
 a key.
 
 The wallet needs the task's budget in its payment token (ARL or USDC) and a little ETH for gas.
