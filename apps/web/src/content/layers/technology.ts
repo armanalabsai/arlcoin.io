@@ -91,7 +91,7 @@ export const technology: Layer = {
           {
             heading: "Built",
             items: [
-              "Provider registration and capacity listing in the ARL app: GPU model and count, GPU memory, vCPUs, memory and the longest job, priced per GPU or CPU second. Built and tested; opens on Base Mainnet with the provider marketplace",
+              "Provider registration and capacity listing in the ARL app: GPU model and count, GPU memory, vCPUs, memory and the longest job, priced per GPU or CPU second. Open on the app's Network page on Base Mainnet",
               "Per-second metering settled in ARL over x402 upto: seconds rounded up, never above the signed ceiling",
               "Escrowed jobs with a deadline and refunds (ERC-8183), live on Base Mainnet paid in ARL or USDC with staked ARL validators, and ratings from paid jobs (ERC-8004)",
               "Reference provider software: runs the provider's own jobs for the paid time, bills the seconds used and settles them over x402. Tested locally, not running anywhere",
@@ -128,7 +128,7 @@ export const technology: Layer = {
     {
       id: "defi",
       title: "DeFi",
-      shortDescription: "Staking and Uniswap v3 liquidity",
+      shortDescription: "Staking and ARL/USDC liquidity",
       status: "LIVE",
       weight: "secondary",
       detail: {
@@ -155,11 +155,11 @@ export const technology: Layer = {
       id: "arl-network",
       title: "ARL Network",
       shortDescription: "Services, providers and payments",
-      status: "IN DEVELOPMENT",
+      status: "LIVE",
       weight: "secondary",
       detail: {
         summary:
-          "The network that connects AI services, compute providers and users, with ARL as the unit of settlement. It uses open standards instead of new registries: ERC-8004 for services and ratings, ERC-8183 for escrowed jobs, x402 for payments. The selected chain is Base: everything runs on Base Mainnet.",
+          "The network that connects AI services, compute providers and users, with ARL as the unit of settlement. It uses open standards instead of new registries: ERC-8004 for services and ratings, ERC-8183 for escrowed jobs, x402 for payments. Everything runs on Base Mainnet.",
         sections: [
           {
             heading: "Built",

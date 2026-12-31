@@ -54,6 +54,36 @@ describe("ARL payment guard", () => {
     assert.equal(d.scoreBps, 4000);
   });
 
+  it("refuses a scheme whose amount does not bound what is paid (report 2026-12-31)", async () => {
+    const { calls, fetchFn } = fakeApi();
+    // batch-settlement deposits extra.minDeposit into a channel; `amount` is only the price of one request.
+    const channel = { scheme: "batch-settlement", extra: { minDeposit: "100000000000" } };
+    for (const payTo of [NONE, GOOD]) {
+      const d = await checkPayee({ ...req(payTo, "10000"), ...channel }, { fetch: fetchFn });
+      assert.equal(d.approve, false);
+      assert.match(d.reason, /scheme/);
+    }
+    for (const scheme of ["Exact", "", 7, null]) {
+      const r = { ...req(NONE, "10"), scheme } as unknown as Parameters<typeof checkPayee>[0];
+      assert.equal((await checkPayee(r, { fetch: fetchFn })).approve, false, String(scheme));
+    }
+    assert.equal(calls.length, 0);
+    const ok = arlPaymentGuard({ fetch: fetchFn });
+    assert.equal(await ok([req(GOOD, "1"), { ...req(GOOD, "1"), ...channel }]), false);
+  });
+
+  it("judges by the amount where the scheme bounds the payment by it", async () => {
+    const { fetchFn } = fakeApi();
+    for (const scheme of ["exact", "upto", "auth-capture", undefined]) {
+      const d = await checkPayee({ ...req(NONE, "10000"), scheme }, { fetch: fetchFn });
+      assert.equal(d.approve, true, String(scheme));
+    }
+    const own = { ...req(NONE, "10000"), scheme: "my-scheme" };
+    assert.equal((await checkPayee(own, { fetch: fetchFn })).approve, false);
+    const opts = { fetch: fetchFn, extraSchemes: ["my-scheme"] };
+    assert.equal((await checkPayee(own, opts)).approve, true);
+  });
+
   it("refuses an amount that is not plain decimal digits (security report 2026-12-13)", async () => {
     const { fetchFn } = fakeApi();
     for (const amount of ["0x10000000000000", "0X10", "20000 ", " 5", "-1", "1e9", "", "+5"]) {

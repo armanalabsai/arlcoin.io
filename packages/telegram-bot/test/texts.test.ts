@@ -40,7 +40,7 @@ describe("texts", () => {
   it("state the status honestly", () => {
     assert.ok(texts.START.includes(texts.MAINNET_TOKEN));
     assert.ok(texts.SCAM_WARNING.includes(texts.MAINNET_TOKEN));
-    assert.ok(texts.START.includes("No airdrop at launch"));
+    assert.ok(texts.START.includes("No airdrop is open"));
     assert.ok(texts.HELP.includes("x.com/arlprotocol"));
     assert.ok(texts.START.includes(texts.APP));
     for (const t of ALL) assert.ok(!/testnet|sepolia|faucet/i.test(t), t);

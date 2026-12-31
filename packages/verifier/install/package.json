@@ -1,0 +1,12 @@
+{
+  "name": "arl-validator",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@noble/post-quantum": "0.8.0",
+    "viem": "2.56.9"
+  },
+  "overrides": {
+    "ws": "8.23.4"
+  }
+}

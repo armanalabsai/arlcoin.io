@@ -70,6 +70,10 @@ the **same** payment. Inspect `reasons` and `proof` (null if no record). A passi
 (no answer in time, an error, an answer that is not the record) the decision is `deny` with
 `lookup_failed`, at any amount: a failed lookup never pays.
 
+Pass the seller's x402 entry whole, with its `scheme`. `exact`, `upto` and `auth-capture` are judged
+by the amount. Any other scheme is denied with `unsupported_scheme`, because its amount does not
+bound what the payment can take.
+
 Both tools default to Base USDC. For another EVM chain set `anyEvmChain: true` and restrict
 `networks` and `assets` to the intended chain and token. Cross-chain lookup assumes the
 same wallet address represents the same seller.

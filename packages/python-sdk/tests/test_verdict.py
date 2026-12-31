@@ -27,6 +27,7 @@ def test_sends_the_request_and_reads_the_answer():
         spec_hash=H(2),
         deliverable=H(3),
         min_stake=10**20,
+        not_before=1_800_000_000,
         post=lambda url, body: sent.append((url, body)) or ANSWER,
     )
     url, body = sent[0]
@@ -34,6 +35,7 @@ def test_sends_the_request_and_reads_the_answer():
     assert body["requestId"] == H(1) and body["specHash"] == H(2) and body["deliverable"] == H(3)
     assert body["minStake"] == "100000000000000000000" and body["token"] == "ARL"
     assert "threshold" not in body
+    assert body["notBefore"] == "1800000000"
     assert isinstance(v, Verdict)
     assert v.outcome == "approved" and len(v.approvals) == 2
     assert v.block == 63_303_353 and v.min_stake == 10**20
@@ -46,6 +48,8 @@ def test_sends_the_request_and_reads_the_answer():
         {"request_id": "0x12"},
         {"spec_hash": "not hex"},
         {"token": "ETH"},
+        {"not_before": -1},
+        {"not_before": True},
     ],
 )
 def test_refuses_bad_input_before_any_request(kwargs):

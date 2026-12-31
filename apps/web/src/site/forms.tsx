@@ -181,7 +181,6 @@ export function ContactForm() {
             {SITE.email}
           </a>
         </p>
-        <p>The contact form will open here soon.</p>
       </Closed>
     );
   }

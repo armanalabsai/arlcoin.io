@@ -210,6 +210,9 @@ What your validator accepts is yours to set, through the environment:
 | `ARL_MAX_RUN_MEMORY_MB` | Most memory a spec may ask for, in MiB                      | 2048              |
 | `ARL_MAX_RUN_CPUS`      | Most CPUs a spec may ask for                                | 2                 |
 
+A job is also not accepted when fewer than 35 minutes are left to vote on it: one full re-execution
+and a margin. A bond locked later than that could be lost before the vote lands.
+
 The last three bound the work itself. A spec names its own limits, and your validator runs only a
 spec inside yours: a job outside them is not accepted (no bond is locked for it), and a queue request
 outside them is not run. Work that was handed in and that your validator cannot reproduce is

@@ -257,7 +257,6 @@ To use MetaMask instead, add the network `http://127.0.0.1:8545`, chain id 31337
 
 ## Not yet
 
-- Per-use x402 payments, the provider marketplace (Network) and anonymous polls (Private) on Base
-  Mainnet.
+- Per-use x402 payments on Base Mainnet.
 - Mobile wallets over WalletConnect: needs a WalletConnect project id (a free account; owner
   decision).

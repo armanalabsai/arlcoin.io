@@ -70,6 +70,7 @@ interface Limits {
 }
 
 interface Payment {
+  scheme?: string;
   network: string;
   payTo: string;
   amount: string;
@@ -133,7 +134,9 @@ function parseAccepts(v: unknown): Payment {
   }
   let asset: string | null = null;
   if (v.asset !== undefined) asset = text(v.asset, "accepts.asset", 128);
-  return { network, payTo, amount: resolved, asset };
+  const payment: Payment = { network, payTo, amount: resolved, asset };
+  if (v.scheme !== undefined) payment.scheme = text(v.scheme, "accepts.scheme", 64);
+  return payment;
 }
 
 function parseLimits(v: unknown): Limits {
@@ -201,6 +204,7 @@ function guardDenial(d: ArlDecision): PaymentReason | null {
   if (d.proofRail !== undefined || d.reason.includes("Proof Rail")) {
     return { code: "proof_rail", message: d.reason };
   }
+  if (d.schemeRefused === true) return { code: "unsupported_scheme", message: d.reason };
   if (d.lookupFailed === true) return { code: "lookup_failed", message: d.reason };
   if (d.scoreBps !== null) return { code: "low_score", message: d.reason };
   return { code: "unknown_seller", message: d.reason };
@@ -327,8 +331,13 @@ export function x402PaymentTool(opts: PaymentToolOptions = {}): Tool {
         accepts: {
           type: "object",
           description:
-            "One entry of the seller's x402 accepts array. Extra fields (scheme, extra, maxTimeoutSeconds) are ignored.",
+            "One entry of the seller's x402 accepts array, passed whole. Other fields (extra, maxTimeoutSeconds) are ignored.",
           properties: {
+            scheme: {
+              type: "string",
+              description:
+                "x402 scheme. exact, upto and auth-capture are judged by amount; any other is denied, because its amount does not bound what it can take.",
+            },
             network: { type: "string", description: "CAIP-2 network, for example eip155:8453" },
             payTo: { type: "string", description: "Seller wallet that receives the payment" },
             amount: {
@@ -354,7 +363,12 @@ export function x402PaymentTool(opts: PaymentToolOptions = {}): Tool {
       const accepts = parseAccepts(args.accepts);
       const limits = parseLimits(args.limits);
       const guard = await checkPayee(
-        { network: accepts.network, payTo: accepts.payTo, amount: accepts.amount },
+        {
+          scheme: accepts.scheme,
+          network: accepts.network,
+          payTo: accepts.payTo,
+          amount: accepts.amount,
+        },
         guardOptions(opts, limits),
       );
       return paymentDecision(accepts, limits, guard);

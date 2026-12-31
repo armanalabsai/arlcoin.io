@@ -38,7 +38,7 @@
     {
       "id": "arl_release_decision",
       "name": "arl_release_decision",
-      "description": "For an escrow or marketplace that keeps its own contract: should it release, refund, wait or hold the payment for a piece of work, on ARL's verdict? Reads the ARL job and the committee's verdict on Base Mainnet at one block and decides: release (approved, final, provider paid), refund (rejected, expired or failed), wait (voting, challenge window open or disputed) or hold (approved, but for a different deliverable than the one you expected). Read-only; moves nothing. Send a data part { \"skill\": \"arl_release_decision\", \"arguments\": { ... } }.",
+      "description": "For an escrow or marketplace that keeps its own contract: should it release, refund, wait or hold the payment for a piece of work, on ARL's verdict? Reads the ARL job and the committee's verdict on Base Mainnet at one block and decides: release (approved, final, provider paid), refund (rejected, expired or failed), wait (voting, challenge window open or disputed) or hold (approved, but not for what you expected, or by a single validator). Say what your own payment is for: expectedProvider, expectedSpecHash, minBudget and expectedDeliverable are compared with the job, and the answer names its client, provider, budget, specification hash and tier. Read-only; moves nothing. Send a data part { \"skill\": \"arl_release_decision\", \"arguments\": { ... } }.",
       "tags": ["arl", "base", "escrow", "verification"]
     },
     {
@@ -104,7 +104,7 @@
     {
       "id": "arl_check_verdict",
       "name": "arl_check_verdict",
-      "description": "Verification without escrow (arl-attestation/1): decide a verdict from validator signatures. The platform keeps its own payments; it sends the signed verdicts it collected for one request, and this checks each signature, that it is about this request, spec and deliverable, and that the signer has at least minStake free stake on the ARL verified evaluator now. Returns approved, rejected or undecided. Send a data part { \"skill\": \"arl_check_verdict\", \"arguments\": { ... } }.",
+      "description": "Verification without escrow (arl-attestation/1): decide a verdict from validator signatures. The platform keeps its own payments; it sends the signed verdicts it collected for one request, and this checks each signature, that it is about this request, spec and deliverable, and that the signer has at least minStake free stake on the ARL verified evaluator now. Signatures stay valid, so use a fresh random requestId for every payment, set notBefore to the time you opened the request, and pay on a verdict once. Returns approved, rejected or undecided. Send a data part { \"skill\": \"arl_check_verdict\", \"arguments\": { ... } }.",
       "tags": ["arl", "base", "escrow", "verification"]
     },
     {
