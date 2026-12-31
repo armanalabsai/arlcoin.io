@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import re
 import time
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
@@ -34,6 +35,10 @@ from .score import AGENT_API, Get, http_get
 
 BASE = "eip155:8453"
 _ADDRESS = re.compile(r"^0x[0-9a-fA-F]{40}$")
+# The x402 schemes in which the amount is the most the payer commits. In ``batch-settlement`` it is
+# the price of one request, while the client deposits ``extra.minDeposit``, named by the seller,
+# into a channel (report 2026-12-31). A scheme that is not listed is refused.
+_BOUNDED_SCHEMES = ("exact", "upto", "auth-capture")
 
 
 @dataclass(frozen=True)
@@ -92,6 +97,8 @@ def check_payee(
     pay_to: str,
     amount: int,
     *,
+    scheme: str | None = None,
+    extra_schemes: Iterable[str] = (),
     min_score_bps: int = 7000,
     max_unknown_amount: int = 10_000,
     any_evm_chain: bool = False,
@@ -103,7 +110,10 @@ def check_payee(
     A seller with no ARL record is paid only up to ``max_unknown_amount``, in atomic units of
     whatever token it asks for (the default 10000 is 0.01 of a 6-decimal token such as USDC).
     ``lookup_timeout`` is the longest the whole lookup may take, in seconds; a lookup that fails
-    refuses the payment."""
+    refuses the payment.
+    ``scheme`` is the offer's x402 scheme: pass it whenever the offer names one. ``exact``, ``upto``
+    and ``auth-capture`` are judged by the amount; any other is refused unless it is in
+    ``extra_schemes``. Only add one in which the payer never commits more than the amount."""
     api = api_url.rstrip("/")
 
     def unknown(reason: str) -> PayeeDecision:
@@ -111,6 +121,10 @@ def check_payee(
         return PayeeDecision(pay_to, network, amount, ok, None, None,
                              f"{reason}; small amount allowed" if ok else f"{reason}; amount above limit", None)
 
+    if scheme is not None and scheme not in _BOUNDED_SCHEMES and scheme not in tuple(extra_schemes):
+        return PayeeDecision(pay_to, network, amount, False, None, None,
+                             "the amount does not bound what this payment scheme can take, so it is refused",
+                             None)
     # On an EVM network a pay_to that is not a 20-byte address names no seller at all: refused,
     # not read as a seller without a record (security report 2026-12-27).
     if _covered(network, True) and not _ADDRESS.fullmatch(pay_to or ""):
@@ -202,7 +216,8 @@ def check_ap2_cart(cart_mandate: Any, **options: Any) -> PayeeDecision:
             if not _digits(raw):
                 return _refused(r, "the amount is not plain decimal digits, so it is refused")
             amount = max(amount, int(raw))
-        last = check_payee(str(r.get("network", "")), str(r.get("payTo", "")), amount, **options)
+        last = check_payee(str(r.get("network", "")), str(r.get("payTo", "")), amount,
+                           scheme=r.get("scheme"), **options)
         if not last.approve:
             return last
     assert last is not None
