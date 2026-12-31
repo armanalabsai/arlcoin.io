@@ -70,12 +70,12 @@ export const token: Layer = {
       id: "allocation",
       title: "Allocation",
       shortDescription: `${ALLOCATIONS.length} allocations, the whole supply`,
-      status: "IN DEVELOPMENT",
+      status: "LIVE",
       weight: "primary",
       metric: { kind: "static", value: String(ALLOCATIONS.length), unit: "allocations" },
       detail: {
         summary:
-          "The entire supply is assigned at deployment to eleven allocations, each held by its own vesting wallet, timelock or dedicated Safe. The Founder allocation of 2,100,000 ARL is fully unlocked at TGE with no vesting. Amounts are exact and add up to 21,000,000 ARL; shares are rounded to two decimals.",
+          "The entire supply was assigned at deployment to eleven allocations, each held by its own vesting wallet, timelock or dedicated Safe. The Founder allocation of 2,100,000 ARL is fully unlocked at TGE with no vesting. Amounts are exact and add up to 21,000,000 ARL; shares are rounded to two decimals.",
         facts: allocationFacts,
       },
       links: [{ label: "Tokenomics", href: repoDoc("docs/tokenomics.md") }],
@@ -93,7 +93,7 @@ export const token: Layer = {
       },
       detail: {
         summary:
-          "Circulating supply is computed from on-chain balances on Base Mainnet and published at arlcoin.io/api/supply. At deployment it was 2,100,000 ARL, the Founder allocation. When the Uniswap pools opened, the ARL deposited in them became circulating too, as the specification counts ARL in an open pool (5,000,000 ARL at opening; 2,850,000 ARL in the two open pools from 28 November 2026, and in the one ARL/USDC pool since 18 December 2026); the rest sits in vesting wallets, the timelock and allocation Safes and counts as locked. Allocated supply is not circulating supply. The methodology is in the tokenomics document.",
+          "Circulating supply is computed from on-chain balances on Base Mainnet and published at arlcoin.io/api/supply. At deployment it was 2,100,000 ARL, the Founder allocation. When the Uniswap pools opened, the ARL deposited in them became circulating too, as the specification counts ARL in an open pool (5,000,000 ARL at opening; about 7,000,000 ARL in the two ARL/USDC pools since 19 December 2026); the rest sits in vesting wallets, the timelock and allocation Safes and counts as locked. Allocated supply is not circulating supply. The methodology is in the tokenomics document.",
       },
       links: [{ label: "Supply methodology", href: repoDoc("docs/tokenomics.md") }],
     },
@@ -101,7 +101,7 @@ export const token: Layer = {
       id: "treasury",
       title: "Treasury",
       shortDescription: `Safe ${treasuryControls.threshold}-of-${treasuryControls.signers}, ${treasuryControls.minDelayHours}-hour timelock`,
-      status: "IN DEVELOPMENT",
+      status: "LIVE",
       weight: "secondary",
       metric: { kind: "static", value: treasury.amount.toLocaleString("en-US"), unit: "ARL" },
       detail: {
@@ -177,7 +177,7 @@ export const token: Layer = {
     {
       id: "liquidity",
       title: "Liquidity / Exchange",
-      shortDescription: "Uniswap v3 on Base",
+      shortDescription: "Uniswap v3 and PancakeSwap v3",
       status: "LIVE",
       weight: "tertiary",
       metric: {

@@ -26,7 +26,7 @@ C=cccccccccccccccccccccccccccccccccccccccc
 pack() {
   d="$work/src-$1/arlcoin.io-$1"
   mkdir -p "$d/packages/verifier" "$d/packages/protocol" "$d/apps/web/public"
-  cp -R "$repo/packages/verifier/src" "$repo/packages/verifier/package.json" "$d/packages/verifier/"
+  cp -R "$repo/packages/verifier/src" "$repo/packages/verifier/install" "$repo/packages/verifier/package.json" "$d/packages/verifier/"
   cp -R "$repo/packages/protocol/src" "$repo/packages/protocol/package.json" "$d/packages/protocol/"
   cp "$repo/apps/web/public/validator.sh" "$d/apps/web/public/"
   [ "${2:-}" = broken ] && printf 'process.exit(1);\n' >"$d/packages/verifier/src/cli.ts"
@@ -51,6 +51,15 @@ follows "$B" "$C" 1 0
 # D is an ancestor of B that this machine never saw as the head; E is on another line.
 follows "$B" "$D" 0 5
 follows "$B" "$E" 2 1
+
+# Report 2026-12-31: the one-line install passes no commit, so nothing was recorded and the first
+# update had nothing to compare with. The archive GitHub serves names its commit, like this one.
+echo "== the one-line install records the commit the archive names"
+git -C "$repo" archive --format=tar.gz --prefix=arlcoin.io-main/ -o "$work/main.tar.gz" HEAD \
+  packages/verifier packages/protocol apps/web/public
+ARL_VALIDATOR_TARBALL="$work/main.tar.gz" sh "$repo/apps/web/public/validator.sh" >"$work/install.log" 2>&1 ||
+  { cat "$work/install.log"; fail "the install failed"; }
+[ "$(cat "$ROOT/app/COMMIT" 2>/dev/null)" = "$(git -C "$repo" rev-parse HEAD)" ] || fail "the archive's commit is not recorded"
 
 echo "== install commit A"
 ARL_VALIDATOR_TARBALL="$fake/$R/tar.gz/$A" ARL_VALIDATOR_COMMIT="$A" sh "$repo/apps/web/public/validator.sh" >"$work/install.log" 2>&1 ||

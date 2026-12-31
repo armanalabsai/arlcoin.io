@@ -150,7 +150,7 @@ function Invoke-ArlValidator {
       # ARL_VALIDATOR_TARBALL: a copy of the repository archive already on disk, instead of the download.
       if ($env:ARL_VALIDATOR_TARBALL) { Copy-Item $env:ARL_VALIDATOR_TARBALL $tar }
       else { Invoke-WebRequest -UseBasicParsing -Uri "https://codeload.github.com/$Repo/tar.gz/$Ref" -OutFile $tar }
-      & "$env:SystemRoot\System32\tar.exe" -xzf $tar -C $tmp --strip-components 1 "*/packages/verifier/src" "*/packages/verifier/package.json" "*/packages/protocol/src" "*/packages/protocol/package.json" "*/apps/web/public/validator.ps1"
+      & "$env:SystemRoot\System32\tar.exe" -xzf $tar -C $tmp --strip-components 1 "*/packages/verifier/src" "*/packages/verifier/package.json" "*/packages/verifier/install" "*/packages/protocol/src" "*/packages/protocol/package.json" "*/apps/web/public/validator.ps1"
       if ($LASTEXITCODE -ne 0 -or -not (Test-Path (Join-Path $tmp "packages\verifier\src\cli.ts"))) { Say "The download could not be unpacked. Nothing was changed." "Red"; return }
       $link = Join-Path $App "node_modules\@arl\protocol"
       if (Test-Path $link) { & cmd /c "rmdir `"$link`"" }
@@ -158,19 +158,17 @@ function Invoke-ArlValidator {
       New-Item -ItemType Directory -Force -Path $App | Out-Null
       Move-Item (Join-Path $tmp "packages") $App
       Copy-Item (Join-Path $tmp "apps\web\public\validator.ps1") $Script -Force
-      Set-Content -Path (Join-Path $App "package.json") -Encoding ascii -Value '{ "name": "arl-validator", "private": true, "type": "module" }'
-      # The one dependency, at the version the verifier is tested with.
-      $viem = (Get-Content (Join-Path $App "packages\verifier\package.json") -Raw | ConvertFrom-Json).dependencies.viem
-      $pq = (Get-Content (Join-Path $App "packages\protocol\package.json") -Raw | ConvertFrom-Json).dependencies."@noble/post-quantum"
+      # The dependencies and all that they need, each at the version and checksum of the lock.
+      Move-Item (Join-Path $App "packages\verifier\install\*") $App
       Remove-Item $tmp -Recurse -Force
       Push-Location $App
-      try { & cmd /c "npm install viem@$viem @noble/post-quantum@$pq --save-exact --no-audit --no-fund --loglevel=error" } finally { Pop-Location }
+      try { & cmd /c "npm ci --omit=dev --ignore-scripts --no-audit --no-fund --loglevel=error" } finally { Pop-Location }
       $installed = ($LASTEXITCODE -eq 0)
       if ($installed) {
         New-Item -ItemType Directory -Force -Path (Join-Path $App "node_modules\@arl") | Out-Null
         New-Item -ItemType Junction -Path $link -Target (Join-Path $App "packages\protocol") | Out-Null
       }
-      if (-not $installed) { Say "npm could not install the validator's one dependency. Check the internet connection and run the line again." "Red"; return }
+      if (-not $installed) { Say "npm could not install the validator's dependencies. Check the internet connection and run the line again." "Red"; return }
 
       # 3. The validator's account.
       if (-not (Test-Path $KeyFile)) {

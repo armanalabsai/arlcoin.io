@@ -13,14 +13,12 @@ permissions:
   contents: read
 
 # Actions are pinned to full commit SHAs; the tag is noted for review.
+# Two jobs (security report 2026-12-31): dependencies install and run only in `build`, which has no
+# publishing right. `publish` holds the OIDC token and runs no code from a dependency.
 jobs:
-  publish:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment: npm
-    permissions:
-      contents: read
-      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -28,14 +26,43 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
-          registry-url: https://registry.npmjs.org
       - name: Install, test and build
         run: |
           npm ci
           npm test -w n8n-nodes-arl
           npm run build -w n8n-nodes-arl
-      - name: Publish with provenance
-        working-directory: packages/n8n-nodes-arl
+          mkdir packed && npm pack -w n8n-nodes-arl --ignore-scripts --pack-destination packed
+          tar -xzf packed/*.tgz -C packed
+          tar -czf package.tgz -C packed/package .
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package
+          path: package.tgz
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: npm
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package
+      - name: Install the pinned npm
         run: |
-          npm install -g npm@11
-          npm stage publish . --provenance --access public
+          curl -fsSL --proto '=https' -o npm.tgz https://registry.npmjs.org/npm/-/npm-11.21.3.tgz
+          test "$(openssl dgst -sha512 -binary npm.tgz | base64 -w0)" = "5Cf+jE+XctbhH/zjOOqXC+ity7eec/Tkk4Ql38tf6w+1htp2wYPHmE4c1R1Es3DY227Ac14+SLrlYJwkBicbTg=="
+          npm install -g --ignore-scripts ./npm.tgz
+      - name: Publish with provenance
+        run: |
+          mkdir package && tar -xzf package.tgz -C package
+          cd package
+          npm stage publish . --provenance --access public --ignore-scripts
