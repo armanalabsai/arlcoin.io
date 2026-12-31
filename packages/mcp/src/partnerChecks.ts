@@ -329,7 +329,18 @@ export const EPOCHRAIL_KEYS: Readonly<Record<string, string>> = {
 };
 const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
 
-export async function checkEpochRail(evidence: unknown): Promise<Record<string, unknown>> {
+/** What the caller asked EpochRail for. The signature alone says only that EpochRail once signed it. */
+export interface EpochRailExpectation {
+  /** The route the data was requested from, without its query string. */
+  expectedPathname?: string;
+  /** Unix seconds: an answer signed earlier is refused. */
+  notBefore?: bigint;
+}
+
+export async function checkEpochRail(
+  evidence: unknown,
+  expected: EpochRailExpectation = {},
+): Promise<Record<string, unknown>> {
   const no = (reason: string) => ({ check: "EpochRail signed response", accepted: false, reason });
   if (!isObject(evidence)) return no("evidence is not an object");
   if (evidence.version !== EPOCHRAIL_EVIDENCE) return no("unknown evidence version");
@@ -355,6 +366,16 @@ export async function checkEpochRail(evidence: unknown): Promise<Record<string, 
   signed.set(head);
   signed.set(body, head.length);
   if (!(await ed25519Verify(key, sig, signed))) return no("signature does not verify");
+  if (expected.expectedPathname !== undefined && pathname !== expected.expectedPathname) {
+    return no("pathname is not the expected one");
+  }
+  if (expected.notBefore !== undefined) {
+    const at = Date.parse(timestamp);
+    if (Number.isNaN(at)) return no("timestamp is not a real date");
+    if (BigInt(Math.floor(at / 1000)) < expected.notBefore) {
+      return no("the response was signed before notBefore");
+    }
+  }
   const bodySha256 = `0x${await sha256Hex(body)}`;
   let parsed: unknown;
   try {
@@ -380,6 +401,10 @@ export async function checkEpochRail(evidence: unknown): Promise<Record<string, 
     bodySha256,
     bodyBytes: body.length,
     events,
+    notCompared: [
+      ...(expected.expectedPathname === undefined ? ["pathname"] : []),
+      ...(expected.notBefore === undefined ? ["timestamp"] : []),
+    ],
   };
 }
 
@@ -387,7 +412,7 @@ export function epochRailTool(): Tool {
   return {
     name: "arl_check_epochrail_response",
     description:
-      "Check an EpochRail signed point-in-time response (https://epochrail.com) before relying on the data: verifies the Ed25519 signature over timestamp, path and the raw body against EpochRail's published key (pinned in ARL, never taken from the evidence), then reproduces the body's SHA-256 and event count and compares them with any claimed values. Evidence format pit-signed-response-evidence/1. Offline; calls nobody.",
+      "Check an EpochRail signed point-in-time response (https://epochrail.com) before relying on the data: verifies the Ed25519 signature over timestamp, path and the raw body against EpochRail's published key (pinned in ARL, never taken from the evidence), then reproduces the body's SHA-256 and event count and compares them with any claimed values. The signature alone also fits an old answer or one of another route, so set expectedPathname to the route you asked and notBefore to the time you asked; notCompared lists what you left out. The query string is not part of what EpochRail signs. Evidence format pit-signed-response-evidence/1. Offline; calls nobody.",
     inputSchema: {
       type: "object",
       properties: {
@@ -396,12 +421,37 @@ export function epochRailTool(): Tool {
           description:
             "{version, key_id, pathname, timestamp, body_base64, signature_base64, claimed?}",
         },
+        expectedPathname: {
+          type: "string",
+          description:
+            "The route you requested, without the query string; another route is refused",
+        },
+        notBefore: {
+          type: "string",
+          description: "Unix seconds, as a string; an answer signed earlier is refused",
+        },
       },
       required: ["evidence"],
       additionalProperties: false,
     },
     async run(args) {
-      return checkEpochRail(args.evidence);
+      const { expectedPathname, notBefore } = args;
+      if (
+        expectedPathname !== undefined &&
+        (typeof expectedPathname !== "string" || !expectedPathname.startsWith("/"))
+      ) {
+        throw new PartnerInputError("expectedPathname must be a path that starts with /");
+      }
+      if (
+        notBefore !== undefined &&
+        (typeof notBefore !== "string" || !/^[0-9]{1,20}$/.test(notBefore))
+      ) {
+        throw new PartnerInputError("notBefore must be unix seconds, as a string");
+      }
+      return checkEpochRail(args.evidence, {
+        ...(typeof expectedPathname === "string" ? { expectedPathname } : {}),
+        ...(typeof notBefore === "string" ? { notBefore: BigInt(notBefore) } : {}),
+      });
     },
   };
 }

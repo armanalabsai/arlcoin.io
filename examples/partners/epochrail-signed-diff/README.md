@@ -59,7 +59,9 @@ wrong timestamp or another route into a rejected job.
 ## What a validator does and does not confirm
 
 A validator confirms that EpochRail signed exactly these bytes for this route at this timestamp. It
-does not fetch EpochRail and does not judge the data inside the diff. The published key is at
+does not fetch EpochRail and does not judge the data inside the diff. The route and the timestamp are
+the ones in the evidence file: the buyer pins that file, so the buyer checks that it is the route and
+the day it wants before opening the job. The published key is at
 <https://epochrail.com/.well-known/pit-public-key.json>; anyone can compare it with the pinned one
 during the job's challenge window.
 

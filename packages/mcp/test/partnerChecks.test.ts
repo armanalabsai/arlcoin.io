@@ -149,6 +149,45 @@ describe("EpochRail signed response", () => {
     const key = { ...evidence, key_id: "attacker-key" };
     assert.match(String((await checkEpochRail(key)).reason), /not a trusted EpochRail key/);
   });
+
+  it("says which parts it was not asked to compare", async () => {
+    const r = await checkEpochRail(evidence);
+    assert.deepEqual(r.notCompared, ["pathname", "timestamp"]);
+    const both = await checkEpochRail(evidence, {
+      expectedPathname: String(evidence.pathname),
+      notBefore: 0n,
+    });
+    assert.equal(both.accepted, true, String(both.reason));
+    assert.deepEqual(both.notCompared, []);
+  });
+
+  it("refuses a genuine answer of another route", async () => {
+    const r = await checkEpochRail(evidence, { expectedPathname: "/v1/another-route" });
+    assert.equal(r.accepted, false);
+    assert.match(String(r.reason), /pathname is not the expected one/);
+  });
+
+  it("refuses a genuine answer signed before the caller's time, to the second", async () => {
+    const at = BigInt(Math.floor(Date.parse(String(evidence.timestamp)) / 1000));
+    assert.equal((await checkEpochRail(evidence, { notBefore: at })).accepted, true);
+    const late = await checkEpochRail(evidence, { notBefore: at + 1n });
+    assert.equal(late.accepted, false);
+    assert.match(String(late.reason), /signed before notBefore/);
+  });
+
+  it("takes both over the tool and refuses a malformed one", async () => {
+    const tool = partnerTools(chainWithRoot("0x")).find(
+      (t) => t.name === "arl_check_epochrail_response",
+    );
+    assert.ok(tool);
+    const old = (await tool.run({ evidence, notBefore: "99999999999" })) as { accepted: boolean };
+    assert.equal(old.accepted, false);
+    await assert.rejects(async () => tool.run({ evidence, notBefore: "yesterday" }), /notBefore/);
+    await assert.rejects(
+      async () => tool.run({ evidence, expectedPathname: "" }),
+      /expectedPathname/,
+    );
+  });
 });
 
 describe("signed review verdict", () => {

@@ -14,200 +14,364 @@
     "streaming": false,
     "pushNotifications": false
   },
-  "defaultInputModes": ["application/json"],
-  "defaultOutputModes": ["application/json"],
+  "defaultInputModes": [
+    "application/json"
+  ],
+  "defaultOutputModes": [
+    "application/json"
+  ],
   "skills": [
     {
       "id": "arl_check_task",
       "name": "arl_check_task",
       "description": "Validate an arl-task/1 task and check it against its arl-policy/1 policy. Returns the task hash, the hash committed on chain, and the policy verdict. Reads nothing from the chain. Send a data part { \"skill\": \"arl_check_task\", \"arguments\": { ... } }.",
-      "tags": ["arl", "base", "escrow", "verification"]
+      "tags": [
+        "arl",
+        "base",
+        "escrow",
+        "verification"
+      ]
     },
     {
       "id": "arl_list_policies",
       "name": "arl_list_policies",
       "description": "The built-in arl-policy/1 verification policies with their hashes: which workload classes, tiers, committee sizes, windows and evidence each allows. Send a data part { \"skill\": \"arl_list_policies\", \"arguments\": { ... } }.",
-      "tags": ["arl", "base", "escrow", "verification"]
+      "tags": [
+        "arl",
+        "base",
+        "escrow",
+        "verification"
+      ]
     },
     {
       "id": "arl_get_job",
       "name": "arl_get_job",
       "description": "Read a verified job on the ARL escrow (ARL or USDC) on Base Mainnet, or on the USDC escrow on BNB Chain, Optimism or Polygon: status, client, provider, budget, deadline, committee configuration and the committee's verdict, all at one block that the answer names. Send a data part { \"skill\": \"arl_get_job\", \"arguments\": { ... } }.",
-      "tags": ["arl", "base", "escrow", "verification"]
+      "tags": [
+        "arl",
+        "base",
+        "escrow",
+        "verification"
+      ]
     },
     {
       "id": "arl_release_decision",
       "name": "arl_release_decision",
       "description": "For an escrow or marketplace that keeps its own contract: should it release, refund, wait or hold the payment for a piece of work, on ARL's verdict? Reads the ARL job and the committee's verdict on Base Mainnet at one block and decides: release (approved, final, provider paid), refund (rejected, expired or failed), wait (voting, challenge window open or disputed) or hold (approved, but not for what you expected, or by a single validator). Say what your own payment is for: expectedProvider, expectedSpecHash, minBudget and expectedDeliverable are compared with the job, and the answer names its client, provider, budget, specification hash and tier. Read-only; moves nothing. Send a data part { \"skill\": \"arl_release_decision\", \"arguments\": { ... } }.",
-      "tags": ["arl", "base", "escrow", "verification"]
+      "tags": [
+        "arl",
+        "base",
+        "escrow",
+        "verification"
+      ]
     },
     {
       "id": "arl_get_job_audit",
       "name": "arl_get_job_audit",
       "description": "Read the audit trail of a verified job on Base Mainnet (ARL or USDC escrow): every on-chain event of the job in order (opened, configured, funded, committee approved and accepted, deliverable submitted, votes, verdict, dispute, finalization, payment or refund), each with who acted, the time, the transaction and the hashes it carried. Read at one block that the answer names; an empty trail means the job has no events on the verified evaluator's escrow. Send a data part { \"skill\": \"arl_get_job_audit\", \"arguments\": { ... } }.",
-      "tags": ["arl", "base", "escrow", "verification"]
+      "tags": [
+        "arl",
+        "base",
+        "escrow",
+        "verification"
+      ]
     },
     {
       "id": "arl_get_job_receipt",
       "name": "arl_get_job_receipt",
       "description": "Read the portable receipt of a finalized verified job on Base Mainnet and prepare the unsigned transaction that records it on the Ethereum Attestation Service (EAS): client, provider and its ERC-8004 agent, the committee's verdict, the deliverable, spec and vote hashes, and when it was finalized. The receipt is null while the job is not finalized. Nothing is signed or sent: `attest` is for the caller's own wallet (usually the provider, whose record it is), and `registerSchema` appears while the schema is not on EAS yet. Send a data part { \"skill\": \"arl_get_job_receipt\", \"arguments\": { ... } }.",
-      "tags": ["arl", "base", "escrow", "verification"]
+      "tags": [
+        "arl",
+        "base",
+        "escrow",
+        "verification"
+      ]
     },
     {
       "id": "arl_get_agent_outcomes",
       "name": "arl_get_agent_outcomes",
       "description": "Read an agent's verified record on Base Mainnet: how many of its jobs the ARL and the USDC verified evaluators approved and rejected. The evaluators keep these counts themselves (outcomesOf), so a reputation registry refusing a write cannot erase them. Read at one block that the answer names. Send a data part { \"skill\": \"arl_get_agent_outcomes\", \"arguments\": { ... } }.",
-      "tags": ["arl", "base", "escrow", "verification"]
+      "tags": [
+        "arl",
+        "base",
+        "escrow",
+        "verification"
+      ]
     },
     {
       "id": "arl_get_agent_score",
       "name": "arl_get_agent_score",
       "description": "Compute an agent's ARL score (arl-reputation/1) on Base Mainnet from verified outcomes only: the feedback the verified evaluators wrote to the ERC-8004 ReputationRegistry, joined to its jobs, plus jobs the agent took and let expire. score_bps runs from 0 to 10000 and is null below 3 outcomes from 2 distinct clients; each outcome is weighted by budget and age, and no client counts for more than 25 %. Lists the outcomes it used. Send a data part { \"skill\": \"arl_get_agent_score\", \"arguments\": { ... } }.",
-      "tags": ["arl", "base", "escrow", "verification"]
+      "tags": [
+        "arl",
+        "base",
+        "escrow",
+        "verification"
+      ]
     },
     {
       "id": "arl_get_agent",
       "name": "arl_get_agent",
       "description": "Read an agent's passport on Base Mainnet: who the ERC-8004 agent is (registered or not, owner, and the name and description its owner states in the registration file, which are untrusted text) and what it has verifiably done (its arl-reputation/1 score, its verified outcomes and when the first and latest were). Read at one block that the answer names. Send a data part { \"skill\": \"arl_get_agent\", \"arguments\": { ... } }.",
-      "tags": ["arl", "base", "escrow", "verification"]
+      "tags": [
+        "arl",
+        "base",
+        "escrow",
+        "verification"
+      ]
     },
     {
       "id": "arl_get_agent_elsewhere",
       "name": "arl_get_agent_elsewhere",
       "description": "Look up an ERC-8004 agent registered on Ethereum or BNB Chain and what it has verifiably done on ARL Protocol. ARL's verified record lives on Base Mainnet, so the answer gives the agent's identity on its own chain (owner, and the name and description its owner states, which are untrusted text) and the ARL agents on Base that the same owner wallet stands behind, each with its score link. An empty list means that owner has no ARL record yet. Send a data part { \"skill\": \"arl_get_agent_elsewhere\", \"arguments\": { ... } }.",
-      "tags": ["arl", "base", "escrow", "verification"]
+      "tags": [
+        "arl",
+        "base",
+        "escrow",
+        "verification"
+      ]
     },
     {
       "id": "arl_get_agents_by_wallet",
       "name": "arl_get_agents_by_wallet",
       "description": "Find the ERC-8004 agents a wallet stands behind on ARL Protocol (Base Mainnet): agents whose latest committee-approved verified job named the wallet as provider, and agents the wallet owns in the IdentityRegistry. Only agents that took an ARL verified job are considered, since only they can have an ARL record; an empty list means the wallet has no ARL signal. Read at one block that the answer names. Send a data part { \"skill\": \"arl_get_agents_by_wallet\", \"arguments\": { ... } }.",
-      "tags": ["arl", "base", "escrow", "verification"]
+      "tags": [
+        "arl",
+        "base",
+        "escrow",
+        "verification"
+      ]
     },
     {
       "id": "arl_get_trust_graph",
       "name": "arl_get_trust_graph",
       "description": "Read the trust graph of verified work on Base Mainnet: every agent with a verified outcome and its ARL score (arl-reputation/1), and one edge per client and agent with how their jobs ended (completed, rejected, expired, disputed) and what was paid. Built from the same on-chain records as the score, so an edge exists only where a staked committee settled a job or the agent let one expire. Send a data part { \"skill\": \"arl_get_trust_graph\", \"arguments\": { ... } }.",
-      "tags": ["arl", "base", "escrow", "verification"]
+      "tags": [
+        "arl",
+        "base",
+        "escrow",
+        "verification"
+      ]
     },
     {
       "id": "arl_list_validators",
       "name": "arl_list_validators",
       "description": "List the validators of the verified evaluators on Base Mainnet: every address that staked, its stake and the part locked as bonds on running jobs (base units of the stake token), the jobs it accepted, its votes by direction, its slashes, and since when it has staked. Anyone can stake and be named on a committee; this is the record to read before naming one. Read at one block that the answer names. Send a data part { \"skill\": \"arl_list_validators\", \"arguments\": { ... } }.",
-      "tags": ["arl", "base", "escrow", "verification"]
+      "tags": [
+        "arl",
+        "base",
+        "escrow",
+        "verification"
+      ]
     },
     {
       "id": "arl_check_evidence",
       "name": "arl_check_evidence",
       "description": "Check an arl-evidence/2 package offline: that the settlement record it carries, the task, the proof and the policy agree. Returns the outcome and the vote counts. It does not read the chain (chainRead is false): the record is the package's own claim until `arl-verifier verify-bundle` re-reads it. `deployment` says whether the record names an ARL escrow and evaluator: current, retired, or unknown; a package with an unknown deployment proves nothing about ARL. Send a data part { \"skill\": \"arl_check_evidence\", \"arguments\": { ... } }.",
-      "tags": ["arl", "base", "escrow", "verification"]
+      "tags": [
+        "arl",
+        "base",
+        "escrow",
+        "verification"
+      ]
     },
     {
       "id": "arl_check_verdict",
       "name": "arl_check_verdict",
       "description": "Verification without escrow (arl-attestation/1): decide a verdict from validator signatures. The platform keeps its own payments; it sends the signed verdicts it collected for one request, and this checks each signature, that it is about this request, spec and deliverable, and that the signer has at least minStake free stake on the ARL verified evaluator now. Signatures stay valid, so use a fresh random requestId for every payment, set notBefore to the time you opened the request, and pay on a verdict once. Returns approved, rejected or undecided. Send a data part { \"skill\": \"arl_check_verdict\", \"arguments\": { ... } }.",
-      "tags": ["arl", "base", "escrow", "verification"]
+      "tags": [
+        "arl",
+        "base",
+        "escrow",
+        "verification"
+      ]
     },
     {
       "id": "arl_check_payee",
       "name": "arl_check_payee",
       "description": "Before paying an agent's wallet, check a Proof Rail payee-check receipt for that wallet, next to the agent's ARL record. Proof Rail checks the payee only: whether a current public record proves control of the address; it never holds funds and the receipt is not KYC. Get the receipt from Proof Rail (x402, 0.01 USDC: POST https://proofrail.me/api/v1/agent/payee-check); this tool does not pay or call Proof Rail. It checks the Ed25519 signature against Proof Rail's published key, that the receipt is for this wallet, on record and active, and its age, then returns the result with the receipt time and the receipt unchanged. Send a data part { \"skill\": \"arl_check_payee\", \"arguments\": { ... } }.",
-      "tags": ["arl", "base", "escrow", "verification"]
+      "tags": [
+        "arl",
+        "base",
+        "escrow",
+        "verification"
+      ]
     },
     {
       "id": "arl_check_x402_payment",
       "name": "arl_check_x402_payment",
       "description": "Before paying an x402 seller, decide whether this payment is allowed. Pass one accepts entry and this agent's limits. The seller's verified ARL score, a small allowance for a seller with no record, the chain lookup and an optional Proof Rail receipt are checked by @arl/payment-guard (the same rules as its x402 callback). The limits also refuse an amount above maxAmount, a network the agent did not allow (Base by default), and an asset other than the ones it allows (USDC on Base by default). Returns allow or deny, with a reason code and a message for each. This tool does not pay, sign or hold a key. Send a data part { \"skill\": \"arl_check_x402_payment\", \"arguments\": { ... } }.",
-      "tags": ["arl", "base", "escrow", "verification"]
+      "tags": [
+        "arl",
+        "base",
+        "escrow",
+        "verification"
+      ]
     },
     {
       "id": "arl_check_mpp_payment",
       "name": "arl_check_mpp_payment",
       "description": "Check an MPP payment before signing. Pass the resolved challenge (network, recipient, atomic amount and token address) and caller limits. Uses arlMppAuthorize to check the seller's Base record. Returns allow or deny, reasons and a proof link when available. Never pays or signs. Send a data part { \"skill\": \"arl_check_mpp_payment\", \"arguments\": { ... } }.",
-      "tags": ["arl", "base", "escrow", "verification"]
+      "tags": [
+        "arl",
+        "base",
+        "escrow",
+        "verification"
+      ]
     },
     {
       "id": "arl_check_fairseal_receipt",
       "name": "arl_check_fairseal_receipt",
       "description": "Check a FairSeal notarize receipt (https://fairseal.io) before relying on the input it covers: recomputes the leaf SHA256(receipt_id || payload_hash), folds the Merkle path to merkle_root, and (by default) reads FairSeal's anchor contract on Base to confirm that root is anchored for the receipt's batch. Optionally compares payload_hash with the hash you expect. The receipt proves existence and integrity of the payload hash at a verifiable time, not randomness. Does not call FairSeal. Send a data part { \"skill\": \"arl_check_fairseal_receipt\", \"arguments\": { ... } }.",
-      "tags": ["arl", "base", "escrow", "verification"]
+      "tags": [
+        "arl",
+        "base",
+        "escrow",
+        "verification"
+      ]
     },
     {
       "id": "arl_check_signed_stamp",
       "name": "arl_check_signed_stamp",
       "description": "Check an outside checker's signed stamp on a piece of work before you accept or pay for it: that the stamp's entry_hash is the SHA-256 of its canonical JSON, that the pinned Ed25519 key signed it, that it covers exactly this work (output_sha256), and that its verdict is pass. Give the checker's public key yourself (32 bytes, base64), from a source you trust, never from the stamp. Offline; calls nobody. Send a data part { \"skill\": \"arl_check_signed_stamp\", \"arguments\": { ... } }.",
-      "tags": ["arl", "base", "escrow", "verification"]
+      "tags": [
+        "arl",
+        "base",
+        "escrow",
+        "verification"
+      ]
     },
     {
       "id": "arl_check_signed_verdict",
       "name": "arl_check_signed_verdict",
       "description": "Check a reviewer's signed verdict on a job's terms before funding or paying: the verdict is a Nostr event (NIP-01 id, BIP-340 Schnorr signature). Confirms the event id, that your pinned key signed it, that its content.artifact_hash is the SHA-256 of exactly these terms, and that the verdict lets the work go ahead (approve or approve_with_concerns). Give the reviewer's public key yourself (64 hex x-only), never from the event. Offline; calls nobody. Send a data part { \"skill\": \"arl_check_signed_verdict\", \"arguments\": { ... } }.",
-      "tags": ["arl", "base", "escrow", "verification"]
+      "tags": [
+        "arl",
+        "base",
+        "escrow",
+        "verification"
+      ]
     },
     {
       "id": "arl_check_epochrail_response",
       "name": "arl_check_epochrail_response",
-      "description": "Check an EpochRail signed point-in-time response (https://epochrail.com) before relying on the data: verifies the Ed25519 signature over timestamp, path and the raw body against EpochRail's published key (pinned in ARL, never taken from the evidence), then reproduces the body's SHA-256 and event count and compares them with any claimed values. Evidence format pit-signed-response-evidence/1. Offline; calls nobody. Send a data part { \"skill\": \"arl_check_epochrail_response\", \"arguments\": { ... } }.",
-      "tags": ["arl", "base", "escrow", "verification"]
+      "description": "Check an EpochRail signed point-in-time response (https://epochrail.com) before relying on the data: verifies the Ed25519 signature over timestamp, path and the raw body against EpochRail's published key (pinned in ARL, never taken from the evidence), then reproduces the body's SHA-256 and event count and compares them with any claimed values. The signature alone also fits an old answer or one of another route, so set expectedPathname to the route you asked and notBefore to the time you asked; notCompared lists what you left out. The query string is not part of what EpochRail signs. Evidence format pit-signed-response-evidence/1. Offline; calls nobody. Send a data part { \"skill\": \"arl_check_epochrail_response\", \"arguments\": { ... } }.",
+      "tags": [
+        "arl",
+        "base",
+        "escrow",
+        "verification"
+      ]
     },
     {
       "id": "arl_check_order_proof",
       "name": "arl_check_order_proof",
       "description": "Check the signed record of online orders (arl-order-proof/1) before a refund or a dispute answer. The buyer or the buyer's agent, the merchant, the carrier and the warehouse each sign their own events; pass the registry of their keys and the orders. For each order it checks every signature against the registered key and returns: whether the order was inside what the buyer allowed, whether it was delivered, whether a not-received claim is supported or contradicted by the carrier's signed delivery, and for a return whether the parcel that came back matches the one sent (weight, serial number, condition, return window), as refund approve, waiting or hold with a reason for each finding. Offline: it calls nobody, pays nothing and holds no key. Format and a demo: https://github.com/armanalabsai/arlcoin.io/tree/main/examples/order-proof Send a data part { \"skill\": \"arl_check_order_proof\", \"arguments\": { ... } }.",
-      "tags": ["arl", "base", "escrow", "verification"]
+      "tags": [
+        "arl",
+        "base",
+        "escrow",
+        "verification"
+      ]
     },
     {
       "id": "arl_check_handover",
       "name": "arl_check_handover",
       "description": "Check a signed chain of custody (arl-handover-proof/1) before a claim answer or a payment that waits on delivery: air cargo (tendered, accepted, uplifted, arrived, received), rentals, insured items, or a profile the file defines. Each party signs its own step (reference, pieces, weight, serial, meter, condition); pass the registry of their keys and the records, and optionally terms per record_id ({ release_on, deliver_by, late_after_hours, hold_on }). For each record it checks every signature against the registered key and the order of the steps, and returns the last step reached, where the pieces, weight, serial, reference or condition changed and between which two roles, whether a loss, shortage or damage claim is supported or contradicted, and with terms a settlement decision: release, hold (with the two roles liable) or wait. Records can be built from Cargo-IMP FSU, IATA ONE Record or GS1 EPCIS 2.0 events with the adapters in the repository. Offline: it calls nobody, pays nothing and holds no key. Format, adapters and a demo: https://github.com/armanalabsai/arlcoin.io/tree/main/examples/handover-proof Send a data part { \"skill\": \"arl_check_handover\", \"arguments\": { ... } }.",
-      "tags": ["arl", "base", "escrow", "verification"]
+      "tags": [
+        "arl",
+        "base",
+        "escrow",
+        "verification"
+      ]
     },
     {
       "id": "arl_prepare_job",
       "name": "arl_prepare_job",
       "description": "Step 1 of opening a task as a verified job: validates the task against its policy and returns the unsigned createJob transaction for the user's own wallet (the client) to sign and send on Base Mainnet. Read the jobId from the JobCreated event of its receipt, then call arl_prepare_funding. Send a data part { \"skill\": \"arl_prepare_job\", \"arguments\": { ... } }.",
-      "tags": ["arl", "base", "escrow", "verification"]
+      "tags": [
+        "arl",
+        "base",
+        "escrow",
+        "verification"
+      ]
     },
     {
       "id": "arl_prepare_funding",
       "name": "arl_prepare_funding",
       "description": "Step 2 of opening a task: for the jobId created in step 1, returns the unsigned configure, setBudget, approve and fund transactions, in order, for the client wallet. Pass the same arguments as arl_prepare_job. Send a data part { \"skill\": \"arl_prepare_funding\", \"arguments\": { ... } }.",
-      "tags": ["arl", "base", "escrow", "verification"]
+      "tags": [
+        "arl",
+        "base",
+        "escrow",
+        "verification"
+      ]
     },
     {
       "id": "arl_request_verification",
       "name": "arl_request_verification",
       "description": "Have a claim checked instead of believed: \"the tests of this repository pass at this commit\". Use it for code an AI assistant (or anyone) says is finished. Opens a request on ARL's verification queue; staked validators re-run the tests in an isolated container without network and sign the result. Needs a public https repository and a commit: the full commit id, or a branch, tag or short id that is resolved to the full id before the request opens. Pick the runtime the project uses: \"npm\" installs the locked dependencies (package-lock.json) and runs npm test; \"pytest\" installs requirements.txt and runs pytest; \"node\" (node --test) and \"python\" (python -m unittest discover) run from the checkout alone, with no install. Returns a requestId and a proof page; read the outcome with arl_get_verification. Checks only what can be re-run, never opinions. If the queue charges a fee, the terms are returned instead: the user pays them from their own wallet and the call is repeated with paymentTx. Send a data part { \"skill\": \"arl_request_verification\", \"arguments\": { ... } }.",
-      "tags": ["arl", "base", "escrow", "verification"]
+      "tags": [
+        "arl",
+        "base",
+        "escrow",
+        "verification"
+      ]
     },
     {
       "id": "arl_get_verification",
       "name": "arl_get_verification",
       "description": "Read the outcome of a verification request: approved, rejected, pending or undecided, with the validators that signed. A signature counts only from a signer with enough free stake on the ARL verified evaluator at the block read (default: 2 signers, 100 ARL each). For a tests-pass claim it also returns the repository, commit and what the outcome means. Send a data part { \"skill\": \"arl_get_verification\", \"arguments\": { ... } }.",
-      "tags": ["arl", "base", "escrow", "verification"]
+      "tags": [
+        "arl",
+        "base",
+        "escrow",
+        "verification"
+      ]
     },
     {
       "id": "arl_request_numbers_check",
       "name": "arl_request_numbers_check",
       "description": "Have figures checked instead of believed: \"column X of this CSV file sums to Y\" (also count, mean, min, max). Use it for a total, an average or a row count that an AI assistant (or anyone) reports from a spreadsheet or a data export. Name the file by an https URL and its SHA-256; staked validators fetch that exact file, recompute each figure in an isolated container without network and sign the result. A computed value is rounded half up to the number of decimals the stated figure is written with. Returns the requestId and a proof page; read the outcome with arl_get_verification. Nothing is signed or paid by this tool Send a data part { \"skill\": \"arl_request_numbers_check\", \"arguments\": { ... } }.",
-      "tags": ["arl", "base", "escrow", "verification"]
+      "tags": [
+        "arl",
+        "base",
+        "escrow",
+        "verification"
+      ]
     },
     {
       "id": "arl_request_calc_check",
       "name": "arl_request_calc_check",
       "description": "Have calculations checked instead of believed: \"this calculation gives this result\", such as a monthly payment, a percentage, a total or a unit conversion that an AI assistant (or anyone) worked out. Each calculation is written with digits, a decimal point, + - * / ** and parentheses (for 12% of 340 write 340*12/100). Staked validators recompute every one exactly, with decimal arithmetic, in an isolated container without network and sign the result. A computed value is rounded half up to the number of decimals the stated result is written with. Returns the requestId and a proof page; read the outcome with arl_get_verification. Nothing is signed or paid by this tool Send a data part { \"skill\": \"arl_request_calc_check\", \"arguments\": { ... } }.",
-      "tags": ["arl", "base", "escrow", "verification"]
+      "tags": [
+        "arl",
+        "base",
+        "escrow",
+        "verification"
+      ]
     },
     {
       "id": "arl_request_source_check",
       "name": "arl_request_source_check",
       "description": "Have quoted figures checked against their source instead of believed: \"these amounts, rates or totals appear in this document\". Use it when an AI assistant (or anyone) reports numbers it read from an invoice, a contract, a statement or a report. Send the document text and the figures as plain numbers; staked validators read every number in the text the way people write them (1.234,56 and 1,234.56 are the same) in an isolated container without network and sign whether each figure is there. The document text becomes part of the public proof. Returns the requestId and a proof page; read the outcome with arl_get_verification. Nothing is signed or paid by this tool Send a data part { \"skill\": \"arl_request_source_check\", \"arguments\": { ... } }.",
-      "tags": ["arl", "base", "escrow", "verification"]
+      "tags": [
+        "arl",
+        "base",
+        "escrow",
+        "verification"
+      ]
     },
     {
       "id": "arl_request_code_check",
       "name": "arl_request_code_check",
       "description": "Have a piece of code checked instead of believed: \"this program runs\" and, when given, \"and prints this\". Use it for a script an AI assistant (or anyone) wrote and said works. Staked validators run it with Python 3.12 or Node in an isolated container without network and with a time limit, compare what it printed, and sign the result. Standard library only: nothing is installed. The code becomes part of the public proof. Returns the requestId and a proof page; read the outcome with arl_get_verification. Nothing is signed or paid by this tool Send a data part { \"skill\": \"arl_request_code_check\", \"arguments\": { ... } }.",
-      "tags": ["arl", "base", "escrow", "verification"]
+      "tags": [
+        "arl",
+        "base",
+        "escrow",
+        "verification"
+      ]
     }
   ]
 }

@@ -6,6 +6,7 @@ documents that back it. What is deployed on Base Mainnet is recorded in
 
 ## 2026-12-31
 
+- EpochRail check (`arl_check_epochrail_response`): `expectedPathname` and `notBefore` bind a signed response to the route and the time the caller asked for; `notCompared` lists what was left out.
 - `arl_release_decision`: the answer names the job's client, provider, budget, specification hash and tier, and `expectedProvider`, `expectedSpecHash` and `minBudget` are compared with it: a mismatch is `hold`. A fallback job, decided by one validator, is held unless `acceptFallback` is set.
 - Validator installer (Linux, macOS): the one-line install records the commit it installed, read from the archive GitHub serves, so the first automatic update already checks that the new code continues from it.
 - Validator: a job is accepted only while at least 35 minutes are left to vote on it (`minTimeToVote`), so no bond is locked for a vote that can no longer land in time.
