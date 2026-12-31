@@ -9,6 +9,7 @@ on:
       - apps/web/public/validator.ps1
       - apps/web/public/validator.sh
       - packages/verifier/src/**
+      - packages/verifier/install/**
       - packages/protocol/src/**
       - packages/verifier/test/installer-update.sh
       - .github/workflows/validator-installer.yml

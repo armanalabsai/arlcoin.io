@@ -26,7 +26,7 @@ C=cccccccccccccccccccccccccccccccccccccccc
 pack() {
   d="$work/src-$1/arlcoin.io-$1"
   mkdir -p "$d/packages/verifier" "$d/packages/protocol" "$d/apps/web/public"
-  cp -R "$repo/packages/verifier/src" "$repo/packages/verifier/package.json" "$d/packages/verifier/"
+  cp -R "$repo/packages/verifier/src" "$repo/packages/verifier/install" "$repo/packages/verifier/package.json" "$d/packages/verifier/"
   cp -R "$repo/packages/protocol/src" "$repo/packages/protocol/package.json" "$d/packages/protocol/"
   cp "$repo/apps/web/public/validator.sh" "$d/apps/web/public/"
   [ "${2:-}" = broken ] && printf 'process.exit(1);\n' >"$d/packages/verifier/src/cli.ts"
