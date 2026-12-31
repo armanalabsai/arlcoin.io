@@ -158,6 +158,8 @@ describe("content accuracy", () => {
   it("marks as LIVE only what Base Mainnet and the published tools show", () => {
     const live = new Set([
       "token/max-supply",
+      "token/allocation",
+      "token/treasury",
       "token/circulating-supply",
       "token/vesting",
       "token/contract-address",
@@ -170,6 +172,7 @@ describe("content accuracy", () => {
       "technology/agent-tools",
       "technology/zk-privacy",
       "technology/defi",
+      "technology/arl-network",
       "technology/token-contracts",
       "security/fixed-supply",
       "security/review-status",

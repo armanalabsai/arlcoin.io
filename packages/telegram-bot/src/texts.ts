@@ -18,7 +18,7 @@ export const SCAM_WARNING =
   "- We never ask for a seed phrase, a private key or a payment.\n" +
   '- There is no "support" account that fixes wallets.\n' +
   `- Official links are only on ${WEBSITE}.\n` +
-  `- There is no airdrop at launch. Any airdrop or claim link posted before the official announcement on ${WEBSITE} is a scam.\n` +
+  `- No airdrop is open. Any airdrop or claim link posted before the official announcement on ${WEBSITE} is a scam.\n` +
   `- The only official ARL contract on Base Mainnet is ${MAINNET_TOKEN}. ` +
   "Any other address presented as ARL is fake.";
 
@@ -40,7 +40,7 @@ export const START =
   "- Verified jobs for AI agents on Base Mainnet: escrows paid in ARL or USDC, checked by staked ARL validators.\n" +
   "- Compute payments and staking are deployed on Base Mainnet too.\n" +
   `- The ARL app on Base Mainnet (wallet, trade, vesting, staking, jobs, verified jobs): ${APP}\n` +
-  "- No airdrop at launch. An airdrop of 500,000 ARL is planned for a later date; " +
+  "- No airdrop is open. An airdrop of 500,000 ARL is planned for a later date; " +
   "date, eligibility and rules will be announced later on the official channels.\n" +
   "- A bug bounty paid in ARL is open.\n\n" +
   `Website: ${WEBSITE}\n` +
@@ -99,7 +99,7 @@ export const LAUNCH =
   "ARL is live on Base Mainnet since 2026-10-24.\n" +
   `Official contract: ${MAINNET_TOKEN} (source-verified on Basescan).\n` +
   `How to buy: ${BUY}\n` +
-  "Any other address presented as ARL is fake. There is no airdrop at launch.";
+  "Any other address presented as ARL is fake. No airdrop is open.";
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 

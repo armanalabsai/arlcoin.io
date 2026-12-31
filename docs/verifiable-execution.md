@@ -280,8 +280,8 @@ Rules the contract enforces:
 | `minBond` (escrow token)  | 1 ARL                   | Set at deployment per escrow token; for USDC jobs a $10–100 floor                                                                    |
 | Bond per job              | max(floor, budget / 10) | max(floor, budget / 10) when bonds are in the escrow token; the floor alone when they are in another token (USDC jobs bonded in ARL) |
 
-The bond floor is a technical gate against zero-cost votes, not an economic guarantee: until the
-escrow token has a market price, the economic part of the bond is the tenth of the budget.
+The bond floor is a technical gate against zero-cost votes, not an economic guarantee: the
+economic part of the bond is the tenth of the budget.
 
 ## Security invariants
 
@@ -319,9 +319,8 @@ Base including a dispute transaction within the window.
 | No Sybil resistance             | Anyone can stake and be proposed; one operator can run many validators. Only the provider's approval and the bonds limit it    | Validator selection weighted by stake and ERC-8004 history (P2) |
 | Committee chosen by the parties | Client and provider together pick the committee; colluding parties can pick their own validators against nobody but themselves | VRF selection from the staked set (P2, below)                   |
 | Central arbiter                 | The arbiter Safe's signers rule on disputes; a wrong ruling moves one job's escrow between client and provider                 | Proof-resolved disputes (P3); timelock arbiter (P2)             |
-| No validator fees               | Validators are not paid by the contract; until then the operator runs them                                                     | Fee at `configure`, paid to voters on the final side (P2)       |
+| No validator fees               | Validators are not paid by the contract; their share of ARL's fee income is paid outside it                                    | Fee at `configure`, paid to voters on the final side (P2)       |
 | LLM jobs not supported          | GPU LLM inference is not bit-reproducible, so `Reexecution` cannot check it                                                    | `Attested` with TEE quotes (P2), proofs (P3)                    |
-| Bond floor has no market value  | Until the escrow token has a price, the floor only gates zero-cost votes                                                       | USDC jobs with a $10–100 floor (P2)                             |
 | Absence penalty needs a start   | The vote window starts at the first vote or `startVoting`; if nobody starts it, the job waits for its deadline refund          | The gateway starts it on submission (P2)                        |
 
 ## Committee selection by VRF (Phase 2 plan)
@@ -374,9 +373,8 @@ Base including a dispute transaction within the window.
 
 ## Open questions
 
-1. **USDC jobs.** A second `ARLJobs` with USDC as payment token (Phase 2), or USDC only through x402?
-2. **Validator payment.** Fee in the escrow token, paid only to voters on the final side?
-3. **TEE vendor.** Intel TDX, AMD SEV-SNP or NVIDIA confidential GPUs (quote format, Phase 3
+1. **Validator payment.** Fee in the escrow token, paid only to voters on the final side?
+2. **TEE vendor.** Intel TDX, AMD SEV-SNP or NVIDIA confidential GPUs (quote format, Phase 3
    verifier).
-4. **Reuse of an existing escrow for x402.** An audited auth-and-capture escrow for x402 exists in
+3. **Reuse of an existing escrow for x402.** An audited auth-and-capture escrow for x402 exists in
    the Base ecosystem; evaluate it against the gateway above before writing Phase 2.
