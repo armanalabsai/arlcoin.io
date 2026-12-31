@@ -300,7 +300,7 @@ export function arlActions(z: Zod, opts: ArlActionOptions = {}): ArlAction[] {
         const other = committee.find((v) => !allowed.has(String(v).toLowerCase()));
         if (other !== undefined) {
           throw new ArlActionError(
-            `${String(other)} is not an allowed validator; nothing was sent`,
+            `${JSON.stringify(other)} is not an allowed validator; nothing was sent`,
           );
         }
       }
