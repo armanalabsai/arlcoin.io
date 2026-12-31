@@ -209,7 +209,12 @@ try {
             exec,
             specFetcher,
             // The demo job is small and its windows are short; a real validator keeps the defaults.
-            acceptPolicy: { ...DEFAULT_ACCEPT_POLICY, minBudget: 0n, minVoteWindow: 0n },
+            acceptPolicy: {
+              ...DEFAULT_ACCEPT_POLICY,
+              minBudget: 0n,
+              minVoteWindow: 0n,
+              minTimeToVote: 0n,
+            },
           },
           s,
         ),

@@ -238,7 +238,7 @@ export const ENTRIES: readonly Entry[] = [
     id: "airdrop",
     keys: ["airdrop", "claim", "free", "giveaway", "drop"],
     answer:
-      "There is no airdrop at launch. An airdrop of 500,000 ARL is planned for a later date; " +
+      "No airdrop is open. An airdrop of 500,000 ARL is planned for a later date; " +
       "date, eligibility and rules will be announced on the official channels. Any claim link " +
       "before that is a scam.",
   },

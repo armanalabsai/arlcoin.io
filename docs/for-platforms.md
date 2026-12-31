@@ -33,6 +33,9 @@ const v = await checkVerdict(signatures, { requestId, specHash, deliverable });
 if (v.outcome === "approved") releaseYourPayment();
 ```
 
+Use a fresh random `requestId` for every payment, pass `notBefore` (the time you opened the request)
+and pay on a verdict once: [why](verification-service.md#flow).
+
 In Python: `check_verdict(signatures, request_id=..., spec_hash=..., deliverable=...)` from
 `arl-protocol`. Over HTTP: `POST https://arlcoin.io/api/v1/verdicts/check`. Over MCP: `arl_check_verdict`.
 

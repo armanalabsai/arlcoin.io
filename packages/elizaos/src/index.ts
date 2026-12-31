@@ -276,10 +276,20 @@ function walletFrom(runtime: ElizaRuntime): ArlWalletProvider {
         ?.split(",")
         .map((p) => p.trim())
         .filter((p) => p !== "");
+      // ARL_MAX_TOTAL and ARL_ALLOWED_VALIDATORS are optional (security report 2026-12-31). A
+      // total that cannot be read opens nothing, instead of running without it.
+      const total = setting("ARL_MAX_TOTAL");
+      if (total !== undefined && !/^[0-9]+$/.test(total)) return undefined;
+      const validators = setting("ARL_ALLOWED_VALIDATORS")
+        ?.split(",")
+        .map((v) => v.trim())
+        .filter((v) => v !== "");
       return {
         maxBudget: BigInt(max),
         token,
+        ...(total !== undefined ? { maxTotal: BigInt(total) } : {}),
         ...(providers?.length ? { providers } : {}),
+        ...(validators?.length ? { validators } : {}),
       };
     },
   };

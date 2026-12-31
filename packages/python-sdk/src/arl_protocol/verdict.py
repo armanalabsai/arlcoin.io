@@ -74,11 +74,16 @@ def check_verdict(
     deliverable: str,
     threshold: Optional[int] = None,
     min_stake: Optional[int] = None,
+    not_before: Optional[int] = None,
     token: str = "ARL",
     api: str = AGENT_API,
     post: Post = http_post,
 ) -> Verdict:
-    """Decides a verdict from the validators' signatures through the Agent API."""
+    """Decides a verdict from the validators' signatures through the Agent API.
+
+    Signatures stay valid, so use a fresh random ``request_id`` for every payment, set
+    ``not_before`` to the time (unix seconds) you opened the request, and pay on a verdict once.
+    """
     for name, value in (
         ("request_id", request_id),
         ("spec_hash", spec_hash),
@@ -88,6 +93,10 @@ def check_verdict(
             raise ArlError(f"{name} must be 32 bytes of hex (0x + 64 characters)")
     if token not in ("ARL", "USDC"):
         raise ArlError("token must be ARL or USDC")
+    if not_before is not None and (
+        isinstance(not_before, bool) or not isinstance(not_before, int) or not_before < 0
+    ):
+        raise ArlError("not_before must be unix seconds")
     if len(signatures) > 64:
         raise ArlError("at most 64 signatures")
     body: dict = {
@@ -101,6 +110,8 @@ def check_verdict(
         body["threshold"] = threshold
     if min_stake is not None:
         body["minStake"] = str(min_stake)
+    if not_before is not None:
+        body["notBefore"] = str(not_before)
     r = post(f"{api}/verdicts/check", body)
     return Verdict(
         outcome=r["outcome"],
