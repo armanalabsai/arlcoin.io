@@ -80,6 +80,10 @@ before `arl_open_task` sends any transaction.
   read is not skipped: it may be the failing one.
 - An offer must name its amount in plain decimal digits. One that names none is refused. One that
   names both `amount` and `maxAmountRequired` is judged by the larger.
+- The x402 `scheme` decides what the amount means. `exact`, `upto` and `auth-capture` are judged by
+  the amount, the most the payer commits. Any other scheme is refused, and the decision carries
+  `schemeRefused`: in `batch-settlement`, for example, the client also deposits `extra.minDeposit`
+  into a channel. `extraSchemes` adds a scheme you know to be bounded by its amount.
 - Every decision carries `proof`: the seller's public ARL record, which anyone can open.
 - x402: every offered requirement must pass, since the client may pick any of them.
 - Chains: Base by default for x402. The mppx hook also looks sellers up on other EVM chains

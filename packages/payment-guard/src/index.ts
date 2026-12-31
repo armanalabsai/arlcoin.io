@@ -20,6 +20,8 @@ export type { PayeeCheck };
 
 /** The fields of an x402 payment requirement this guard reads (x402 v2, as `@x402/core` types it). */
 export interface PaymentRequirementLike {
+  /** x402 scheme. It decides what `amount` means, so one the guard does not know is refused. */
+  scheme?: string | undefined;
   network: string;
   payTo: string;
   amount?: string;
@@ -54,6 +56,11 @@ export interface ArlGuardOptions {
    * checks the payee only: whether a current public record proves control of the address.
    */
   proofRail?: ProofRailOptions;
+  /**
+   * More x402 schemes to accept, next to `exact`, `upto` and `auth-capture`. Only add a scheme in
+   * which the payer never commits more than `amount`: the guard judges nothing else.
+   */
+  extraSchemes?: string[];
 }
 
 export interface ProofRailOptions {
@@ -82,6 +89,8 @@ export interface ArlDecision {
   proof: string | null;
   /** Set when the seller's record could not be read; such a payment is always refused. */
   lookupFailed?: true;
+  /** Set when the payment scheme can take more than `amount`; such a payment is always refused. */
+  schemeRefused?: true;
   /** The Proof Rail payee check, when `proofRail` is set and the ARL record passed. */
   proofRail?: PayeeCheck | null;
 }
@@ -130,6 +139,17 @@ async function withProofRail(d: ArlDecision, opts: ArlGuardOptions): Promise<Arl
 }
 
 const BASE = "eip155:8453";
+
+// The x402 schemes in which `amount` is the most the payer commits. In `batch-settlement` it is the
+// price of one request, while the client deposits `extra.minDeposit`, named by the seller, into a
+// channel: a 0.01 USDC approval could lock any sum (report 2026-12-31). A scheme that is not listed
+// is refused. A requirement without a scheme (MPP, older callers) is judged by its amount.
+const BOUNDED_SCHEMES = ["exact", "upto", "auth-capture"];
+
+function schemeRefused(r: PaymentRequirementLike, extra: string[]): boolean {
+  if (r.scheme === undefined) return false;
+  return !BOUNDED_SCHEMES.includes(r.scheme) && !extra.includes(r.scheme);
+}
 
 // Security report 2026-12-13: an amount that is not plain decimal digits (hex, padding, signs)
 // was read as 0 and so passed the unknown-seller limit, while settlement reads it with BigInt.
@@ -262,6 +282,17 @@ async function arlRecordDecision(
   }
   const amount = parsed;
   const base = { payTo: r.payTo, network: r.network, amount };
+  if (schemeRefused(r, opts.extraSchemes ?? [])) {
+    return {
+      ...base,
+      approve: false,
+      scoreBps: null,
+      agentId: null,
+      proof: null,
+      reason: "the amount does not bound what this payment scheme can take, so it is refused",
+      schemeRefused: true,
+    };
+  }
   const unknown = (reason: string): ArlDecision => ({
     ...base,
     approve: amount <= maxUnknown,
