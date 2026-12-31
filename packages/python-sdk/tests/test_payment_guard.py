@@ -224,3 +224,32 @@ def test_ap2_cart_reads_the_scheme_of_each_option():
     assert check_ap2_cart(cart(scheme="exact"), get=fake_get()).approve
     refused = check_ap2_cart(cart(scheme="batch-settlement", extra={"minDeposit": "100000000000"}), get=fake_get())
     assert not refused.approve and "scheme" in refused.reason
+
+
+def test_ap2_cart_checks_every_option_beside_a_decoy():
+    # Reports of 2026-12-28 and 2026-12-31: a payTo beside ``accepts`` hid the options in it, and
+    # an option without a payTo was skipped.
+    good = {"scheme": "exact", "network": "eip155:8453", "payTo": GOOD, "amount": "1"}
+    bad = {**good, "payTo": BAD, "amount": "120000000"}
+
+    def shadowed(accepts):
+        c = cart()
+        c["contents"]["payment_request"]["method_data"][0]["data"] = {**good, "accepts": accepts}
+        return check_ap2_cart(c, get=fake_get())
+
+    assert shadowed([good]).approve
+    d = shadowed([bad])
+    assert not d.approve and d.pay_to == BAD
+    for unreadable in ({"recipient": BAD, "amount": "1", "network": "solana"}, "x", {**good, "payTo": 1}):
+        assert not shadowed([unreadable]).approve
+        assert not check_ap2_cart(cart(good, unreadable), get=fake_get()).approve
+    assert not shadowed("x").approve
+
+
+def test_an_amount_that_is_not_a_whole_number_is_refused():
+    calls: list[str] = []
+    for amount in (False, True, -1, 1.0, "1", None):
+        d = check_payee("eip155:8453", NONE, amount, get=fake_get(calls))
+        assert not d.approve, amount
+        assert "amount" in d.reason
+    assert calls == []

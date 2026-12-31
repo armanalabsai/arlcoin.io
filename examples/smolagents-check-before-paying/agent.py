@@ -93,7 +93,7 @@ def _option_asset(offer: dict[str, Any] | None, cart: dict[str, Any] | None,
         if isinstance(data, dict):
             if "payTo" in data:
                 found.append(data)
-            elif isinstance(data.get("accepts"), list):
+            if isinstance(data.get("accepts"), list):
                 found += [r for r in data["accepts"] if isinstance(r, dict) and "payTo" in r]
     asset = None
     for option in found:

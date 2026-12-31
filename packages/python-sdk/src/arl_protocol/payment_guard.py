@@ -121,6 +121,9 @@ def check_payee(
         return PayeeDecision(pay_to, network, amount, ok, None, None,
                              f"{reason}; small amount allowed" if ok else f"{reason}; amount above limit", None)
 
+    if isinstance(amount, bool) or not isinstance(amount, int) or amount < 0:
+        return PayeeDecision(pay_to, network, 0, False, None, None,
+                             "the amount is not a whole number of atomic units, so it is refused", None)
     if scheme is not None and scheme not in _BOUNDED_SCHEMES and scheme not in tuple(extra_schemes):
         return PayeeDecision(pay_to, network, amount, False, None, None,
                              "the amount does not bound what this payment scheme can take, so it is refused",
@@ -172,14 +175,16 @@ def _as_dict(obj: Any) -> Any:
 
 
 def _requirements(data: Any) -> list[dict]:
-    """x402 requirements inside one payment method's data: the object itself, or its ``accepts``."""
-    if isinstance(data, dict):
-        if "payTo" in data:
-            return [data]
-        accepts = data.get("accepts")
-        if isinstance(accepts, list):
-            return [r for r in accepts if isinstance(r, dict) and "payTo" in r]
-    return []
+    """x402 requirements inside one payment method's data: the object itself and all of its
+    ``accepts``. Nothing says which one is paid, so none is left out: an entry that cannot be read
+    comes back empty, and an empty one is refused (security reports 2026-12-28, 2026-12-31)."""
+    if not isinstance(data, dict):
+        return []
+    found = [data] if "payTo" in data else []
+    if "accepts" in data:
+        accepts = data["accepts"]
+        found += [r if isinstance(r, dict) else {} for r in accepts] if isinstance(accepts, list) else [{}]
+    return found
 
 
 def _refused(option: dict, reason: str) -> PayeeDecision:
@@ -202,6 +207,8 @@ def check_ap2_cart(cart_mandate: Any, **options: Any) -> PayeeDecision:
                              "cart offers no crypto payment, so ARL has no wallet to check", None)
     last: PayeeDecision | None = None
     for r in found:
+        if not isinstance(r.get("payTo"), str):
+            return _refused(r, "a payment option names no payTo, so the cart is refused")
         # Security report 2026-12-13: an amount that is not plain ASCII digits (hex, padding)
         # used to be read as 0 and passed the unknown-seller limit; it is refused instead. So is
         # an option that names no amount (report 2026-12-22). One that names both ``amount`` and
