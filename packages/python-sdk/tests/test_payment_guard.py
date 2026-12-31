@@ -202,3 +202,25 @@ def test_the_lookup_has_one_time_limit_for_all_its_calls():
     d = check_payee("eip155:8453", GOOD, 1, get=slow, lookup_timeout=0.12)
     assert not d.approve and d.lookup_failed and "no answer in time" in d.reason
     assert len(calls) <= 4
+
+
+def test_a_scheme_whose_amount_does_not_bound_the_payment_is_refused():
+    # Report 2026-12-31: batch-settlement deposits extra.minDeposit; amount is one request's price.
+    calls = []
+    get = fake_get(calls)
+    for scheme in ("batch-settlement", "Exact", "", 7):
+        d = check_payee("eip155:8453", NONE, 10, scheme=scheme, get=get)
+        assert not d.approve and "scheme" in d.reason
+    assert calls == []
+    for scheme in (None, "exact", "upto", "auth-capture"):
+        assert check_payee("eip155:8453", NONE, 10, scheme=scheme, get=get).approve
+    assert check_payee("eip155:8453", NONE, 10, scheme="mine", extra_schemes=("mine",), get=get).approve
+
+
+def test_ap2_cart_reads_the_scheme_of_each_option():
+    def cart(**extra):
+        offer = {"network": "eip155:8453", "payTo": NONE, "amount": "10", **extra}
+        return {"contents": {"payment_request": {"method_data": [{"data": {"accepts": [offer]}}]}}}
+    assert check_ap2_cart(cart(scheme="exact"), get=fake_get()).approve
+    refused = check_ap2_cart(cart(scheme="batch-settlement", extra={"minDeposit": "100000000000"}), get=fake_get())
+    assert not refused.approve and "scheme" in refused.reason

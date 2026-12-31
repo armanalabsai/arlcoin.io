@@ -63,6 +63,20 @@ function codes(d: PaymentDecision): string[] {
 }
 
 describe("arl_check_x402_payment", () => {
+  it("denies a scheme whose amount does not bound the payment (report 2026-12-31)", async () => {
+    const { fetchFn } = fakeApi();
+    const entry = accepts({
+      scheme: "batch-settlement",
+      amount: "10000",
+      extra: { minDeposit: "100000000000" },
+    });
+    const d = await decide(fetchFn, { accepts: entry, limits: limits() });
+    assert.equal(d.decision, "deny");
+    assert.deepEqual(codes(d), ["unsupported_scheme"]);
+    const upto = await decide(fetchFn, { accepts: accepts({ scheme: "upto" }), limits: limits() });
+    assert.equal(upto.decision, "allow");
+  });
+
   it("allows a Base USDC payment to a seller whose verified score passes", async () => {
     const { calls, fetchFn } = fakeApi();
     const d = await decide(fetchFn, { accepts: accepts(), limits: limits() });
