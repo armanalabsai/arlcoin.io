@@ -29,7 +29,7 @@ GitHub runner (it must match, and seed 43 must not) before it publishes the imag
 | Part     | How                                                                                     |
 | -------- | --------------------------------------------------------------------------------------- |
 | Model    | [BK-SDM-Small](https://huggingface.co/nota-ai/bk-sdm-small) at a fixed revision, inside the image; the build checks each weight file's SHA-256 ([`weights.sha256`](weights.sha256)) |
-| Code     | [`generate.py`](generate.py) and pinned library versions, inside the image              |
+| Code     | [`generate.py`](generate.py) and every library by hash ([`requirements.lock`](requirements.lock)), inside the image |
 | Image    | `ghcr.io/armanalabsai/arl-artproof@sha256:…`: the digest names model and code together  |
 | Settings | prompt, seed, steps, guidance and size are the job's command line                       |
 | Claim    | the picture to check, a `file` input pinned by SHA-256                                  |
