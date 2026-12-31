@@ -294,7 +294,7 @@ if not decision.approve:
     raise RuntimeError(decision.reason)
 
 # Any x402 seller
-d = check_payee("eip155:8453", pay_to, 5_000_000)
+d = check_payee("eip155:8453", pay_to, 5_000_000, scheme="exact")
 print(d.approve, d.reason, d.proof)  # proof: the seller's public ARL record
 ```
 
@@ -302,7 +302,9 @@ print(d.approve, d.reason, d.proof)  # proof: the seller's public ARL record
 a2a-x402 extension writes them) and approves only when every one passes. A seller with no ARL
 record is paid only up to `max_unknown_amount` (default 10000), in atomic units of whatever token
 it asks for: 0.01 of a 6-decimal token such as USDC. An option must name its amount; one that names
-both `amount` and `maxAmountRequired` is judged by the larger. A failed lookup never pays: when the
+both `amount` and `maxAmountRequired` is judged by the larger. Pass the offer's x402 `scheme` to
+`check_payee` (`check_ap2_cart` reads it itself): `exact`, `upto` and `auth-capture` are judged by the
+amount, and any other is refused, because its amount does not bound what it can take. A failed lookup never pays: when the
 record cannot be read within `lookup_timeout` (default 10 seconds) the payment is refused at any
 amount and the decision has `lookup_failed` set. Read-only: no key.
 

@@ -190,6 +190,8 @@ const readAbi = parseAbi([
 ]);
 
 const JOB_STATUS = ["Open", "Funded", "Submitted", "Completed", "Rejected", "Expired"] as const;
+/** `Tier` of the evaluator: fallback is one validator, the others a majority of a committee. */
+const TIER_NAMES = ["fallback", "reexecution", "attested"] as const;
 const PHASES = [
   "None",
   "Configured",
@@ -490,7 +492,7 @@ export function arlTools(opts: ToolOptions): Tool[] {
     {
       name: "arl_release_decision",
       description:
-        "For an escrow or marketplace that keeps its own contract: should it release, refund, wait or hold the payment for a piece of work, on ARL's verdict? Reads the ARL job and the committee's verdict on Base Mainnet at one block and decides: release (approved, final, provider paid), refund (rejected, expired or failed), wait (voting, challenge window open or disputed) or hold (approved, but for a different deliverable than the one you expected). Read-only; moves nothing.",
+        "For an escrow or marketplace that keeps its own contract: should it release, refund, wait or hold the payment for a piece of work, on ARL's verdict? Reads the ARL job and the committee's verdict on Base Mainnet at one block and decides: release (approved, final, provider paid), refund (rejected, expired or failed), wait (voting, challenge window open or disputed) or hold (approved, but not for what you expected, or by a single validator). Say what your own payment is for: expectedProvider, expectedSpecHash, minBudget and expectedDeliverable are compared with the job, and the answer names its client, provider, budget, specification hash and tier. Read-only; moves nothing.",
       inputSchema: {
         type: "object",
         properties: {
@@ -499,6 +501,24 @@ export function arlTools(opts: ToolOptions): Tool[] {
           expectedDeliverable: {
             type: "string",
             description: "Optional: the deliverable hash (0x + 64 hex) you expect to be approved",
+          },
+          expectedProvider: {
+            type: "string",
+            description: "The wallet your payment goes to. Hold when the job has another provider.",
+          },
+          expectedSpecHash: {
+            type: "string",
+            description: "Hash (0x + 64 hex) of the specification your payment is for",
+          },
+          minBudget: {
+            type: "string",
+            pattern: "^[0-9]+$",
+            description: "Lowest job budget you accept, in the token's atomic units",
+          },
+          acceptFallback: {
+            type: "boolean",
+            description:
+              "Accept a fallback job, decided by one validator. Default false: such a job is held.",
           },
         },
         required: ["token", "jobId"],
@@ -511,6 +531,27 @@ export function arlTools(opts: ToolOptions): Tool[] {
         if (exp !== undefined && (typeof exp !== "string" || !/^0x[0-9a-fA-F]{64}$/.test(exp))) {
           throw new ToolInputError("expectedDeliverable must be 0x followed by 64 hex");
         }
+        const provider = args.expectedProvider;
+        if (
+          provider !== undefined &&
+          (typeof provider !== "string" || !/^0x[0-9a-fA-F]{40}$/.test(provider))
+        ) {
+          throw new ToolInputError("expectedProvider must be an address");
+        }
+        const spec = args.expectedSpecHash;
+        if (spec !== undefined && (typeof spec !== "string" || !/^0x[0-9a-fA-F]{64}$/.test(spec))) {
+          throw new ToolInputError("expectedSpecHash must be 0x followed by 64 hex");
+        }
+        const minBudget = args.minBudget;
+        if (
+          minBudget !== undefined &&
+          (typeof minBudget !== "string" || !/^[0-9]{1,78}$/.test(minBudget))
+        ) {
+          throw new ToolInputError("minBudget must be a whole number of atomic units, as a string");
+        }
+        if (args.acceptFallback !== undefined && typeof args.acceptFallback !== "boolean") {
+          throw new ToolInputError("acceptFallback must be a boolean");
+        }
         const { chainId, block } = await head();
         const at = { blockNumber: block };
         const job = (await opts.chain.readContract({
@@ -519,10 +560,26 @@ export function arlTools(opts: ToolOptions): Tool[] {
           functionName: "getJob",
           args: [id],
           ...at,
-        })) as { id: bigint; evaluator: Address; status: number };
+        })) as {
+          id: bigint;
+          client: Address;
+          provider: Address;
+          evaluator: Address;
+          budget: bigint;
+          status: number;
+        };
         if (job.id === 0n) throw new ToolInputError(`job ${id.toString()} does not exist`);
         const status = JOB_STATUS[job.status] ?? `Status ${String(job.status)}`;
-        const base = { chainId, block, token: args.token, jobId: id, status };
+        const base = {
+          chainId,
+          block,
+          token: args.token,
+          jobId: id,
+          status,
+          client: job.client,
+          provider: job.provider,
+          budget: job.budget,
+        };
         if (job.evaluator.toLowerCase() !== d.evaluator.toLowerCase()) {
           return {
             ...base,
@@ -543,9 +600,18 @@ export function arlTools(opts: ToolOptions): Tool[] {
           challengeEnds: bigint;
           deliverable: string;
         };
+        const config = (await opts.chain.readContract({
+          address: d.evaluator,
+          abi: readAbi,
+          functionName: "getConfig",
+          args: [id],
+          ...at,
+        })) as { tier: number; specHash: string };
         const phase = PHASES[v.phase] ?? `Phase ${String(v.phase)}`;
         const out = {
           ...base,
+          specHash: config.specHash,
+          tier: TIER_NAMES[config.tier] ?? `tier ${String(config.tier)}`,
           phase,
           approvals: v.approvals,
           rejections: v.rejections,
@@ -560,10 +626,28 @@ export function arlTools(opts: ToolOptions): Tool[] {
               reason: "approved, but for a different deliverable",
             };
           }
+          // An approved job says nothing about a payment it was not opened for: anyone can open a
+          // job of 1 wei with their own client, provider and validator (report 2026-12-31).
+          const other =
+            typeof provider === "string" && job.provider.toLowerCase() !== provider.toLowerCase()
+              ? "approved, but for a different provider"
+              : typeof spec === "string" && config.specHash.toLowerCase() !== spec.toLowerCase()
+                ? "approved, but for a different specification"
+                : typeof minBudget === "string" && job.budget < BigInt(minBudget)
+                  ? "approved, but the job's budget is below minBudget"
+                  : config.tier === 0 && args.acceptFallback !== true
+                    ? "approved, but by one validator (fallback tier); set acceptFallback to accept that"
+                    : null;
+          if (other !== null) return { ...out, decision: "hold", reason: other };
+          const compared = provider !== undefined && spec !== undefined && minBudget !== undefined;
           return {
             ...out,
             decision: "release",
-            reason: `approved by ${String(v.approvals)} validators, final, provider paid`,
+            reason: `approved by ${String(v.approvals)} validators, final, provider paid${
+              compared
+                ? ""
+                : "; compare provider, budget and specHash with your own payment before you release it"
+            }`,
           };
         }
         if (status === "Rejected" || status === "Expired") {

@@ -52,6 +52,15 @@ follows "$B" "$C" 1 0
 follows "$B" "$D" 0 5
 follows "$B" "$E" 2 1
 
+# Report 2026-12-31: the one-line install passes no commit, so nothing was recorded and the first
+# update had nothing to compare with. The archive GitHub serves names its commit, like this one.
+echo "== the one-line install records the commit the archive names"
+git -C "$repo" archive --format=tar.gz --prefix=arlcoin.io-main/ -o "$work/main.tar.gz" HEAD \
+  packages/verifier packages/protocol apps/web/public
+ARL_VALIDATOR_TARBALL="$work/main.tar.gz" sh "$repo/apps/web/public/validator.sh" >"$work/install.log" 2>&1 ||
+  { cat "$work/install.log"; fail "the install failed"; }
+[ "$(cat "$ROOT/app/COMMIT" 2>/dev/null)" = "$(git -C "$repo" rev-parse HEAD)" ] || fail "the archive's commit is not recorded"
+
 echo "== install commit A"
 ARL_VALIDATOR_TARBALL="$fake/$R/tar.gz/$A" ARL_VALIDATOR_COMMIT="$A" sh "$repo/apps/web/public/validator.sh" >"$work/install.log" 2>&1 ||
   { cat "$work/install.log"; fail "the install failed"; }

@@ -77,8 +77,12 @@ pq="$(node -p "require('$app.new/packages/protocol/package.json').dependencies['
 (cd "$app.new" && npm install "viem@$viem" "@noble/post-quantum@$pq" --save-exact --no-audit --no-fund --loglevel=error)
 mkdir -p "$app.new/node_modules/@arl"
 ln -s ../../packages/protocol "$app.new/node_modules/@arl/protocol"
-# The commit this code is, when the caller knows it: the update compares against it.
-[ -z "${ARL_VALIDATOR_COMMIT:-}" ] || printf '%s\n' "$ARL_VALIDATOR_COMMIT" >"$app.new/COMMIT"
+# The commit this code is: the update compares against it. An update passes it in; for the first
+# install it is read from the archive, whose header names the commit GitHub (`git archive`) packed.
+commit="${ARL_VALIDATOR_COMMIT:-}"
+[ -n "$commit" ] || commit="$(gzip -dc "$tmp/code.tar.gz" 2>/dev/null | dd bs=512 count=2 2>/dev/null |
+  LC_ALL=C tr -d '\000' | LC_ALL=C sed -n 's/.*comment=\([0-9a-f]\{40\}\).*/\1/p' | head -n 1)"
+[ -z "$commit" ] || printf '%s\n' "$commit" >"$app.new/COMMIT"
 
 # The command for everything afterwards. It is written beside the old one and moved into place,
 # because an update runs this installer from the old command while that is still being read.

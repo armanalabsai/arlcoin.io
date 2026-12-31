@@ -212,6 +212,100 @@ describe("ARL tools", () => {
     assert.match(wrongChain.text, /chain 1/);
   });
 
+  // Report 2026-12-31: the answer named no provider, budget, specification or tier, so a job of
+  // 1 wei approved by its own client's validator read as "release" for any outside payment.
+  describe("arl_release_decision", () => {
+    const SPEC = "0x" + "11".repeat(32);
+    const DELIVERABLE = "0x" + "22".repeat(32);
+    const approved = (over: { tier?: number; budget?: bigint } = {}) => {
+      const chain = fakeChain({
+        id: 7n,
+        client: CLIENT,
+        provider: PROVIDER,
+        evaluator: BASE_MAINNET_TASK_DEPLOYMENTS.ARL.evaluator,
+        budget: over.budget ?? 500n,
+        status: 3,
+      });
+      const read = chain.readContract.bind(chain);
+      chain.readContract = (a) => {
+        if (a.functionName === "getConfig")
+          return Promise.resolve({ tier: over.tier ?? 1, threshold: 2, specHash: SPEC });
+        if (a.functionName === "getVerdict")
+          return Promise.resolve({
+            phase: 5,
+            approvals: 2,
+            rejections: 0,
+            challengeEnds: 1n,
+            deliverable: DELIVERABLE,
+          });
+        return read(a);
+      };
+      return chain;
+    };
+    const ask = async (chain: ChainReader, args: Record<string, unknown> = {}) =>
+      (
+        await call(arlTools({ chain }), "arl_release_decision", {
+          token: "ARL",
+          jobId: "7",
+          ...args,
+        })
+      ).json();
+
+    it("names what was approved, so the caller can compare it with its own payment", async () => {
+      const j = await ask(approved());
+      assert.equal(j.decision, "release");
+      assert.equal(j.client, CLIENT);
+      assert.equal(j.provider, PROVIDER);
+      assert.equal(j.budget, "500");
+      assert.equal(j.specHash, SPEC);
+      assert.equal(j.tier, "reexecution");
+      assert.match(String(j.reason), /compare/);
+    });
+
+    it("holds when the job is not the one the caller expects", async () => {
+      const all = {
+        expectedProvider: PROVIDER.toLowerCase(),
+        expectedSpecHash: SPEC,
+        minBudget: "500",
+        expectedDeliverable: DELIVERABLE,
+      };
+      assert.equal((await ask(approved(), all)).decision, "release");
+      for (const wrong of [
+        { expectedProvider: CLIENT },
+        { expectedSpecHash: DELIVERABLE },
+        { minBudget: "501" },
+        { expectedDeliverable: SPEC },
+      ]) {
+        const j = await ask(approved(), { ...all, ...wrong });
+        assert.equal(j.decision, "hold", JSON.stringify(wrong));
+      }
+    });
+
+    it("holds on a single-validator job unless the caller accepts that tier", async () => {
+      const j = await ask(approved({ tier: 0, budget: 1n }));
+      assert.equal(j.decision, "hold");
+      assert.match(String(j.reason), /one validator/);
+      const yes = await ask(approved({ tier: 0 }), { acceptFallback: true });
+      assert.equal(yes.decision, "release");
+    });
+
+    it("refuses an expectation it cannot read", async () => {
+      for (const bad of [
+        { expectedProvider: "0x12" },
+        { expectedSpecHash: "abc" },
+        { minBudget: 5 },
+        { acceptFallback: "yes" },
+      ]) {
+        const r = await call(arlTools({ chain: approved() }), "arl_release_decision", {
+          token: "ARL",
+          jobId: "7",
+          ...bad,
+        });
+        assert.equal(r.isError, true, JSON.stringify(bad));
+      }
+    });
+  });
+
   it("reads a USDC job on another chain, and says when that chain has no escrow yet", async () => {
     const other = OTHER_CHAIN_TASK_DEPLOYMENTS[42_161];
     assert.ok(other);
