@@ -78,7 +78,8 @@ class ArlGuardedPayer:
                 body: str | None = None, **extra: Any) -> Any:
         quote = self._inner.quote(url, method=method, body=body)
         decisions = [
-            check_payee(str(o.network), str(o.pay_to), int(o.amount), **self._options)
+            check_payee(str(o.network), str(o.pay_to), int(o.amount),
+                        scheme=getattr(o, "scheme", None), **self._options)
             for o in getattr(quote, "accepts", ()) or ()
         ]
         self.last_decisions = decisions

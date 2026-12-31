@@ -86,7 +86,8 @@ allowed only when all of these hold:
   7000), or, with no ARL record or no finished verified job, at most `limits.maxUnknownAmount`
   (default 10000, in atomic units of the asset offered). A low score is `low_score`. Above that
   unknown amount is `unknown_seller`. When the seller's record cannot be read (no answer in time,
-  an error from the Agent API) the payment is refused at any amount as `lookup_failed`. An optional `limits.proofRail` receipt is checked with the same
+  an error from the Agent API) the payment is refused at any amount as `lookup_failed`. An x402 `scheme` other than
+  `exact`, `upto` or `auth-capture` is `unsupported_scheme`: its amount does not bound what it can take. An optional `limits.proofRail` receipt is checked with the same
   rules as the guard, and a failure is `proof_rail`. The tool never buys or fetches the receipt.
 
 `guardApproved` and `guardReason` are the payment guard's own decision. `decision` is `allow`

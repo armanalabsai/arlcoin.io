@@ -235,6 +235,8 @@ describe("keeper: which jobs a validator accepts", () => {
     budget: 250n * ARL,
     expiredAt: NOW + 7n * 86_400n,
     voteWindow: 6n * 3_600n,
+    challengeWindow: 86_400n,
+    voteEnds: 0n,
     bond: 100n * ARL,
     bondFollowsBudget: true,
   };
@@ -250,6 +252,23 @@ describe("keeper: which jobs a validator accepts", () => {
     assert.match(refuse({ expiredAt: NOW + 365n * 86_400n }) ?? "", /deadline/);
     assert.match(refuse({ voteWindow: 600n }) ?? "", /vote window/);
     assert.match(refuse({ bond: 101n * ARL, budget: 1_010n * ARL }) ?? "", /bond/);
+  });
+
+  // Report 2026-12-29: a job was accepted seconds before its last possible vote, and an accepted
+  // member that does not vote in time loses its bond.
+  it("refuses a job that leaves too little time to re-execute and vote", () => {
+    const check = (change: Partial<typeof job>, policy = DEFAULT_ACCEPT_POLICY) =>
+      acceptProblem({ ...job, ...change }, policy, NOW);
+    const need = DEFAULT_ACCEPT_POLICY.minTimeToVote;
+    assert.match(check({ voteEnds: NOW + need - 1n }) ?? "", /time/);
+    assert.match(check({ voteEnds: NOW - 1n }) ?? "", /time/);
+    assert.equal(check({ voteEnds: NOW + need }), null);
+    // No vote yet: the first one must fit before the vote window and two challenge windows.
+    const lastFit = (left: bigint) => NOW + left + job.voteWindow + 2n * job.challengeWindow;
+    assert.match(check({ expiredAt: lastFit(need - 1n) }) ?? "", /time/);
+    assert.equal(check({ expiredAt: lastFit(need) }), null);
+    const local = { ...DEFAULT_ACCEPT_POLICY, minTimeToVote: 0n };
+    assert.equal(check({ expiredAt: lastFit(1n) }, local), null);
   });
 
   it("needs an explicit minimum budget when stakes are in another token", () => {

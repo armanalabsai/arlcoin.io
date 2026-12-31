@@ -94,6 +94,11 @@ export interface AcceptPolicy {
   maxSecondsToDeadline: bigint;
   /** Shortest vote window (seconds): the time the validator has to re-execute and vote. */
   minVoteWindow: bigint;
+  /**
+   * Shortest time left to vote (seconds) at the moment of accepting: until the open vote window
+   * ends, or, before the first vote, until the last second at which one still fits.
+   */
+  minTimeToVote: bigint;
   /** When set, only jobs from these clients are accepted. */
   clients: readonly Address[] | null;
 }
@@ -115,6 +120,8 @@ export const DEFAULT_ACCEPT_POLICY: AcceptPolicy = {
   maxBond: defaultMaxBond(18),
   maxSecondsToDeadline: 30n * 24n * 60n * 60n,
   minVoteWindow: 60n * 60n,
+  // One full re-execution (JOB_DEADLINE_SECONDS) and the margin of a failure vote.
+  minTimeToVote: 1800n + 300n,
   clients: null,
 };
 
@@ -122,7 +129,14 @@ export const DEFAULT_ACCEPT_POLICY: AcceptPolicy = {
 export function acceptProblem(
   job: Pick<
     JobView,
-    "client" | "budget" | "expiredAt" | "voteWindow" | "bond" | "bondFollowsBudget"
+    | "client"
+    | "budget"
+    | "expiredAt"
+    | "voteWindow"
+    | "challengeWindow"
+    | "voteEnds"
+    | "bond"
+    | "bondFollowsBudget"
   >,
   policy: AcceptPolicy,
   now: bigint,
@@ -132,6 +146,8 @@ export function acceptProblem(
   if (job.expiredAt > now + policy.maxSecondsToDeadline)
     return "deadline is further away than this validator locks a bond for";
   if (job.voteWindow < policy.minVoteWindow) return "vote window is shorter than the minimum";
+  const voteBy = job.voteEnds > 0n ? job.voteEnds : lastFitOf(job);
+  if (voteBy < now + policy.minTimeToVote) return "too little time is left to re-execute and vote";
   if (job.bond > policy.maxBond) return "bond is larger than the maximum";
   const minBudget = policy.minBudget ?? (job.bondFollowsBudget ? job.bond : null);
   if (minBudget === null) return "no minimum budget is set for this evaluator";
