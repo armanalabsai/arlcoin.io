@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-import { privateKeyToAccount } from "viem/accounts";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 
 import { checkOrders, eventMessage, orderProofTool, sameWeight } from "../src/orderProof.ts";
 
@@ -94,6 +94,58 @@ describe("order proof", () => {
       );
       assert.equal(o.refund, "hold", type);
     }
+  });
+
+  it("holds the whole charge against the buyer's total, when the mandate names one", async () => {
+    const keys = { "buyer-agent-1": generatePrivateKey(), "shop-1": generatePrivateKey() };
+    const roles = { "buyer-agent-1": "buyer", "shop-1": "merchant" };
+    const own = {
+      version: "arl-order-registry/1",
+      parties: Object.entries(keys).map(([party_id, k]) => ({
+        party_id,
+        role: roles[party_id as keyof typeof roles],
+        signer: privateKeyToAccount(k).address,
+      })),
+    };
+    const run = async (max_total: unknown, total?: unknown) => {
+      const event = async (type: string, party_id: keyof typeof keys, data: object) => {
+        const e = { type, order_id: "T-1", party_id, ts: 1_800_000_000, data };
+        const signature = await privateKeyToAccount(keys[party_id]).signMessage({
+          message: eventMessage(e),
+        });
+        return { ...e, signature };
+      };
+      const item = { sku: "S", currency: "USD" };
+      const r = await checkOrders(own, {
+        version: "arl-order-proof/1",
+        orders: [
+          {
+            order_id: "T-1",
+            events: [
+              await event("mandate", "buyer-agent-1", {
+                ...item,
+                max_qty: 1,
+                max_price: "100",
+                ...(max_total === undefined ? {} : { max_total }),
+              }),
+              await event("order", "shop-1", {
+                ...item,
+                qty: 1,
+                price: "100",
+                return_days: 14,
+                ...(total === undefined ? {} : { total }),
+              }),
+            ],
+          },
+        ],
+      });
+      return r.orders[0]?.findings.map((f) => f.code);
+    };
+    assert.deepEqual(await run("120", "120"), []);
+    assert.deepEqual(await run("120", "10000"), ["outside_mandate"]);
+    assert.deepEqual(await run("120"), ["outside_mandate"]);
+    assert.deepEqual(await run(undefined, "10000"), []);
+    assert.equal((await run("120", 120))?.includes("bad_event"), true);
   });
 
   it("refuses input it cannot read and runs as a tool", async () => {

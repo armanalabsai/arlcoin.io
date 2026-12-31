@@ -99,6 +99,25 @@ describe("order proof check", () => {
     assert.deepEqual(codes(r), ["outside_mandate"]);
   });
 
+  // Report 2026-12-31: only the unit price was compared, so shipping, fees or tax could multiply
+  // the charge while the order stayed inside what the buyer allowed.
+  it("holds the whole charge against the buyer's total, when the mandate names one", () => {
+    const run = (max_total, total) =>
+      one("A-1001", (ev) => {
+        for (const [type, party, extra] of [
+          ["mandate", "buyer-agent-1", { max_total }],
+          ["order", "shop-1", total === undefined ? {} : { total }],
+        ]) {
+          const old = eventOf(ev, type);
+          ev[ev.indexOf(old)] = signed("A-1001", type, party, old.ts, { ...old.data, ...extra });
+        }
+      });
+    assert.deepEqual(codes(run("135000000", "135000000")), []);
+    assert.deepEqual(codes(run("135000000", "135000001")), ["outside_mandate"]);
+    assert.deepEqual(codes(run("135000000")), ["outside_mandate"]);
+    assert.deepEqual(codes(run("135000000", "1.5")).includes("bad_event"), true);
+  });
+
   it("flags a parcel that lost weight between the shop and the door", () => {
     const r = one("A-1001", (ev) => {
       const old = eventOf(ev, "delivered");

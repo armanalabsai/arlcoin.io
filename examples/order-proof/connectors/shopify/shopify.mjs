@@ -80,6 +80,10 @@ export function orderEvents(payload, policy) {
         price: minorUnits(li.price, payload.currency),
         currency: payload.currency.toUpperCase(),
         return_days: policy.return_days,
+        // What the buyer is charged for the whole order, on every record of it.
+        ...(payload.total_price === undefined
+          ? {}
+          : { total: minorUnits(payload.total_price, payload.currency) }),
       },
     };
   });

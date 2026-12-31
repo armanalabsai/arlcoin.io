@@ -85,19 +85,25 @@ function validateRegistry(reg) {
 function dataProblem(type, d) {
   if (!isObject(d)) return "data is not an object";
   const text = (k) => typeof d[k] === "string" && d[k] !== "";
+  const total = (k) => d[k] === undefined || isMoney(d[k]);
   switch (type) {
     case "mandate":
-      return text("sku") && isCount(d.max_qty) && isMoney(d.max_price) && text("currency")
+      return text("sku") &&
+        isCount(d.max_qty) &&
+        isMoney(d.max_price) &&
+        text("currency") &&
+        total("max_total")
         ? null
-        : "mandate needs sku, max_qty, max_price, currency";
+        : "mandate needs sku, max_qty, max_price, currency (and max_total, if given, in minor units)";
     case "order":
       return text("sku") &&
         isCount(d.qty) &&
         isMoney(d.price) &&
         text("currency") &&
-        isCount(d.return_days)
+        isCount(d.return_days) &&
+        total("total")
         ? null
-        : "order needs sku, qty, price, currency, return_days";
+        : "order needs sku, qty, price, currency, return_days (and total, if given, in minor units)";
     case "shipped":
       return text("tracking") &&
         text("serial") &&
@@ -184,7 +190,11 @@ export function checkOrder(parties, order) {
       placed.sku === mandate.sku &&
       placed.currency === mandate.currency &&
       placed.qty <= mandate.max_qty &&
-      BigInt(placed.price) <= BigInt(mandate.max_price);
+      BigInt(placed.price) <= BigInt(mandate.max_price) &&
+      // The whole charge, with shipping, fees and tax: a mandate that names a total is not met by
+      // an order that does not (security report 2026-12-31).
+      (mandate.max_total === undefined ||
+        (placed.total !== undefined && BigInt(placed.total) <= BigInt(mandate.max_total)));
     mandateState = inside ? "inside" : "outside";
     if (!inside) find("outside_mandate", "the order is outside what the buyer allowed");
   }
