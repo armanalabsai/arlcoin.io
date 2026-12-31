@@ -294,9 +294,10 @@ export function arlActions(z: Zod, opts: ArlActionOptions = {}): ArlAction[] {
       }
       if (limits.validators) {
         const allowed = new Set(limits.validators.map((v) => v.toLowerCase()));
-        const other = (Array.isArray(args.committee) ? args.committee : [args.committee]).find(
-          (v) => !allowed.has(String(v).toLowerCase()),
-        );
+        const committee: unknown[] = Array.isArray(args.committee)
+          ? args.committee
+          : [args.committee];
+        const other = committee.find((v) => !allowed.has(String(v).toLowerCase()));
         if (other !== undefined) {
           throw new ArlActionError(
             `${String(other)} is not an allowed validator; nothing was sent`,

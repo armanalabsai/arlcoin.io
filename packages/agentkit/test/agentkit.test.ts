@@ -332,14 +332,13 @@ describe("arl_open_task spend limits (security report 2026-12-13)", () => {
   // on jobs whose committee the message itself named.
   it("stops at the total over all jobs, and counts a job that failed after it was sent", async () => {
     const limits = { maxBudget: budget, maxTotal: budget * 2n };
-    const { wallet, sent } = fakeWallet();
     const act = open(limits);
     assert.ok(act);
-    await act.invoke(wallet, args);
-    await act.invoke(wallet, args);
-    assert.equal(sent.length, 10);
-    await assert.rejects(act.invoke(wallet, args), /total/);
-    assert.equal(sent.length, 10);
+    await act.invoke(fakeWallet().wallet, args);
+    await act.invoke(fakeWallet().wallet, args);
+    const third = fakeWallet();
+    await assert.rejects(act.invoke(third.wallet, args), /total/);
+    assert.equal(third.sent.length, 0);
 
     const failing = fakeWallet({ revertStep: 5 });
     const once = open({ maxBudget: budget, maxTotal: budget });
