@@ -27,6 +27,7 @@ positive amount. The minimum score is 8000 out of 10000.
     "name": "arl_check_x402_payment",
     "arguments": {
       "accepts": {
+        "scheme": "exact",
         "network": "eip155:8453",
         "payTo": "0x69CF9b31076E6d4F581A79045eBAbc624E3cd4bf",
         "amount": "5000000",

@@ -6,6 +6,8 @@ documents that back it. What is deployed on Base Mainnet is recorded in
 
 ## 2027-01-02
 
+- Handover proof (`arl_check_handover`): `weight_g`, `serial` and `meter` are compared with the last step that signed them. Before, only neighbouring steps were compared, so one step without these optional fields hid a change around it, and the payment was released.
+- `arl_check_x402_payment`: an `accepts` entry without its `scheme` is denied (`unsupported_scheme`). Before, it was judged by its amount.
 - Document check (`arl_request_source_check`, the check page): a negative value in the document is read as negative only, also written with a currency (`-$5`) or the sign U+2212. Before, `-1,250.50` in the text also backed the figure 1250.5. Requests opened with the earlier script are still read as the claim they made.
 - Python `check_ap2_cart` and `check_payee`: the small amount allowed to a seller without a record holds only for a token listed in `assets` (default: USDC on Base). The cart check reads each option's `asset`; for `check_payee` pass it as `asset`. Before, 10000 atomic units of any token passed. The check-before-paying examples pass it.
 - `arl_release_decision`: `expectedClient` is compared with the wallet that opened the job, and a mismatch is `hold`. The description says to release one payment per job.

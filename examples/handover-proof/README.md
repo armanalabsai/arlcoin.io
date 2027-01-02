@@ -84,8 +84,9 @@ A record is a list of events. Each event is one step:
 ```
 
 `ref`, `pieces` and `condition` (`ok` or `damaged`) are required. `weight_g`, `serial`, `meter`
-and `photo_sha256` are optional and compared only where both steps carry them. The signature is
-an EIP-191 `personal_sign` over the canonical JSON of the other five fields.
+and `photo_sha256` are optional. `weight_g`, `serial` and `meter` are compared with the last step
+that carried them, so a step that leaves one out hides no change around it. The signature is an
+EIP-191 `personal_sign` over the canonical JSON of the other five fields.
 
 A `claim` event carries `{ "kind": "loss" | "shortage" | "damage" }` and is signed by a party
 whose role may claim in the profile.

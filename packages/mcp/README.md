@@ -68,8 +68,8 @@ See the [five-minute x402 and MPP guide](../../docs/guides/check-before-paying.m
 x402 seller, and returns `allow` or `deny` with a reason `code` and a message for each. It does
 not pay, sign or hold a key. The agent pays afterwards with its own tools.
 
-Pass the seller's `accepts` entry (`network`, `payTo`, `amount` or `maxAmountRequired`, `asset`)
-and the agent's `limits`. When an entry names both amounts, the larger is judged. The payment is
+Pass the seller's `accepts` entry whole (`scheme`, `network`, `payTo`, `amount` or
+`maxAmountRequired`, `asset`) and the agent's `limits`. An entry without its `scheme` is denied. When an entry names both amounts, the larger is judged. The payment is
 allowed only when all of these hold:
 
 - The asset is one that `limits.assets` names. The default is USDC on Base,

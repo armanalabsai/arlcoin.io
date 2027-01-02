@@ -74,6 +74,37 @@ describe("handover proof", () => {
     assert.ok(r.records[0].findings.some((x) => x.code === "bad_event"));
   });
 
+  it("holds when a value changed around a step that leaves it out", async () => {
+    // Security report 2027-01-02: only neighbouring steps were compared, so one step without the
+    // optional fields hid any change around it and the payment was released.
+    const url = new URL("../../../examples/handover-proof/make-demo.mjs", import.meta.url).href;
+    const { signed } = (await import(url)) as {
+      signed: (id: string, step: string, party: string, ts: number, data: unknown) => unknown;
+    };
+    const f = copy(records);
+    const rec = recordsOf(f)[0] as unknown as {
+      events: { step: string; party_id: string; ts: number; data: Record<string, unknown> }[];
+    };
+    rec.events = rec.events.map((e, i) => {
+      const data = { ...e.data };
+      delete data.weight_g;
+      const values =
+        i === 0
+          ? { weight_g: 10_000, serial: "CAM-A", meter: 100 }
+          : i === 1
+            ? {}
+            : { weight_g: 1000, serial: "CAM-B", meter: 0 };
+      return signed("C-2001", e.step, e.party_id, e.ts, { ...data, ...values });
+    }) as typeof rec.events;
+    const r = await checkHandover(registry, f, { "C-2001": { release_on: "received" } });
+    assert.deepEqual(r.records[0]?.rejected_events, []);
+    assert.deepEqual(r.records[0].settlement, {
+      action: "hold",
+      reasons: ["weight_changed", "serial_changed", "meter_went_back"],
+      liable_between: ["shipper", "carrier"],
+    });
+  });
+
   it("decides settlement per record from the terms", async () => {
     const received = recordsOf(records)[0]?.events.find((e) => e.step === "received");
     const r = await checkHandover(registry, records, {
