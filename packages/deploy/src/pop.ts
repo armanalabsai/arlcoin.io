@@ -1,4 +1,4 @@
-// Proof of personhood-free whitelist entry by wallet signature (docs/pop-whitelist.md).
+// Proof of personhood-free whitelist entry by wallet signature.
 //
 // A user signs a typed message with their wallet; a server calls `verifyEntry`, which checks the
 // signature (viem, EIP-712), the expiry and a one-time nonce, and returns a commitment to publish:

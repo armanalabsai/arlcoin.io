@@ -1,4 +1,4 @@
-// Buying and selling ARL in the official Uniswap v3 pool on Base (docs/launch-route.md): ARL
+// Buying and selling ARL in the official Uniswap v3 pool on Base (docs/launch-decisions.md): ARL
 // against USDC, 1% fee tier, opened by the Liquidity Safe at the TGE. The ARL/WETH and ARL/cbBTC
 // pools were closed on 2026-11-28 (their price followed ETH and BTC, not the listing price) and the
 // ARL/USDT positions moved into ARL/USDC on 2026-12-18.

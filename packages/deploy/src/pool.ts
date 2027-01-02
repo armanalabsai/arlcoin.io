@@ -1,6 +1,6 @@
 // The Liquidity Safe's launch positions on Uniswap v3 (Base): one single-sided pool per quote
 // token (USDC, USDT, WETH, cbBTC), each with a range that starts at the listing price, so it
-// holds only ARL and never sells below that price (docs/launch-route.md, section 1). The batch:
+// holds only ARL and never sells below that price (docs/launch-decisions.md). The batch:
 //
 //   1. NonfungiblePositionManager.createAndInitializePoolIfNecessary per pool, below its range
 //   2. ARL.approve(positionManager, total)

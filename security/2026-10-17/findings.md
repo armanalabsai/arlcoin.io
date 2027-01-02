@@ -39,7 +39,7 @@ No critical finding, and no vulnerability in contract code that an attacker coul
 
 ### M-01 Liquidity positions not locked on chain
 
-- **What happens.** The Uniswap v3 position NFTs are minted to the Liquidity and Public Launch Safes. The 12-month hold is a policy (`docs/launch-route.md`), so 2 of 3 owners can withdraw at any time.
+- **What happens.** The Uniswap v3 position NFTs are minted to the Liquidity and Public Launch Safes. The 12-month hold is a policy (`docs/launch-decisions.md`), so 2 of 3 owners can withdraw at any time.
 - **Option kept for later.** Transferring the position NFTs to `ARLTimelock` would make every withdrawal visible 48 hours ahead and cancellable by the guardian. No new code is needed. The decision stays with the owners.
 
 ### M-02 Guardian can freeze the treasury
