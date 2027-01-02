@@ -229,6 +229,12 @@ with arl:
     agent("Have ARL's validators check that the tests pass at this commit, then report the verdict.")
 ```
 
+For an Amazon Strands agent that checks the seller's verified ARL record before it pays, see
+[the Amazon Strands check-before-paying example](../examples/strands-check-before-paying/README.md). The
+example has one buyer agent and one `pay` tool. The tool runs `check_payee` or `check_ap2_cart` in
+plain Python before the payment stub, so a refused seller is never paid, whatever the model
+decides. The demo and the tests run offline with a fake Agent API and need no wallet key.
+
 ## LlamaIndex (Python)
 
 ```python
