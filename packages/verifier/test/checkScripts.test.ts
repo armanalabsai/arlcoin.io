@@ -18,7 +18,13 @@ import {
   numbersMatchSpec,
   numbersOf,
 } from "../src/numbers.ts";
-import { EARLIER_SOURCE_SCRIPTS, SOURCE_SCRIPT, sourceMatchSpec, sourceOf } from "../src/source.ts";
+import {
+  EARLIER_SOURCE_SCRIPTS,
+  SOURCE_SCRIPT,
+  UNSIGNED_SCRIPT_UNTIL,
+  sourceMatchSpec,
+  sourceOf,
+} from "../src/source.ts";
 
 const python = ["python3", "python"].find(
   (bin) =>
@@ -82,6 +88,31 @@ describe("source-match script, what counts as a number", { skip: python === unde
     assert.equal(inText("pages 10-20", "-20"), false);
     assert.equal(inText("a loss of -5 units", "-5"), true);
     assert.equal(inText("change: -1,250.50", "-1250.5"), true);
+  });
+
+  // Security report 2027-01-02: a negative value was also read without its sign, so a loss of
+  // 1,250.50 in the document backed the claim of a gain of 1,250.50.
+  it("does not read a negative value as the positive one", () => {
+    for (const text of [
+      "Net result: -1,250.50 USD",
+      "Net result: \u22121,250.50 USD",
+      "Net result: -$1,250.50",
+      "Net result: -US$ 1,250.50",
+      "Net result: -USD 1,250.50",
+      "-1,250.50",
+      "(-1,250.50)",
+    ]) {
+      assert.equal(inText(text, "1250.5"), false, text);
+      assert.equal(inText(text, "-1250.5"), true, text);
+    }
+    // Both values are found when the document has both.
+    assert.equal(inText("in 1,250.50, out -1,250.50", "1250.5"), true);
+  });
+
+  it("does not read a hyphen that joins a word and a number as a minus sign", () => {
+    assert.equal(inText("invoice INV-1250", "1250"), true);
+    assert.equal(inText("invoice INV-1250", "-1250"), false);
+    assert.equal(inText("Q4-2026", "2026"), true);
   });
 
   it("reads thousands only in groups of three", () => {
@@ -235,6 +266,7 @@ describe("claims made with the earlier scripts", () => {
       [
         ["96611c59d1e8ed01b1c2f4ca3d42b2c00a49dccc9fce72795876cfa5f6a68da6", EARLIER_SCRIPTS_UNTIL],
         ["c3313ba3dc843f8c7233e6b3fca4083ea3ed7f4eeee9887651b9fd4635dd0b13", ROUNDED_SCRIPTS_UNTIL],
+        ["a0de3629b4a41fdfbd0966fa0f7ebe076db457917af27e3c91596d41bc0022ed", UNSIGNED_SCRIPT_UNTIL],
       ],
     );
   });
@@ -258,6 +290,14 @@ describe("claims made with the earlier scripts", () => {
       assert.deepEqual(calcOf(spec, e.until - 1), checks);
       for (const openedAt of [e.until, e.until + 86_400, undefined]) {
         assert.equal(calcOf(spec, openedAt), undefined);
+      }
+    }
+    const figures = [{ label: "t", equals: "5" }];
+    for (const e of EARLIER_SOURCE_SCRIPTS) {
+      const spec = sourceMatchSpec("total 5", figures, e.script);
+      assert.deepEqual(sourceOf(spec, e.until - 1), { source: "total 5", figures });
+      for (const openedAt of [e.until, e.until + 86_400, undefined]) {
+        assert.equal(sourceOf(spec, openedAt), undefined);
       }
     }
     // Today's scripts are read at any age.
@@ -296,9 +336,6 @@ describe("claims made with the earlier scripts", () => {
     for (const openedAt of [ROUNDED_SCRIPTS_UNTIL, ROUNDED_SCRIPTS_UNTIL + 86_400, undefined]) {
       for (const { script } of EARLIER_NUMBERS_SCRIPTS) {
         assert.equal(numbersOf(numbersMatchSpec(claim, script), openedAt), undefined);
-      }
-      for (const { script } of EARLIER_SOURCE_SCRIPTS) {
-        assert.equal(sourceOf(sourceMatchSpec("total 5", figures, script), openedAt), undefined);
       }
       // The scripts of today are read at any age.
       assert.deepEqual(numbersOf(numbersMatchSpec(claim), openedAt), claim);

@@ -43,11 +43,13 @@ export const SOURCE_SHA256 = "10a684071b321ee6ae404427764e4da6347369de0efe9feb4d
  * follow it and at most three come before; otherwise it groups thousands. Thousands come in
  * groups of three with one mark (1.234.567 or 1'234'567): a run that is neither, such as a
  * version 1.2.3 or an address, is not joined into a figure, and its parts count one by one. A
- * hyphen right after a digit (a date, a range) is not a minus sign. A stated figure holds when a
- * number in the text has the same value (40.8 and 40,80 are equal). A figure not found ends the
- * run without the result file. `grouped: false` gives the script as requests carried it before.
+ * hyphen right after a letter or a digit (INV-1250, a date, a range) is not a minus sign; any other
+ * hyphen or U+2212 in front of a number is one, also with a currency between them (-$5, -USD 5),
+ * and the number is then read as negative only. One with a space after it is a dash. A stated
+ * figure holds when a number in the text has the same value (40.8 and 40,80 are equal). A figure
+ * not found ends the run without the result file. `grouped: false` and `signed: false` give the scripts as requests carried them before.
  */
-const sourceScript = (exact: boolean, grouped = true): string =>
+const sourceScript = (exact: boolean, grouped = true, signed = true): string =>
   [
     "import json, re, sys",
     ...(exact
@@ -115,24 +117,33 @@ const sourceScript = (exact: boolean, grouped = true): string =>
     "        return None",
     "    return v if v.is_finite() else None",
     "found = set()",
-    ...(grouped
+    ...(grouped && signed
       ? [
-          'for m in re.finditer(r"(?<!\\d)-?\\d[\\d.,\']*\\d|(?<!\\d)-?\\d", text):',
-          "    token = m.group(0)",
-          "    values = [plain(token), plain(token.lstrip('-'))]",
-          "    if values[1] is None:",
-          '        values = [Decimal(part) for part in re.findall(r"\\d+", token)]',
+          'sign = r"(?:(?<!\\w)([-\\u2212])(?:[A-Z]{0,3}[$\\u20ac\\u00a3\\u00a5\\u20ba] ?|[A-Z]{3} ?)?)?"',
+          'for m in re.finditer(sign + r"(\\d[\\d.,\']*\\d|\\d)", text):',
+          "    v = plain(('-' if m.group(1) else '') + m.group(2))",
+          '    values = [v] if v is not None else [Decimal(part) for part in re.findall(r"\\d+", m.group(2))]',
           "    for v in values:",
-          "        if v is not None:",
-          "            found.add(v.normalize())",
+          "        found.add(v.normalize())",
         ]
-      : [
-          'for m in re.finditer(r"-?\\d[\\d.,\']*\\d|-?\\d", text):',
-          "    for token in (m.group(0), m.group(0).lstrip('-')):",
-          "        v = plain(token)",
-          "        if v is not None:",
-          "            found.add(v.normalize())",
-        ]),
+      : grouped
+        ? [
+            'for m in re.finditer(r"(?<!\\d)-?\\d[\\d.,\']*\\d|(?<!\\d)-?\\d", text):',
+            "    token = m.group(0)",
+            "    values = [plain(token), plain(token.lstrip('-'))]",
+            "    if values[1] is None:",
+            '        values = [Decimal(part) for part in re.findall(r"\\d+", token)]',
+            "    for v in values:",
+            "        if v is not None:",
+            "            found.add(v.normalize())",
+          ]
+        : [
+            'for m in re.finditer(r"-?\\d[\\d.,\']*\\d|-?\\d", text):',
+            "    for token in (m.group(0), m.group(0).lstrip('-')):",
+            "        v = plain(token)",
+            "        if v is not None:",
+            "            found.add(v.normalize())",
+          ]),
     "for f in figures:",
     "    want = Decimal(f['equals']).normalize()",
     "    if want not in found:",
@@ -148,10 +159,17 @@ const sourceScript = (exact: boolean, grouped = true): string =>
  * in their last digit are never taken for one (security report 2026-12-27).
  */
 export const SOURCE_SCRIPT = sourceScript(true);
+/**
+ * Until when a request may carry the script that also read a negative value without its sign (unix
+ * seconds, 2027-01-02T09:00:00Z): "-1,250.50" in the text backed the figure 1250.5 (security
+ * report 2027-01-02). See EARLIER_SCRIPTS_UNTIL.
+ */
+export const UNSIGNED_SCRIPT_UNTIL = 1_798_880_400;
 /** The scripts earlier requests carry: such a request is still read back as the claim it made. */
 export const EARLIER_SOURCE_SCRIPTS: readonly EarlierScript[] = [
   { script: sourceScript(false, false), until: EARLIER_SCRIPTS_UNTIL },
   { script: sourceScript(true, false), until: ROUNDED_SCRIPTS_UNTIL },
+  { script: sourceScript(true, true, false), until: UNSIGNED_SCRIPT_UNTIL },
 ];
 
 /** The document text in the one form the spec carries: line ends as \n, no outer blank space. */
