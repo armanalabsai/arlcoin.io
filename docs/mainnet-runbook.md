@@ -61,7 +61,7 @@ stamped `base-mainnet`.
    `launch-list-cli.ts <list.csv> input.json`, then `distribution-cli.ts input.json distribution.json`,
    using the eligibility and limits announced then.
 6. **Pool.** The Liquidity Safe opens the single-sided ARL position at and above 0.20 USD
-   ([launch-route.md](launch-route.md)); the position stays in the Safe for 12 months.
+   ([launch-decisions.md](launch-decisions.md)); the position stays in the Safe for 12 months.
    - **Done 2026-10-24.** The batch (4 pool creations, approve, 4 mints) needs about 21.3M gas,
      above Base's per-transaction cap of 16,777,216 (EIP-7825), so it ran as two Safe
      transactions: USDC and USDT pools first, then WETH and cbBTC. Step 7 then ran unchanged

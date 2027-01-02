@@ -1,6 +1,6 @@
 import { docPath, docPathFor } from "./docs.ts";
 
-// Landing pages for the search terms in docs/seo-strategy.md (section 10). Every statement here
+// Landing pages for the search terms people use. Every statement here
 // is backed by code, a test or a document in the repository and agrees with the Core, the FAQ
 // and the README. Status lines say where each part runs today.
 
