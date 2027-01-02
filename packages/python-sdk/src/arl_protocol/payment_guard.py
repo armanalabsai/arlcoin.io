@@ -34,6 +34,8 @@ from .client import ArlError
 from .score import AGENT_API, Get, http_get
 
 BASE = "eip155:8453"
+#: USDC on Base, the token ``max_unknown_amount`` is counted in unless ``assets`` says otherwise.
+BASE_USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bda02913"
 _ADDRESS = re.compile(r"^0x[0-9a-fA-F]{40}$")
 # The x402 schemes in which the amount is the most the payer commits. In ``batch-settlement`` it is
 # the price of one request, while the client deposits ``extra.minDeposit``, named by the seller,
@@ -97,6 +99,8 @@ def check_payee(
     pay_to: str,
     amount: int,
     *,
+    asset: str | None = None,
+    assets: Iterable[str] = (BASE_USDC,),
     scheme: str | None = None,
     extra_schemes: Iterable[str] = (),
     min_score_bps: int = 7000,
@@ -107,8 +111,11 @@ def check_payee(
     get: Get = http_get,
 ) -> PayeeDecision:
     """Decide whether to pay ``pay_to``: its best verified ARL score must reach ``min_score_bps``.
-    A seller with no ARL record is paid only up to ``max_unknown_amount``, in atomic units of
-    whatever token it asks for (the default 10000 is 0.01 of a 6-decimal token such as USDC).
+    A seller with no ARL record is paid only up to ``max_unknown_amount``, in atomic units (the
+    default 10000 is 0.01 USDC).
+    ``asset`` is the token contract the offer asks for: pass it whenever the offer is an x402 one,
+    and "" when it names none. Atomic units bound nothing for a token nobody named, so a seller
+    with no record is then paid only in a token listed in ``assets`` (default: USDC on Base).
     ``lookup_timeout`` is the longest the whole lookup may take, in seconds; a lookup that fails
     refuses the payment.
     ``scheme`` is the offer's x402 scheme: pass it whenever the offer names one. ``exact``, ``upto``
@@ -117,6 +124,10 @@ def check_payee(
     api = api_url.rstrip("/")
 
     def unknown(reason: str) -> PayeeDecision:
+        if asset is not None and asset.lower() not in {a.lower() for a in assets}:
+            return PayeeDecision(pay_to, network, amount, False, None, None,
+                                 f"{reason}, and the token it asks for is not one of the accepted assets",
+                                 None)
         ok = amount <= max_unknown_amount
         return PayeeDecision(pay_to, network, amount, ok, None, None,
                              f"{reason}; small amount allowed" if ok else f"{reason}; amount above limit", None)
@@ -223,8 +234,11 @@ def check_ap2_cart(cart_mandate: Any, **options: Any) -> PayeeDecision:
             if not _digits(raw):
                 return _refused(r, "the amount is not plain decimal digits, so it is refused")
             amount = max(amount, int(raw))
+        # Report 2026-12-31: the token was not read, so the unknown-seller limit, meant as 0.01 USDC,
+        # passed 10000 atomic units of any token.
+        asset = r.get("asset")
         last = check_payee(str(r.get("network", "")), str(r.get("payTo", "")), amount,
-                           scheme=r.get("scheme"), **options)
+                           asset=asset if isinstance(asset, str) else "", scheme=r.get("scheme"), **options)
         if not last.approve:
             return last
     assert last is not None

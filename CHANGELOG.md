@@ -4,6 +4,11 @@ Notable changes to ARL Protocol, newest first. Dates are UTC. Every entry links 
 documents that back it. What is deployed on Base Mainnet is recorded in
 [docs/mainnet-services.md](docs/mainnet-services.md) and `contracts/deploy/`.
 
+## 2027-01-02
+
+- Python `check_ap2_cart` and `check_payee`: the small amount allowed to a seller without a record holds only for a token listed in `assets` (default: USDC on Base). The cart check reads each option's `asset`; for `check_payee` pass it as `asset`. Before, 10000 atomic units of any token passed. The check-before-paying examples pass it.
+- `arl_release_decision`: `expectedClient` is compared with the wallet that opened the job, and a mismatch is `hold`. The description says to release one payment per job.
+
 ## 2026-12-31
 
 - EpochRail check (`arl_check_epochrail_response`): `expectedPathname` and `notBefore` bind a signed response to the route and the time the caller asked for; `notCompared` lists what was left out.

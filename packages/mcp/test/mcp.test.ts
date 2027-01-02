@@ -263,14 +263,19 @@ describe("ARL tools", () => {
     });
 
     it("holds when the job is not the one the caller expects", async () => {
-      const all = {
+      const rest = {
         expectedProvider: PROVIDER.toLowerCase(),
         expectedSpecHash: SPEC,
         minBudget: "500",
         expectedDeliverable: DELIVERABLE,
       };
+      const all = { ...rest, expectedClient: CLIENT.toLowerCase() };
       assert.equal((await ask(approved(), all)).decision, "release");
+      assert.doesNotMatch(String((await ask(approved(), all)).reason), /compare/);
+      const noClient = await ask(approved(), rest);
+      assert.match(String(noClient.reason), /compare client/);
       for (const wrong of [
+        { expectedClient: PROVIDER },
         { expectedProvider: CLIENT },
         { expectedSpecHash: DELIVERABLE },
         { minBudget: "501" },
@@ -291,6 +296,7 @@ describe("ARL tools", () => {
 
     it("refuses an expectation it cannot read", async () => {
       for (const bad of [
+        { expectedClient: "0x12" },
         { expectedProvider: "0x12" },
         { expectedSpecHash: "abc" },
         { minBudget: 5 },

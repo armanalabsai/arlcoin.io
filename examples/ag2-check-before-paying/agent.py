@@ -123,7 +123,8 @@ def decide(offer: dict[str, Any] | None, cart: dict[str, Any] | None,
         if isinstance(amount, str):
             return _refused(offer, amount)
         return check_payee(str(offer.get("network", "")), str(offer.get("payTo", "")),
-                           amount, scheme=offer.get("scheme"), **options)
+                           amount, asset=str(offer.get("asset") or ""),
+                           scheme=offer.get("scheme"), **options)
     return _refused({}, "there is no offer or cart to check, so nothing is paid")
 
 

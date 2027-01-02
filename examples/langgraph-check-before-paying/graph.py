@@ -120,7 +120,8 @@ def build_graph(get: Get | None = None, *, pay: PaymentStub | None = None, **gua
                 decision = _refused(offer, amount)
             else:
                 decision = check_payee(str(offer.get("network", "")), str(offer.get("payTo", "")),
-                                       amount, scheme=offer.get("scheme"), **guard_options)
+                                       amount, asset=str(offer.get("asset") or ""),
+                                       scheme=offer.get("scheme"), **guard_options)
         else:
             decision = _refused({}, "there is no offer or cart to check, so nothing is paid")
         return {"decision": asdict(decision)}

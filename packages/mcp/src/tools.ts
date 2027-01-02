@@ -492,7 +492,7 @@ export function arlTools(opts: ToolOptions): Tool[] {
     {
       name: "arl_release_decision",
       description:
-        "For an escrow or marketplace that keeps its own contract: should it release, refund, wait or hold the payment for a piece of work, on ARL's verdict? Reads the ARL job and the committee's verdict on Base Mainnet at one block and decides: release (approved, final, provider paid), refund (rejected, expired or failed), wait (voting, challenge window open or disputed) or hold (approved, but not for what you expected, or by a single validator). Say what your own payment is for: expectedProvider, expectedSpecHash, minBudget and expectedDeliverable are compared with the job, and the answer names its client, provider, budget, specification hash and tier. Read-only; moves nothing.",
+        "For an escrow or marketplace that keeps its own contract: should it release, refund, wait or hold the payment for a piece of work, on ARL's verdict? Reads the ARL job and the committee's verdict on Base Mainnet at one block and decides: release (approved, final, provider paid), refund (rejected, expired or failed), wait (voting, challenge window open or disputed) or hold (approved, but not for what you expected, or by a single validator). Say what your own payment is for: expectedClient, expectedProvider, expectedSpecHash, minBudget and expectedDeliverable are compared with the job, and the answer names its client, provider, budget, specification hash and tier. One job can be shown to you more than once, so release one payment per job. Read-only; moves nothing.",
       inputSchema: {
         type: "object",
         properties: {
@@ -501,6 +501,10 @@ export function arlTools(opts: ToolOptions): Tool[] {
           expectedDeliverable: {
             type: "string",
             description: "Optional: the deliverable hash (0x + 64 hex) you expect to be approved",
+          },
+          expectedClient: {
+            type: "string",
+            description: "The wallet that opened the job. Hold when another wallet opened it.",
           },
           expectedProvider: {
             type: "string",
@@ -530,6 +534,13 @@ export function arlTools(opts: ToolOptions): Tool[] {
         const exp = args.expectedDeliverable;
         if (exp !== undefined && (typeof exp !== "string" || !/^0x[0-9a-fA-F]{64}$/.test(exp))) {
           throw new ToolInputError("expectedDeliverable must be 0x followed by 64 hex");
+        }
+        const client = args.expectedClient;
+        if (
+          client !== undefined &&
+          (typeof client !== "string" || !/^0x[0-9a-fA-F]{40}$/.test(client))
+        ) {
+          throw new ToolInputError("expectedClient must be an address");
         }
         const provider = args.expectedProvider;
         if (
@@ -629,24 +640,31 @@ export function arlTools(opts: ToolOptions): Tool[] {
           // An approved job says nothing about a payment it was not opened for: anyone can open a
           // job of 1 wei with their own client, provider and validator (report 2026-12-31).
           const other =
-            typeof provider === "string" && job.provider.toLowerCase() !== provider.toLowerCase()
-              ? "approved, but for a different provider"
-              : typeof spec === "string" && config.specHash.toLowerCase() !== spec.toLowerCase()
-                ? "approved, but for a different specification"
-                : typeof minBudget === "string" && job.budget < BigInt(minBudget)
-                  ? "approved, but the job's budget is below minBudget"
-                  : config.tier === 0 && args.acceptFallback !== true
-                    ? "approved, but by one validator (fallback tier); set acceptFallback to accept that"
-                    : null;
+            typeof client === "string" && job.client.toLowerCase() !== client.toLowerCase()
+              ? "approved, but for a different client"
+              : typeof provider === "string" &&
+                  job.provider.toLowerCase() !== provider.toLowerCase()
+                ? "approved, but for a different provider"
+                : typeof spec === "string" && config.specHash.toLowerCase() !== spec.toLowerCase()
+                  ? "approved, but for a different specification"
+                  : typeof minBudget === "string" && job.budget < BigInt(minBudget)
+                    ? "approved, but the job's budget is below minBudget"
+                    : config.tier === 0 && args.acceptFallback !== true
+                      ? "approved, but by one validator (fallback tier); set acceptFallback to accept that"
+                      : null;
           if (other !== null) return { ...out, decision: "hold", reason: other };
-          const compared = provider !== undefined && spec !== undefined && minBudget !== undefined;
+          const compared =
+            client !== undefined &&
+            provider !== undefined &&
+            spec !== undefined &&
+            minBudget !== undefined;
           return {
             ...out,
             decision: "release",
             reason: `approved by ${String(v.approvals)} validators, final, provider paid${
               compared
                 ? ""
-                : "; compare provider, budget and specHash with your own payment before you release it"
+                : "; compare client, provider, budget and specHash with your own payment before you release it"
             }`,
           };
         }

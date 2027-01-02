@@ -5,6 +5,7 @@ from arl_protocol import ArlError, check_ap2_cart, check_payee
 GOOD = "0x69CF9b31076E6d4F581A79045eBAbc624E3cd4bf"
 BAD = "0x1111111111111111111111111111111111111111"
 NONE = "0x2222222222222222222222222222222222222222"
+USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bda02913"
 
 
 def fake_get(calls=None):
@@ -132,7 +133,8 @@ def test_ap2_cart_refuses_an_option_that_names_no_amount():
 
 def test_ap2_cart_judges_the_larger_of_two_amounts():
     def both(amount, legacy):
-        return cart({"network": "eip155:8453", "payTo": NONE, "amount": amount, "maxAmountRequired": legacy})
+        return cart({"network": "eip155:8453", "asset": USDC, "payTo": NONE, "amount": amount,
+                     "maxAmountRequired": legacy})
 
     for option in (both("1", "5000000"), both("5000000", "1")):
         d = check_ap2_cart(option, get=fake_get())
@@ -219,7 +221,7 @@ def test_a_scheme_whose_amount_does_not_bound_the_payment_is_refused():
 
 def test_ap2_cart_reads_the_scheme_of_each_option():
     def cart(**extra):
-        offer = {"network": "eip155:8453", "payTo": NONE, "amount": "10", **extra}
+        offer = {"network": "eip155:8453", "asset": USDC, "payTo": NONE, "amount": "10", **extra}
         return {"contents": {"payment_request": {"method_data": [{"data": {"accepts": [offer]}}]}}}
     assert check_ap2_cart(cart(scheme="exact"), get=fake_get()).approve
     refused = check_ap2_cart(cart(scheme="batch-settlement", extra={"minDeposit": "100000000000"}), get=fake_get())
@@ -253,3 +255,27 @@ def test_an_amount_that_is_not_a_whole_number_is_refused():
         assert not d.approve, amount
         assert "amount" in d.reason
     assert calls == []
+
+
+def test_the_limit_for_an_unknown_seller_holds_only_for_a_named_token():
+    # Report 2026-12-31: 10000 atomic units are 0.01 USDC, and 100 whole coins of a 2-decimal token.
+    other = "0x" + "ab" * 20
+    for asset in (other, ""):
+        d = check_payee("eip155:8453", NONE, 1, asset=asset, get=fake_get())
+        assert not d.approve and "token" in d.reason, asset
+    assert check_payee("eip155:8453", NONE, 10_000, asset=USDC.lower(), get=fake_get()).approve
+    assert check_payee("eip155:8453", NONE, 1, asset=other, assets=[other.upper().replace("X", "x")],
+                       get=fake_get()).approve
+    assert not check_payee("eip155:137", GOOD, 1, asset=other, get=fake_get()).approve
+    # The limit is for sellers without a record; one with a passing record is judged by it.
+    assert check_payee("eip155:8453", GOOD, 5_000_000, asset=other, get=fake_get()).approve
+
+
+def test_ap2_cart_reads_the_token_of_each_option():
+    offer = {"scheme": "exact", "network": "eip155:8453", "payTo": NONE, "amount": "1"}
+    other = {**offer, "asset": "0x" + "ab" * 20}
+    assert check_ap2_cart(cart({**offer, "asset": USDC}), get=fake_get()).approve
+    for bad in (offer, other, {**offer, "asset": None}, {**offer, "asset": 5}):
+        assert not check_ap2_cart(cart(bad), get=fake_get()).approve, bad
+        assert not check_ap2_cart(cart({**offer, "asset": USDC}, bad), get=fake_get()).approve, bad
+    assert check_ap2_cart(cart(other), assets=[other["asset"]], get=fake_get()).approve
