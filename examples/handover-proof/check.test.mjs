@@ -59,6 +59,30 @@ describe("handover proof check", () => {
     assert.deepEqual(f.between, ["carrier", "handler_destination"]);
   });
 
+  it("compares weight, serial and meter across a step that leaves them out", () => {
+    // Security report 2027-01-02: only neighbouring steps were compared, so one step without the
+    // optional fields hid any change around it.
+    const edit = (ev, step, party, change) => {
+      const old = at(ev, step);
+      ev[ev.indexOf(old)] = signed("C-2001", step, party, old.ts, change({ ...old.data }));
+    };
+    const r = one("C-2001", (ev) => {
+      const steps = ev.filter((e) => e.step !== "claim");
+      for (const [i, e] of steps.entries()) {
+        edit(ev, e.step, e.party_id, (d) => {
+          delete d.weight_g;
+          if (i === 0) return { ...d, weight_g: 10_000, serial: "CAM-A", meter: 100 };
+          if (i === 1) return d;
+          return { ...d, weight_g: 1000, serial: "CAM-B", meter: 0 };
+        });
+      }
+    });
+    assert.deepEqual(r.rejected_events, []);
+    assert.deepEqual(codes(r), ["weight_changed", "serial_changed", "meter_went_back"]);
+    // Named are the last party that signed the value and the first that signed another one.
+    assert.deepEqual(finding(r, "weight_changed").between, ["shipper", "carrier"]);
+  });
+
   it("supports a loss claim while the consignee has not signed", () => {
     const r = one("C-2003", (ev) => ev.splice(ev.indexOf(at(ev, "received")), 1));
     assert.equal(r.complete, false);

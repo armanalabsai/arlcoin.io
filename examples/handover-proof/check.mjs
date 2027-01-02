@@ -181,31 +181,42 @@ export function checkRecord(parties, profiles, record) {
   const chain = order.slice(0, next).map((s) => seen.get(s));
   const complete = next === order.length;
   const changes = [];
+  // weight_g, serial and meter are optional: each is compared with the last step that signed it, so
+  // a step that leaves one out hides no change around it (security report 2027-01-02).
+  const last = new Map();
+  const remember = (e) => {
+    for (const key of ["weight_g", "serial", "meter"]) {
+      if (e.data[key] !== undefined) last.set(key, { value: e.data[key], role: roleOf[e.step] });
+    }
+  };
+  if (chain.length > 0) remember(chain[0]);
   for (let i = 1; i < chain.length; i += 1) {
     const [a, b] = [chain[i - 1].data, chain[i].data];
     const between = [roleOf[chain[i - 1].step], roleOf[chain[i].step]];
-    const change = (code, reason) => {
+    const change = (code, reason, from = between[0]) => {
       changes.push(code);
-      find(code, reason, { step: chain[i].step, between });
+      find(code, reason, { step: chain[i].step, between: [from, between[1]] });
     };
+    const [weight, serial, meter] = ["weight_g", "serial", "meter"].map((k) => last.get(k));
     if (b.ref !== a.ref) change("ref_changed", "another reference was signed at this step");
     if (b.pieces !== a.pieces) change("pieces_changed", `${a.pieces} piece(s) became ${b.pieces}`);
     if (
-      a.weight_g !== undefined &&
+      weight &&
       b.weight_g !== undefined &&
-      !sameWeight(a.weight_g, b.weight_g, profile.weight_permille)
+      !sameWeight(weight.value, b.weight_g, profile.weight_permille)
     ) {
-      change("weight_changed", `${a.weight_g} g became ${b.weight_g} g`);
+      change("weight_changed", `${weight.value} g became ${b.weight_g} g`, weight.role);
     }
-    if (a.serial !== undefined && b.serial !== undefined && a.serial !== b.serial) {
-      change("serial_changed", "a different item was signed at this step");
+    if (serial && b.serial !== undefined && serial.value !== b.serial) {
+      change("serial_changed", "a different item was signed at this step", serial.role);
     }
-    if (a.meter !== undefined && b.meter !== undefined && b.meter < a.meter) {
-      change("meter_went_back", "the meter reads less than at the step before");
+    if (meter && b.meter !== undefined && b.meter < meter.value) {
+      change("meter_went_back", "the meter reads less than it did before", meter.role);
     }
     if (a.condition === "ok" && b.condition === "damaged") {
       change("damage_noted", "signed as damaged for the first time at this step");
     }
+    remember(chain[i]);
   }
   if (chain.length === 0) find("no_first_step", `no ${order[0]} signed`);
 

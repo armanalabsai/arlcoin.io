@@ -77,6 +77,13 @@ describe("arl_check_x402_payment", () => {
     assert.equal(upto.decision, "allow");
   });
 
+  it("denies an entry without its scheme, which no x402 offer leaves out (report 2027-01-02)", async () => {
+    const { fetchFn } = fakeApi();
+    const d = await decide(fetchFn, { accepts: accepts({ scheme: undefined }), limits: limits() });
+    assert.equal(d.decision, "deny");
+    assert.deepEqual(codes(d), ["unsupported_scheme"]);
+  });
+
   it("allows a Base USDC payment to a seller whose verified score passes", async () => {
     const { calls, fetchFn } = fakeApi();
     const d = await decide(fetchFn, { accepts: accepts(), limits: limits() });

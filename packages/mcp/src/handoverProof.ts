@@ -257,6 +257,17 @@ async function checkRecord(
   const chain = order.slice(0, next).map((s) => seen.get(s) as Json);
   const complete = next === order.length;
   const changes: string[] = [];
+  // weight_g, serial and meter are optional: each is compared with the last step that signed it, so
+  // a step that leaves one out hides no change around it (security report 2027-01-02).
+  const last = new Map<string, { value: unknown; role: string }>();
+  const remember = (i: number) => {
+    const e = chain[i] as Json;
+    for (const key of ["weight_g", "serial", "meter"]) {
+      const value = (e.data as Json)[key];
+      if (value !== undefined) last.set(key, { value, role: roleOf[String(e.step)] as string });
+    }
+  };
+  if (chain.length > 0) remember(0);
   for (let i = 1; i < chain.length; i += 1) {
     const a = (chain[i - 1] as Json).data as Json;
     const b = (chain[i] as Json).data as Json;
@@ -264,30 +275,36 @@ async function checkRecord(
       roleOf[String((chain[i - 1] as Json).step)] as string,
       roleOf[String((chain[i] as Json).step)] as string,
     ];
-    const change = (code: string, reason: string) => {
+    const change = (code: string, reason: string, from = between[0]) => {
       changes.push(code);
-      find(code, reason, { step: String((chain[i] as Json).step), between });
+      find(code, reason, { step: String((chain[i] as Json).step), between: [from, between[1]] });
     };
+    const [weight, serial, meter] = ["weight_g", "serial", "meter"].map((k) => last.get(k));
     if (b.ref !== a.ref) change("ref_changed", "another reference was signed at this step");
     if (b.pieces !== a.pieces) {
       change("pieces_changed", `${String(a.pieces)} piece(s) became ${String(b.pieces)}`);
     }
     if (
-      typeof a.weight_g === "number" &&
+      weight &&
       typeof b.weight_g === "number" &&
-      !sameWeight(a.weight_g, b.weight_g, profile.weight_permille)
+      !sameWeight(weight.value as number, b.weight_g, profile.weight_permille)
     ) {
-      change("weight_changed", `${String(a.weight_g)} g became ${String(b.weight_g)} g`);
+      change(
+        "weight_changed",
+        `${String(weight.value)} g became ${String(b.weight_g)} g`,
+        weight.role,
+      );
     }
-    if (a.serial !== undefined && b.serial !== undefined && a.serial !== b.serial) {
-      change("serial_changed", "a different item was signed at this step");
+    if (serial && b.serial !== undefined && serial.value !== b.serial) {
+      change("serial_changed", "a different item was signed at this step", serial.role);
     }
-    if (typeof a.meter === "number" && typeof b.meter === "number" && b.meter < a.meter) {
-      change("meter_went_back", "the meter reads less than at the step before");
+    if (meter && typeof b.meter === "number" && b.meter < (meter.value as number)) {
+      change("meter_went_back", "the meter reads less than it did before", meter.role);
     }
     if (a.condition === "ok" && b.condition === "damaged") {
       change("damage_noted", "signed as damaged for the first time at this step");
     }
+    remember(i);
   }
   if (chain.length === 0) find("no_first_step", `no ${String(order[0])} signed`);
 

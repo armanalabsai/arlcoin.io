@@ -45,6 +45,10 @@ order, with shipping, fees and tax, and `max_total` is the most the buyer allows
 `max_total` in every mandate: an order that names no total is then outside it. Without it only the
 unit price is compared.
 
+`ts` is the time the signer states. The return window is measured with the buyer's own `ts`, so a
+shop that refunds on this result accepts a `return_request` into the record when it arrives, and
+only if its `ts` is close to that moment.
+
 Prices are in the currency's smallest unit. Two weights agree when they differ by at most 20 g
 or 3 %, whichever is more. The result gives, for each order, `mandate` (`inside`, `outside`,
 `no_mandate`), `delivery` (`not_shipped`, `in_transit`, `delivered`), `claim` (`none`,

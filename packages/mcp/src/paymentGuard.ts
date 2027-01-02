@@ -336,7 +336,7 @@ export function x402PaymentTool(opts: PaymentToolOptions = {}): Tool {
             scheme: {
               type: "string",
               description:
-                "x402 scheme. exact, upto and auth-capture are judged by amount; any other is denied, because its amount does not bound what it can take.",
+                "x402 scheme. exact, upto and auth-capture are judged by amount; any other is denied, because its amount does not bound what it can take. An entry without one is denied too.",
             },
             network: { type: "string", description: "CAIP-2 network, for example eip155:8453" },
             payTo: { type: "string", description: "Seller wallet that receives the payment" },
@@ -351,7 +351,7 @@ export function x402PaymentTool(opts: PaymentToolOptions = {}): Tool {
             },
             asset: { type: "string", description: "Token contract the payment is in" },
           },
-          required: ["network", "payTo"],
+          required: ["scheme", "network", "payTo"],
           additionalProperties: true,
         },
         limits: limitsSchema,
@@ -371,7 +371,21 @@ export function x402PaymentTool(opts: PaymentToolOptions = {}): Tool {
         },
         guardOptions(opts, limits),
       );
-      return paymentDecision(accepts, limits, guard);
+      const d = paymentDecision(accepts, limits, guard);
+      if (accepts.scheme !== undefined) return d;
+      // Every x402 offer names its scheme, and the guard judges an entry without one by its amount:
+      // leaving the field out would pass an offer that is denied with it (report 2027-01-02).
+      return {
+        ...d,
+        decision: "deny",
+        reasons: [
+          ...d.reasons.filter((r) => r.code !== "allowed"),
+          {
+            code: "unsupported_scheme",
+            message: "accepts names no scheme; pass the seller's entry whole",
+          },
+        ],
+      };
     },
   };
 }
